@@ -3,50 +3,10 @@ import { Animated, Platform, View } from 'react-native';
 import { MaterialIcons } from '../Icon';
 import { AppText } from '../AppText';
 import { HintPressable } from '../HintPressable';
-import { colors, glass, iconSize, motion, shadow } from '../../theme/tokens';
-import { v3 } from '../../theme/v3';
+import { colors, iconSize, motion } from '../../theme/tokens';
 import { prefersReducedMotion, timingTo } from '../../motion';
 import { FolderGlyph } from './FolderGlyph';
 import { ShelfStatusPill } from './ShelfStatusPill';
-import { Surface } from './Surface';
-
-/**
- * Clip a row's shadow to the outside edges of the assembled card.
- *
- * The folder header and its decks are separate virtualized list rows, so each
- * row paints its own pane shadow. Without a clip, the blurred top/bottom of
- * one row's shadow would cross the seam onto the neighbouring row. Horizontal
- * padding gives the left/right edges room to breathe; the negative margins
- * keep that room out of the card's layout. Top and bottom bleed are opened
- * only at the card's real outer edges.
- */
-const SHADOW_BLEED = 12;
-
-function ShadowFrame({
-  top = false,
-  bottom = false,
-  children,
-}: {
-  top?: boolean;
-  bottom?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <View
-      style={{
-        overflow: 'hidden',
-        marginHorizontal: -SHADOW_BLEED,
-        paddingHorizontal: SHADOW_BLEED,
-        marginTop: top ? -SHADOW_BLEED : 0,
-        paddingTop: top ? SHADOW_BLEED : 0,
-        marginBottom: bottom ? -SHADOW_BLEED : 0,
-        paddingBottom: bottom ? SHADOW_BLEED : 0,
-      }}
-    >
-      {children}
-    </View>
-  );
-}
 
 type FolderGroupProps = {
   name: string;
@@ -61,20 +21,19 @@ type FolderGroupProps = {
   pinned?: boolean;
   expanded: boolean;
   onToggle: () => void;
-  /** False when the card has no decks to reveal, so it draws no chevron. */
+  /** False when the folder has no decks to reveal, so it draws no chevron. */
   expandable?: boolean;
-  /** True while the deck body is attached directly beneath the header. */
-  joined?: boolean;
 };
 
 /**
- * FolderGroup — the phone's folder card.
+ * FolderGroup — the phone's folder heading.
  *
- * A folder is a place, so it keeps its illustrated glyph on Today's raised
- * card face. When closed, the card has four 22px corners. When open, the header
- * drops its bottom corners and the matching deck body closes the silhouette
- * with one 22px bottom edge. The deck rows stay separate FlatList rows so a
- * long folder remains virtualized.
+ * A folder names a group, so it is a quiet label row rather than a card: a
+ * small folder glyph, the name, what it holds, and the chevron that opens it.
+ * The decks beneath keep their own card faces, which removes the card-inside-a-
+ * card the shelf used to draw and lets the folder read as a section instead of
+ * a container. The deck rows stay separate FlatList rows, so a long folder
+ * remains virtualized.
  */
 export function FolderGroup({
   name,
@@ -86,7 +45,6 @@ export function FolderGroup({
   expanded,
   onToggle,
   expandable = true,
-  joined = false,
 }: FolderGroupProps) {
   // React Native Web maps DOM ARIA props, not `accessibilityState`, onto a
   // Pressable's rendered element; the accordion's open state must reach
@@ -106,7 +64,7 @@ export function FolderGroup({
   const metaLabel = empty ? 'Empty folder' : `${deckCount} ${deckLabel}`;
   const header = (
     <>
-      <FolderGlyph icon={icon} color={color} size={40} />
+      <FolderGlyph icon={icon} color={color} size={32} />
 
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -123,29 +81,12 @@ export function FolderGroup({
           </AppText>
         </View>
 
-        <View
-          style={{
-            marginTop: 2,
-            flexDirection: 'row',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            columnGap: 8,
-            rowGap: 4,
-          }}
-        >
-          <AppText
-            variant="caption"
-            tone="tertiary"
-            numberOfLines={2}
-            style={{ flexShrink: 1, minWidth: 0 }}
-          >
-            {metaLabel}
-          </AppText>
-          <View style={{ marginLeft: 'auto' }}>
-            <ShelfStatusPill due={due} empty={empty} reviewable={reviewable} />
-          </View>
-        </View>
+        <AppText variant="caption" tone="tertiary" numberOfLines={1} style={{ marginTop: 1 }}>
+          {metaLabel}
+        </AppText>
       </View>
+
+      <ShelfStatusPill due={due} empty={empty} reviewable={reviewable} />
 
       {expandable ? (
         <Animated.View
@@ -166,63 +107,39 @@ export function FolderGroup({
     </>
   );
   const headerStyle = {
-    // A folder header is a place, not a row: it stands a little taller than a
-    // deck card and carries the folder art.
-    minHeight: v3.heights.folderGroup,
+    // A label row, not a card: the folder sits level with the page and the
+    // decks under it are the only raised surfaces in the group.
+    minHeight: 44,
     flex: 1,
     minWidth: 0,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    gap: 12,
-    paddingLeft: 14,
-    paddingRight: expandable ? 12 : 14,
-    paddingVertical: 10,
-    borderTopLeftRadius: v3.radii.card,
-    borderTopRightRadius: v3.radii.card,
-    borderBottomLeftRadius: joined ? 0 : v3.radii.card,
-    borderBottomRightRadius: joined ? 0 : v3.radii.card,
+    gap: 10,
+    paddingLeft: 2,
+    paddingRight: 2,
+    paddingVertical: 8,
   };
 
   return (
-    <ShadowFrame top bottom={!joined}>
-      <Surface
-        tone="pane"
-        radius="card"
-        padding="none"
-        style={{
-          width: '100%',
-          overflow: 'hidden',
-          position: 'relative',
-          backgroundColor: glass.cardFace,
-          // One card, one shadow: the frame keeps the top/side edge here and
-          // lets every deck row continue the side edge below it.
-          boxShadow: shadow.pane,
-          ...(joined
-            ? { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }
-            : null),
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          {expandable ? (
-            <HintPressable
-              hint={expanded ? 'Collapse folder' : 'Expand folder'}
-              testID="folder-group"
-              onPress={onToggle}
-              accessibilityRole="button"
-              accessibilityState={{ expanded }}
-              {...webExpanded}
-              style={headerStyle}
-            >
-              {header}
-            </HintPressable>
-          ) : (
-            <View testID="folder-group" style={headerStyle}>
-              {header}
-            </View>
-          )}
+    <View style={{ width: '100%' }}>
+      {expandable ? (
+        <HintPressable
+          hint={expanded ? 'Collapse folder' : 'Expand folder'}
+          testID="folder-group"
+          onPress={onToggle}
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          {...webExpanded}
+          style={headerStyle}
+        >
+          {header}
+        </HintPressable>
+      ) : (
+        <View testID="folder-group" style={headerStyle}>
+          {header}
         </View>
-      </Surface>
-    </ShadowFrame>
+      )}
+    </View>
   );
 }
 
@@ -348,27 +265,14 @@ export function FolderBodySlice({
           : null),
       }}
     >
-      <ShadowFrame bottom={last}>
-        <Surface
-          tone="inset"
-          radius="card"
-          padding="none"
-          style={{
-            backgroundColor: glass.cardFace,
-            boxShadow: shadow.pane,
-            paddingHorizontal: 10,
-            paddingTop: first ? 8 : 3,
-            paddingBottom: last ? 10 : 3,
-            borderTopLeftRadius: 0,
-            borderTopRightRadius: 0,
-            borderBottomLeftRadius: last ? v3.radii.card : 0,
-            borderBottomRightRadius: last ? v3.radii.card : 0,
-            marginBottom: last ? 10 : 0,
-          }}
-        >
-          {children}
-        </Surface>
-      </ShadowFrame>
+      <View
+        style={{
+          paddingTop: first ? 2 : 0,
+          paddingBottom: last ? 10 : 6,
+        }}
+      >
+        {children}
+      </View>
     </Animated.View>
   );
 }

@@ -14,6 +14,19 @@ import {
 } from '../data/folders';
 import { defaultFSRSState, sampleDecks, sampleCards } from '../data/seed';
 import { resolveFsrsParams } from '../data/fsrs-params';
+import {
+  ENGLISH_DECK_IDS,
+  ENGLISH_FRONT_LANGUAGE,
+  buildEnglishCards,
+  buildEnglishDecks,
+  ensureEnglishFolder,
+} from '../data/englishVocab/index';
+import {
+  decideEnglishPack,
+  readStarterPackState,
+  withEnglishFolderRecorded,
+  withEnglishPackInstalled,
+} from '../data/englishPack';
 import { useReviewStore } from './useReviewStore';
 import { useGameStore } from './useGameStore';
 
@@ -134,7 +147,7 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
     try {
       let decks = await repo.loadDecks();
       const loadedFolders = await repo.loadFolders();
-      const allCards = await repo.loadAllCards();
+      let allCards = await repo.loadAllCards();
       const initialized = await repo.isInitialized();
 
       // Migration: remove the old placeholder sample decks (German A1 / CS /
@@ -151,7 +164,7 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
       // folderId, so no deck moves; library-wide totals are unchanged, while a
       // former parent now owns only the decks filed directly in it.
       const flattened = flattenLegacyFolders(loadedFolders);
-      const folders = flattened.folders;
+      let folders = flattened.folders;
       if (flattened.changed) await repo.saveFolders(folders);
 
       if (legacyIds.length > 0) {
@@ -165,12 +178,15 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
       // from a library the user emptied on purpose, and `hasCards` keeps a
       // corrupt decks array from overwriting cards that are still on disk.
       const hasCards = Object.values(allCards).some((cards) => cards.length > 0);
-      if (decks.length === 0 && !initialized && !hasCards) {
-        await repo.saveDecks(sampleDecks);
-        await repo.saveAllCards(sampleCards);
+      const firstRun = decks.length === 0 && !initialized && !hasCards;
+      if (firstRun) {
+        // No early return: the starter pack below installs on top of the seed, so
+        // a fresh install and an existing one take the same code path.
+        decks = sampleDecks;
+        allCards = sampleCards;
+        await repo.saveDecks(decks);
+        await repo.saveAllCards(allCards);
         await repo.markInitialized();
-        set({ decks: sampleDecks, folders, cardsByDeck: sampleCards, loaded: true });
-        return;
       }
 
       if (!initialized) await repo.markInitialized();
@@ -185,6 +201,42 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
         }
         return d;
       });
+
+      // Backfill the deck language for libraries saved before decks declared
+      // one. Without it the English decks installed earlier keep naming their
+      // fronts from the German global voice setting.
+      const shippedLanguage = new Map<string, string>();
+      for (const deck of sampleDecks) {
+        if (deck.frontLanguage) shippedLanguage.set(deck.id, deck.frontLanguage);
+      }
+      for (const id of ENGLISH_DECK_IDS) shippedLanguage.set(id, ENGLISH_FRONT_LANGUAGE);
+      decks = decks.map((deck) => {
+        if (deck.frontLanguage !== undefined) return deck;
+        const language = shippedLanguage.get(deck.id);
+        if (!language) return deck;
+        decksChanged = true;
+        return { ...deck, frontLanguage: language };
+      });
+
+      // File the shipped English decks into their folder. A library installed
+      // before that folder existed keeps its decks unfiled until this runs; a
+      // deck the user moved somewhere else stays where they put it. The marker
+      // remembers the filing, because a folder the user deleted must stay gone.
+      let starterState = readStarterPackState(await repo.loadStarterPacks());
+      if (!starterState?.foldered && decks.some((deck) => ENGLISH_DECK_IDS.includes(deck.id))) {
+        const english = ensureEnglishFolder(folders);
+        if (english.added) {
+          folders = english.folders;
+          await repo.saveFolders(folders);
+        }
+        decks = decks.map((deck) => {
+          if (deck.folderId || !ENGLISH_DECK_IDS.includes(deck.id)) return deck;
+          decksChanged = true;
+          return { ...deck, folderId: english.folderId };
+        });
+        starterState = withEnglishFolderRecorded(starterState);
+        await repo.saveStarterPacks(starterState);
+      }
 
       // Backfill FSRS-6 parameters on decks saved before presets existed. They
       // are optional in the model, so this only has to happen once per deck.
@@ -203,6 +255,44 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
 
       if (decksChanged) await repo.saveDecks(decks);
       if (cardsChanged) await repo.saveAllCards(allCards);
+
+      // One-time English CEFR pack: five level decks bundled with the build.
+      // Cards are written before the decks so a deck is never visible empty, and
+      // the marker lands last so an interrupted install is retried next boot.
+      // A pack failure must never take the library down with it.
+      try {
+        const packState = starterState;
+        const decision = decideEnglishPack({
+          state: packState,
+          deckIds: decks.map((deck) => deck.id),
+        });
+        if (decision.install) {
+          const now = Date.now();
+          const english = ensureEnglishFolder(folders, now);
+          if (english.added) {
+            folders = english.folders;
+            await repo.saveFolders(folders);
+          }
+          const wanted = new Set(decision.deckIds);
+          const packDecks = buildEnglishDecks(now)
+            .filter((deck) => wanted.has(deck.id))
+            .map((deck) => ({ ...deck, folderId: english.folderId }));
+          const packCards = buildEnglishCards(now);
+          const nextCards = { ...allCards };
+          for (const deck of packDecks) nextCards[deck.id] = packCards[deck.id] ?? [];
+          await repo.saveAllCards(nextCards);
+          await repo.saveDecks([...decks, ...packDecks]);
+          await repo.saveStarterPacks(withEnglishFolderRecorded(packState));
+          decks = [...decks, ...packDecks];
+          allCards = nextCards;
+        } else if (decision.reason === 'present') {
+          // The decks are already here, so record the delivery once and stop
+          // checking on every boot.
+          await repo.saveStarterPacks(withEnglishPackInstalled(packState));
+        }
+      } catch (e) {
+        console.error('Failed to install the English starter pack:', e);
+      }
 
       set({ decks, folders, cardsByDeck: allCards, loaded: true });
     } catch (e) {

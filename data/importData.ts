@@ -275,6 +275,7 @@ function normalizeBackupDeck(value: unknown): Deck | null {
     icon: firstString(value.icon) ?? 'style',
     color: firstString(value.color) ?? '#7CBBFF',
     ...(typeof value.rating === 'number' ? { rating: value.rating } : {}),
+    ...(firstString(value.frontLanguage) ? { frontLanguage: firstString(value.frontLanguage) } : {}),
     algorithmPreset,
     newCardsPerDay: clamp(asNumber(value.newCardsPerDay, 20), 0, 99_999),
     maxCardsPerDay: clamp(asNumber(value.maxCardsPerDay, 80), 0, 99_999),

@@ -173,7 +173,7 @@ export default function TTSSettingsScreen() {
                   icon="translate"
                   tone={colors.info}
                   title="Front language"
-                  subtitle="Used for every front card"
+                  subtitle="Default for decks that don't set their own"
                   value={langName(front)}
                   onPress={() => setPickerField('front')}
                   ariaExpanded={pickerField === 'front'}

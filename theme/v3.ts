@@ -10,7 +10,7 @@
  *   - the due figure is 40px on a phone and 56px from 900px up
  *   - the hero pane carries the next deck's rail
  *   - deck rows are 22px panes with a 38px glyph tile and one 30px status circle
- *   - folder headers and deck bodies use Today's raised card face
+ *   - a folder heading is a flat row above its decks; its large-layout tile is still a card
  *
  * v1/v2 screens do not import this module, so they are untouched.
  */
@@ -95,9 +95,9 @@ export const v3 = {
   radii: {
     /** A deck's glyph tile. */
     tile: 12,
-    /** Folder headers and the due tile. */
+    /** A button, input, segment or flat row. */
     control: 14,
-    /** Deck rows and folder containment. */
+    /** Deck rows, the tablet folder tile and Review cards. */
     card: 22,
     /** The hero pane. */
     pane: 24,
@@ -134,8 +134,6 @@ export const v3 = {
   heights: {
     /** A deck card on the shelf: one identity line and one rail line. */
     deckRow: 96,
-    /** The phone's folder group header: a place, above a deck card. */
-    folderGroup: 76,
     /** A tablet folder tile: taller than a card, without a second band of air. */
     folderCard: 128,
     /** One folder listed in the flat folder sheet. */

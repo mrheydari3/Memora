@@ -881,7 +881,7 @@ export function LibraryBoard({
         const joined =
           (expanded || closingFolders.has(folder.id)) && folder.decks > 0;
         return (
-          <View style={{ marginBottom: joined ? 0 : 10 }}>
+          <View style={{ marginBottom: joined ? 2 : 10 }}>
             <FolderGroup
               name={folder.name}
               icon={folder.icon}
@@ -891,7 +891,6 @@ export function LibraryBoard({
               pinned={folder.pinnedAt != null}
               expanded={expanded}
               expandable={folder.decks > 0}
-              joined={joined}
               onToggle={() => onToggleFolder(folder.id)}
             />
           </View>
@@ -928,7 +927,7 @@ export function LibraryBoard({
                 </AppText>
               </HintPressable>
             ) : null}
-            {renderDeck(item.deckId, false, true)}
+            {renderDeck(item.deckId, false)}
           </FolderBodySlice>
         );
       case 'folderCards':

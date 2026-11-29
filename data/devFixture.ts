@@ -13,7 +13,8 @@ import { FSRS_DEFAULTS } from './fsrs-params';
 /**
  * Developer fixture — a deterministic test library.
  *
- * The shipped seed is one deck of 1,817 cards, which cannot exercise the shapes
+ * The shipped seed is the 1,817-card German deck plus five flat English decks,
+ * which cannot exercise the shapes
  * the app actually has to survive: a long folder name, a deck with no cards, an
  * overflow-prone name, RTL cards, overdue reviews and a review history long
  * enough for a streak. This module is the single source of that library, so the
@@ -123,6 +124,7 @@ export function buildDevLibrary(now: number = Date.now()): DevLibrary {
     makeDeck(DEV_MAIN_DECK_ID, 'Schritt Plus Neu A2/B1', now, {
       description: 'German vocabulary with Persian translations',
       folderId: 'fold-de',
+      frontLanguage: 'de-DE',
     }),
     makeDeck('deck-empty', 'Empty deck', now, {
       description: 'A deck with no cards, to check every empty state',

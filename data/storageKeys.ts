@@ -16,4 +16,6 @@ export const STORAGE_KEYS = {
   settings: 'memory:settings',
   gameRecords: 'memory:gameRecords',
   initialized: 'memory:initialized',
+  /** Which bundled starter packs this install has already received. */
+  starterPacks: 'memory:starterPacks',
 } as const;

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { SEED_DECK_COUNT } from '../ui/fixtures';
 
 /**
  * Accessibility regression suite.
@@ -95,8 +96,10 @@ test('today plan sheet is an accessible radio dialog at 320px', async ({ page })
   const dialog = page.getByRole('dialog', { name: "Today's plan" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('radiogroup', { name: 'Due decks' })).toBeVisible();
+  // One radio per due deck: the shipped seed is the German deck plus the five
+  // English CEFR decks, all due on a fresh install.
   const radios = dialog.getByRole('radio');
-  await expect(radios).toHaveCount(1);
+  await expect(radios).toHaveCount(SEED_DECK_COUNT);
   await expect(radios.first()).toHaveAttribute('aria-checked', 'true');
 
   const rowBox = await radios.first().boundingBox();

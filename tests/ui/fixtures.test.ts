@@ -9,6 +9,8 @@ import {
   installFixture,
   LONG_FOLDER_NAME,
   SEED_CARD_COUNT,
+  SEED_DECK_COUNT,
+  SEED_FOLDER_COUNT,
   assertFixtureSentinel,
   type FailureMode,
   type FixtureSpec,
@@ -89,9 +91,12 @@ test('F0 is empty storage and boots into the shipped seed', () => {
     initialized: false,
     gameRecords: 0,
   });
-  assert.equal(spec.sentinel.booted.decks, 1);
-  assert.equal(spec.sentinel.booted.cards, 1817);
+  // Six decks: the shipped German deck plus the five English CEFR decks,
+  // which arrive filed in their own English folder.
+  assert.equal(spec.sentinel.booted.decks, SEED_DECK_COUNT);
   assert.equal(spec.sentinel.booted.cards, SEED_CARD_COUNT);
+  assert.equal(spec.sentinel.booted.folders, SEED_FOLDER_COUNT);
+  assert.ok(SEED_CARD_COUNT > 1_817, 'the seed still holds the German deck');
 });
 
 test('F1 is exactly a wiped device and must not re-seed', () => {

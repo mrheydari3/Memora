@@ -101,7 +101,7 @@ Memora's key screens, explained without screenshots:
 
 ### The shipped library
 
-A fresh install starts with **1,817 German → Persian cards** from *Schritt Plus Neu A2/B1*, including examples and RTL-aware answer text. The `/dev` screen can seed a deterministic six-deck fixture with 47 cards and 33 reviews for testing edge shapes: a flat folder list, archived decks, long names, an empty deck, RTL content, and overdue cards.
+A fresh install starts with **7,897 cards in six decks**: **1,817 German → Persian cards** from *Schritt Plus Neu A2/B1*, plus the **6,080-card English CEFR pack** — five decks (A1–C1) with the English word on the front, its Persian meaning on the back, and an example sentence, built from the b-amooz level wordlists by `scripts/fetch-b-amooz-vocab.mjs` and installed into local storage once, offline. The `/dev` screen can seed a deterministic six-deck fixture with 47 cards and 33 reviews for testing edge shapes: a flat folder list, archived decks, long names, an empty deck, RTL content, and overdue cards.
 
 ## Study engine
 

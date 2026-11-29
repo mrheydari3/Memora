@@ -15,6 +15,7 @@ import type {
   Settings,
   StreakSkip,
 } from './types';
+import type { StarterPackState } from './englishPack';
 import { STORAGE_KEYS } from './storageKeys';
 
 // ---- Storage Keys -----------------------------------------------------------
@@ -137,6 +138,21 @@ export async function markInitialized(): Promise<void> {
   await AsyncStorage.setItem(KEYS.initialized, '1');
 }
 
+// ---- Starter Packs ----------------------------------------------------------
+
+/**
+ * The starter-pack marker. Read as `unknown` because it is normalised by
+ * `readStarterPackState` — a marker written by a later version must not break an
+ * older one, and a corrupt value reads as "never delivered".
+ */
+export async function loadStarterPacks(): Promise<unknown> {
+  return getJSON<unknown>(KEYS.starterPacks);
+}
+
+export async function saveStarterPacks(state: StarterPackState): Promise<void> {
+  await setJSON(KEYS.starterPacks, state);
+}
+
 // ---- Developer tools --------------------------------------------------------
 
 /**
@@ -154,5 +170,6 @@ export async function clearAll(): Promise<void> {
     KEYS.settings,
     KEYS.gameRecords,
     KEYS.initialized,
+    KEYS.starterPacks,
   ]);
 }

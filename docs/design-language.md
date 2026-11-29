@@ -41,7 +41,7 @@ Every screen used to have its own shadow/glass/spacing; the same screen behaved 
 | Control | `bg-fill-control` | input, icon button, segmented rail |
 | Progress rail | `bg-fill-track` | progress bar, meter |
 
-Panes read **without shadows**: `Surface` itself never draws one. Depth belongs to the objects above the pane: the scale in `palette.js` has one token per object class — `pane` (a deck/folder card resting on the page), `action` (primary button), `floating` (sheet, menu) and `card` (flashcard and its stack) — and the component that owns the object applies it. Rows, groups and insets stay flat and separate by fill alone. A shadow is a quiet contact shade under the object, never a glow, and it always follows fill — the surface still separates by its own fill first. A 1px ring on the scene pane at 30% `outlineSoft` is allowed in §10; deck/folder cards, settings groups and plates have no edge. Elements inside a pane (icon tile, row, input) are one step lighter than the pane; the v3 icon tile is 36px (except the selected Review deck at 44px) with radius 12 and an `iconSize.lg`/`xl` glyph; the `SettingsLine` tile is 40px; the "How it works" tiles in Review also carry a 1px ring (§10). For a darker/emphasis pane: `Surface tone="inset"` (fill only; a border only in §10's exceptions). The folder header on Home is the same `Surface tone="pane"` with the card radius 22 and the raised card face background (same as Today); no border, glass or second level. The body of an opened deck also uses the raised card face and separates from the header by geometry and spacing alone.
+Panes read **without shadows**: `Surface` itself never draws one. Depth belongs to the objects above the pane: the scale in `palette.js` has one token per object class — `pane` (a deck card, or the large-layout folder tile, resting on the page), `action` (primary button), `floating` (sheet, menu) and `card` (flashcard and its stack) — and the component that owns the object applies it. Rows, groups and insets stay flat and separate by fill alone. A shadow is a quiet contact shade under the object, never a glow, and it always follows fill — the surface still separates by its own fill first. A 1px ring on the scene pane at 30% `outlineSoft` is allowed in §10; deck and folder cards, settings groups and plates have no edge. Elements inside a pane (icon tile, row, input) are one step lighter than the pane; the v3 icon tile is 36px (except the selected Review deck at 44px) with radius 12 and an `iconSize.lg`/`xl` glyph; the `SettingsLine` tile is 40px; the "How it works" tiles in Review also carry a 1px ring (§10). For a darker/emphasis pane: `Surface tone="inset"` (fill only; a border only in §10's exceptions). On the shelf's list a folder is not a pane. Its heading is a flat row that sits directly on the page — a 32px folder glyph, the name, what it holds, and the due pill and chevron — with no fill, radius, border or shadow. The decks filed in it keep their own `Surface tone="pane"` cards at radius 22, so nothing ever paints a card behind a card, and the group separates from the shelf around it by spacing alone. The large layout's board grid is the exception: there a folder is a tile you open (`FolderCard`) and it stays a pane card at radius 22.
 
 The `fills` ladder is the depth scale, and it changed so separation reads without a border:
 `subtle 0.03 → inset 0.05 → tile 0.06 → control 0.075 → track 0.09`.
@@ -196,7 +196,7 @@ No screen draws a raw 1px divider.
 | --- | --- | --- |
 | `v3.radii.tile` | 12 | icon tile (app-bar actions are also 12px via `appBar.actionRadius`) |
 | `v3.radii.control` | 14 | button, input, segment, flat row |
-| `v3.radii.card` | 22 | deck/folder card, Review cards |
+| `v3.radii.card` | 22 | deck card, large-layout folder tile, Review cards |
 | `v3.radii.pane` | 24 | pane/hero; the default `Surface` radius |
 | `v3.radii.quizTile` | 16 | quiz HUD tile |
 | `radii.bar` | 3 | progress bar / 2–4px rail |
@@ -205,7 +205,7 @@ No screen draws a raw 1px divider.
 | `radii.sheet` | 28 | bottom sheet |
 | `radii.pill` | 9999 | chip, rail |
 
-`v3.radii.card` 22 is for deck/folder cards and Review cards; `v3.radii.pane` 24 is the default radius for `Surface` and heroes. Do not confuse the two.
+`v3.radii.card` 22 is for deck cards, the large-layout folder tile and Review cards; `v3.radii.pane` 24 is the default radius for `Surface` and heroes. Do not confuse the two.
 
 Control and row heights come from `heights`: `button` 52, `field` 44, `row` 60, `pageHeader` 64, `iconSm` 32, `icon` 38, `tile` 38, `tileLg` 44, `hit` 44…
 The v3 icon tile is 36px: app-bar actions place that 36px on a 44px hit target (`v3.appBar.actionTile`/`actionHit`), the Home and Review deck rows also have 36px tiles, and the selected deck in the Review hero is 44px. `ListRow` takes its 38/44 tiles from `heights.tile`/`tileLg` and `IconButton` takes its 32/38/44 diameters from `heights.iconSm`/`icon`/`iconLg`. `SettingsLine` has a 40px tile with radius 12.
@@ -258,7 +258,7 @@ Base components are imported from `@components/index`; v3 components from `@comp
 ### Component rules
 
 1. **`ListRow` is the only standard row** — `title`, `subtitle`, `icon`, `value`, `tile` (`sm`/`lg`/`none`), `density` (`compact`/`default`/`tall`), `iconTone`, `trailing`, `showChevron`, `highlighted`, `onPress`. Do not build a new hand-made row (`<Pressable>` + three `<AppText>`). Rows have no dividers; `divider` is kept only for compatibility and draws nothing — rows separate by height and the pane's padding. When a scan list genuinely needs a rule, use `ListDivider` with the inset above.
-2. **`Surface` is the only pane** — `tone` (`scene`/`pane`/`inset`/`control`), `radius` (`control`/`card`/`pane`), `padding` (`none`/`sm`/`md`). Do not put a duplicate `p-*` class on `Surface`. `Surface` never draws a shadow; a component that floats an object applies its own token (`shadow.pane` for a deck/folder card, `floating` for chrome, `card` for the flashcard) in its styles, and rows and groups inside a pane stay flat. Each screen has at most one `tone="scene"`.
+2. **`Surface` is the only pane** — `tone` (`scene`/`pane`/`inset`/`control`), `radius` (`control`/`card`/`pane`), `padding` (`none`/`sm`/`md`). Do not put a duplicate `p-*` class on `Surface`. `Surface` never draws a shadow; a component that floats an object applies its own token (`shadow.pane` for a deck or folder card, `floating` for chrome, `card` for the flashcard) in its styles, and rows and groups inside a pane stay flat. Each screen has at most one `tone="scene"`.
 3. **`SettingsHero` opens the Settings screen** — one `Surface`, one title, and the ledger of readings with aligned numbers. Then `SettingsChapter` with `SettingsLine`s; the last line of each chapter gets `last`.
 4. **`Button` knows its own height, radius and colour**; `className` only for width/layout (`flex-1`, `self-stretch`).
 5. **Sheets use `BottomSheetModal` + `SheetPanel`**; height from `heights.sheet*` — not a hand-rolled `Animated.View`. Menus come from `Menu`/`Select`; do not build a new hand-made menu.
@@ -302,7 +302,7 @@ A border appears only where it has **meaning**. Allowed cases:
 
 The default rule is that everything else separates by **fill**. An element never has a border + rim + shadow at the same time.
 
-**Folder model:** folders are a flat list and no folder sits inside another. Each folder's count is only its direct decks; there is no Location, no parent selection and no nested-indent guide. Folder card and deck card are both `Surface tone="pane"` at radius 22 and without a border; as top-level objects they carry `shadow.pane`.
+**Folder model:** folders are a flat list and no folder sits inside another. Each folder's count is only its direct decks; there is no Location, no parent selection and no nested-indent guide. On the shelf's list a folder is a flat heading row, not a pane: no fill, radius or shadow, just the glyph, name, count and chevron above its decks. In the board grid of the large layout the folder tile (`FolderCard`) is still a pane: `Surface tone="pane"` at radius 22, no border, with `shadow.pane`. A deck card is that same pane object wherever it appears.
 
 The Import screen, which had dozens of dashed boxes and decorative stamps, now has no borders at all. No `GlassCard`/`TopAppBar`/`v2` remains in the code.
 

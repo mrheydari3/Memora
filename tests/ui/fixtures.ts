@@ -18,6 +18,8 @@
 import type { Deck, DeckFolder, Flashcard } from '../../data/types';
 import { buildDevLibrary, type DevLibrary } from '../../data/devFixture';
 import { sampleCards, sampleDecks } from '../../data/seed';
+import { ENGLISH_CARD_COUNT, ENGLISH_DECK_IDS } from '../../data/englishVocab/index';
+import { ENGLISH_PACK_ID, STARTER_PACK_VERSION } from '../../data/englishPack';
 import { STORAGE_KEYS as K } from '../../data/storageKeys';
 import { FIXTURES, type FixtureId } from './surfaces';
 
@@ -25,10 +27,15 @@ const DAY = 86_400_000;
 
 /** The seed library's shipped deck; F0 and F5 must land here after boot. */
 export const SEED_DECK_NAME = sampleDecks[0]?.name ?? 'Schritt Plus Neu A2/B1';
-export const SEED_CARD_COUNT = Object.values(sampleCards).reduce(
-  (sum, cards) => sum + cards.length,
-  0
-);
+/**
+ * What a booted fresh install holds: the German seed plus the English CEFR pack,
+ * which `useDeckStore.load()` installs once on top of the seed.
+ */
+export const SEED_CARD_COUNT =
+  Object.values(sampleCards).reduce((sum, cards) => sum + cards.length, 0) + ENGLISH_CARD_COUNT;
+export const SEED_DECK_COUNT = sampleDecks.length + ENGLISH_DECK_IDS.length;
+/** The one folder the pack installs: the English CEFR course. */
+export const SEED_FOLDER_COUNT = 1;
 
 /** Exactly forty characters, so HM-13 has a folder name that must not overflow. */
 export const LONG_FOLDER_NAME = 'Folder name with forty characters'.padEnd(40, '.');
@@ -118,6 +125,17 @@ export function countsFromEntries(entries: Record<string, string>): StorageCount
   };
 }
 
+/**
+ * A fixture is a complete device, so it carries the starter-pack marker: this
+ * library has already received the bundled English pack, and booting it must not
+ * install five more decks into the surface under measurement. Only F0, which
+ * starts from empty storage, exercises the real delivery.
+ */
+const STARTER_PACKS_RECEIVED = JSON.stringify({
+  version: STARTER_PACK_VERSION,
+  installed: [ENGLISH_PACK_ID],
+});
+
 function libraryEntries(library: DevLibrary): Record<string, string> {
   return {
     [K.decks]: JSON.stringify(library.decks),
@@ -127,6 +145,7 @@ function libraryEntries(library: DevLibrary): Record<string, string> {
     [K.gameRecords]: JSON.stringify(library.gameRecords),
     [K.settings]: JSON.stringify(library.settings),
     [K.initialized]: '1',
+    [K.starterPacks]: STARTER_PACKS_RECEIVED,
   };
 }
 
@@ -198,12 +217,12 @@ export function buildFixture(id: FixtureId, now: number = Date.now()): FixtureSp
         label: 'Fresh install',
         install: 'storage',
         entries: {},
-        sentinel: {
-          installed: emptyCounts(),
-          booted: {
-            decks: sampleDecks.length,
-            cards: SEED_CARD_COUNT,
-            folders: 0,
+                  sentinel: {
+            installed: emptyCounts(),
+            booted: {
+              decks: SEED_DECK_COUNT,
+              cards: SEED_CARD_COUNT,
+            folders: SEED_FOLDER_COUNT,
             reviews: 0,
             initialized: true,
             gameRecords: 0,
@@ -261,6 +280,7 @@ export function buildFixture(id: FixtureId, now: number = Date.now()): FixtureSp
         [K.decks]: JSON.stringify(decks),
         [K.allCards]: JSON.stringify(cardsByDeck),
         [K.initialized]: '1',
+        [K.starterPacks]: STARTER_PACKS_RECEIVED,
       };
       const counts = countsFromEntries(entries);
       return {

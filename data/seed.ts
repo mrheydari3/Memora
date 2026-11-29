@@ -33,6 +33,7 @@ export const sampleDecks: Deck[] = [
     icon: 'language',
     color: '#FFD54F',
     rating: 4.8,
+    frontLanguage: 'de-DE',
     algorithmPreset: 'fsrs',
     newCardsPerDay: 20,
     maxCardsPerDay: 80,

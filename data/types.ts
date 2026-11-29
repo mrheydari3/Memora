@@ -91,6 +91,13 @@ export type Deck = {
   icon: string; // material icon name
   color: string; // accent tint for the icon tile
   rating?: number; // community rating (0-5)
+  /**
+   * The language the card fronts are written in, as a BCP-47 tag ('de-DE',
+   * 'en-US'). It names the front line in Study and picks the voice that reads
+   * it. Optional: a deck saved before this existed, or one imported without a
+   * declared language, falls back to the global TTS front voice.
+   */
+  frontLanguage?: string;
   algorithmPreset: AlgorithmPreset;
   newCardsPerDay: number; // default 20
   maxCardsPerDay: number; // default 80

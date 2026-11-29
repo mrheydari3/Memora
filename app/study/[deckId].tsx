@@ -457,7 +457,10 @@ export default function StudyScreen() {
     (currentCard.fsrs.state === 'Learning' || currentCard.fsrs.state === 'Relearning')
       ? `Step ${Math.min((currentCard.fsrs.learning_steps ?? 0) + 1, learningSteps.length)}/${learningSteps.length}`
       : null;
-  const frontLanguageCode = settings.ttsFrontVoiceLang;
+  // The card's own deck owns the front language; the global voice is only the
+  // fallback for decks that never declared one (older saves, plain imports).
+  const frontLanguageCode =
+    currentDeck?.frontLanguage ?? deck?.frontLanguage ?? settings.ttsFrontVoiceLang;
   const frontLanguage =
     LANGUAGE_NAMES[frontLanguageCode.split('-')[0] ?? ''] ?? frontLanguageCode;
   const audioLanguageCode = showAnswer ? settings.ttsBackVoiceLang : frontLanguageCode;
@@ -489,7 +492,7 @@ export default function StudyScreen() {
       ttsEnabled: settings.ttsEnabled,
       ttsReadWholeCard: settings.ttsReadWholeCard,
       ttsAutoPlay: settings.ttsAutoPlay,
-      ttsFrontVoiceLang: settings.ttsFrontVoiceLang,
+      ttsFrontVoiceLang: frontLanguageCode,
       ttsBackVoiceLang: settings.ttsBackVoiceLang,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -516,7 +519,7 @@ export default function StudyScreen() {
     if (showAnswer) {
       speak({ text: currentCard.back.text, language: settings.ttsBackVoiceLang });
     } else {
-      speak({ text: currentCard.front.text, language: settings.ttsFrontVoiceLang });
+      speak({ text: currentCard.front.text, language: frontLanguageCode });
     }
   };
 

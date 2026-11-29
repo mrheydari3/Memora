@@ -33,6 +33,9 @@ screenshots/
 /audit/
 /artifacts/
 
+# scrape cache for scripts/fetch-b-amooz-vocab.mjs — resumable, never committed
+scripts/.cache/
+
 # logs (dev-server redirects, harness runs)
 *.log
 
