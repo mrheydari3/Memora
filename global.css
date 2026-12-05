@@ -73,31 +73,6 @@ body {
   outline-color: theme('colors.primary');
 }
 
-/* A browser outline is square and ignores the card's radius. Draw focus as an
-   inset shadow on the rounded surface instead; the folder header/card is the
-   focused element. A deck's face receives the ring from its inner trigger, so
-   the options rail is part of the row's focus shape. */
-[data-testid='folder-group']:focus-visible,
-[data-testid='folder-card']:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px theme('colors.primary');
-}
-
-/* Keep the square outline as the fallback; only suppress it where the face can
-   receive the rounded shadow via :has(). The face is the painted surface, not
-   the shell: an inset shadow on the shell sits under the opaque deck pane and
-   is invisible. */
-@supports selector(:has(*)) {
-  [data-testid='deck-row-face']:has([data-testid='deck-row']:focus-visible) {
-    outline: none;
-    box-shadow: inset 0 0 0 2px theme('colors.primary');
-  }
-
-  [data-testid='deck-row']:focus-visible {
-    outline: none;
-  }
-}
-
 ::selection {
   background-color: theme('colors.accent-soft');
   color: theme('colors.on-primary');
@@ -142,31 +117,6 @@ body {
   [class*='r-textOverflow'] {
     pointer-events: none;
   }
-}
-
-/* The composer's prompt and answer sit directly on the card, so the
-   browser's rectangular outline would read as a second card edge. Keep the
-   audit-visible keyboard ring, but inset and rounded to sit inside each
-   writing face. */
-.composer-input:focus-visible {
-  outline: none;
-  border-radius: 10px;
-  box-shadow: inset 0 0 0 2px theme('colors.primary');
-}
-
-/*
- * Long ledgers without a second scroll container.
- *
- * A deck can hold thousands of cards and the screen renders them as one list, so
- * every row used to cost layout and paint even when it was thousands of pixels
- * away. `content-visibility: auto` lets the browser skip both for the rows that
- * are off screen while keeping them in the document — find-in-page and keyboard
- * focus still reach them — and the intrinsic size keeps the scroll height honest
- * so the scrollbar does not jump while scrolling.
- */
-.defer-render {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 64px;
 }
 
 /*
