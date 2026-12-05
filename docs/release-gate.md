@@ -62,7 +62,7 @@ data to work around this; resolve the permission or replace the source. See
 | `npx tsc --noEmit` | 0 errors |
 | `npm test -- --run` | 310/310 |
 | `npm run test:surfaces` | 54 surfaces / 22 routes |
-| `npm run test:e2e` | 64/64 in 1.2 min |
+| `npm run test:e2e` | 64/64 in 59.7 s |
 | axe | 0 violations across 18 routes |
 | Targets | every measured control ≥ 44×44 CSS px |
 | Keyboard | Home → review → Results → Home, visible 2px `rgb(124, 187, 255)` ring on every stop |
