@@ -150,7 +150,7 @@ See [storage-v4-migration.md](storage-v4-migration.md).
 ## 8. Release boundary
 
 There are **no unresolved blockers**; see [release-gate.md](release-gate.md).
-Memora 4.0 deploys as a web/PWA build. No Android device proof, native package or
+Memora 4.0 deploys as a web/PWA build. No Android device, native package or
 store submission is required.
 
 Firefox/WebKit and real screen-reader runs remain unverified, not blocked. The
