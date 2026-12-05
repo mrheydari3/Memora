@@ -218,16 +218,16 @@ proves a four-card review still reaches Results with the notice visible.
 | Gate | Command | Result |
 | --- | --- | ---: |
 | TypeScript | `npx tsc --noEmit` | **0 errors** |
-| Domain/unit | `npm test -- --run` | **316/316** |
+| Domain/unit | `npm test -- --run` | **319/319** |
 | Surface manifest | `npm run test:surfaces` | **11/11** assertions; **54 surfaces / 22 routes** |
 | Fixture contract | `npm run test:fixtures` | **13/13** |
-| Browser | `npm run test:e2e` | **65/65** |
+| Browser | `npm run test:e2e` | **84/84** |
 | Web export | `npm run build:web` | **exit 0** |
 | Deploy bundle | `npm run deploy:prepare` | **4.96 MiB / 32 files** |
 
 Playwright is Chromium-only, 4 workers, 390×844 dark, fully parallel. Specs:
-a11y 24, flows 6, home-experience 10, phase13 3, quiz-result 3, shell 7,
-skeleton 3, statistics 4, tab-bar-gestures 5.
+a11y 24, flows 6, home-experience 10, phase13 3, practice 19, quiz-result 3,
+shell 7, skeleton 3, statistics 4, tab-bar-gestures 5.
 
 `npm run check:design` currently reports **45 pre-existing route-level
 exceptions** (raw route colours/icon sizes and existing borders); the storage
@@ -282,7 +282,7 @@ is required to study. The PWA manifest and opt-in service worker remain.
 Hadi asked for **no further offline work** in this phase. Therefore:
 
 - The optional offline/install feature is shipped as-is and is **not** part of
-  the 65-test suite.
+  the 84-test suite.
 - No verified “install, go offline, complete a session, reopen offline” claim is
   made.
 - The release does not depend on service-worker behavior.

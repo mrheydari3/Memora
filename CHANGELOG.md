@@ -97,9 +97,9 @@ Persian curriculum and five learning destinations.
 | Gate | Result |
 | --- | --- |
 | TypeScript | 0 errors |
-| Unit | 316 / 316 |
+| Unit | 319 / 319 |
 | Surfaces | 54 surfaces / 22 routes |
-| Playwright | 65 / 65 |
+| Playwright | 84 / 84 |
 | axe | 0 violations across 18 routes |
 | Build JS | 2,813,319 B (v3 baseline 3,331,427 B) |
 | Build CSS | 12,205 B (baseline 14,091 B) |

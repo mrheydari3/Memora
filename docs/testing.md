@@ -19,9 +19,9 @@ Measured on the 4.0 tree:
 | Gate | Command | Result |
 | --- | --- | ---: |
 | Types | `npx tsc --noEmit` | 0 errors |
-| Unit/domain | `npm test -- --run` | 316 passing |
+| Unit/domain | `npm test -- --run` | 319 passing |
 | Surfaces | `npm run test:surfaces` | 54 surfaces / 22 routes |
-| Browser | `npm run test:e2e` | 65/65 |
+| Browser | `npm run test:e2e` | 84/84 |
 | Export | `npm run build:web` | exit 0 |
 
 `test:e2e` starts Expo on `http://localhost:8081` when `BASE_URL` is unset and
@@ -106,10 +106,32 @@ Config:
 | `quiz-result.spec.ts` | 3 | Results route, direct reload, empty state |
 | `statistics.spec.ts` | 4 | stored totals, post-session update, empty and responsive |
 | `skeleton.spec.ts` | 3 | launch skeleton variants and reduced motion |
-| **Total** | **65** | |
+| `practice.spec.ts` | 19 | all nine modes: full session, wrong/unanswered/leave paths, score, persistence, axe |
+| **Total** | **84** | |
 
 `tests/e2e/v4.ts` is the only seeding helper. It writes a valid v4 root with
 reviewed/learning/due words so a test never depends on a previous test’s run.
+
+### Practice modes
+
+`practice.spec.ts` plays every mode in the 4.0 practice centre through the real
+runner and bundled curriculum: Quick Recall, Reverse Recall, Spelling,
+Listening, Word Matching, Fill in the Blank, Speed Challenge, Difficult Words
+and Mixed Practice.
+
+- Each mode completes every generated item and checks the Results score against
+  the fixed denominator and the answers given.
+- A second run checks a wrong first answer, an unanswered step that cannot be
+  skipped, leaving/returning, a browser reload, and a manual Results visit
+  before the last item.
+- The v4 root must gain one practice summary and the expected mistake events;
+  it must not gain review events, lesson completions or a changed scheduling
+  field for any practiced word. Results survive a reload.
+- One full-size test crosses the 512 KB root threshold and repeats the answer,
+  reload and completion checks through the chunked save path.
+- Spelling and Fill in the Blank are completed with the keyboard only. Matching
+  asserts the English-column then Persian-column focus order. Axe runs on every
+  practice session and every practice Results screen, not only `/practice`.
 
 ### Accessibility checks
 
@@ -151,7 +173,11 @@ and `find` on this output, not from a bundler estimate.
 - **A real screen reader** (VoiceOver/TalkBack/NVDA) was not driven. Axe,
   accessible-name checks and keyboard navigation are the automated evidence.
 - **Browser pinch zoom** is not simulated; 200% is CSS text scaling.
-- **Service-worker offline** is implemented but not part of the 65-test suite;
+- **Practice audio output** is not acoustically verified in headless Chromium.
+  The Listening route, play control, scoring and persistence are covered.
+- **Speed Challenge’s clock** is not implemented in the runner; the session and
+  score are covered, but time pressure itself is unverified.
+- **Service-worker offline** is implemented but not part of the 84-test suite;
   it is an optional cache and the release does not claim a verified offline
   install path.
 - **Performance** is compared by exported bytes, not by device runtime. See

@@ -12,15 +12,16 @@ unverified are listed separately and are not conditions for publishing.
 | Gate | Result |
 | --- | --- |
 | `npx tsc --noEmit` | 0 errors |
-| `npm test -- --run` | 316/316 |
+| `npm test -- --run` | 319/319 |
 | `npm run test:surfaces` | 54 surfaces / 22 routes |
-| `npm run test:e2e` | 65/65 |
+| `npm run test:e2e` | 84/84 |
 | axe | 0 violations across 18 routes |
 | Targets | every measured control ≥ 44×44 CSS px |
 | Keyboard | Home → review → Results → Home, visible 2px `rgb(124, 187, 255)` ring on every stop |
 | 200% text | six surfaces, no clipping/overflow/overlap |
 | Responsive | 320 / 390 / 768 / 1024 / 1440 clean |
 | Storage | quota failure, chunked full-size write, prune-and-retry and in-memory completion covered |
+| Practice | nine modes complete with score, failure, persistence and axe checks |
 | `npm run build:web` | exit 0 |
 
 The 23 controls renamed in the accessibility pass, the Dictionary/Profile target
@@ -45,7 +46,11 @@ fixes and the 200% defects are recorded in [final-report.md](final-report.md).
 - **Quota recovery can prune the v3 backup.** If a save has to free space, the
   backup and its chunks are removed, `backupPrunedAt` is recorded, and rollback
   is no longer available. The current root and card key are never pruned.
-- **Optional offline/install** is implemented but not part of the 65-test suite.
+- **Practice audio output** is not acoustically verified; Listening controls,
+  scoring and persistence are covered.
+- **Speed Challenge’s clock** is not implemented, so time pressure is unverified
+  even though the session and score are covered.
+- **Optional offline/install** is implemented but not part of the 84-test suite.
   The release makes no verified offline-install claim.
 - **Settings persistence is split.** Toggles still write `memory:settings` while
   learning state writes the v4 root. Migration/export preserves both.

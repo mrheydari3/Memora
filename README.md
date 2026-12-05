@@ -181,9 +181,9 @@ results are recorded in [docs/final-report.md](docs/final-report.md).
 
 ```text
 TypeScript          0 errors
-Unit                316 / 316
+Unit                319 / 319
 Surfaces            54 surfaces / 22 routes
-Playwright          65 / 65
+Playwright          84 / 84
 Production export   exit 0
 ```
 
