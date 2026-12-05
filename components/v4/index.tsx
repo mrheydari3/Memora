@@ -92,11 +92,14 @@ export function SkeletonGroup({
   children,
   label = 'Loading content',
   delay = 300,
+  gap = 0,
   testID = 'skeleton-group',
 }: {
   children: React.ReactNode;
   label?: string;
   delay?: number;
+  /** The section rhythm of the content being replaced. */
+  gap?: number;
   testID?: string;
 }) {
   const [shown, setShown] = useState(delay <= 0);
@@ -118,7 +121,7 @@ export function SkeletonGroup({
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       aria-busy
-      style={{ gap: 0 }}
+      style={{ gap }}
     >
       {children}
     </View>

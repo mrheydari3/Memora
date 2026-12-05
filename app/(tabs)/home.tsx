@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { useToday } from '../../hooks/useToday';
@@ -123,6 +123,14 @@ export default function HomeScreen() {
         title={wide ? 'Home' : undefined}
         maxWidth={980}
         tabClearance
+        actions={
+          <SkeletonGroup label="Loading Home actions">
+            <View style={{ flexDirection: 'row', gap: 2 }}>
+              <SkeletonBlock width={44} height={44} radius={22} />
+              <SkeletonBlock width={44} height={44} radius={22} />
+            </View>
+          </SkeletonGroup>
+        }
       >
         {loadError ? (
           <View style={{ paddingTop: 24 }}>
@@ -492,45 +500,72 @@ export default function HomeScreen() {
 }
 
 function HomeSkeleton() {
+  const { width } = useWindowDimensions();
+  const stackLegend = width < 360;
+  const stackToday = width < 360;
   return (
     <View style={{ paddingTop: 10, gap: 20 }}>
-      <SkeletonGroup label="Loading Home">
-        <SkeletonBlock width={168} height={12} radius={6} />
+      <SkeletonGroup label="Loading Home" gap={20}>
+        <SkeletonBlock width={168} height={20} radius={6} />
 
         <TwoColumn>
           <View style={{ gap: 16 }}>
-            <Pane tone="scene" style={{ gap: 14 }}>
+            <Pane tone="scene" style={{ gap: 14, minHeight: stackLegend ? 356 : 331 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-                <SkeletonBlock width={96} height={10} radius={5} />
-                <SkeletonBlock width={68} height={22} radius={999} />
+                <SkeletonBlock width={96} height={14} radius={5} />
+                <SkeletonBlock width={78} height={30} radius={999} />
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
-                <SkeletonBlock width={54} height={56} radius={12} />
-                <SkeletonBlock width={112} height={14} radius={7} style={{ marginBottom: 7 }} />
+                <SkeletonBlock width={42} height={48} radius={12} />
+                <SkeletonBlock width={112} height={18} radius={7} style={{ marginBottom: 6 }} />
               </View>
-              <SkeletonBlock width="62%" height={12} radius={6} />
+              <SkeletonBlock width="62%" height={18} radius={6} />
               <SkeletonBlock height={10} radius={999} />
-              <View style={{ flexDirection: 'row', gap: 14 }}>
-                <SkeletonBlock width={64} height={10} radius={5} />
-                <SkeletonBlock width={58} height={10} radius={5} />
-                <SkeletonBlock width={72} height={10} radius={5} />
-              </View>
-              <SkeletonBlock height={56} radius={14} />
-              <SkeletonBlock width="78%" height={10} radius={5} />
+              {stackLegend ? (
+                <View style={{ gap: 8 }}>
+                  <View style={{ flexDirection: 'row', gap: 14 }}>
+                    <SkeletonBlock width={64} height={14} radius={5} />
+                    <SkeletonBlock width={58} height={14} radius={5} />
+                  </View>
+                  <SkeletonBlock width={82} height={14} radius={5} />
+                </View>
+              ) : (
+                <View style={{ flexDirection: 'row', gap: 14 }}>
+                  <SkeletonBlock width={64} height={14} radius={5} />
+                  <SkeletonBlock width={58} height={14} radius={5} />
+                  <SkeletonBlock width={82} height={14} radius={5} />
+                </View>
+              )}
+              <SkeletonBlock height={52} radius={14} />
+              <SkeletonText
+                lines={width >= 700 ? 1 : stackLegend ? 3 : 2}
+                lineHeight={12}
+                gap={6}
+              />
             </Pane>
 
-            <Pane style={{ gap: 14 }}>
+            <Pane style={{ gap: 12 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
                 <SkeletonBlock width={72} height={20} radius={7} />
-                <SkeletonBlock width={64} height={22} radius={999} />
+                <SkeletonBlock width={64} height={26} radius={999} />
               </View>
-              <SkeletonBlock width="58%" height={12} radius={6} />
+              <SkeletonBlock width="58%" height={14} radius={6} />
               <SkeletonBlock height={8} radius={999} />
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <SkeletonBlock width={72} height={22} radius={999} />
-                <SkeletonBlock width={76} height={22} radius={999} />
-                <SkeletonBlock width={82} height={22} radius={999} />
-              </View>
+              {stackToday ? (
+                <View style={{ gap: 8 }}>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <SkeletonBlock width={72} height={26} radius={999} />
+                    <SkeletonBlock width={76} height={26} radius={999} />
+                  </View>
+                  <SkeletonBlock width={82} height={26} radius={999} />
+                </View>
+              ) : (
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <SkeletonBlock width={72} height={26} radius={999} />
+                  <SkeletonBlock width={76} height={26} radius={999} />
+                  <SkeletonBlock width={82} height={26} radius={999} />
+                </View>
+              )}
             </Pane>
 
             <Pane style={{ gap: 12 }}>
@@ -538,23 +573,12 @@ function HomeSkeleton() {
                 <SkeletonBlock width={108} height={10} radius={5} />
                 <SkeletonBlock width={40} height={22} radius={8} />
               </View>
-              <SkeletonBlock width={92} height={22} radius={7} />
-              <SkeletonBlock width="52%" height={12} radius={6} />
+              <SkeletonBlock width={92} height={28} radius={7} />
+              <SkeletonBlock width="52%" height={18} radius={6} />
               <SkeletonBlock height={8} radius={999} />
               <SkeletonBlock height={44} radius={14} />
             </Pane>
 
-            <Pane style={{ gap: 10 }}>
-              <SkeletonBlock width={104} height={10} radius={5} />
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <SkeletonBlock width={38} height={38} radius={12} />
-                <View style={{ flex: 1, gap: 6 }}>
-                  <SkeletonBlock width="64%" height={12} radius={6} />
-                  <SkeletonBlock width="82%" height={10} radius={5} />
-                </View>
-                <SkeletonBlock width={44} height={10} radius={5} />
-              </View>
-            </Pane>
           </View>
 
           <View style={{ gap: 16 }}>
@@ -566,9 +590,9 @@ function HomeSkeleton() {
                   <SkeletonBlock width={32} height={32} radius={999} />
                 </View>
               </View>
-              <SkeletonBlock width={86} height={26} radius={8} />
-              <SkeletonBlock width={64} height={18} radius={6} />
-              <SkeletonBlock width="92%" height={10} radius={5} />
+              <SkeletonBlock width={86} height={32} radius={8} />
+              <SkeletonBlock width={64} height={28} radius={6} />
+              <SkeletonBlock width="92%" height={20} radius={5} />
             </Pane>
 
             <Pane style={{ gap: 12 }}>
@@ -576,12 +600,12 @@ function HomeSkeleton() {
                 <SkeletonBlock width={72} height={14} radius={6} />
                 <SkeletonBlock width={56} height={10} radius={5} />
               </View>
-              <View style={{ height: 76, flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-                {[34, 48, 40, 58, 44, 52, 38].map((height, index) => (
+              <View style={{ height: 126, flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+                {[52, 68, 58, 82, 64, 74, 54].map((height, index) => (
                   <SkeletonBlock key={index} height={height} radius={4} style={{ flex: 1 }} />
                 ))}
               </View>
-              <SkeletonBlock width="76%" height={10} radius={5} />
+              <SkeletonBlock width="76%" height={16} radius={5} />
             </Pane>
 
             <SkeletonBlock height={46} radius={14} />
@@ -597,12 +621,13 @@ function HomeSkeleton() {
                   style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}
                 >
                   <View style={{ flex: 1, gap: 4 }}>
-                    <SkeletonBlock width="42%" height={12} radius={6} />
-                    <SkeletonBlock width="24%" height={9} radius={4} />
+                    <SkeletonBlock width="42%" height={14} radius={6} />
+                    <SkeletonBlock width="24%" height={10} radius={4} />
                   </View>
-                  <SkeletonBlock width={54} height={22} radius={999} />
+                  <SkeletonBlock width={54} height={26} radius={999} />
                 </View>
               ))}
+              <SkeletonBlock height={44} radius={14} style={{ marginTop: 6 }} />
             </Pane>
           </View>
         </TwoColumn>
