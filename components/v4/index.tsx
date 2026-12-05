@@ -4,6 +4,7 @@ import {
   Pressable,
   StyleSheet,
   View,
+  useWindowDimensions,
   type ViewStyle,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -227,12 +228,19 @@ export function LevelBadge({ code }: { code: LevelCode }) {
 }
 
 export function StatStrip({ items }: { items: { value: string | number; label: string }[] }) {
+  const { width } = useWindowDimensions();
+  const fourAcross = items.length >= 4 && width >= 700;
   return (
     <View style={{ flexDirection: 'row', gap: 20, flexWrap: 'wrap' }}>
       {items.map((item) => (
         <View
           key={item.label}
-          style={{ minWidth: 72, gap: 1, flexGrow: items.length >= 4 ? 1 : 0, flexBasis: items.length >= 4 ? '40%' : 'auto' }}
+          style={{
+            minWidth: 72,
+            gap: 1,
+            flexGrow: items.length >= 4 ? 1 : 0,
+            flexBasis: fourAcross ? '20%' : items.length >= 4 ? '40%' : 'auto',
+          }}
         >
           <AppText variant="title" weight="bold" style={{ ...v3.type.stat }}>
             {item.value}

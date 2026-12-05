@@ -73,11 +73,11 @@ function seedRoot() {
     kind: 'lesson',
     label: 'A1 · Lesson 8',
     lessonId: 'l-a1-08',
-    total: 24,
-    correct: 21,
+    total: 12,
+    correct: 11,
     durationMs: 315000,
     newWords: 12,
-    words: ids.slice(84, 96).map((wordId, i) => ({ wordId, correct: i % 5 !== 0 })),
+    words: ids.slice(84, 96).map((wordId, i) => ({ wordId, correct: i !== 0 })),
     finishedAt: new Date(now - 1800000).toISOString(),
   };
   return JSON.stringify({
