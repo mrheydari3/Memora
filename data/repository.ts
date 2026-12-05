@@ -17,6 +17,7 @@ import type {
 } from './types';
 import type { StarterPackState } from './englishPack';
 import { STORAGE_KEYS } from './storageKeys';
+import { parseSettingsValue, type SettingsReadResult } from './settingsValue';
 
 // ---- Storage Keys -----------------------------------------------------------
 
@@ -105,8 +106,18 @@ export async function saveStreakSkips(skips: StreakSkip[]): Promise<void> {
 
 // ---- Settings ---------------------------------------------------------------
 
+/**
+ * Missing and malformed settings are different states. Treating a parse
+ * failure as "no settings" lets the next save replace a recoverable value with
+ * defaults.
+ */
+export async function readSettings(): Promise<SettingsReadResult> {
+  return parseSettingsValue(await AsyncStorage.getItem(KEYS.settings));
+}
+
 export async function loadSettings(): Promise<Settings | null> {
-  return getJSON<Settings>(KEYS.settings);
+  const result = await readSettings();
+  return result.status === 'valid' ? result.settings : null;
 }
 
 export async function saveSettings(settings: Settings): Promise<void> {

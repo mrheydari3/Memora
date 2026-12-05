@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Settings } from '../data/types';
 import * as repo from '../data/repository';
+import { createSerialQueue } from '../services/storage/serialQueue';
 
 /** What a fresh install starts with, and what Developer restore returns to. */
 export const defaultSettings: Settings = {
@@ -23,24 +24,45 @@ type SettingsStore = {
   loaded: boolean;
   /** Set when the first read fails; the app offers a retry instead of defaults. */
   loadError: string | null;
+  /** Corrupt settings were preserved; defaults are in memory until an edit. */
+  loadWarning: string | null;
+  /** A settings write failed; the UI must not imply it was saved. */
+  saveError: string | null;
 
   load: () => Promise<void>;
   update: (partial: Partial<Settings>) => Promise<void>;
 };
 
+/** Serialize writes so two quick edits cannot overwrite each other. */
+const settingsWrites = createSerialQueue();
+
 export const useSettingsStore = create<SettingsStore>((set, get) => ({
   settings: defaultSettings,
   loaded: false,
   loadError: null,
+  loadWarning: null,
+  saveError: null,
 
   load: async () => {
-    set({ loadError: null });
+    set({ loadError: null, loadWarning: null });
     try {
-      const saved = await repo.loadSettings();
+      const read = await repo.readSettings();
+      if (read.status === 'corrupt') {
+        // Do not write defaults over the raw value. The learner sees the
+        // warning; the next explicit edit replaces the corrupt file.
+        set({
+          settings: defaultSettings,
+          loaded: true,
+          loadWarning:
+            'Your saved settings were unreadable. Memora is using defaults and has not overwritten the file.',
+        });
+        return;
+      }
       // Merge rather than replace: settings saved by an earlier build lack the
       // newer game toggles, which must keep their defaults instead of undefined.
       set({
-        settings: saved ? { ...defaultSettings, ...saved } : defaultSettings,
+        settings:
+          read.status === 'valid' ? { ...defaultSettings, ...read.settings } : defaultSettings,
         loaded: true,
       });
     } catch {
@@ -50,7 +72,15 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
 
   update: async (partial) => {
     const settings = { ...get().settings, ...partial };
-    await repo.saveSettings(settings);
-    set({ settings });
+    set({ settings, saveError: null });
+    // Read the merged snapshot when the queued task runs, not when it is
+    // enqueued: a second edit made before this write starts is included.
+    const save = settingsWrites(() => repo.saveSettings(get().settings));
+    try {
+      await save;
+      set({ saveError: null, loadWarning: null });
+    } catch {
+      set({ saveError: 'Your settings could not be saved. The change is active for this tab only.' });
+    }
   },
 }));
