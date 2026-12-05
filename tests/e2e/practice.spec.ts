@@ -81,6 +81,41 @@ async function start(page: Page, mode: PracticeMode): Promise<void> {
     .toBe(mode);
 }
 
+async function choiceLayout(page: Page) {
+  return page.evaluate(() => {
+    const box = (element: Element) => {
+      const rect = element.getBoundingClientRect();
+      return {
+        top: rect.top,
+        bottom: rect.bottom,
+        left: rect.left,
+        right: rect.right,
+        width: rect.width,
+        height: rect.height,
+      };
+    };
+    const list = document.querySelector<HTMLElement>('[data-testid="choice-options"]');
+    const footer = document.querySelector<HTMLElement>('[data-testid="session-footer"]');
+    const scroll = document.querySelector<HTMLElement>('[data-testid="screen-scroll"]');
+    const prompt = document.querySelector<HTMLElement>('[data-testid="choice-prompt"]');
+    if (!list || !footer || !scroll || !prompt) throw new Error('choice layout is not mounted');
+    const radios = [...document.querySelectorAll<HTMLElement>('[role="radio"]')];
+    const promptHeading = prompt.querySelector<HTMLElement>('[role="heading"]');
+    const optionText = radios[0]?.querySelector<HTMLElement>('[lang]');
+    return {
+      list: box(list),
+      footer: box(footer),
+      scrollHeight: scroll.scrollHeight,
+      scrollClientHeight: scroll.clientHeight,
+      overflow:
+        Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth,
+      radios: radios.map(box),
+      promptAlign: promptHeading ? getComputedStyle(promptHeading).textAlign : null,
+      optionAlign: optionText ? getComputedStyle(optionText).textAlign : null,
+    };
+  });
+}
+
 function weight(step: Step): number {
   return step.kind === 'match' ? step.pairs.length : 1;
 }
@@ -362,6 +397,43 @@ for (const mode of MODES) {
     await assertPracticeWrites(page, before, mode, total, expectedCorrect, expectedMistakes);
   });
 }
+
+test('choice options fill the phone body and stay usable in landscape and at 200% text', async ({ page }) => {
+  await start(page, 'quick');
+  expect((await currentStep(page)).kind).toBe('choice');
+
+  const portrait = await choiceLayout(page);
+  expect(portrait.radios).toHaveLength(4);
+  expect(portrait.scrollHeight).toBeLessThanOrEqual(portrait.scrollClientHeight + 1);
+  expect(portrait.overflow).toBeLessThanOrEqual(1);
+  expect(portrait.list.height).toBeGreaterThan(4 * 64);
+  expect(portrait.footer.top - portrait.list.bottom).toBeGreaterThanOrEqual(0);
+  expect(portrait.footer.top - portrait.list.bottom).toBeLessThanOrEqual(64);
+
+  const heights = portrait.radios.map((radio) => radio.height);
+  expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
+  expect(portrait.promptAlign).toBe('center');
+  expect(portrait.optionAlign).toBe('center');
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(300);
+  const landscape = await choiceLayout(page);
+  expect(landscape.overflow).toBeLessThanOrEqual(1);
+  expect(landscape.radios).toHaveLength(4);
+  expect(landscape.radios.every((radio) => radio.height >= 44)).toBe(true);
+  expect(landscape.radios.every((radio) => radio.left >= -1 && radio.right <= 845)).toBe(true);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+  });
+  await page.waitForTimeout(400);
+  const zoomed = await choiceLayout(page);
+  expect(zoomed.overflow).toBeLessThanOrEqual(1);
+  expect(zoomed.radios).toHaveLength(4);
+  expect(zoomed.radios.every((radio) => radio.height >= 44)).toBe(true);
+  expect(zoomed.radios.every((radio) => radio.left >= -1 && radio.right <= 391)).toBe(true);
+});
 
 test('practice answers survive a reload through the chunked v4 save path', async ({ page }) => {
   await seedV4(page, { introduced: 2600 });
