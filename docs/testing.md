@@ -1,8 +1,8 @@
 # Testing
 
-Memora has five verification layers: TypeScript, Node domain tests, route
-manifest checks, the design-token guard, and Playwright against the Expo web
-build. The numbers below
+Memora has six verification layers: TypeScript, Node domain tests, route
+manifest checks, the design-token guard, Playwright against the Expo web
+build, and the production boot suite. The numbers below
 were produced by the commands shown; there is no separate “expected” table to
 keep in sync.
 
@@ -23,7 +23,8 @@ Measured on the 4.0 tree:
 | Types | `npx tsc --noEmit` | 0 errors |
 | Unit/domain | `npm test -- --run` | 319 passing |
 | Surfaces | `npm run test:surfaces` | 54 surfaces / 22 routes |
-| Browser | `npm run test:e2e` | 85/85 |
+| Browser | `npm run test:e2e` | 86/86 |
+| Production boot | `npm run test:boot` | 6/6 |
 | Export | `npm run build:web` | exit 0 |
 | Design tokens | `npm run check:design` | clean (61 files) |
 
@@ -108,9 +109,10 @@ Config:
 | `phase13.spec.ts` | 3 | session-write/reload race and post-session state |
 | `quiz-result.spec.ts` | 3 | Results route, direct reload, empty state |
 | `statistics.spec.ts` | 4 | stored totals, post-session update, empty and responsive |
-| `skeleton.spec.ts` | 3 | launch skeleton variants and reduced motion |
+| `skeleton.spec.ts` | 3 | launch skeleton variants, busy/decorative state and reduced motion |
 | `practice.spec.ts` | 20 | all nine modes: full session, wrong/unanswered/leave paths, score, persistence, axe, full-height choice layout |
-| **Total** | **85** | |
+| `startup.spec.ts` | 1 | both stores hydrate before a route mounts |
+| **Total** | **86** | |
 
 `tests/e2e/v4.ts` is the only seeding helper. It writes a valid v4 root with
 reviewed/learning/due words so a test never depends on a previous test’s run.
@@ -189,7 +191,7 @@ and `find` on this output, not from a bundler estimate.
 - **Speed Challenge** is a six-question fluency drill and its copy makes no
   clock claim. Time pressure is not implemented, so it is neither promised nor
   claimed as verified.
-- **Service-worker offline** is implemented but not part of the 85-test suite;
+- **Service-worker offline** is implemented but not part of the 86-test suite;
   it is an optional cache and the release does not claim a verified offline
   install path.
 - **Performance** is compared by exported bytes, not by device runtime. See

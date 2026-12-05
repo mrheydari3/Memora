@@ -212,3 +212,62 @@ stale assertion and an environment prerequisite that was resolved. The audit
 does not accept the green suite as proof that the 36 backlog items are absent:
 the register records 28 confirmed, one reproduced, five conditional, one
 intentional, and one not-reproducible item at baseline.
+
+## 10. Phase One result on the repair branch
+
+Phase One addressed BUG-01, BUG-02, and BUG-34. The audit documents and the
+three fixes are separate commits on `repair/v4-audit`; nothing was merged into
+`main`, force-pushed, deployed, or published.
+
+### What changed
+
+- **BUG-01:** `vercel.json` now declares `framework: null`, `npm ci`,
+  `npm run build:web`, `dist`, and the SPA rewrite. `package.json` declares the
+  supported Node engine. `tests/boot/deployment.spec.ts` checks the contract.
+- **BUG-02:** `app/_layout.tsx` now owns both store loads, mounts routes only
+  after Settings and Learning are ready, shows the existing launch shell while
+  waiting, exposes a bounded failure state with Retry, and stops route bodies
+  from calling hydration during render. `tests/e2e/startup.spec.ts` proves the
+  route body is absent while the root is still hydrating.
+- **BUG-34:** the production document no longer checks `navigator.webdriver` or
+  accepts a `?boot=1` bypass. The boot suite uses a normal URL. Browser helpers
+  wait for the real launch layer, and the stale v3 copy assertion now checks
+  current v4 Home content.
+
+### Final Phase One gates
+
+All commands below were run on the final Phase One source tree, after rebuilding
+the export.
+
+| Command | Result |
+| --- | --- |
+| `npx tsc --noEmit` | exit 0; no diagnostics |
+| `npm test` | **319/319 passing** |
+| `npm run test:surfaces` | **11/11 passing**; 54 surfaces / 22 routes |
+| `npm run test:fixtures` | **13/13 passing** |
+| `npm run check:design` | clean, **61 files** |
+| `npm run test:e2e` | **86/86 passing** (85 baseline + startup gate) |
+| `npm run test:boot` | **6/6 passing** against the production export |
+| `npm run build:web` | exit 0; **87 files**, **15,512,906 bytes** |
+| JavaScript | **2,814,746 bytes** |
+| CSS | **12,205 bytes** |
+| `npm run deploy:prepare` | exit 0; **5,198,209 bytes**, 32 files |
+
+The production export was served locally for the boot suite. No Vercel hosted
+build was run, so BUG-01 is verified at configuration/local-export level only.
+
+### Remaining limitations from Phase One
+
+- BUG-04 still caches a failed migration promise; the recovery screen can retry
+  Settings and non-migration learning failures, but a failed migration may need
+  a process-level retry until Phase Two.
+- The startup failure state was not exercised against real corrupt storage in a
+  browser; the focused test covers the happy-path gate and timeout is source
+  reviewed rather than time-elapsed in CI.
+- BUG-33 remains: the static document still makes predetermined diagnostic
+  claims (including `SYSTEM v3.2.0`). Removing the bypass exposes that behavior;
+  it was not silently reclassified as fixed.
+- BUG-35 and BUG-36 remain: the boot offline test still targets `/offline` and
+  registers the worker directly. It passes, but it does not yet prove the real
+  Settings interaction.
+- Production deployment and real-device/PWA verification remain out of scope.

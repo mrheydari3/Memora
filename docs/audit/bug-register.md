@@ -34,6 +34,14 @@ recovery, or safety behavior is wrong; **Medium** means a functional or trust
 defect with a workaround; **Low** means documented cleanup or a deliberate
 limitation.
 
+## Phase One result
+
+Phase One implemented BUG-01, BUG-02, and BUG-34 on `repair/v4-audit`. Their
+status remains the baseline classification above; resolution evidence is
+recorded in each entry and in
+[repository-audit.md](./repository-audit.md#10-phase-one-result-on-the-repair-branch).
+No later-phase bug is marked fixed.
+
 ## Register
 
 ### BUG-01 — Incomplete Vercel build configuration
@@ -57,8 +65,8 @@ limitation.
   Node engine constraint.
 - **Regression test:** deployment configuration assertions plus the production
   export and deep-link checks.
-- **Verification:** `npm run build:web` and `npm run deploy:prepare`; no
-  production Vercel deployment is authorized.
+- **Verification:** deployment spec passes; `npm run build:web` and
+  `npm run deploy:prepare` pass. No production Vercel deployment is authorized.
 - **Remaining limitation:** Vercel's hosted build was not run without project
   credentials.
 
@@ -86,7 +94,8 @@ limitation.
   error/retry state.
 - **Regression test:** startup gate test plus the full browser suite; each route
   now starts from hydrated state.
-- **Verification:** `npx tsc --noEmit`, `npm test`, `npm run test:e2e`, boot suite.
+- **Verification:** `tests/e2e/startup.spec.ts` passes; full e2e is **86/86** and
+  the production boot suite is **6/6**; `npx tsc --noEmit` and `npm test` pass.
 - **Remaining limitation:** migration failures still reuse the cached migration
   promise until BUG-04 is repaired in Phase Two.
 
@@ -669,7 +678,9 @@ limitation.
   browser helpers wait for the real launch layer before interacting.
 - **Regression test:** boot suite runs the normal URL and asserts the real hold;
   e2e helper waits for real startup.
-- **Verification:** boot suite 5/5 and full browser suite.
+- **Verification:** boot suite **6/6** and full browser suite **86/86** at the
+  Phase One tree; the production document no longer contains
+  `navigator.webdriver`.
 - **Remaining limitation:** real iOS/PWA startup remains unverified.
 
 ### BUG-35 — Outdated offline test route

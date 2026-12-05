@@ -95,6 +95,25 @@ defect.
 - Local production export and `deploy:prepare` pass.
 - No production deploy or publish.
 
+### Outcome (completed)
+
+| Work | Commit | Evidence |
+| --- | --- | --- |
+| Audit docs | `def81a5` | `repository-audit.md`, `bug-register.md`, this plan |
+| BUG-01 | `f9c844e` | deployment spec passes; build and `deploy:prepare` pass |
+| BUG-02 | `9600f18` | `startup.spec.ts` passes; full e2e 86/86; boot 6/6 |
+| BUG-34 | `dbef49f` | normal boot URL, no webdriver/query bypass, 6/6 boot |
+
+Final Phase One gates: `tsc` exit 0; unit 319/319; surfaces 11/11;
+fixtures 13/13; design clean (61 files); e2e 86/86; boot 6/6; build 87 files /
+15,512,906 bytes (JS 2,814,746; CSS 12,205); `deploy:prepare` 5,198,209 bytes /
+32 files. These are local results; no Vercel hosted build was run, so BUG-01’s
+hosted outcome remains explicitly unverified.
+
+BUG-04 is not fixed by the retry action: a failed migration promise remains
+cached. The startup screen therefore does not claim that Retry repairs migration
+state. BUG-33, BUG-35, and BUG-36 remain outside Phase One.
+
 ## Phase Two — Storage, migration, and data integrity
 
 **Scope:** BUG-04, 05, 06, 18, 19, 27, 28, 29.
