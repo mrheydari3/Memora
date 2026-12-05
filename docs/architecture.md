@@ -1,0 +1,159 @@
+# Architecture
+
+Memora 4.0 is a single-page Expo web application. The browser owns the UI,
+the learning state and the scheduling engine. There is no application server,
+account service or cloud database.
+
+## Runtime shape
+
+```mermaid
+flowchart TD
+  URL["Expo Router URL"] --> ROUTES["app/ routes"]
+  ROUTES --> SCREEN["V4Screen + v4 primitives"]
+  SCREEN --> STORE["Zustand stores"]
+  STORE --> ENGINE["Pure engines"]
+  STORE --> STORAGE["AsyncStorage adapter"]
+  STORAGE --> ROOT["memory:v4:root"]
+  MIGRATE["v3 snapshot / backup / rollback"] --> STORAGE
+  ENGINE --> SCREEN
+  WORKER["worker.mjs"] --> ASSETS["dist/ static assets"]
+  WORKER --> DOC["SPA document fallback"]
+```
+
+The production build is a static export in `dist/`. `worker.mjs` serves assets
+and returns the SPA document for extensionless GET navigations. Expo Router then
+resolves the route in the browser. The worker does not run application code.
+
+## Route map
+
+| Group | Routes |
+| --- | --- |
+| Entry | `/` → `/home`; `/library` → `/home` |
+| Tabs | `/home`, `/learn`, `/review`, `/practice`, `/profile` |
+| Course | `/level/[code]`, `/unit/[id]`, `/lesson/[id]`, `/word/[id]` |
+| Learning | `/session`, `/results`, `/dictionary`, `/saved`, `/difficult` |
+| Record | `/statistics`, `/achievements` |
+| Settings | `/settings`, `/settings/tts`, `/settings/offline` |
+| Fallback | branded not-found route |
+
+`app/(tabs)/_layout.tsx` owns the five-destination shell. Below 900px it renders
+`LiquidTabBar`; at 900px and above it renders `NavRail`. Settings deliberately
+has no tab and is reached from Profile.
+
+## Layers
+
+### Routes (`app/`)
+
+Routes read state from stores, call store actions and render shared primitives.
+They do not compute FSRS intervals, mutate storage directly or build session
+steps. The session route is the one place that translates UI events into the
+session state machine.
+
+### UI (`components/`)
+
+- `components/v4/index.tsx` — the primary screen vocabulary: `V4Screen`,
+  `Pane`, `AppText`, `Row`, `Button`, `Tag`, `Meter`, `ProgressRail`,
+  `StatStrip`, `WordRow`, skeletons and empty/search states.
+- `components/Chip.tsx` — filter/selection pill with a 44px target.
+- `components/LiquidTabBar.tsx` and `components/NavRail.tsx` — the two shell
+  navigations.
+- `components/v3/` — only the Settings, page-header and surface components still
+  rendered. It is not a second design system.
+- `components/Skeleton.tsx` and `components/LaunchSkeleton.tsx` — first-paint
+  loading grammar.
+
+See [design-system.md](design-system.md).
+
+### State (`store/`)
+
+| Store | Responsibility |
+| --- | --- |
+| `useLearningStore` | Hydrates `AppState`; exposes start/resume/answer/reveal/rate/undo/next, bookmarks and preferences. Every transition writes the whole immutable state through a serialized write chain. |
+| `useSettingsStore` | TTS, offline preference, sound, haptics and install flags. Settings currently persists through the legacy `memory:settings` repository key; the v4 root also carries a settings snapshot for migration/export. |
+| `useInstallStore` | PWA install state and prompt availability. |
+
+The learning store is the source of truth for lesson/review/practice progress.
+Screens never duplicate its derivations.
+
+### Engines (`services/engines/`)
+
+The engines are pure and unit-tested:
+
+| Module | Responsibility |
+| --- | --- |
+| `curriculum.ts` | Builds levels, units, lessons and indexes from `data/englishVocab/*`. |
+| `session.ts` | One state machine for lesson, review and practice; fixed denominators, answers, undo, results. |
+| `memory.ts` / `schedulers/fsrs.ts` | FSRS-6 state, due dates, interval previews and ratings. |
+| `exercises.ts` | Choice, spelling, cloze, listening and matching step builders. |
+| `persian.ts` | Persian normalisation and dictionary search. |
+| `stats.ts` | Overview, level progress, achievements and forecasts derived from the log. |
+| `format.ts` | Dates, counts, percentages, durations and stable event ids. |
+
+The engine never imports React. Given the same state, time and input, it produces
+the same next state.
+
+### Storage (`services/storage/`)
+
+- `migrate.ts` — versioned v4 root, v3 backup, verification and rollback.
+- `appMigration.ts` — one migration attempt per process and the v3 snapshot read.
+- `learning.ts` — load the v4 learning state; serialized whole-root writes.
+- `data/repository.ts` — the legacy collection repository still used by Settings
+  and by migration/export.
+
+The root is `memory:v4:root`. Card bodies currently remain at
+`memory:cards:all` and the root holds a manifest (`key`, `count`, `deckIds`), so
+the 6,080-card payload does not duplicate inside the root on constrained native
+storage. See [storage-v4-migration.md](storage-v4-migration.md).
+
+## Data flow
+
+### Boot
+
+1. The static document paints the launch shell.
+2. The root layout hydrates `useSettingsStore`.
+3. A screen that needs learning state calls `useLearningStore.load()`.
+4. `loadLearningState()` calls `ensureV4Storage()` once.
+5. A valid root is returned; a v3 install is backed up and migrated; no install
+   is seeded by the app’s initial state path.
+6. The screen renders; loading placeholders occupy the final layout until the
+   state arrives.
+
+### Answering
+
+1. A route calls a store action (`choose`, `answerText`, `match`, `rate`).
+2. The store passes the current immutable state to `session.ts`.
+3. The engine updates memory/reviews/session and returns a new state.
+4. The store commits once and queues one serialized root write.
+5. On reload, the persisted session resumes at the same index and denominator.
+
+Double taps are rejected inside the engine by a per-step answer check. Practice
+records exposure but never calls the scheduler.
+
+### Results
+
+Finishing a session clears `session`, writes `lastResult`, appends the lesson or
+practice record and a study-log row. `/results` reads `lastResult`; a direct
+visit shows the last result or an honest empty state.
+
+## Local-first constraints
+
+- No account or network API is required to learn.
+- State survives refresh through browser storage.
+- The optional service worker caches the app shell and runtime assets; disabling
+  it does not remove the local learning data.
+- Export produces a JSON backup. Clearing site data removes the course progress.
+- The 6,080-card payload is never copied into every root write.
+
+## Failure behaviour
+
+- A failed v3 read writes nothing.
+- A failed backup/verification writes no v4 root.
+- A failed root verification restores the prior root or removes the partial one.
+- A failed learning load shows a retry state rather than silently resetting.
+- Storage writes are serialized; an error is logged without clearing state.
+
+## Verification boundaries
+
+Chromium is the verified browser. Native AsyncStorage limits are covered by the
+Node migration test and remain a device-proof release blocker. See
+[testing.md](testing.md) and [release-gate.md](release-gate.md).
