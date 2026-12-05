@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../store/useLearningStore';
-import { useResponsive } from '../hooks/useResponsive';
 import {
   currentStep,
   expectedAnswer,
@@ -37,9 +36,30 @@ import { heights, spacing, typography } from '../theme/tokens';
 
 const RATING_LABELS: Record<Rating, string> = { 1: 'Again', 2: 'Hard', 3: 'Good', 4: 'Easy' };
 
+function feedbackDetail(
+  step: NonNullable<ReturnType<typeof currentStep>>,
+  word: NonNullable<ReturnType<typeof stepWord>>,
+  feedback: { correct: boolean; chosen: string; expected: string }
+): string {
+  const expected = expectedAnswer(step);
+  if (step.kind !== 'choice') {
+    return `${word.en} — ${word.fa}${
+      !feedback.correct && expected ? ` · answer: ${expected}` : ''
+    }`;
+  }
+  // For reverse choices the chosen text is the English side; do not print the
+  // same word twice as both prompt and answer.
+  const prompt = step.direction === 'fa-en' ? word.fa : word.en;
+  const chosen = feedback.chosen || (step.direction === 'fa-en' ? word.en : word.fa);
+  return `${prompt} — ${chosen}${
+    !feedback.correct && expected && expected !== feedback.chosen
+      ? ` · answer: ${expected}`
+      : ''
+  }`;
+}
+
 export default function SessionScreen() {
   const router = useRouter();
-  const { tablet } = useResponsive();
   const state = useLearningStore((store) => store.state);
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
@@ -204,8 +224,7 @@ export default function SessionScreen() {
               {feedback.correct ? 'Correct' : 'Not quite'}
             </AppText>
             <AppText variant="bodySm" tone="muted">
-              {word.en} — {word.fa}
-              {!feedback.correct && expectedAnswer(step) ? ` · answer: ${expectedAnswer(step)}` : ''}
+              {feedbackDetail(step, word, feedback)}
             </AppText>
           </View>
         ) : null}
@@ -323,7 +342,6 @@ export default function SessionScreen() {
             onContinue={advance}
             memory={memory}
             onMatch={match}
-            tablet={tablet}
           />
         </View>
       </View>
@@ -346,7 +364,6 @@ function StepView({
   onContinue,
   memory,
   onMatch,
-  tablet,
 }: {
   step: NonNullable<ReturnType<typeof currentStep>>;
   word: NonNullable<ReturnType<typeof stepWord>>;
@@ -362,7 +379,6 @@ function StepView({
   onContinue: () => void;
   memory?: Memory;
   onMatch: (results: { wordId: string; correct: boolean }[]) => void;
-  tablet: boolean;
 }) {
   if (step.kind === 'intro' || step.kind === 'rate') {
     return (
@@ -456,9 +472,9 @@ function StepView({
           accessibilityLabel="Answer options"
           style={{
             flex: 1,
-            flexDirection: tablet ? 'row' : 'column',
-            flexWrap: 'wrap',
+            flexDirection: 'column',
             gap: spacing.row,
+            alignItems: 'stretch',
           }}
         >
           {step.options.map((option, index) => {
@@ -489,15 +505,13 @@ function StepView({
                 }
                 accessibilityLabel={`${index + 1}. ${option.text}`}
                 style={({ pressed }) => ({
-                  flexGrow: 1,
-                  flexShrink: 1,
-                  flexBasis: tablet ? '47%' : 0,
+                  flex: 1,
+                  width: '100%',
                   minHeight: heights.hit,
                   borderRadius: radii.control,
                   backgroundColor: bg,
                   paddingHorizontal: spacing.row,
                   paddingVertical: spacing.gutter,
-                  alignItems: 'center',
                   justifyContent: 'center',
                   opacity: state === 'dim' ? 0.55 : pressed ? 0.8 : 1,
                 })}
@@ -505,12 +519,14 @@ function StepView({
                 <View
                   style={{
                     flex: 1,
+                    width: '100%',
+                    flexDirection: 'row',
                     alignItems: 'center',
-                    justifyContent: 'center',
                     gap: spacing.gutter,
                   }}
                 >
                   <View
+                    testID="choice-number"
                     style={{
                       width: 24,
                       height: 24,
@@ -518,6 +534,7 @@ function StepView({
                       backgroundColor: fills.tile,
                       alignItems: 'center',
                       justifyContent: 'center',
+                      flexShrink: 0,
                     }}
                   >
                     <AppText variant="caption" tone="tertiary">
@@ -528,11 +545,13 @@ function StepView({
                     variant="body"
                     weight="medium"
                     align="center"
-                    style={{ alignSelf: 'stretch' }}
+                    style={{ flex: 1 }}
                     language={step.direction === 'en-fa' ? 'fa' : 'en'}
                   >
                     {option.text}
                   </AppText>
+                  {/* Balances the badge column so the answer stays centered in the row. */}
+                  <View aria-hidden style={{ width: 24, height: 24, flexShrink: 0 }} />
                 </View>
               </Pressable>
             );

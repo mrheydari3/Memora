@@ -100,6 +100,7 @@ async function choiceLayout(page: Page) {
     const prompt = document.querySelector<HTMLElement>('[data-testid="choice-prompt"]');
     if (!list || !footer || !scroll || !prompt) throw new Error('choice layout is not mounted');
     const radios = [...document.querySelectorAll<HTMLElement>('[role="radio"]')];
+    const numbers = [...document.querySelectorAll<HTMLElement>('[data-testid="choice-number"]')];
     const promptHeading = prompt.querySelector<HTMLElement>('[role="heading"]');
     const optionText = radios[0]?.querySelector<HTMLElement>('[lang]');
     return {
@@ -110,6 +111,7 @@ async function choiceLayout(page: Page) {
       overflow:
         Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth,
       radios: radios.map(box),
+      numbers: numbers.map(box),
       promptAlign: promptHeading ? getComputedStyle(promptHeading).textAlign : null,
       optionAlign: optionText ? getComputedStyle(optionText).textAlign : null,
     };
@@ -409,11 +411,22 @@ test('choice options fill the phone body and stay usable in landscape and at 200
   expect(portrait.scrollHeight).toBeLessThanOrEqual(portrait.scrollClientHeight + 1);
   expect(portrait.overflow).toBeLessThanOrEqual(1);
   expect(portrait.list.height).toBeGreaterThan(4 * 64);
+  expect(portrait.numbers).toHaveLength(4);
   expect(portrait.footer.top - portrait.list.bottom).toBeGreaterThanOrEqual(0);
   expect(portrait.footer.top - portrait.list.bottom).toBeLessThanOrEqual(64);
 
   const heights = portrait.radios.map((radio) => radio.height);
   expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
+  expect(portrait.radios.every((radio) => Math.abs(radio.width - portrait.list.width) <= 1)).toBe(
+    true
+  );
+  portrait.radios.forEach((radio, index) => {
+    const number = portrait.numbers[index];
+    expect(number.left).toBeGreaterThanOrEqual(radio.left - 1);
+    expect(number.right).toBeLessThanOrEqual(radio.right + 1);
+    expect(number.top).toBeGreaterThanOrEqual(radio.top - 1);
+    expect(number.bottom).toBeLessThanOrEqual(radio.bottom + 1);
+  });
   expect(portrait.promptAlign).toBe('center');
   expect(portrait.optionAlign).toBe('center');
 
@@ -423,9 +436,28 @@ test('choice options fill the phone body and stay usable in landscape and at 200
   expect(landscape.overflow).toBeLessThanOrEqual(1);
   expect(landscape.radios).toHaveLength(4);
   expect(landscape.radios.every((radio) => radio.height >= 44)).toBe(true);
+  expect(landscape.radios.every((radio) => Math.abs(radio.width - landscape.list.width) <= 1)).toBe(
+    true
+  );
   expect(landscape.radios.every((radio) => radio.left >= -1 && radio.right <= 845)).toBe(true);
 
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '150%';
+  });
+  await page.waitForTimeout(300);
+  const medium = await choiceLayout(page);
+  expect(medium.overflow).toBeLessThanOrEqual(1);
+  expect(medium.radios).toHaveLength(4);
+  expect(medium.radios.every((radio) => radio.height >= 44)).toBe(true);
+  expect(medium.radios.every((radio) => Math.abs(radio.width - medium.list.width) <= 1)).toBe(true);
+  medium.radios.forEach((radio, index) => {
+    const number = medium.numbers[index];
+    expect(number.left).toBeGreaterThanOrEqual(radio.left - 1);
+    expect(number.right).toBeLessThanOrEqual(radio.right + 1);
+    expect(number.top).toBeGreaterThanOrEqual(radio.top - 1);
+    expect(number.bottom).toBeLessThanOrEqual(radio.bottom + 1);
+  });
   await page.evaluate(() => {
     document.documentElement.style.fontSize = '200%';
   });
@@ -434,7 +466,38 @@ test('choice options fill the phone body and stay usable in landscape and at 200
   expect(zoomed.overflow).toBeLessThanOrEqual(1);
   expect(zoomed.radios).toHaveLength(4);
   expect(zoomed.radios.every((radio) => radio.height >= 44)).toBe(true);
+  expect(zoomed.radios.every((radio) => Math.abs(radio.width - zoomed.list.width) <= 1)).toBe(true);
   expect(zoomed.radios.every((radio) => radio.left >= -1 && radio.right <= 391)).toBe(true);
+
+  const step = await currentStep(page);
+  expect(step.kind).toBe('choice');
+  if (step.kind !== 'choice') return;
+  const correct = step.options.findIndex((option) => option.correct);
+  await page.getByRole('radio').nth(correct).click();
+  const alert = page.getByRole('alert');
+  await expect(alert).toBeVisible();
+  const feedback = await alert.innerText();
+  expect(feedback).toContain('Correct');
+  expect(feedback).not.toContain('answer:');
+});
+
+test('reverse choice feedback states the answer once', async ({ page }) => {
+  await start(page, 'reverse');
+  const step = await currentStep(page);
+  expect(step.kind).toBe('choice');
+  if (step.kind !== 'choice') return;
+  const word = getWord(step.wordId);
+  expect(word).toBeTruthy();
+  const correct = step.options.findIndex((option) => option.correct);
+  expect(correct).toBeGreaterThanOrEqual(0);
+
+  await page.getByRole('radio').nth(correct).click();
+  const alert = page.getByRole('alert');
+  await expect(alert).toBeVisible();
+  const feedback = await alert.innerText();
+  expect(feedback).toContain('Correct');
+  expect(feedback).not.toContain('answer:');
+  expect(feedback.split(word!.en).length - 1).toBe(1);
 });
 
 test('practice answers survive a reload through the chunked v4 save path', async ({ page }) => {

@@ -23,7 +23,7 @@ Measured on the 4.0 tree:
 | Types | `npx tsc --noEmit` | 0 errors |
 | Unit/domain | `npm test` | 334 passing |
 | Surfaces | `npm run test:surfaces` | 54 surfaces / 22 routes |
-| Browser | `npm run test:e2e` | 86/86 |
+| Browser | `npm run test:e2e` | 87/87 |
 | Production boot | `npm run test:boot` | 6/6 |
 | Export | `npm run build:web` | exit 0 |
 | Design tokens | `npm run check:design` | clean (61 files) |
@@ -114,9 +114,9 @@ Config:
 | `quiz-result.spec.ts` | 3 | Results route, direct reload, empty state |
 | `statistics.spec.ts` | 4 | stored totals, post-session update, empty and responsive |
 | `skeleton.spec.ts` | 3 | launch skeleton variants, busy/decorative state and reduced motion |
-| `practice.spec.ts` | 20 | all nine modes: full session, wrong/unanswered/leave paths, score, persistence, axe, full-height choice layout |
+| `practice.spec.ts` | 21 | all nine modes: full session, wrong/unanswered/leave paths, score, persistence, axe, full-width choice rows and badge containment, feedback deduplication |
 | `startup.spec.ts` | 1 | both stores hydrate before a route mounts |
-| **Total** | **86** | |
+| **Total** | **87** | |
 
 `tests/e2e/v4.ts` is the only seeding helper. It writes a valid v4 root with
 reviewed/learning/due words so a test never depends on a previous test’s run.
@@ -140,6 +140,9 @@ and Mixed Practice.
   reload and completion checks through the chunked save path. It reloads as
   soon as the next step is visible (no settle delay), so a deferred save fails
   the test.
+- The choice-layout test now also asserts every option row spans the content
+  column, each number badge stays inside its row at 100/150/200% text, and a
+  correct answer is not printed twice in the feedback line.
 - Spelling and Fill in the Blank are completed with the keyboard only. Matching
   asserts the English-column then Persian-column focus order. Axe runs on every
   practice session and every practice Results screen, not only `/practice`.
