@@ -1,77 +1,185 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLearningStore } from '../../store/useLearningStore';
 import { pushOnce } from '../../services/navigation';
-import { PageHeader, SectionHeading, Surface } from '../../components/v3';
-import { AppText, Screen } from '../../components';
-import { getLevel } from '../../services/engines/curriculum';
-import { colors, iconSize } from '../../theme/tokens';
-import { MaterialIcons } from '../../components/Icon';
+import { LEVELS, getLesson, getLevel, toneForLevel } from '../../services/engines/curriculum';
+import { count, percent } from '../../services/engines/format';
+import { pickNextLesson } from '../../services/engines/session';
+import { levelProgress } from '../../services/engines/stats';
+import {
+  AppText,
+  Button,
+  EmptyPanel,
+  Eyebrow,
+  LevelBadge,
+  Meter,
+  Pane,
+  SectionTitle,
+  StatStrip,
+  Tag,
+  V4Screen,
+  colors,
+  fills,
+} from '../../components/v4';
 
-/** A level's units and lessons; `/level/A1` is a supported deep link. */
 export default function LevelScreen() {
+  const { code } = useLocalSearchParams<{ code: string }>();
   const router = useRouter();
-  const params = useLocalSearchParams<{ code?: string }>();
-  const level = getLevel((params.code ?? '').toUpperCase());
+  const state = useLearningStore((store) => store.state);
+  const level = getLevel(code ?? '');
+  const loaded = useLearningStore((store) => store.loaded);
+  const load = useLearningStore((store) => store.load);
 
-  if (!level) {
+  if (!loaded) {
+    void load();
     return (
-      <Screen scroll gutter header={<PageHeader title="Level" back />}>
-        <Surface tone="pane" radius="card" padding="md">
-          <AppText variant="body" weight="semibold">
-            That level does not exist
-          </AppText>
-          <AppText variant="bodySm" tone="muted" style={{ marginTop: 4 }}>
-            Open Learn to choose one of the five CEFR levels.
-          </AppText>
-        </Surface>
-      </Screen>
+      <V4Screen title="Level" back>
+        <AppText variant="body" tone="muted">
+          Reading level…
+        </AppText>
+      </V4Screen>
     );
   }
 
-  return (
-    <Screen scroll gutter header={<PageHeader title={`${level.code} · ${level.name}`} back />}>
-      <Surface tone="scene" radius="card">
-        <AppText variant="bodySm" tone="muted">
-          {level.blurb}
-        </AppText>
-        <AppText variant="caption" tone="tertiary" style={{ marginTop: 8 }}>
-          {`${level.units.length} units · ${level.lessons.length} lessons · ${level.words.length.toLocaleString('en-US')} words`}
-        </AppText>
-      </Surface>
+  if (!level) {
+    return (
+      <V4Screen title="Level" back>
+        <EmptyPanel
+          title="That level does not exist"
+          body="The curriculum has five levels: A1, A2, B1, B2 and C1."
+          action={{ label: 'Go to Learn', onPress: () => pushOnce(router, '/learn') }}
+        />
+      </V4Screen>
+    );
+  }
 
-      {level.units.map((unit) => (
-        <View key={unit.id} style={{ marginTop: 18 }}>
-          <SectionHeading label={unit.name} hint={unit.range} />
-          <View style={{ gap: 8, marginTop: 10 }}>
-            {unit.lessons.map((lesson) => (
-              <Pressable
-                key={lesson.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${lesson.level} ${lesson.name}`}
-                onPress={() => pushOnce(router, `/lesson/${lesson.id}`)}
-              >
-                <Surface tone="pane" radius="card" padding="md">
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <AppText variant="body" weight="semibold">
-                        {lesson.name}
-                      </AppText>
-                      <AppText variant="caption" tone="muted" style={{ marginTop: 2 }}>
-                        {`Words ${lesson.range}`}
-                      </AppText>
-                    </View>
-                    <MaterialIcons
-                      name="chevron-right"
-                      size={iconSize.md}
-                      color={colors.outline}
-                    />
-                  </View>
-                </Surface>
-              </Pressable>
-            ))}
+  const stats = levelProgress(state, level.code);
+  const nextId = pickNextLesson(state, level.code);
+  const next = nextId ? getLesson(nextId) : null;
+  const index = LEVELS.findIndex((entry) => entry.code === level.code);
+  const previous = index > 0 ? LEVELS[index - 1] : null;
+  const following = index < LEVELS.length - 1 ? LEVELS[index + 1] : null;
+
+  return (
+    <V4Screen title={`${level.code} · ${level.name}`} back>
+      <View style={{ paddingTop: 8, gap: 20 }}>
+        <Pane tone="scene" style={{ gap: 14 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+            <LevelBadge code={level.code} />
+            {stats.due > 0 ? <Tag tone="accent">{stats.due} due</Tag> : null}
           </View>
+          <AppText variant="body" tone="muted">
+            {level.blurb}
+          </AppText>
+          <StatStrip
+            items={[
+              { value: count(stats.introduced), label: 'Introduced' },
+              { value: count(stats.learning), label: 'Learning' },
+              { value: count(stats.mastered), label: 'Mastered' },
+            ]}
+          />
+          <View style={{ gap: 6 }}>
+            <Meter value={stats.coverage} label="Level coverage" />
+            <AppText variant="caption" tone="tertiary">
+              {percent(stats.coverage)} of {count(stats.total)} words ·{' '}
+              {count(stats.lessons - stats.completedLessons)} lessons left
+            </AppText>
+          </View>
+          {next ? (
+            <Button
+              label={stats.completedLessons === 0 ? 'Start the level' : 'Continue'}
+              onPress={() => pushOnce(router, `/lesson/${next.id}`)}
+            />
+          ) : null}
+        </Pane>
+
+        <View style={{ gap: 12 }}>
+          <SectionTitle meta={`${level.units.length} units`}>Units</SectionTitle>
+          {level.units.map((unit) => {
+            const done = unit.lessons.filter((lesson) => state.lessons[lesson.id]?.completedAt).length;
+            return (
+              <Pane key={unit.id} style={{ gap: 10 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                  <View style={{ gap: 2 }}>
+                    <AppText variant="body" weight="semibold">
+                      {unit.name}
+                    </AppText>
+                    <AppText variant="caption" tone="tertiary">
+                      {unit.range} · {done}/{unit.lessons.length} complete
+                    </AppText>
+                  </View>
+                  <Tag tone={done === unit.lessons.length ? 'success' : 'quiet'}>
+                    {done === unit.lessons.length ? 'Complete' : `${done}/${unit.lessons.length}`}
+                  </Tag>
+                </View>
+                <View style={{ gap: 2 }}>
+                  {unit.lessons.map((lesson) => {
+                    const introduced = lesson.wordIds.filter((id) => state.memory[id]?.introducedAt).length;
+                    const completed = Boolean(state.lessons[lesson.id]?.completedAt);
+                    return (
+                      <View
+                        key={lesson.id}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}
+                      >
+                        <View
+                          style={{
+                            width: 28,
+                            height: 28,
+                            borderRadius: 14,
+                            backgroundColor: completed ? 'rgba(95, 211, 154, 0.14)' : fills.tile,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <AppText variant="caption" tone={completed ? 'success' : 'muted'}>
+                            {completed ? '✓' : lesson.index}
+                          </AppText>
+                        </View>
+                        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                          <AppText variant="body" weight="medium">
+                            {lesson.name}
+                          </AppText>
+                          <AppText variant="caption" tone="tertiary">
+                            Words {lesson.range} · {introduced}/{lesson.wordIds.length}
+                          </AppText>
+                        </View>
+                        <Button
+                          label={completed ? 'Open' : 'Start'}
+                          size="md"
+                          variant={completed ? 'outline' : 'secondary'}
+                          onPress={() => pushOnce(router, `/lesson/${lesson.id}`)}
+                        />
+                      </View>
+                    );
+                  })}
+                </View>
+              </Pane>
+            );
+          })}
         </View>
-      ))}
-    </Screen>
+
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          {previous ? (
+            <Button
+              label={`← ${previous.code}`}
+              variant="secondary"
+              size="md"
+              onPress={() => pushOnce(router, `/level/${previous.code}`)}
+            />
+          ) : null}
+          {following ? (
+            <Button
+              label={`${following.code} →`}
+              variant="secondary"
+              size="md"
+              onPress={() => pushOnce(router, `/level/${following.code}`)}
+            />
+          ) : null}
+        </View>
+        <AppText variant="caption" tone="tertiary">
+          {count(level.words.length)} {level.code} words in the bundled pack. Every level is open.
+        </AppText>
+      </View>
+    </V4Screen>
   );
 }

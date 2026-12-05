@@ -1,356 +1,141 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useEffect, useMemo } from 'react';
+import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { pushOnce } from '../../services/navigation';
-import { useDeckStore } from '../../store/useDeckStore';
-import { useReviewStore } from '../../store/useReviewStore';
-import { useSettingsStore } from '../../store/useSettingsStore';
-import { useStreakStore } from '../../store/useStreakStore';
-import { buildLibraryIndex } from '../../data/library';
-import { computeStreak, skipDateKeys } from '../../data/streak';
-import { estimateSessionMinutes } from '../../data/session';
-import { FOLDER_DEFAULT_ICON } from '../../data/appearance';
-import type { Deck } from '../../data/types';
-import { Menu } from '../../components/menu/Menu';
-import type { AnchorRect } from '../../components/menu/types';
-import {
-  AppearancePicker,
-  AppText,
-  BottomSheetModal,
-  COLOR_CHOICES,
-  DeckShelfSkeleton,
-  EmptyState,
-  Field,
-  GhostButton,
-  HeroSkeleton,
-  IconButton,
-  ListRow,
-  PrimaryButton,
-  Screen,
-  SheetScrollView,
-  ActionMenu,
-} from '../../components';
-import type { MenuAction } from '../../components';
-import {
-  FolderGlyph,
-  HeaderIcon,
-  HeroAura,
-  LibraryBoard,
-  LibraryPane,
-  NewFolderButton,
-  PageHeader,
-  SectionHeading,
-  StreakChip,
-  Surface,
-  TodayPane,
-  TodayPlanSheet,
-} from '../../components/v3';
-import type { FieldInputRef } from '../../components/Field';
-import { colors, heights, radii, spacing } from '../../theme/tokens';
-import { v3 } from '../../theme/v3';
-import { useResponsive } from '../../hooks/useResponsive';
+import { useLearningStore } from '../../store/useLearningStore';
 import { useToday } from '../../hooks/useToday';
-import { useFolderTransitions } from '../../hooks/useFolderTransitions';
-import { HapticsEngine } from '../../services/haptics';
+import { pushOnce } from '../../services/navigation';
+import {
+  CURRICULUM_TOTALS,
+  LEVELS,
+  getLesson,
+  getWord,
+  levelIndex,
+  toneForLevel,
+  wordsByIds,
+} from '../../services/engines/curriculum';
+import { count, greeting, percent } from '../../services/engines/format';
+import { isDue } from '../../services/engines/memory';
+import { recommend } from '../../services/engines/recommendation';
+import {
+  nextLessonId,
+  pickNextLesson,
+  reviewQueue,
+  weakWordIds,
+} from '../../services/engines/session';
+import { levelProgress, overview } from '../../services/engines/stats';
+import {
+  AppText,
+  AudioButton,
+  Button,
+  Eyebrow,
+  HeaderIcon,
+  LevelBadge,
+  MaterialIcons,
+  Meter,
+  Pane,
+  ProgressRail,
+  SavedButton,
+  SearchEntry,
+  SectionTitle,
+  Tag,
+  TwoColumn,
+  V4Screen,
+  WordRow,
+  colors,
+  fills,
+  radii,
+  useWide,
+} from '../../components/v4';
+import { MiniBarChart } from '../../components/MiniBarChart';
+import { colors as tokenColors } from '../../theme/tokens';
 
-/** The two bodies the Folders sheet can show. */
-type FolderSheetMode = 'list' | 'edit';
-
-/**
- * Below this width the app bar cannot hold both the streak chip and the full
- * `Memora` wordmark, so the Today hero carries the shortcut instead. 375 is the
- * next supported phone width; 390/430/768/1280 keep the app-bar placement.
- */
-const STREAK_IN_HEADER_MIN_WIDTH = 375;
-
-/**
- * Home — "Today first", with a folder-first library.
- *
- * The page answers "what do I study now?" before "what do I own?": the day
- * label ("Today") is the h1 and the due number is the canvas's one display-sized
- * element, one primary action opens the session, and the day's new/learning/
- * review split sits underneath. The library is one flat shelf: every folder is
- * a peer, and a folder opens only onto the decks filed in it.
- *
- * The body is one virtualized list (`LibraryBoard`): the hero, breadcrumbs,
- * masthead, search, folder groups and deck rows are all rows of the same
- * FlatList, so Home mounts a window of the library instead of every card, and
- * no `buildStudyQueue` runs per deck. Every number still comes from the same
- * session builder's rules — `data/library.ts` computes the queue summary and
- * the parity tests pin it to `buildStudyQueue`.
- */
 export default function HomeScreen() {
   const router = useRouter();
-  const { width, height, tablet } = useResponsive();
-
-  // The tablet composition — today pane with its library rail, then a two-up
-  // shelf — serves tablets, laptops and desktops. Mobile keeps the single
-  // phone column; both use the one large-layout width.
-  const folderSheetBodyMaxHeight = tablet
-    ? Math.max(320, Math.min(620, height - 240))
-    : heights.sheetTall;
-
-  // Derive the day from a clock that refreshes on midnight, foreground and
-  // focus. A render-only Date.now() froze due counts until an unrelated store
-  // update re-rendered Home.
-  const now = useToday();
-  const decks = useDeckStore((s) => s.decks);
-  const cardsByDeck = useDeckStore((s) => s.cardsByDeck);
-  const loaded = useDeckStore((s) => s.loaded);
-  const folders = useDeckStore((s) => s.folders);
-  const addFolder = useDeckStore((s) => s.addFolder);
-  const updateFolder = useDeckStore((s) => s.updateFolder);
-  const deleteFolder = useDeckStore((s) => s.deleteFolder);
-  const toggleFolderPinned = useDeckStore((s) => s.toggleFolderPinned);
-  const moveFolder = useDeckStore((s) => s.moveFolder);
-  const moveFolderTo = useDeckStore((s) => s.moveFolderTo);
-  const toggleDeckPinned = useDeckStore((s) => s.toggleDeckPinned);
-  const moveDeck = useDeckStore((s) => s.moveDeck);
-  const moveDeckTo = useDeckStore((s) => s.moveDeckTo);
-  const reviewLog = useReviewStore((s) => s.reviewLog);
-  const reviewLoaded = useReviewStore((s) => s.loaded);
-  const skips = useStreakStore((s) => s.skips);
-  const streakLoaded = useStreakStore((s) => s.loaded);
-  const librarySort = useSettingsStore((s) => s.settings.librarySort ?? 'manual');
-  const updateSettings = useSettingsStore((s) => s.update);
+  const wide = useWide();
+  const nowValue = useToday();
+  const now = useMemo(() => new Date(nowValue), [nowValue]);
+  const state = useLearningStore((store) => store.state);
+  const loaded = useLearningStore((store) => store.loaded);
+  const loadError = useLearningStore((store) => store.loadError);
+  const load = useLearningStore((store) => store.load);
+  const startLesson = useLearningStore((store) => store.startLesson);
+  const startReview = useLearningStore((store) => store.startReview);
+  const startPractice = useLearningStore((store) => store.startPractice);
+  const toggleBookmark = useLearningStore((store) => store.toggleBookmark);
 
   useEffect(() => {
-    if (!loaded) useDeckStore.getState().load();
-    if (!reviewLoaded) useReviewStore.getState().load();
-    if (!streakLoaded) useStreakStore.getState().load();
-  }, [loaded, reviewLoaded, streakLoaded]);
+    if (!loaded) void load();
+  }, [loaded, load]);
 
-  const ready = loaded && reviewLoaded && streakLoaded;
-  const streakInHeader = width >= STREAK_IN_HEADER_MIN_WIDTH;
-  const skipDates = useMemo(() => skipDateKeys(skips), [skips]);
+  const view = useMemo(() => overview(state, now), [state, now]);
+  const rec = recommend(state, view);
+  const level = LEVELS.find((entry) => entry.code === state.prefs.level) ?? LEVELS[0];
+  const progress = levelProgress(state, level.code);
+  const lessonId = nextLessonId(state) ?? pickNextLesson(state, state.prefs.level);
+  const lesson = lessonId ? getLesson(lessonId) : null;
+  const currentLevelIndex = levelIndex(level.code);
+  const nextLevel = LEVELS[currentLevelIndex + 1] ?? null;
+  const levelDone = progress.lessons > 0 && progress.completedLessons === progress.lessons;
 
-  // Folders are a browsing layer: creating one is local, deleting one only
-  // unfiles its decks, so neither can touch a card or a review.
-  const [folderSheet, setFolderSheet] = useState(false);
-  const [folderSheetMode, setFolderSheetMode] = useState<FolderSheetMode>('list');
-  const [focusNewFolder, setFocusNewFolder] = useState(false);
-  const [folderDraft, setFolderDraft] = useState('');
-  const [folderError, setFolderError] = useState<string | null>(null);
-  const [openFolderId, setOpenFolderId] = useState<string | null>(null);
-  const [folderIcon, setFolderIcon] = useState<string>(FOLDER_DEFAULT_ICON);
-  const [folderColor, setFolderColor] = useState<string>(COLOR_CHOICES[0]);
-  const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
-  const [editName, setEditName] = useState('');
-  const [editIcon, setEditIcon] = useState<string>(FOLDER_DEFAULT_ICON);
-  const [editColor, setEditColor] = useState<string>(COLOR_CHOICES[0]);
-  const [editError, setEditError] = useState<string | null>(null);
-  const {
-    collapsed: collapsedFolders,
-    opening: openingFolders,
-    closing: closingFolders,
-    toggle: toggleFolder,
-  } = useFolderTransitions();
-  const [editingLayout, setEditingLayout] = useState(false);
-  // The deck menu lives at screen level, not in the row: Pin/Move reorder the
-  // shelf, and a menu owned by a row that changes position would unmount with
-  // it, closing between two repeatable operations.
-  const [deckMenu, setDeckMenu] = useState<{ deckId: string; anchor: AnchorRect } | null>(null);
-  const [planSheet, setPlanSheet] = useState(false);
-  const [createMenu, setCreateMenu] = useState(false);
-  // The selected plan deck is local UI state. It never changes a queue, a card
-  // or the review log; the hero simply opens the deck the learner chose.
-  const [plannedDeckId, setPlannedDeckId] = useState<string | null>(null);
-  const folderDraftRef = useRef<FieldInputRef>(null);
-  const createMenuAnchorRef = useRef<React.ComponentRef<typeof View>>(null);
-  const pendingCreateRef = useRef<'deck' | 'folder' | 'manage-folders' | null>(null);
+  const wordOfDay = useMemo(() => {
+    const day = Math.floor(now.getTime() / 86_400_000);
+    const pool = level.words;
+    return pool.length > 0 ? pool[day % pool.length] : undefined;
+  }, [level, now]);
 
-  // One index per data change: review buckets, queue summaries, folder
-  // aggregates, paths and children. The board and the sheet read the same maps,
-  // so a count cannot disagree with the row it describes.
-  const library = useMemo(
-    () => buildLibraryIndex(decks, folders, cardsByDeck, reviewLog, { now }),
-    [decks, folders, cardsByDeck, reviewLog, now]
-  );
-  const deckQueues = library.entries;
-  const activeDeckIds = useMemo(
-    () => new Set(deckQueues.map((entry) => entry.deck.id)),
-    [deckQueues]
-  );
-  // Profile and Statistics keep valid orphan reviews in their totals, so the
-  // shared streak scopes by "not archived" rather than "deck row exists".
-  const archivedDeckIds = useMemo(
-    () => new Set(decks.filter((deck) => deck.archivedAt).map((deck) => deck.id)),
-    [decks]
-  );
-
-  const streak = useMemo(
+  const duePreview = useMemo(
     () =>
-      computeStreak(
-        reviewLog
-          .filter((entry) => !archivedDeckIds.has(entry.deckId))
-          .map((entry) => entry.reviewedAt),
-        now,
-        skipDates
-      ),
-    [reviewLog, archivedDeckIds, now, skipDates]
+      reviewQueue(state, now)
+        .slice(0, 3)
+        .map((id) => getWord(id))
+        .filter((word): word is NonNullable<typeof word> => Boolean(word)),
+    [state, now]
   );
+  const weak = useMemo(() => wordsByIds(weakWordIds(state, 60)), [state]);
 
-  const totalDue = library.totals.due;
-  const dueDecks = library.totals.dueDecks;
-  const minutes = estimateSessionMinutes(totalDue);
-  const libraryCards = library.totals.cards;
-  const libraryStudied = library.totals.studied;
-  const libraryProgress = library.totals.progress;
-  const caughtUpDecks = library.totals.caughtUpDecks;
-  const archivedDecks = library.archived;
-
-  const lastStudiedDeckId = useMemo(() => {
-    let latest: { deckId: string; reviewedAt: number } | null = null;
-    for (const entry of reviewLog) {
-      if (!activeDeckIds.has(entry.deckId)) continue;
-      if (!latest || entry.reviewedAt > latest.reviewedAt) latest = entry;
+  const begin = () => {
+    switch (rec.action) {
+      case 'resume':
+        pushOnce(router, '/session');
+        return;
+      case 'review':
+        if (startReview()) pushOnce(router, '/session');
+        return;
+      case 'lesson':
+        if (rec.lessonId && startLesson(rec.lessonId)) pushOnce(router, '/session');
+        return;
+      case 'practice':
+        if (startPractice('difficult', state.prefs.level)) pushOnce(router, '/session');
+        else pushOnce(router, '/practice');
+        return;
+      default:
+        pushOnce(router, '/practice');
     }
-    return latest?.deckId ?? null;
-  }, [reviewLog, activeDeckIds]);
-
-  const lastStudiedEntry = deckQueues.find((entry) => entry.deck.id === lastStudiedDeckId);
-  // Prefer the deck the learner left off in, but never point the hero at a
-  // caught-up deck while another one still has cards waiting.
-  const continueEntry =
-    (lastStudiedEntry && lastStudiedEntry.total > 0 ? lastStudiedEntry : undefined) ??
-    deckQueues.find((entry) => entry.total > 0) ??
-    lastStudiedEntry ??
-    deckQueues[0];
-  const dueEntries = deckQueues.filter((entry) => entry.total > 0);
-  // Until the learner makes a choice, the existing last-studied preference is
-  // the plan. A stale choice falls back to that same preference rather than
-  // leaving the hero on a deck that no longer has work.
-  const plannedEntry =
-    dueEntries.find((entry) => entry.deck.id === plannedDeckId) ?? continueEntry;
-  const resuming = Boolean(lastStudiedEntry && plannedEntry?.deck.id === lastStudiedEntry.deck.id);
-  // The study engine is deck-scoped: caps, scheduler and the completion summary
-  // all belong to one deck. Home makes that explicit instead of implying the
-  // CTA clears every due deck. The other due decks remain one tap away in the
-  // plan chooser.
-  const startLabel = resuming ? 'Continue this deck' : 'Study this deck';
-
-  // A folder deleted from the sheet falls back to the flat list instead of
-  // hiding the level it was on.
-  const openFolder = useMemo(
-    () => (openFolderId ? folders.find((folder) => folder.id === openFolderId) ?? null : null),
-    [openFolderId, folders]
-  );
-
-  const editingFolder = editingFolderId
-    ? folders.find((folder) => folder.id === editingFolderId) ?? null
-    : null;
-
-  const closeFolders = () => {
-    setFolderSheet(false);
-    setFocusNewFolder(false);
-    setFolderSheetMode('list');
-    setEditingFolderId(null);
-    setFolderError(null);
-    setEditError(null);
-    // Closing discards the new-folder draft. Reopening the sheet must start
-    // clean instead of resurrecting a name, icon and colour that were
-    // abandoned — those fields were previously reset only after a successful
-    // create, so a cancelled draft came back on the next open.
-    setFolderDraft('');
-    setFolderIcon(FOLDER_DEFAULT_ICON);
-    setFolderColor(COLOR_CHOICES[0]);
   };
 
-  const openFolderEditor = (id: string) => {
-    const folder = folders.find((entry) => entry.id === id);
-    if (!folder) return;
-    setFolderSheet(true);
-    setFocusNewFolder(false);
-    setEditingFolderId(id);
-    setEditName(folder.name);
-    setEditIcon(folder.icon ?? FOLDER_DEFAULT_ICON);
-    setEditColor(folder.color ?? COLOR_CHOICES[0]);
-    setEditError(null);
-    setFolderSheetMode('edit');
-  };
+  if (!loaded) {
+    return (
+      <V4Screen brand tabClearance>
+        <View style={{ paddingTop: 24, gap: 16 }}>
+          <Pane tone="scene" style={{ minHeight: 260, justifyContent: 'center' }}>
+            <AppText variant="body" tone="muted">
+              {loadError ?? 'Reading your learning state from this device…'}
+            </AppText>
+          </Pane>
+        </View>
+      </V4Screen>
+    );
+  }
 
-  const openNewFolder = () => {
-    setFolderSheetMode('list');
-    setFocusNewFolder(true);
-    setFolderSheet(true);
-  };
+  const reviewFigure =
+    rec.kind === 'review' || rec.kind === 'overdue' || rec.kind === 'offline-review';
 
-  // Folder management is a browse of the whole list, not a new-folder draft:
-  // it opens on the list with focus on the sheet's controls.
-  const openFolderManager = () => {
-    setFolderSheetMode('list');
-    setFocusNewFolder(false);
-    setFolderSheet(true);
-  };
-
-  const runPendingCreate = () => {
-    const action = pendingCreateRef.current;
-    if (!action) return;
-    pendingCreateRef.current = null;
-    if (action === 'deck') pushOnce(router, '/add-deck');
-    else if (action === 'folder') openNewFolder();
-    else openFolderManager();
-  };
-
-  const saveFolderEditor = async () => {
-    if (!editingFolder) return;
-    const result = await updateFolder(editingFolder.id, {
-      name: editName,
-      icon: editIcon,
-      color: editColor,
-    });
-    if (!result.ok) {
-      setEditError(
-        result.error === 'duplicate'
-          ? 'A folder with that name already exists.'
-          : 'Give the folder a name.'
-      );
-      return;
-    }
-    setFolderSheetMode('list');
-  };
-
-  const createActions: MenuAction[] = [
-    {
-      key: 'new-deck',
-      label: 'New deck',
-      description: 'Build a deck from scratch.',
-      icon: 'library-books',
-      onPress: () => {
-        pendingCreateRef.current = 'deck';
-      },
-    },
-    {
-      key: 'new-folder',
-      label: 'New folder',
-      description: 'Group decks on your shelf.',
-      icon: 'create-new-folder',
-      onPress: () => {
-        pendingCreateRef.current = 'folder';
-      },
-    },
-    {
-      key: 'manage-folders',
-      label: 'Manage folders',
-      description: 'Rename, reorder or delete folders.',
-      icon: 'folder-open',
-      onPress: () => {
-        pendingCreateRef.current = 'manage-folders';
-      },
-    },
-  ];
-
-  const openStreak = () => {
-    HapticsEngine.selection();
-    pushOnce(router, '/streak');
-  };
-
-  const header = (
-    <PageHeader
-      brand
-      meta={
-        streakInHeader ? <StreakChip streak={streak} onPress={openStreak} /> : undefined
-      }
+  return (
+    <V4Screen
+      brand={!wide}
+      title={wide ? 'Home' : undefined}
+      maxWidth={980}
+      tabClearance
       actions={
         <>
           <HeaderIcon
@@ -359,528 +144,337 @@ export default function HomeScreen() {
             onPress={() => pushOnce(router, '/dictionary')}
           />
           <HeaderIcon
-            icon="explore"
-            label="Discover"
-            raised
-            onPress={() => pushOnce(router, '/discover')}
+            icon="insights"
+            label="Open statistics"
+            onPress={() => pushOnce(router, '/statistics')}
           />
-          <View ref={createMenuAnchorRef} collapsable={false}>
-            <HeaderIcon
-              icon="add"
-              label="Create new"
-              emphasized
-              ariaExpanded={createMenu}
-              ariaHasPopup="menu"
-              onPress={() => setCreateMenu(true)}
-            />
-          </View>
         </>
       }
-    />
-  );
-
-  const deckMenuDeck = deckMenu
-    ? decks.find((deck) => deck.id === deckMenu.deckId) ?? null
-    : null;
-
-  // Pin and move stay open after acting: they are repeatable shelf operations,
-  // and the same menu is used for the row's overflow and right-click actions.
-  const deckActions = (deck: Deck): MenuAction[] => [
-    {
-      key: 'pin',
-      label: deck.pinnedAt ? 'Unpin deck' : 'Pin deck',
-      description: deck.pinnedAt
-        ? 'Return it to the normal order'
-        : 'Keep it at the top of this folder',
-      icon: 'push-pin',
-      keepOpen: true,
-      onPress: () => void toggleDeckPinned(deck.id),
-    },
-    {
-      key: 'move-up',
-      label: 'Move up',
-      icon: 'arrow-upward',
-      keepOpen: true,
-      onPress: () => void moveDeck(deck.id, -1),
-    },
-    {
-      key: 'move-down',
-      label: 'Move down',
-      icon: 'arrow-downward',
-      keepOpen: true,
-      onPress: () => void moveDeck(deck.id, 1),
-    },
-  ];
-
-  const folderSheetList =
-    folders.length > 0 ? (
-      <View className={tablet ? '' : 'mt-6'}>
-        <SectionHeading
-          label="Your folders"
-          rule={false}
-          action={
-            <NewFolderButton
-              label="Add a folder"
-              onPress={() => folderDraftRef.current?.focus()}
-            />
-          }
-        />
-        <View className="mt-2">
-          {folders.map((folder) => {
-            const count = library.aggregates.get(folder.id)?.decks ?? 0;
-            const meta = `${count} ${count === 1 ? 'deck' : 'decks'}`;
-            return (
-              <View
-                key={folder.id}
-                style={{
-                  minHeight: v3.heights.folderSheetRow,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 10,
-                }}
-              >
-                <FolderGlyph
-                  icon={folder.icon ?? FOLDER_DEFAULT_ICON}
-                  color={folder.color}
-                  size={34}
-                />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <AppText variant="bodySm" weight="semibold" numberOfLines={1}>
-                    {folder.name}
-                  </AppText>
-                  <AppText variant="caption" tone="tertiary" numberOfLines={1}>
-                    {meta}
-                  </AppText>
-                </View>
-                <IconButton
-                  icon="more-vert"
-                  size="sm"
-                  accessibilityLabel={`Options for folder ${folder.name}`}
-                  onPress={() => openFolderEditor(folder.id)}
-                />
-              </View>
-            );
-          })}
-        </View>
-      </View>
-    ) : tablet ? (
-      <View>
-        <SectionHeading
-          label="Your folders"
-          rule={false}
-          action={
-            <NewFolderButton
-              label="Add a folder"
-              onPress={() => folderDraftRef.current?.focus()}
-            />
-          }
-        />
-        <View
-          style={{
-            gap: 6,
-            marginTop: 8,
-            padding: 20,
-            borderRadius: radii.pane,
-            backgroundColor: colors.surfaceInset,
-          }}
-        >
-          <AppText variant="bodySm" weight="semibold">
-            No folders yet
-          </AppText>
-          <AppText variant="caption" tone="muted">
-            Create your first folder to group decks into a browsable shelf.
-          </AppText>
-        </View>
-      </View>
-    ) : null;
-
-  // The shelf scrolls under the floating bar so the glass frosts it on the way
-  // up, so the body carries the bar's height in its own top inset.
-  const headerInset = heights.pageHeader;
-  const scrollContentStyle = {
-    paddingTop: headerInset + spacing.screen,
-    paddingBottom: spacing.tabClearance,
-    paddingHorizontal: spacing.screen,
-    width: '100%' as const,
-    maxWidth: v3.layout.contentMaxWidth,
-    alignSelf: 'center' as const,
-  };
-
-  // Screen's scroll/gutter pair is intentionally unused: Home owns its two
-  // scroll regions and applies the same 20px column in each one.
-  return (
-    <Screen
-      scroll={false}
-      tabClearance
-      animateHeader
-      header={header}
-      headerOverlap
     >
-      {!ready ? (
-        <ScrollView contentContainerStyle={scrollContentStyle} showsVerticalScrollIndicator={false}>
-          <View style={{ marginTop: v3.spacing.page }}>
-            <HeroSkeleton />
-          </View>
-          <View style={{ marginTop: v3.spacing.page }}>
-            <DeckShelfSkeleton count={2} />
-          </View>
-        </ScrollView>
-      ) : deckQueues.length === 0 && archivedDecks.length === 0 && folders.length === 0 ? (
-        <ScrollView contentContainerStyle={scrollContentStyle} showsVerticalScrollIndicator={false}>
+      <View style={{ paddingTop: 10, gap: 20 }}>
+        {state.simulatedOffline ? (
           <View
-            style={tablet ? { width: '100%', maxWidth: 620, alignSelf: 'center' } : undefined}
+            accessibilityRole="alert"
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              padding: 12,
+              borderRadius: radii.control,
+              backgroundColor: 'rgba(241, 199, 91, 0.12)',
+            }}
           >
-            <Surface tone="pane">
-              <EmptyState
-                icon="library-books"
-                title="No decks yet"
-                description="Create your first deck to start building a memory."
-                className="py-6"
-                action={
-                  <View className="w-52">
-                    <PrimaryButton
-                      label="Create a deck"
-                      icon="add"
-                      onPress={() => pushOnce(router, '/add-deck')}
-                    />
-                  </View>
-                }
-              />
-            </Surface>
+            <HeaderIcon icon="wifi-off" label="Offline" onPress={() => {}} />
+            <AppText variant="bodySm" tone="warning" style={{ flex: 1 }}>
+              Offline. Your curriculum, queue and progress are stored on this device.
+            </AppText>
           </View>
-        </ScrollView>
-      ) : (
-        <>
-          <LibraryBoard
-          library={library}
-          folders={folders}
-          headerInset={headerInset}
-          sort={librarySort}
-          onSortChange={(next) => void updateSettings({ librarySort: next })}
-          hero={
-            plannedEntry ? (
-              <View
-                style={
-                  tablet
-                    ? {
-                        flexDirection: 'row',
-                        alignItems: 'stretch',
-                        gap: v3.layout.homeGap,
-                      }
-                    : undefined
-                }
-              >
-                <View
-                  style={
-                    tablet
-                      ? { flex: 1, minWidth: 0, position: 'relative' }
-                      : { width: '100%', position: 'relative' }
-                  }
-                >
-                  <HeroAura id="today-aura" />
-                  <View
-                    style={
-                      tablet
-                        ? { flex: 1, position: 'relative', zIndex: 1 }
-                        : { position: 'relative', zIndex: 1 }
-                    }
-                  >
-                    <TodayPane
-                      due={totalDue}
-                      deckCount={dueDecks}
-                      minutes={minutes}
-                      nextDeck={plannedEntry.deck.name}
-                      newCount={plannedEntry.newCount}
-                      learningCount={plannedEntry.learningCount}
-                      reviewCount={plannedEntry.reviewCount}
-                      otherDueDecks={Math.max(0, dueEntries.length - 1)}
-                      label={startLabel}
-                      onStart={() => pushOnce(router, `/study/${plannedEntry.deck.id}`)}
-                      onOpenPlan={() => setPlanSheet(true)}
-                      planOpen={planSheet}
-                      now={now}
-                      streak={streakInHeader ? undefined : streak}
-                      onOpenStreak={openStreak}
-                    />
-                  </View>
-                </View>
+        ) : null}
 
-                {tablet ? (
-                  <View style={{ width: v3.layout.homeRail, flexShrink: 0 }}>
-                    <LibraryPane
-                      decks={deckQueues.length}
-                      cards={libraryCards}
-                      folders={folders.length}
-                      studied={libraryStudied}
-                      progress={libraryProgress}
-                      caughtUpDecks={caughtUpDecks}
-                      archived={archivedDecks.length}
-                    />
-                  </View>
+        <AppText variant="bodySm" tone="tertiary">
+          {greeting(now)} · {level.code} {level.name}
+        </AppText>
+
+        <TwoColumn>
+          <View style={{ gap: 16 }}>
+            <Pane tone="scene" style={{ gap: 14 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
+                <Eyebrow>{rec.eyebrow}</Eyebrow>
+                {view.overdue > 0 ? (
+                  <Tag tone="warning" icon="schedule">
+                    {view.overdue} overdue
+                  </Tag>
+                ) : view.streak > 0 ? (
+                  <Tag tone="quiet" icon="local-fire-department">
+                    {view.streak} day streak
+                  </Tag>
                 ) : null}
               </View>
-            ) : undefined
-          }
-          openFolder={openFolder}
-          onOpenFolder={setOpenFolderId}
-          onReviewFolder={(id) => pushOnce(router, `/study/folder/${id}`)}
-          collapsedFolders={collapsedFolders}
-          openingFolders={openingFolders}
-          closingFolders={closingFolders}
-          onToggleFolder={toggleFolder}
-          editingLayout={editingLayout}
-          onToggleLayout={() => setEditingLayout((next) => !next)}
-          onReorderFolder={(id, to) => void moveFolderTo(id, to)}
-          onReorderDeck={(id, to) => void moveDeckTo(id, to)}
-          onOpenDeck={(id) => pushOnce(router, `/deck/${id}`)}
-          deckOptions={(deck) => (
-            <ActionMenu
-              label={`Options for deck ${deck.name}`}
-              sheetTitle={deck.name}
-              sheetSubtitle="Pinned decks stay above the others in their folder."
-              actions={deckActions(deck)}
-              expanded={deckMenu?.deckId === deck.id}
-              onOpen={(anchor) => setDeckMenu({ deckId: deck.id, anchor })}
-            />
-          )}
-        />
-        <Menu
-          open={deckMenuDeck != null}
-          onClose={() => setDeckMenu(null)}
-          anchorRect={deckMenu?.anchor ?? null}
-          label={deckMenuDeck ? `Options for deck ${deckMenuDeck.name}` : 'Deck options'}
-          title={deckMenuDeck?.name ?? 'Deck options'}
-          subtitle="Pinned decks stay above the others in their folder."
-          actions={deckMenuDeck ? deckActions(deckMenuDeck) : []}
-        />
-        <TodayPlanSheet
-          visible={planSheet}
-          onClose={() => setPlanSheet(false)}
-          entries={dueEntries}
-          selectedDeckId={plannedEntry?.deck.id ?? null}
-          onSelectDeck={(deckId) => {
-            setPlannedDeckId(deckId);
-            setPlanSheet(false);
-          }}
-          tablet={tablet}
-        />
-        </>
-      )}
 
-      <Menu
-        open={createMenu}
-        onClose={() => setCreateMenu(false)}
-        onAfterClose={runPendingCreate}
-        anchorRef={createMenuAnchorRef}
-        label="Create new"
-        title="Create new"
-        subtitle="Start a deck or manage your folders."
-        actions={createActions}
-      />
-
-      <BottomSheetModal
-        visible={folderSheet}
-        onClose={closeFolders}
-        initialFocus={
-          focusNewFolder && folderSheetMode === 'list'
-            ? () => folderDraftRef.current?.focus()
-            : undefined
-        }
-        tabletLayout={tablet}
-        focusKey={`${folderSheetMode}-${editingFolderId ?? 'list'}`}
-        title={
-          folderSheetMode === 'edit' ? 'Edit folder' : 'Folders'
-        }
-        subtitle={
-          folderSheetMode === 'edit'
-            ? 'Rename it, or pick its icon and colour.'
-            : 'Group decks for browsing. Nothing is moved or copied.'
-        }
-      >
-        <SheetScrollView
-          key={`${folderSheetMode}-${editingFolderId ?? 'list'}`}
-          style={{ maxHeight: folderSheetBodyMaxHeight }}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {folderSheetMode === 'list' && (
-            <View
-              style={
-                tablet
-                  ? { flexDirection: 'row', gap: 24, alignItems: 'flex-start' }
-                  : undefined
-              }
-            >
-              <View style={tablet ? { flex: 1.35, minWidth: 0 } : undefined}>
-                <Field
-                  label="New folder"
-                  value={folderDraft}
-                  onChangeText={(text) => {
-                    setFolderDraft(text);
-                    setFolderError(null);
-                  }}
-                  placeholder="e.g. English A1"
-                  maxLength={40}
-                  inputRef={folderDraftRef}
-                />
-                <AppText variant="caption" tone="muted" className="mt-1.5">
-                  Creates on the top level, next to your other folders.
-                </AppText>
-                {folderError && (
-                  <AppText variant="bodySm" tone="danger" className="mt-2">
-                    {folderError}
+              {reviewFigure ? (
+                <View style={{ gap: 4 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+                    <AppText
+                      variant="display"
+                      headingLevel={2}
+                      style={{
+                        fontSize: wide ? 56 : 44,
+                        lineHeight: wide ? 58 : 48,
+                        letterSpacing: wide ? -2 : -1.4,
+                      }}
+                    >
+                      {count(view.due)}
+                    </AppText>
+                    <AppText variant="headline" tone="muted" style={{ paddingBottom: 7 }}>
+                      {view.due === 1 ? 'word due' : 'words due'}
+                    </AppText>
+                  </View>
+                  <AppText variant="body" tone="muted">
+                    {rec.meta}
                   </AppText>
-                )}
-
-                <View className="mt-4">
-                  <AppearancePicker
-                    icon={folderIcon}
-                    color={folderColor}
-                    onIconChange={setFolderIcon}
-                    onColorChange={setFolderColor}
-                    collapsible
-                  />
                 </View>
-
-                <View className="mt-4">
-                  <PrimaryButton
-                    label="Create folder"
-                    icon="create-new-folder"
-                    disabled={folderDraft.trim().length === 0}
-                    onPress={async () => {
-                      const result = await addFolder(folderDraft, {
-                        icon: folderIcon,
-                        color: folderColor,
-                      });
-                      if (!result.ok) {
-                        setFolderError(
-                          result.error === 'duplicate'
-                            ? 'A folder with that name already exists.'
-                            : 'Give the folder a name.'
-                        );
-                        return;
-                      }
-                      setFolderDraft('');
-                      setFolderError(null);
-                      setFolderIcon(FOLDER_DEFAULT_ICON);
-                      setFolderColor(COLOR_CHOICES[0]);
+              ) : (
+                <View style={{ gap: 6 }}>
+                  <AppText
+                    variant="display"
+                    headingLevel={2}
+                    style={{
+                      letterSpacing: -1.2,
+                      fontSize: rec.title.length > 24 ? (wide ? 30 : 28) : wide ? 36 : 32,
                     }}
-                  />
-                </View>
-              </View>
-
-              <View style={tablet ? { flex: 1, minWidth: 0 } : undefined}>
-                {folderSheetList}
-              </View>
-            </View>
-          )}
-
-          {folderSheetMode === 'edit' && editingFolder && (
-            <View
-              style={
-                tablet
-                  ? { flexDirection: 'row', gap: 24, alignItems: 'flex-start' }
-                  : undefined
-              }
-            >
-              <View style={tablet ? { flex: 1.35, minWidth: 0 } : undefined}>
-                <Field
-                  label="Name"
-                  value={editName}
-                  onChangeText={(text) => {
-                    setEditName(text);
-                    setEditError(null);
-                  }}
-                  placeholder="Folder name"
-                  maxLength={40}
-                />
-                {editError && (
-                  <AppText variant="bodySm" tone="danger" className="mt-2">
-                    {editError}
+                  >
+                    {rec.title}
                   </AppText>
-                )}
-
-                <View className="mt-4">
-                  <AppearancePicker
-                    icon={editIcon}
-                    color={editColor}
-                    onIconChange={setEditIcon}
-                    onColorChange={setEditColor}
-                    collapsible
-                  />
+                  <AppText variant="body" tone="muted">
+                    {rec.meta}
+                  </AppText>
                 </View>
+              )}
+
+              <ProgressRail
+                label="Words by memory state"
+                segments={[
+                  {
+                    value: Math.max(0, view.introduced - view.learning),
+                    color: colors.success,
+                    label: 'Review',
+                  },
+                  { value: view.learning, color: colors.warning, label: 'Learning' },
+                  {
+                    value: Math.max(0, level.words.length - view.introduced),
+                    color: fills.track,
+                    label: 'Not introduced',
+                  },
+                ]}
+              />
+              <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }}>
+                {[
+                  [colors.success, `${count(Math.max(0, view.introduced - view.learning))} review`],
+                  [colors.warning, `${count(view.learning)} learning`],
+                  [tokenColors.outlineSoft, `${count(Math.max(0, level.words.length - view.introduced))} not started`],
+                ].map(([color, label]) => (
+                  <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
+                    <AppText variant="caption" tone="tertiary">
+                      {label}
+                    </AppText>
+                  </View>
+                ))}
               </View>
 
-              <View style={tablet ? { flex: 1, minWidth: 0 } : undefined}>
-                <View className="mt-5">
-                  <ListRow
-                    title={editingFolder.pinnedAt ? 'Unpin folder' : 'Pin folder'}
-                    subtitle={
-                      editingFolder.pinnedAt
-                        ? 'Return it to the normal order'
-                        : 'Keep it above the other folders here'
+              <Button label={rec.cta} onPress={begin} />
+              <AppText variant="caption" tone="tertiary">
+                {rec.reason}
+              </AppText>
+            </Pane>
+
+            <Pane style={{ gap: 14 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+                <View style={{ gap: 2 }}>
+                  <SectionTitle>Today</SectionTitle>
+                  <AppText variant="caption" tone="tertiary">
+                    {view.newToday} of {view.dailyNewGoal} new words · {view.reviewsToday}{' '}
+                    {view.reviewsToday === 1 ? 'review' : 'reviews'}
+                  </AppText>
+                </View>
+                <Tag tone={view.goalComplete ? 'success' : 'quiet'} icon={view.goalComplete ? 'check' : 'local-fire-department'}>
+                  {view.goalComplete ? 'Goal met' : `${view.goalRemaining} to go`}
+                </Tag>
+              </View>
+              <Meter
+                value={view.newToday / Math.max(1, view.dailyNewGoal)}
+                label="Daily new-word goal"
+              />
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                <Tag>{view.streak} day streak</Tag>
+                <Tag>Longest {view.longestStreak}</Tag>
+                <Tag>{view.totalReviews > 0 ? `Recall ${percent(view.reviewAccuracy)}` : 'No recall data yet'}</Tag>
+              </View>
+            </Pane>
+
+            <Pane style={{ gap: 12 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                <Eyebrow>{levelDone ? 'Level complete' : 'Continue your path'}</Eyebrow>
+                <LevelBadge code={level.code} />
+              </View>
+              {lesson ? (
+                <>
+                  <View style={{ gap: 3 }}>
+                    <SectionTitle level={3}>{lesson.name}</SectionTitle>
+                    <AppText variant="bodySm" tone="muted">
+                      Words {lesson.range} of {count(level.words.length)} in this level
+                    </AppText>
+                  </View>
+                  <Meter
+                    value={
+                      lesson.wordIds.filter((id) => state.memory[id]?.introducedAt).length /
+                      lesson.wordIds.length
                     }
-                    icon="push-pin"
-                    iconTone={editingFolder.pinnedAt ? 'accent' : 'neutral'}
-                    tile="sm"
-                    density="compact"
-                    gutter={0}
-                    showChevron={false}
-                    onPress={() => void toggleFolderPinned(editingFolder.id)}
+                    label="Lesson progress"
                   />
-                  <ListRow
-                    title="Move up"
-                    icon="arrow-upward"
-                    tile="sm"
-                    density="compact"
-                    gutter={0}
-                    showChevron={false}
-                    onPress={() => void moveFolder(editingFolder.id, -1)}
+                  <Button
+                    label="Lesson overview"
+                    variant="outline"
+                    size="md"
+                    onPress={() => pushOnce(router, `/lesson/${lesson.id}`)}
                   />
-                  <ListRow
-                    title="Move down"
-                    icon="arrow-downward"
-                    tile="sm"
-                    density="compact"
-                    gutter={0}
-                    showChevron={false}
-                    onPress={() => void moveFolder(editingFolder.id, 1)}
+                </>
+              ) : (
+                <>
+                  <AppText variant="body" tone="muted">
+                    You have completed every {level.code} lesson. Keep the level warm with practice,
+                    or move on to the next level.
+                  </AppText>
+                  <Button
+                    label={nextLevel ? `Open ${nextLevel.code}` : 'Practise for fun'}
+                    variant="outline"
+                    size="md"
+                    onPress={() =>
+                      pushOnce(router, nextLevel ? `/level/${nextLevel.code}` : '/practice')
+                    }
                   />
-                  <ListRow
-                    title="Delete folder"
-                    subtitle="Its decks become unfiled; nothing is deleted"
-                    subtitleLines={8}
-                    icon="delete-outline"
-                    tile="sm"
-                    density="compact"
-                    gutter={0}
-                    showChevron={false}
-                    destructive
-                    onPress={() => {
-                      if (openFolderId === editingFolder.id) {
-                        setOpenFolderId(null);
-                      }
-                      void deleteFolder(editingFolder.id);
-                      closeFolders();
+                </>
+              )}
+            </Pane>
+
+            {weak.length > 0 ? (
+              <Pane style={{ gap: 2 }}>
+                <Eyebrow>Difficult words</Eyebrow>
+                <Pressable
+                  onPress={() => pushOnce(router, '/difficult' as never)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${weak.length} difficult words need attention`}
+                  style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+                >
+                  <View
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: 12,
+                      backgroundColor: 'rgba(241, 199, 91, 0.14)',
+                      alignItems: 'center',
+                      justifyContent: 'center',
                     }}
-                  />
-                </View>
+                  >
+                    <MaterialIcons name="error-outline" size={20} color={colors.warning} />
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <AppText variant="body" weight="semibold">
+                      {weak.length}{' '}
+                      {weak.length === 1 ? 'word needs' : 'words need'} attention
+                    </AppText>
+                    <AppText variant="bodySm" tone="muted" numberOfLines={2}>
+                      {weak.slice(0, 3).map((word) => word.en).join(' · ')}
+                    </AppText>
+                  </View>
+                  <AppText variant="bodySm" tone="accent">
+                    Review
+                  </AppText>
+                </Pressable>
+              </Pane>
+            ) : null}
+          </View>
 
-                <View className="mt-5">
-                  <PrimaryButton label="Save folder" icon="check" onPress={saveFolderEditor} />
+          <View style={{ gap: 16 }}>
+            {wordOfDay ? (
+              <Pane style={{ gap: 10 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Eyebrow>Word of the day</Eyebrow>
+                  <View style={{ flexDirection: 'row', gap: 2 }}>
+                    <AudioButton text={wordOfDay.en} small />
+                    <SavedButton
+                      saved={state.bookmarks.includes(wordOfDay.id)}
+                      onPress={() => toggleBookmark(wordOfDay.id)}
+                    />
+                  </View>
                 </View>
-                <GhostButton
-                  className="mt-2"
-                  label="Back to folders"
-                  variant="text"
-                  onPress={() => setFolderSheetMode('list')}
-                />
+                <Pressable
+                  onPress={() => pushOnce(router, `/word/${wordOfDay.id}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open ${wordOfDay.en} in the dictionary`}
+                  style={{ gap: 4 }}
+                >
+                  <AppText variant="title" weight="bold" style={{ letterSpacing: -0.6 }}>
+                    {wordOfDay.en}
+                  </AppText>
+                  <AppText variant="bodyLg" tone="muted" language="fa" style={{ textAlign: 'left' }}>
+                    {wordOfDay.fa}
+                  </AppText>
+                  {wordOfDay.example ? (
+                    <AppText variant="bodySm" tone="muted" style={{ marginTop: 6 }}>
+                      “{wordOfDay.example}”
+                    </AppText>
+                  ) : null}
+                </Pressable>
+              </Pane>
+            ) : null}
+
+            <Pane style={{ gap: 12 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <AppText variant="body" weight="semibold">
+                  This week
+                </AppText>
+                <AppText variant="caption" tone="tertiary">
+                  {view.activity.reduce((sum, day) => sum + day.count, 0)}{' '}
+                  {view.activity.reduce((sum, day) => sum + day.count, 0) === 1 ? 'review' : 'reviews'}
+                </AppText>
               </View>
-            </View>
-          )}
+              <MiniBarChart
+                data={view.activity.map((day, index) => ({
+                  value: day.count,
+                  label: day.label,
+                  highlight: index === view.activity.length - 1,
+                }))}
+                height={76}
+                emptyLabel="No reviews yet — your first session starts the chart."
+              />
+              <AppText variant="caption" tone="tertiary">
+                Measured activity — reviews recorded on each day.
+              </AppText>
+            </Pane>
 
-        </SheetScrollView>
-      </BottomSheetModal>
-    </Screen>
+            <SearchEntry
+              onPress={() => pushOnce(router, '/dictionary')}
+              label={`Search ${count(CURRICULUM_TOTALS.full)} words`}
+            />
+
+            {duePreview.length > 0 ? (
+              <Pane style={{ gap: 2 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Eyebrow>Due now</Eyebrow>
+                  <AppText variant="caption" tone="tertiary">
+                    {view.due}
+                  </AppText>
+                </View>
+                {duePreview.map((word) => (
+                  <WordRow
+                    key={word.id}
+                    word={word}
+                    memory={state.memory[word.id]}
+                    onPress={() => pushOnce(router, `/word/${word.id}`)}
+                  />
+                ))}
+                <Button
+                  label="Open review"
+                  variant="secondary"
+                  size="md"
+                  onPress={() => pushOnce(router, '/review')}
+                />
+              </Pane>
+            ) : null}
+
+            <Pane style={{ gap: 4 }}>
+              <Eyebrow>Curriculum</Eyebrow>
+              <AppText variant="body" weight="semibold">
+                {count(CURRICULUM_TOTALS.full)} words · {count(CURRICULUM_TOTALS.lessons)} lessons
+              </AppText>
+              <AppText variant="caption" tone="tertiary">
+                A1–C1, stored offline. Five levels, {count(CURRICULUM_TOTALS.units)} units.
+              </AppText>
+            </Pane>
+          </View>
+        </TwoColumn>
+      </View>
+    </V4Screen>
   );
 }

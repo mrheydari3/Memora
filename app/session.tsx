@@ -1,0 +1,680 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, TextInput, View, useWindowDimensions } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useLearningStore } from '../store/useLearningStore';
+import { useResponsive } from '../hooks/useResponsive';
+import {
+  currentStep,
+  expectedAnswer,
+  sessionProgress,
+  stepWord,
+} from '../services/engines/session';
+import { intervalPreviews } from '../services/engines/memory';
+import { formatDueIn } from '../services/engines/memory';
+import type { Memory, Rating } from '../services/engines/types';
+import {
+  AppText,
+  AudioButton,
+  Button,
+  Eyebrow,
+  HeaderIcon,
+  LevelBadge,
+  MaterialIcons,
+  Meter,
+  Pane,
+  SavedButton,
+  Tag,
+  colors,
+  fills,
+} from '../components/v4';
+import { Screen } from '../components/Screen';
+import { PageHeader } from '../components/v3/PageHeader';
+import { spacing } from '../theme/tokens';
+
+const RATING_LABELS: Record<Rating, string> = { 1: 'Again', 2: 'Hard', 3: 'Good', 4: 'Easy' };
+
+export default function SessionScreen() {
+  const router = useRouter();
+  const { tablet } = useResponsive();
+  const { height: viewportHeight } = useWindowDimensions();
+  const state = useLearningStore((store) => store.state);
+  const loaded = useLearningStore((store) => store.loaded);
+  const load = useLearningStore((store) => store.load);
+  const choose = useLearningStore((store) => store.choose);
+  const answerText = useLearningStore((store) => store.answerText);
+  const next = useLearningStore((store) => store.next);
+  const reveal = useLearningStore((store) => store.reveal);
+  const rate = useLearningStore((store) => store.rate);
+  const undo = useLearningStore((store) => store.undo);
+  const match = useLearningStore((store) => store.match);
+  const pause = useLearningStore((store) => store.pause);
+  const toggleBookmark = useLearningStore((store) => store.toggleBookmark);
+
+  const session = state.session;
+  const step = session ? currentStep(session) : null;
+  const word = stepWord(step);
+  const feedback = session?.feedback ?? null;
+  const [typed, setTyped] = useState('');
+  const [initialIndex] = useState(() => state.session?.index ?? 0);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+
+  useEffect(() => {
+    if (!loaded) void load();
+  }, [loaded, load]);
+
+  useEffect(() => {
+    if (!loaded || session) return;
+    if (state.lastResult) router.replace('/results');
+    else router.replace('/home');
+  }, [loaded, session, state.lastResult, router]);
+
+  useEffect(() => {
+    setTyped('');
+  }, [session?.index]);
+
+  useEffect(() => {
+    if (step && (step.kind === 'spell' || step.kind === 'cloze') && !feedback) {
+      const timer = setTimeout(() => inputRef.current?.focus(), 80);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [step, feedback]);
+
+  const advance = () => {
+    if (feedback) {
+      next();
+      return;
+    }
+    if (step?.kind === 'intro') {
+      // The introduction has two presses: reveal the meaning, then move on.
+      if (session?.revealed) next();
+      else reveal();
+      return;
+    }
+    if (step?.kind === 'rate' && !session?.revealed) reveal();
+  };
+
+  const submitText = () => {
+    if (!step || (step.kind !== 'spell' && step.kind !== 'cloze') || !typed.trim() || feedback) return;
+    answerText(typed);
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing = target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA';
+      if (typing && event.key !== 'Enter') return;
+      if (step?.kind === 'choice' && !feedback && /^[1-4]$/.test(event.key)) {
+        const option = step.options[Number(event.key) - 1];
+        if (option) choose(option.id, option.correct);
+        return;
+      }
+      if (step?.kind === 'rate' && session?.revealed && /^[1-4]$/.test(event.key)) {
+        rate(Number(event.key) as Rating);
+        return;
+      }
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        if (step?.kind === 'spell' || step?.kind === 'cloze') submitText();
+        else advance();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  if (!loaded || !session || !step || !word) {
+    return (
+      <Screen scroll={false}>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+          <AppText variant="body" tone="muted">
+            {loaded ? 'Closing session…' : 'Opening session…'}
+          </AppText>
+        </View>
+      </Screen>
+    );
+  }
+
+  const progress = sessionProgress(session);
+  const resumed = initialIndex > 0;
+  const title =
+    session.kind === 'review' ? 'Review' : session.kind === 'practice' ? session.label : session.label;
+  const memory = state.memory[word.id];
+  const previews = memory ? intervalPreviews(memory) : [];
+
+  const header = (
+    <PageHeader
+      title={title}
+      leading={<HeaderIcon icon="close" label="Close session" onPress={() => { pause(); router.replace('/home'); }} />}
+      actions={
+        session.kind === 'review' && session.undo.length > 0 ? (
+          <Pressable onPress={undo} accessibilityRole="button" accessibilityLabel="Undo last review" style={{ minHeight: 44, justifyContent: 'center' }}>
+            <AppText variant="bodySm" tone="accent" weight="semibold">
+              Undo
+            </AppText>
+          </Pressable>
+        ) : undefined
+      }
+      maxWidth={760}
+    />
+  );
+
+  const footer = (
+    <View
+      style={{
+        paddingHorizontal: spacing.screen,
+        paddingTop: 12,
+        paddingBottom: 24,
+        borderTopWidth: 1,
+        borderTopColor: colors.hairlineRule,
+        backgroundColor: colors.surface,
+        alignItems: 'center',
+      }}
+    >
+      <View style={{ width: '100%', maxWidth: 760, gap: 10 }}>
+        {feedback ? (
+          <View
+            accessibilityRole="alert"
+            style={{
+              borderLeftWidth: 3,
+              borderLeftColor: feedback.correct ? colors.success : colors.warning,
+              backgroundColor: feedback.correct ? 'rgba(95, 211, 154, 0.10)' : 'rgba(241, 199, 91, 0.10)',
+              borderRadius: 10,
+              padding: 12,
+              gap: 2,
+            }}
+          >
+            <AppText variant="body" weight="semibold" tone={feedback.correct ? 'success' : 'warning'}>
+              {feedback.correct ? 'Correct' : 'Not quite'}
+            </AppText>
+            <AppText variant="bodySm" tone="muted">
+              {word.en} — {word.fa}
+              {!feedback.correct && expectedAnswer(step) ? ` · answer: ${expectedAnswer(step)}` : ''}
+            </AppText>
+          </View>
+        ) : null}
+
+        {step.kind === 'rate' ? (
+          session.revealed ? (
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {([1, 2, 3, 4] as Rating[]).map((value) => {
+                const preview = previews.find((entry) => entry.rating === value);
+                return (
+                  <Pressable
+                    key={value}
+                    onPress={() => rate(value)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${RATING_LABELS[value]}${preview ? `, ${preview.label}` : ''}`}
+                    style={({ pressed }) => ({
+                      flex: 1,
+                      minHeight: 56,
+                      borderRadius: 12,
+                      backgroundColor: pressed ? colors.accentActive : fills.tile,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 2,
+                      paddingHorizontal: 4,
+                    })}
+                  >
+                    <AppText variant="caption" tone="tertiary" numberOfLines={1}>
+                      {preview?.label ?? ''}
+                    </AppText>
+                    <AppText variant="bodySm" weight="semibold">
+                      {RATING_LABELS[value]}
+                    </AppText>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : (
+            <Button label="Show answer" onPress={reveal} />
+          )
+        ) : feedback ? (
+          <Button label="Continue" onPress={() => next()} />
+        ) : step.kind === 'intro' ? (
+          <Button label={session.revealed ? 'Continue' : 'Show meaning'} onPress={advance} />
+        ) : step.kind === 'choice' ? (
+          <AppText variant="caption" tone="tertiary" align="center">
+            Choose one answer. Keys 1–4 work too.
+          </AppText>
+        ) : step.kind === 'match' ? (
+          <AppText variant="caption" tone="tertiary" align="center">
+            Match all four pairs to continue.
+          </AppText>
+        ) : (
+          <Button label="Check answer" onPress={submitText} disabled={!typed.trim()} />
+        )}
+
+        <AppText variant="caption" tone="tertiary" align="center">
+          {session.kind === 'lesson'
+            ? 'A lesson introduces a word, then asks you to recall it. Display alone never counts.'
+            : session.kind === 'review'
+              ? 'Your rating updates FSRS. Undo restores the previous schedule exactly.'
+              : 'Practice never changes your review schedule.'}
+        </AppText>
+      </View>
+    </View>
+  );
+
+  return (
+    <Screen scroll gutter contentMaxWidth={760} header={header} footer={footer} edges={['top', 'bottom']}>
+      <View
+        style={{
+          paddingTop: 12,
+          gap: 14,
+          paddingBottom: 20,
+        }}
+      >
+        <View style={{ gap: 6 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+            <AppText variant="caption" tone="tertiary" numberOfLines={1} style={{ flex: 1 }}>
+              {session.kind === 'lesson' ? 'Lesson session' : session.kind === 'review' ? 'Scheduled review' : 'Practice session'}
+            </AppText>
+            <AppText variant="caption" tone="tertiary">
+              {session.done} of {session.total}
+            </AppText>
+          </View>
+          <Meter value={progress} label={`Session progress: ${session.done} of ${session.total} steps`} />
+        </View>
+
+        <View
+          style={{
+            minHeight: Math.max(300, viewportHeight - 400),
+            justifyContent: 'center',
+            gap: 14,
+          }}
+        >
+          <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            <LevelBadge code={word.level} />
+            {session.kind === 'practice' ? <Tag tone="accent">Practice</Tag> : null}
+            {session.kind === 'review' ? <Tag tone="accent">Scheduled</Tag> : null}
+            {resumed ? <Tag>Resumed</Tag> : null}
+          </View>
+
+          <StepView
+            step={step}
+            word={word}
+            revealed={session.revealed}
+            feedback={feedback}
+            typed={typed}
+            setTyped={setTyped}
+            inputRef={inputRef}
+            saved={state.bookmarks.includes(word.id)}
+            onSave={() => toggleBookmark(word.id)}
+            onChoose={choose}
+            onSubmitText={submitText}
+            memory={memory}
+            onMatch={match}
+            tablet={tablet}
+          />
+        </View>
+      </View>
+    </Screen>
+  );
+}
+
+function StepView({
+  step,
+  word,
+  revealed,
+  feedback,
+  typed,
+  setTyped,
+  inputRef,
+  saved,
+  onSave,
+  onChoose,
+  onSubmitText,
+  memory,
+  onMatch,
+  tablet,
+}: {
+  step: NonNullable<ReturnType<typeof currentStep>>;
+  word: NonNullable<ReturnType<typeof stepWord>>;
+  revealed: boolean;
+  feedback: { correct: boolean; chosen: string; expected: string } | null;
+  typed: string;
+  setTyped: (value: string) => void;
+  inputRef: React.RefObject<React.ComponentRef<typeof TextInput> | null>;
+  saved: boolean;
+  onSave: () => void;
+  onChoose: (id: string, correct: boolean) => void;
+  onSubmitText: () => void;
+  memory?: Memory;
+  onMatch: (results: { wordId: string; correct: boolean }[]) => void;
+  tablet: boolean;
+}) {
+  if (step.kind === 'intro' || step.kind === 'rate') {
+    return (
+      <Pane tone="scene" style={{ gap: 14 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+          <Eyebrow>{step.kind === 'intro' ? 'New word' : 'Due now'}</Eyebrow>
+          <View style={{ flexDirection: 'row', gap: 2 }}>
+            <AudioButton text={word.en} small />
+            <SavedButton saved={saved} onPress={onSave} />
+          </View>
+        </View>
+        <AppText variant="display" headingLevel={1} language="en" style={{ letterSpacing: -1 }}>
+          {word.en}
+        </AppText>
+        {revealed ? (
+          <View style={{ gap: 12 }}>
+            <AppText variant="title" language="fa" tone="default" style={{ textAlign: 'left' }}>
+              {word.fa}
+            </AppText>
+            {word.example ? (
+              <AppText variant="body" tone="muted">
+                “{word.example}”
+              </AppText>
+            ) : null}
+            {step.kind === 'rate' && memory ? (
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                <Tag>{memory.reps} reviews</Tag>
+                <Tag>{memory.state}</Tag>
+                {memory.lapses > 0 ? <Tag tone="warning">{memory.lapses} lapses</Tag> : null}
+                <Tag>Due {formatDueIn(memory.due)}</Tag>
+              </View>
+            ) : (
+              <Tag>Introduced now</Tag>
+            )}
+          </View>
+        ) : (
+          <View style={{ gap: 8 }}>
+            <View style={{ height: 10, width: '70%', borderRadius: 999, backgroundColor: fills.tile }} />
+            <View style={{ height: 10, width: '44%', borderRadius: 999, backgroundColor: fills.tile }} />
+            <AppText variant="bodySm" tone="tertiary" style={{ marginTop: 6 }}>
+              {step.kind === 'intro'
+                ? 'Meaning hidden — read the word, then reveal.'
+                : 'Say the meaning to yourself, then reveal. Rating an unrevealed answer would be guessing.'}
+            </AppText>
+          </View>
+        )}
+      </Pane>
+    );
+  }
+
+  if (step.kind === 'choice') {
+    const promptPersian = step.direction === 'fa-en';
+    return (
+      <View style={{ gap: 14 }}>
+        <Pane tone="scene" style={{ gap: 10 }}>
+          <Eyebrow>
+            {step.audio
+              ? 'Listen, then choose the meaning'
+              : promptPersian
+                ? 'Choose the English word'
+                : 'Choose the Persian meaning'}
+          </Eyebrow>
+          {step.audio ? (
+            <View style={{ alignItems: 'center', gap: 8, paddingVertical: 8 }}>
+              <AudioButton text={word.en} label="Play the word" auto />
+              <AppText variant="bodySm" tone="tertiary">
+                Audio only — the word is hidden.
+              </AppText>
+            </View>
+          ) : promptPersian ? (
+            <AppText variant="title" language="fa" style={{ textAlign: 'left' }}>
+              {step.prompt}
+            </AppText>
+          ) : (
+            <AppText variant="display" headingLevel={1} language="en" style={{ letterSpacing: -1 }}>
+              {step.prompt}
+            </AppText>
+          )}
+        </Pane>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Answer options"
+          style={{ flexDirection: tablet ? 'row' : 'column', flexWrap: 'wrap', gap: 8 }}
+        >
+          {step.options.map((option, index) => {
+            const state =
+              feedback === null
+                ? 'idle'
+                : option.correct
+                  ? 'correct'
+                  : option.id === feedback.chosen || option.text === feedback.chosen
+                    ? 'wrong'
+                    : 'dim';
+            const border =
+              state === 'correct' ? colors.success : state === 'wrong' ? colors.error : fills.track;
+            const bg =
+              state === 'correct'
+                ? 'rgba(95, 211, 154, 0.12)'
+                : state === 'wrong'
+                  ? 'rgba(240, 140, 140, 0.12)'
+                  : fills.control;
+            return (
+              <Pressable
+                key={option.id}
+                onPress={() => onChoose(option.id, option.correct)}
+                disabled={feedback !== null}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: state === 'correct', disabled: feedback !== null }}
+                accessibilityLabel={`${index + 1}. ${option.text}`}
+                style={({ pressed }) => ({
+                  flexGrow: 1,
+                  flexBasis: tablet ? '47%' : 'auto',
+                  minHeight: 56,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: border,
+                  backgroundColor: bg,
+                  paddingHorizontal: 12,
+                  paddingVertical: 10,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 10,
+                  opacity: state === 'dim' ? 0.55 : pressed ? 0.8 : 1,
+                })}
+              >
+                <View
+                  style={{
+                    width: 24,
+                    height: 24,
+                    borderRadius: 12,
+                    backgroundColor: fills.tile,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <AppText variant="caption" tone="tertiary">
+                    {index + 1}
+                  </AppText>
+                </View>
+                <AppText
+                  variant="body"
+                  weight="medium"
+                  style={{ flex: 1 }}
+                  language={step.direction === 'en-fa' ? 'fa' : 'en'}
+                >
+                  {option.text}
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    );
+  }
+
+  if (step.kind === 'spell' || step.kind === 'cloze') {
+    return (
+      <View style={{ gap: 14 }}>
+        <Pane tone="scene" style={{ gap: 10 }}>
+          <Eyebrow>{step.kind === 'spell' ? 'Type the English word' : 'Fill in the blank'}</Eyebrow>
+          {step.kind === 'spell' ? (
+            <>
+              <AppText variant="title" language="fa" style={{ textAlign: 'left' }}>
+                {step.prompt}
+              </AppText>
+              <AppText variant="bodySm" tone="tertiary" style={{ textAlign: 'left' }}>
+                {step.hint}
+              </AppText>
+            </>
+          ) : (
+            <>
+              <AppText variant="bodyLg" language="en" style={{ lineHeight: 27 }}>
+                {step.before}
+                <AppText variant="bodyLg" tone="accent">
+                  {' ________ '}
+                </AppText>
+                {step.after}
+              </AppText>
+              <AppText variant="bodySm" tone="muted" language="fa" style={{ textAlign: 'left' }}>
+                {step.hint}
+              </AppText>
+            </>
+          )}
+        </Pane>
+        <TextInput
+          ref={inputRef}
+          value={typed}
+          onChangeText={setTyped}
+          onSubmitEditing={onSubmitText}
+          editable={!feedback}
+          placeholder={step.kind === 'spell' ? 'Type the word' : 'Missing word'}
+          placeholderTextColor={colors.outline}
+          autoCapitalize="none"
+          autoCorrect={false}
+          accessibilityLabel="Your answer in English"
+          style={{
+            minHeight: 52,
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: feedback ? (feedback.correct ? colors.success : colors.error) : colors.hairlineStrong,
+            backgroundColor: fills.control,
+            color: colors.onSurface,
+            paddingHorizontal: 14,
+            fontSize: 17,
+          }}
+        />
+        {feedback ? (
+          <Pane tone="inset" style={{ gap: 2 }}>
+            <AppText variant="caption" tone="tertiary">
+              {step.kind === 'spell' ? 'Correct spelling' : 'The sentence reads'}
+            </AppText>
+            <AppText variant="body" language="en">
+              {step.kind === 'spell'
+                ? word.en
+                : `${step.before}${step.answer}${step.after}`}
+            </AppText>
+          </Pane>
+        ) : null}
+      </View>
+    );
+  }
+
+  return <MatchStep step={step} disabled={feedback !== null} onSubmit={onMatch} />;
+}
+
+function MatchStep({
+  step,
+  disabled,
+  onSubmit,
+}: {
+  step: Extract<NonNullable<ReturnType<typeof currentStep>>, { kind: 'match' }>;
+  disabled: boolean;
+  onSubmit: (results: { wordId: string; correct: boolean }[]) => void;
+}) {
+  const [selectedEn, setSelectedEn] = useState<string | null>(null);
+  const [selectedFa, setSelectedFa] = useState<string | null>(null);
+  const [matched, setMatched] = useState<string[]>([]);
+  const [wrong, setWrong] = useState<string[]>([]);
+  const [missed, setMissed] = useState<string[]>([]);
+
+  useEffect(() => {
+    setSelectedEn(null);
+    setSelectedFa(null);
+    setMatched([]);
+    setWrong([]);
+    setMissed([]);
+  }, [step.wordId]);
+
+  const english = useMemo(() => [...step.pairs].sort((a, b) => a.en.localeCompare(b.en)), [step.pairs]);
+  const persian = useMemo(() => [...step.pairs].sort((a, b) => a.id.localeCompare(b.id)), [step.pairs]);
+
+  const pick = (side: 'en' | 'fa', id: string) => {
+    if (disabled || matched.includes(id)) return;
+    const nextEn = side === 'en' ? id : selectedEn;
+    const nextFa = side === 'fa' ? id : selectedFa;
+    if (side === 'en') setSelectedEn(id);
+    else setSelectedFa(id);
+    if (nextEn && nextFa) {
+      if (nextEn === nextFa) {
+        const nextMatched = [...matched, nextEn];
+        setMatched(nextMatched);
+        setSelectedEn(null);
+        setSelectedFa(null);
+        if (nextMatched.length === step.pairs.length) {
+          onSubmit(
+            step.pairs.map((pair) => ({ wordId: pair.id, correct: !missed.includes(pair.id) }))
+          );
+        }
+      } else {
+        setWrong([nextEn, nextFa]);
+        setMissed((current) => [...new Set([...current, nextEn, nextFa])]);
+        setTimeout(() => {
+          setWrong([]);
+          setSelectedEn(null);
+          setSelectedFa(null);
+        }, 520);
+      }
+    }
+  };
+
+  const cell = (side: 'en' | 'fa', id: string, text: string) => {
+    const isMatched = matched.includes(id);
+    const selected = side === 'en' ? selectedEn === id : selectedFa === id;
+    const isWrong = wrong.includes(id);
+    return (
+      <Pressable
+        key={`${side}-${id}`}
+        onPress={() => pick(side, id)}
+        disabled={isMatched || disabled}
+        accessibilityRole="button"
+        accessibilityLabel={text}
+        aria-pressed={selected}
+        style={({ pressed }) => ({
+          flex: 1,
+          minHeight: 48,
+          borderRadius: 10,
+          paddingHorizontal: 8,
+          paddingVertical: 8,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: isMatched
+            ? 'rgba(95, 211, 154, 0.12)'
+            : isWrong
+              ? 'rgba(240, 140, 140, 0.12)'
+              : selected
+                ? colors.accentActive
+                : fills.control,
+          borderWidth: 1,
+          borderColor: selected ? colors.primary : fills.track,
+          opacity: pressed ? 0.75 : 1,
+        })}
+      >
+        <AppText variant="bodySm" weight="medium" language={side === 'fa' ? 'fa' : 'en'} align="center">
+          {text}
+        </AppText>
+      </Pressable>
+    );
+  };
+
+  return (
+    <View style={{ gap: 12 }}>
+      <Pane tone="scene" style={{ gap: 4 }}>
+        <Eyebrow>Match the pairs</Eyebrow>
+        <AppText variant="bodySm" tone="muted">
+          {matched.length} of {step.pairs.length} matched. Tap a word, then its meaning.
+        </AppText>
+      </Pane>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1, gap: 8 }}>{english.map((pair) => cell('en', pair.id, pair.en))}</View>
+        <View style={{ flex: 1, gap: 8 }}>{persian.map((pair) => cell('fa', pair.id, pair.fa))}</View>
+      </View>
+    </View>
+  );
+}

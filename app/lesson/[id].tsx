@@ -1,81 +1,139 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLearningStore } from '../../store/useLearningStore';
 import { pushOnce } from '../../services/navigation';
-import { PageHeader, Surface } from '../../components/v3';
-import { AppText, Screen } from '../../components';
-import { getLesson, wordsByIds } from '../../services/engines/curriculum';
-import { colors, iconSize } from '../../theme/tokens';
-import { MaterialIcons } from '../../components/Icon';
+import { getLesson, getLevel, wordsByIds } from '../../services/engines/curriculum';
+import { count } from '../../services/engines/format';
+import {
+  AppText,
+  Button,
+  EmptyPanel,
+  Eyebrow,
+  LevelBadge,
+  Meter,
+  Pane,
+  Row,
+  SectionTitle,
+  Tag,
+  V4Screen,
+} from '../../components/v4';
 
-/** One lesson's words; `/lesson/l-a1-01` is a supported deep link. */
 export default function LessonScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const params = useLocalSearchParams<{ id?: string }>();
-  const lesson = getLesson(params.id ?? '');
-  const words = lesson ? wordsByIds(lesson.wordIds) : [];
+  const state = useLearningStore((store) => store.state);
+  const loaded = useLearningStore((store) => store.loaded);
+  const load = useLearningStore((store) => store.load);
+  const startLesson = useLearningStore((store) => store.startLesson);
 
-  if (!lesson) {
+  const lesson = getLesson(id ?? '');
+  const level = lesson ? getLevel(lesson.level) : undefined;
+
+  if (!loaded) {
+    void load();
     return (
-      <Screen scroll gutter header={<PageHeader title="Lesson" back />}>
-        <Surface tone="pane" radius="card" padding="md">
-          <AppText variant="body" weight="semibold">
-            That lesson does not exist
-          </AppText>
-          <AppText variant="bodySm" tone="muted" style={{ marginTop: 4 }}>
-            Open Learn and pick a level to see its lessons.
-          </AppText>
-        </Surface>
-      </Screen>
+      <V4Screen title="Lesson" back>
+        <AppText variant="body" tone="muted">
+          Reading lesson…
+        </AppText>
+      </V4Screen>
     );
   }
 
-  return (
-    <Screen
-      scroll
-      gutter
-      header={<PageHeader title={`${lesson.level} · ${lesson.name}`} back />}
-    >
-      <Surface tone="scene" radius="card">
-        <AppText variant="caption" tone="muted">
-          {`Words ${lesson.range} · ${words.length} in this lesson`}
-        </AppText>
-        <AppText variant="bodySm" tone="muted" style={{ marginTop: 6 }}>
-          Read the words now; the lesson session arrives with the new session
-          screen.
-        </AppText>
-      </Surface>
+  if (!lesson || !level) {
+    return (
+      <V4Screen title="Lesson" back>
+        <EmptyPanel
+          title="That lesson does not exist"
+          body="Pick a level from Learn to find its lessons."
+          action={{ label: 'Go to Learn', onPress: () => pushOnce(router, '/learn') }}
+        />
+      </V4Screen>
+    );
+  }
 
-      <View style={{ gap: 8, marginTop: 14 }}>
-        {words.map((word, index) => (
-          <Pressable
-            key={word.id}
-            accessibilityRole="button"
-            accessibilityLabel={`${word.en}, ${word.fa}`}
-            onPress={() => pushOnce(router, `/word/${word.id}`)}
+  const words = wordsByIds(lesson.wordIds);
+  const introduced = words.filter((word) => state.memory[word.id]?.introducedAt).length;
+  const completed = state.lessons[lesson.id]?.completedAt;
+  const sessionHere = state.session?.kind === 'lesson' && state.session.lessonId === lesson.id;
+
+  const begin = () => {
+    if (sessionHere) {
+      pushOnce(router, '/session');
+      return;
+    }
+    if (startLesson(lesson.id)) pushOnce(router, '/session');
+  };
+
+  return (
+    <V4Screen title={`${level.code} · ${lesson.name}`} back>
+      <View style={{ paddingTop: 8, gap: 18 }}>
+        <Pane tone="scene" style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+            <Eyebrow>
+              {lesson.unitId.replace('u-', '').toUpperCase()} · words {lesson.range}
+            </Eyebrow>
+            <LevelBadge code={lesson.level} />
+          </View>
+          <AppText variant="title" headingLevel={1}>
+            {lesson.name}
+          </AppText>
+          <AppText variant="bodySm" tone="muted">
+            {words.length} words. Each one is introduced, then recalled twice — once from English
+            and once back into English. Display alone never counts.
+          </AppText>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <Tag>
+              {introduced}/{words.length} introduced
+            </Tag>
+            <Tag>{words.length * 2} steps</Tag>
+            <Tag>~{Math.max(3, Math.round((words.length * 2 * 9) / 60))} min</Tag>
+            {completed ? <Tag tone="success">Completed</Tag> : null}
+            {sessionHere ? <Tag tone="accent">In progress</Tag> : null}
+          </View>
+          <Meter value={introduced / Math.max(1, words.length)} label="Lesson progress" />
+          <Button
+            label={sessionHere ? 'Resume session' : completed ? 'Practise this lesson again' : 'Start lesson'}
+            onPress={begin}
+          />
+        </Pane>
+
+        <View style={{ gap: 2 }}>
+          <SectionTitle
+            meta={
+              <Button
+                label="Dictionary"
+                variant="text"
+                size="md"
+                onPress={() => pushOnce(router, '/dictionary')}
+              />
+            }
           >
-            <Surface tone="pane" radius="card" padding="md">
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <AppText variant="caption" tone="tertiary" style={{ width: 22 }}>
-                  {index + 1}
-                </AppText>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <AppText variant="body" weight="semibold">
-                    {word.en}
-                  </AppText>
-                  <AppText variant="bodySm" tone="muted" style={{ marginTop: 2 }}>
-                    {word.fa}
-                  </AppText>
-                </View>
-                <MaterialIcons
-                  name="chevron-right"
-                  size={iconSize.sm}
-                  color={colors.outline}
-                />
-              </View>
-            </Surface>
-          </Pressable>
-        ))}
+            Words in this lesson
+          </SectionTitle>
+          {words.map((word) => {
+            const memory = state.memory[word.id];
+            return (
+              <Row
+                key={word.id}
+                title={word.en}
+                subtitle={word.fa}
+                onPress={() => pushOnce(router, `/word/${word.id}`)}
+                right={
+                  <Tag tone={memory?.introducedAt ? 'quiet' : 'accent'}>
+                    {memory?.introducedAt ? 'Seen' : 'New'}
+                  </Tag>
+                }
+              />
+            );
+          })}
+        </View>
+
+        <AppText variant="caption" tone="tertiary">
+          Lesson order is sequential because the bundled dataset has no verified topic metadata.
+          {count(level.words.length)} words are available across this level.
+        </AppText>
       </View>
-    </Screen>
+    </V4Screen>
   );
 }

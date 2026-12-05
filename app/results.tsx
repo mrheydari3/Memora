@@ -1,0 +1,162 @@
+import { useEffect } from 'react';
+import { View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useLearningStore } from '../store/useLearningStore';
+import { pushOnce, goBackOr } from '../services/navigation';
+import { getWord } from '../services/engines/curriculum';
+import { count, durationLabel, percent } from '../services/engines/format';
+import { PRACTICE_LABELS } from '../services/engines/exercises';
+import { nextLessonId } from '../services/engines/session';
+import {
+  AppText,
+  Button,
+  EmptyPanel,
+  Eyebrow,
+  Pane,
+  SectionTitle,
+  StatStrip,
+  Tag,
+  V4Screen,
+} from '../components/v4';
+
+export default function ResultsScreen() {
+  const router = useRouter();
+  const state = useLearningStore((store) => store.state);
+  const loaded = useLearningStore((store) => store.loaded);
+  const load = useLearningStore((store) => store.load);
+  const result = state.lastResult;
+  const startPractice = useLearningStore((store) => store.startPractice);
+
+  useEffect(() => {
+    if (!loaded) void load();
+  }, [loaded, load]);
+
+  if (!loaded) {
+    return (
+      <V4Screen title="Results" back maxWidth={760}>
+        <AppText variant="body" tone="muted">
+          Reading your result…
+        </AppText>
+      </V4Screen>
+    );
+  }
+
+  if (!result) {
+    return (
+      <V4Screen title="Results" back maxWidth={760}>
+        <EmptyPanel
+          title="No result to show"
+          body="Finish a lesson, review or practice session and its summary appears here."
+          action={{ label: 'Go to Home', onPress: () => pushOnce(router, '/home') }}
+        />
+      </V4Screen>
+    );
+  }
+
+  const percentCorrect = result.total > 0 ? result.correct / result.total : 0;
+  const kindLabel =
+    result.kind === 'lesson' ? 'Lesson complete' : result.kind === 'review' ? 'Review complete' : 'Practice complete';
+  const nextId = nextLessonId(state);
+  const wrong = result.words.filter((word) => !word.correct);
+
+  return (
+    <V4Screen title="Results" back maxWidth={760}>
+      <View style={{ paddingTop: 8, gap: 18 }}>
+        <Pane tone="scene" style={{ gap: 14 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+            <Eyebrow>{kindLabel}</Eyebrow>
+            <Tag tone={percentCorrect >= 0.8 ? 'success' : percentCorrect >= 0.5 ? 'warning' : 'error'}>
+              {percent(percentCorrect)}
+            </Tag>
+          </View>
+          <AppText variant="headline" headingLevel={1}>
+            {result.label}
+          </AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+            <AppText variant="display" style={{ fontSize: 56, lineHeight: 58, letterSpacing: -2 }}>
+              {result.correct}
+            </AppText>
+            <AppText variant="title" tone="muted" style={{ paddingBottom: 8 }}>
+              of {result.total}
+            </AppText>
+          </View>
+          <StatStrip
+            items={[
+              { value: percent(percentCorrect), label: 'Accuracy' },
+              { value: durationLabel(result.durationMs), label: 'Time' },
+              { value: count(result.newWords), label: 'New words' },
+              { value: count(wrong.length), label: 'To revisit' },
+            ]}
+          />
+          <AppText variant="bodySm" tone="muted">
+            {result.kind === 'lesson'
+              ? `${count(result.newWords)} words introduced. A lesson counts a word when recall is answered, not when it is displayed.`
+              : result.kind === 'review'
+                ? `${count(result.correct)} of ${count(result.total)} scheduled reviews recorded. Your ratings set the next due dates.`
+                : 'Practice is recorded in your activity but never changes the review schedule.'}
+          </AppText>
+        </Pane>
+
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          <Button label="Back to Home" onPress={() => router.replace('/home')} />
+          {result.kind === 'lesson' && nextId ? (
+            <Button
+              label="Next lesson"
+              variant="secondary"
+              onPress={() => pushOnce(router, `/lesson/${nextId}`)}
+            />
+          ) : null}
+          {result.kind === 'practice' && result.mode ? (
+            <Button
+              label="Practise again"
+              variant="secondary"
+              onPress={() => {
+                if (startPractice(result.mode!, state.prefs.level)) pushOnce(router, '/session');
+              }}
+            />
+          ) : result.kind !== 'lesson' ? (
+            <Button
+              label="Practise weak words"
+              variant="secondary"
+              onPress={() => {
+                if (startPractice('difficult', state.prefs.level)) pushOnce(router, '/session');
+                else pushOnce(router, '/practice');
+              }}
+            />
+          ) : null}
+        </View>
+
+        {result.words.length > 0 ? (
+          <Pane style={{ gap: 2 }}>
+            <SectionTitle meta={`${result.words.length} words`}>This session</SectionTitle>
+            {result.words.map((entry) => {
+              const word = getWord(entry.wordId);
+              if (!word) return null;
+              return (
+                <View
+                  key={`${entry.wordId}-${entry.correct}`}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46 }}
+                >
+                  <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                    <AppText variant="body" weight="semibold">
+                      {word.en}
+                    </AppText>
+                    <AppText variant="caption" tone="tertiary" language="fa" style={{ textAlign: 'left' }}>
+                      {word.fa}
+                    </AppText>
+                  </View>
+                  <Tag tone={entry.correct ? 'success' : 'error'}>{entry.correct ? 'Correct' : 'Missed'}</Tag>
+                </View>
+              );
+            })}
+          </Pane>
+        ) : null}
+
+        <AppText variant="caption" tone="tertiary">
+          {result.mode ? `${PRACTICE_LABELS[result.mode]?.title ?? result.mode} · ` : ''}
+          Finished {new Date(result.finishedAt).toLocaleString()}.
+        </AppText>
+      </View>
+    </V4Screen>
+  );
+}

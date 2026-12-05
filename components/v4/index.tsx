@@ -1,0 +1,521 @@
+import { useEffect, useState } from 'react';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { AppText } from '../AppText';
+import { Button } from '../Button';
+import { IconButton } from '../IconButton';
+import { Screen } from '../Screen';
+import { MaterialIcons } from '../Icon';
+import { PageHeader } from '../v3/PageHeader';
+import { Surface } from '../v3/Surface';
+import { HeaderIcon } from '../v3/HeaderIcon';
+import { colors, fills, iconSize, radii, spacing } from '../../theme/tokens';
+import { v3 } from '../../theme/v3';
+import { speak } from '../../services/tts';
+import type { LevelCode, Memory, VocabWord } from '../../services/engines/types';
+import { isMastered, isDue } from '../../services/engines/memory';
+
+/** Prototype page measure: 760px, with Home allowed the 980px wide canvas. */
+export const PAGE_MAX = 760;
+
+export function V4Screen({
+  title,
+  brand,
+  back,
+  actions,
+  children,
+  tabClearance = false,
+  footer,
+  maxWidth = PAGE_MAX,
+}: {
+  title?: string;
+  brand?: boolean;
+  back?: boolean;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+  tabClearance?: boolean;
+  footer?: React.ReactNode;
+  maxWidth?: number;
+}) {
+  return (
+    <Screen
+      scroll
+      gutter
+      tabClearance={tabClearance}
+      contentMaxWidth={maxWidth}
+      header={<PageHeader title={title} brand={brand} back={back} actions={actions} maxWidth={maxWidth} />}
+      footer={footer}
+      animate
+    >
+      {children}
+    </Screen>
+  );
+}
+
+export function Pane({
+  children,
+  tone = 'pane',
+  style,
+  testID,
+}: {
+  children: React.ReactNode;
+  tone?: 'scene' | 'pane' | 'inset' | 'control';
+  style?: ViewStyle | ViewStyle[];
+  testID?: string;
+}) {
+  return (
+    <Surface tone={tone} style={style} testID={testID}>
+      {children}
+    </Surface>
+  );
+}
+
+export function Eyebrow({ children }: { children: React.ReactNode }) {
+  return (
+    <AppText variant="label" tone="tertiary" style={{ textTransform: 'uppercase', letterSpacing: 1.1 }}>
+      {children}
+    </AppText>
+  );
+}
+
+export function SectionTitle({
+  children,
+  meta,
+  level = 2,
+}: {
+  children: React.ReactNode;
+  meta?: React.ReactNode;
+  level?: 1 | 2 | 3;
+}) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+      <AppText variant="headline" headingLevel={level} style={{ letterSpacing: -0.3 }}>
+        {children}
+      </AppText>
+      {meta ? (
+        <AppText variant="caption" tone="tertiary" style={{ flexShrink: 0 }}>
+          {meta}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
+export function Meter({
+  value,
+  label,
+  color = colors.primary,
+  height = 8,
+}: {
+  value: number;
+  label: string;
+  color?: string;
+  height?: number;
+}) {
+  const clamped = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped * 100) }}
+      style={{ height, borderRadius: 999, backgroundColor: fills.track, overflow: 'hidden' }}
+    >
+      <View style={{ width: `${clamped * 100}%`, height: '100%', backgroundColor: color }} />
+    </View>
+  );
+}
+
+export function ProgressRail({
+  label,
+  segments,
+}: {
+  label: string;
+  segments: { value: number; color: string; label: string }[];
+}) {
+  const total = Math.max(1, segments.reduce((sum, segment) => sum + Math.max(0, segment.value), 0));
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      style={{ flexDirection: 'row', gap: 3, height: 10 }}
+    >
+      {segments.map((segment) => (
+        <View
+          key={segment.label}
+          style={{
+            flex: Math.max(0.0001, segment.value / total),
+            height: '100%',
+            borderRadius: 999,
+            backgroundColor: segment.color,
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
+export function Tag({
+  children,
+  tone = 'quiet',
+  icon,
+}: {
+  children: React.ReactNode;
+  tone?: 'quiet' | 'accent' | 'success' | 'warning' | 'error';
+  icon?: React.ComponentProps<typeof MaterialIcons>['name'];
+}) {
+  const map = {
+    quiet: { bg: fills.tile, fg: colors.onSurfaceVariant },
+    accent: { bg: colors.accentActive, fg: colors.primary },
+    success: { bg: 'rgba(95, 211, 154, 0.14)', fg: colors.success },
+    warning: { bg: 'rgba(241, 199, 91, 0.14)', fg: colors.warning },
+    error: { bg: 'rgba(240, 140, 140, 0.14)', fg: colors.error },
+  }[tone];
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        backgroundColor: map.bg,
+        borderRadius: 999,
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        alignSelf: 'flex-start',
+      }}
+    >
+      {icon ? <MaterialIcons name={icon} size={iconSize.sm} color={map.fg} /> : null}
+      <AppText variant="caption" weight="semibold" style={{ color: map.fg }}>
+        {children}
+      </AppText>
+    </View>
+  );
+}
+
+export function LevelBadge({ code }: { code: LevelCode }) {
+  const tone = {
+    A1: colors.success,
+    A2: colors.info,
+    B1: colors.primary,
+    B2: colors.secondary,
+    C1: colors.warning,
+  }[code];
+  return (
+    <View
+      style={{
+        backgroundColor: fills.tile,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: tone,
+        paddingHorizontal: 9,
+        paddingVertical: 3,
+        alignSelf: 'flex-start',
+      }}
+    >
+      <AppText variant="caption" weight="bold" style={{ color: tone }}>
+        {code}
+      </AppText>
+    </View>
+  );
+}
+
+export function StatStrip({ items }: { items: { value: string | number; label: string }[] }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 20, flexWrap: 'wrap' }}>
+      {items.map((item) => (
+        <View
+          key={item.label}
+          style={{ minWidth: 72, gap: 1, flexGrow: items.length >= 4 ? 1 : 0, flexBasis: items.length >= 4 ? '40%' : 'auto' }}
+        >
+          <AppText variant="title" weight="bold" style={{ ...v3.type.stat }}>
+            {item.value}
+          </AppText>
+          <AppText variant="caption" tone="tertiary">
+            {item.label}
+          </AppText>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function Row({
+  title,
+  subtitle,
+  right,
+  onPress,
+  icon,
+  rtl = false,
+  subtitleLanguage,
+}: {
+  title: string;
+  subtitle?: React.ReactNode;
+  right?: React.ReactNode;
+  onPress?: () => void;
+  icon?: React.ComponentProps<typeof MaterialIcons>['name'];
+  rtl?: boolean;
+  subtitleLanguage?: string;
+}) {
+  const body = (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        minHeight: 56,
+        paddingVertical: 8,
+        width: '100%',
+      }}
+    >
+      {icon ? (
+        <View
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: 10,
+            backgroundColor: fills.tile,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <MaterialIcons name={icon} size={iconSize.lg} color={colors.onSurfaceVariant} />
+        </View>
+      ) : null}
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <AppText
+          variant="body"
+          weight="semibold"
+          numberOfLines={2}
+          {...(rtl ? { language: 'fa' } : {})}
+          style={rtl ? { textAlign: 'left' } : undefined}
+        >
+          {title}
+        </AppText>
+        {typeof subtitle === 'string' ? (
+          <AppText
+            variant="caption"
+            tone="tertiary"
+            numberOfLines={2}
+            {...(subtitleLanguage ? { language: subtitleLanguage } : {})}
+            style={{ textAlign: 'left' }}
+          >
+            {subtitle}
+          </AppText>
+        ) : (
+          subtitle
+        )}
+      </View>
+      {right ?? <MaterialIcons name="chevron-right" size={iconSize.lg} color={colors.outline} />}
+    </View>
+  );
+  if (!onPress) return body;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={subtitle && typeof subtitle === 'string' ? `${title}. ${subtitle}` : title}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+    >
+      {body}
+    </Pressable>
+  );
+}
+
+export function WordRow({
+  word,
+  memory,
+  saved,
+  onPress,
+}: {
+  word: VocabWord;
+  memory?: Memory;
+  saved?: boolean;
+  onPress: () => void;
+}) {
+  const status = !memory?.introducedAt
+    ? 'New'
+    : isMastered(memory)
+      ? 'Mastered'
+      : isDue(memory)
+        ? 'Due'
+        : memory.state;
+  return (
+    <Row
+      title={word.en}
+      subtitle={word.fa}
+      subtitleLanguage="fa"
+      onPress={onPress}
+      right={
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {saved ? <MaterialIcons name="bookmark" size={iconSize.sm} color={colors.primary} /> : null}
+          <Tag tone={status === 'Due' ? 'accent' : status === 'Mastered' ? 'success' : 'quiet'}>
+            {status}
+          </Tag>
+        </View>
+      }
+    />
+  );
+}
+
+export function SearchEntry({ onPress, label = 'Search English or Persian' }: { onPress: () => void; label?: string }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        minHeight: 46,
+        paddingHorizontal: 14,
+        borderRadius: radii.control,
+        backgroundColor: fills.control,
+        opacity: pressed ? 0.75 : 1,
+      })}
+    >
+      <MaterialIcons name="search" size={iconSize.lg} color={colors.outline} />
+      <AppText variant="body" tone="tertiary" style={{ flex: 1 }} numberOfLines={1}>
+        {label}
+      </AppText>
+      <MaterialIcons name="chevron-right" size={iconSize.md} color={colors.outline} />
+    </Pressable>
+  );
+}
+
+export function AudioButton({
+  text,
+  label = 'Play pronunciation',
+  small = false,
+  auto = false,
+}: {
+  text: string;
+  label?: string;
+  small?: boolean;
+  auto?: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+  const play = () => {
+    try {
+      void speak({ text, language: 'en-US' });
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  };
+  useEffect(() => {
+    if (auto) play();
+    // The button is a manual control after the first automatic play.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, text]);
+  return (
+    <View style={{ alignItems: 'center', gap: 4 }}>
+      <IconButton
+        icon="volume-up"
+        size={small ? 'sm' : 'md'}
+        accessibilityLabel={label}
+        onPress={play}
+      />
+      {failed ? (
+        <AppText variant="caption" tone="warning">
+          Audio unavailable
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
+export function SavedButton({
+  saved,
+  onPress,
+}: {
+  saved: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <IconButton
+      icon={saved ? 'bookmark' : 'bookmark-border'}
+      size="md"
+      accessibilityLabel={saved ? 'Remove from saved' : 'Save word'}
+      onPress={onPress}
+    />
+  );
+}
+
+export function EmptyPanel({
+  title,
+  body,
+  action,
+}: {
+  title: string;
+  body: string;
+  action?: { label: string; onPress: () => void };
+}) {
+  return (
+    <Pane tone="inset" style={{ alignItems: 'center', gap: 8, paddingVertical: 28 }}>
+      <AppText variant="body" weight="semibold" align="center">
+        {title}
+      </AppText>
+      <AppText variant="bodySm" tone="muted" align="center" style={{ maxWidth: 420 }}>
+        {body}
+      </AppText>
+      {action ? (
+        <View style={{ marginTop: 8, minWidth: 180 }}>
+          <Button label={action.label} onPress={action.onPress} size="md" />
+        </View>
+      ) : null}
+    </Pane>
+  );
+}
+
+export function TwoColumn({ children }: { children: [React.ReactNode, React.ReactNode] }) {
+  const wide = useWide();
+  if (!wide) {
+    return (
+      <View style={{ gap: 24 }}>
+        {children[0]}
+        {children[1]}
+      </View>
+    );
+  }
+  return (
+    <View style={styles.twoColumn}>
+      <View style={styles.twoColumnMain}>{children[0]}</View>
+      <View style={styles.twoColumnSide}>{children[1]}</View>
+    </View>
+  );
+}
+
+export function useWide() {
+  const [wide, setWide] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth >= 900
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onResize = () => setWide(window.innerWidth >= 900);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  return wide;
+}
+
+export { AppText, HeaderIcon, Button, MaterialIcons, colors, fills, radii, spacing, iconSize };
+export type { LevelCode };
+
+const styles = StyleSheet.create({
+  twoColumn: {
+    flexDirection: 'row',
+    gap: 24,
+    alignItems: 'flex-start',
+    flexWrap: 'wrap',
+  },
+  twoColumnMain: { flexGrow: 3, flexShrink: 1, flexBasis: 520, minWidth: 0, width: '100%' },
+  twoColumnSide: { flexGrow: 2, flexShrink: 1, flexBasis: 300, minWidth: 0, width: '100%' },
+});

@@ -1,0 +1,129 @@
+import { View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLearningStore } from '../../store/useLearningStore';
+import { pushOnce } from '../../services/navigation';
+import { LEVELS, wordsByIds } from '../../services/engines/curriculum';
+import { count } from '../../services/engines/format';
+import { pickNextLesson } from '../../services/engines/session';
+import {
+  AppText,
+  Button,
+  EmptyPanel,
+  Eyebrow,
+  LevelBadge,
+  Meter,
+  Pane,
+  SectionTitle,
+  Tag,
+  V4Screen,
+  fills,
+} from '../../components/v4';
+
+export default function UnitScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const state = useLearningStore((store) => store.state);
+  const loaded = useLearningStore((store) => store.loaded);
+  const load = useLearningStore((store) => store.load);
+
+  const level = LEVELS.find((entry) => entry.units.some((unit) => unit.id === id));
+  const unit = level?.units.find((entry) => entry.id === id);
+
+  if (!loaded) {
+    void load();
+    return (
+      <V4Screen title="Unit" back>
+        <AppText variant="body" tone="muted">
+          Reading unit…
+        </AppText>
+      </V4Screen>
+    );
+  }
+
+  if (!level || !unit) {
+    return (
+      <V4Screen title="Unit" back>
+        <EmptyPanel
+          title="That unit does not exist"
+          body="Pick a level from Learn to see its units."
+          action={{ label: 'Go to Learn', onPress: () => pushOnce(router, '/learn') }}
+        />
+      </V4Screen>
+    );
+  }
+
+  const words = wordsByIds(unit.lessons.flatMap((lesson) => lesson.wordIds));
+  const introduced = words.filter((word) => state.memory[word.id]?.introducedAt).length;
+  const nextId = pickNextLesson(state, level.code);
+  const next = nextId ? unit.lessons.find((lesson) => lesson.id === nextId) : null;
+  const completed = unit.lessons.filter((lesson) => state.lessons[lesson.id]?.completedAt).length;
+
+  return (
+    <V4Screen title={`${level.code} · ${unit.name}`} back>
+      <View style={{ paddingTop: 8, gap: 18 }}>
+        <Pane tone="scene" style={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+            <Eyebrow>{unit.range}</Eyebrow>
+            <LevelBadge code={level.code} />
+          </View>
+          <AppText variant="title" headingLevel={1}>
+            {unit.name}
+          </AppText>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <Tag>{count(words.length)} words</Tag>
+            <Tag>{count(introduced)} introduced</Tag>
+            <Tag tone={completed === unit.lessons.length ? 'success' : 'quiet'}>
+              {completed}/{unit.lessons.length} lessons
+            </Tag>
+          </View>
+          <Meter value={introduced / Math.max(1, words.length)} label="Unit progress" />
+          {next ? (
+            <Button label={`Continue · ${next.name}`} onPress={() => pushOnce(router, `/lesson/${next.id}`)} />
+          ) : null}
+        </Pane>
+
+        <View style={{ gap: 6 }}>
+          <SectionTitle meta={`${unit.lessons.length} lessons`}>Lessons</SectionTitle>
+          {unit.lessons.map((lesson) => {
+            const seen = lesson.wordIds.filter((wordId) => state.memory[wordId]?.introducedAt).length;
+            const done = Boolean(state.lessons[lesson.id]?.completedAt);
+            return (
+              <Pane key={lesson.id} style={{ gap: 8 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <AppText variant="body" weight="semibold">
+                      {lesson.name}
+                    </AppText>
+                    <AppText variant="caption" tone="tertiary">
+                      Words {lesson.range} · {seen}/{lesson.wordIds.length} introduced
+                    </AppText>
+                  </View>
+                  <View
+                    style={{
+                      width: 30,
+                      height: 30,
+                      borderRadius: 15,
+                      backgroundColor: done ? 'rgba(95, 211, 154, 0.14)' : fills.tile,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <AppText variant="caption" tone={done ? 'success' : 'muted'}>
+                      {done ? '✓' : lesson.index}
+                    </AppText>
+                  </View>
+                </View>
+                <Button
+                  label={done ? 'Practise this lesson' : seen > 0 ? 'Resume lesson' : 'Start lesson'}
+                  variant={done ? 'outline' : 'primary'}
+                  size="md"
+                  onPress={() => pushOnce(router, `/lesson/${lesson.id}`)}
+                />
+              </Pane>
+            );
+          })}
+        </View>
+      </View>
+    </V4Screen>
+  );
+}
