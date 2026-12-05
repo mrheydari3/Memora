@@ -1,13 +1,12 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { goBackOr, pushOnce } from '../../services/navigation';
 import { HAPTICS_REPAIR_MODE } from '../../services/haptics';
-import { useDeckStore } from '../../store/useDeckStore';
-import { useGameStore } from '../../store/useGameStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
-import { loadReviewLog, loadStreakSkips } from '../../data/repository';
+import { readV3Snapshot } from '../../services/storage/appMigration';
+import type { StorageV3Snapshot } from '../../services/storage/migrate';
 import { schedulerLabel } from '../../data/schedulers';
 import { exportJson } from '../../services/export';
 import { MaterialIcons } from '../../components/Icon';
@@ -41,13 +40,29 @@ const formatCount = (value: number) => value.toLocaleString('en-US');
 export default function SettingsScreen() {
   const router = useRouter();
 
-  const decks = useDeckStore((s) => s.decks);
-  const folders = useDeckStore((s) => s.folders);
-  const cardsByDeck = useDeckStore((s) => s.cardsByDeck);
-  const gameRecords = useGameStore((s) => s.records);
   const settings = useSettingsStore((s) => s.settings);
   const updateSettings = useSettingsStore((s) => s.update);
+  const [snapshot, setSnapshot] = useState<StorageV3Snapshot | null>(null);
 
+  // The deck composer is gone, but Settings still reports the migrated shelf's
+  // size and exports it. Reading through the migration module keeps the v3
+  // keys in one place instead of teaching Settings their repository layout.
+  useEffect(() => {
+    let active = true;
+    readV3Snapshot()
+      .then((value) => {
+        if (active) setSnapshot(value);
+      })
+      .catch(() => {
+        // The ledger stays at zero; the screen and its settings still work.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const decks = snapshot?.decks ?? [];
+  const cardsByDeck = snapshot?.cardsByDeck ?? {};
   const activeDecks = useMemo(() => decks.filter((deck) => !deck.archivedAt), [decks]);
 
   const totalCards = useMemo(
@@ -65,22 +80,19 @@ export default function SettingsScreen() {
   const handleExportAll = async () => {
     try {
       // Read the log on demand: Settings renders no progression state, but the
-      // export still contains the complete history.
-      const [reviewLog, streakSkips] = await Promise.all([
-        loadReviewLog(),
-        loadStreakSkips(),
-      ]);
+      // export still contains the complete migrated history.
+      const data = snapshot ?? (await readV3Snapshot());
       await exportJson('Memora export', {
         format: 'memora-backup',
         version: 1,
         appVersion: APP_VERSION,
         exportedAt: new Date().toISOString(),
-        decks,
-        folders,
-        cardsByDeck,
-        reviewLog,
-        streakSkips,
-        gameRecords,
+        decks: data.decks,
+        folders: data.folders,
+        cardsByDeck: data.cardsByDeck,
+        reviewLog: data.reviewLog,
+        streakSkips: data.streakSkips,
+        gameRecords: data.gameRecords,
         settings,
       });
     } catch {
@@ -122,13 +134,6 @@ export default function SettingsScreen() {
 
           <RevealItem index={1}>
             <Chapter label="Study">
-              <SettingsLine
-                icon="tune"
-                title="Algorithm"
-                subtitle="How reviews are scheduled"
-                value={presetLabel}
-                onPress={() => pushOnce(router, '/settings/algorithm')}
-              />
               <SettingsLine
                 icon="record-voice-over"
                 title="Text-to-Speech"
@@ -193,12 +198,6 @@ export default function SettingsScreen() {
                 onPress={() => pushOnce(router, '/settings/offline')}
               />
               <SettingsLine
-                icon="file-download"
-                title="Import data"
-                subtitle="CSV, TSV, JSON or a Memora backup"
-                onPress={() => pushOnce(router, '/mass-import')}
-              />
-              <SettingsLine
                 icon="upload"
                 title="Export all data"
                 subtitle="Decks, cards, folders, reviews and rest days"
@@ -207,21 +206,6 @@ export default function SettingsScreen() {
               />
             </Chapter>
           </RevealItem>
-
-          {__DEV__ && (
-            <RevealItem index={5}>
-              <Chapter label="Developer">
-                <SettingsLine
-                  icon="science"
-                  tone={colors.warning}
-                  title="Test data"
-                  subtitle="Load, reset or wipe the library on this device"
-                  onPress={() => pushOnce(router, '/dev')}
-                  last
-                />
-              </Chapter>
-            </RevealItem>
-          )}
 
           <View
             style={{

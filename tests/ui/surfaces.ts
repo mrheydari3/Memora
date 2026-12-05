@@ -30,11 +30,11 @@ export const ALL_GATES = [
 
 export type Gate = (typeof ALL_GATES)[number];
 
-export const FIXTURES = ['F0', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6'] as const;
+export const FIXTURES = ['F0', 'F1', 'F2', 'F3', 'F5', 'F6'] as const;
 
 export type FixtureId = (typeof FIXTURES)[number];
 
-export const EXPECTED_SURFACE_COUNT = 87;
+export const EXPECTED_SURFACE_COUNT = 54;
 
 export const ROUTE_PATTERNS = [
   '/',
@@ -42,23 +42,22 @@ export const ROUTE_PATTERNS = [
   '/library',
   '/review',
   '/settings',
-  '/settings/algorithm',
-  '/settings/algorithm-advanced',
   '/settings/offline',
   '/settings/tts',
-  '/add-deck',
-  '/mass-import',
   '/profile',
   '/statistics',
-  '/streak',
-  '/deck/[id]',
-  '/deck/[id]/add-card',
-  '/study/[deckId]',
-  '/study/folder/[folderId]',
-  '/quiz/[deckId]',
-  '/discover',
-  '/discover/[id]',
-  '/dev',
+  '/practice',
+  '/learn',
+  '/lesson/[id]',
+  '/level/[code]',
+  '/unit/[id]',
+  '/word/[id]',
+  '/dictionary',
+  '/session',
+  '/results',
+  '/saved',
+  '/difficult',
+  '/achievements',
   '*',
 ] as const;
 
@@ -151,68 +150,8 @@ export const SURFACES: readonly Surface[] = [
   s('ST-02', 'Study chapter: algorithm and TTS rows', '/settings', ['F0']),
   s('ST-03', 'Review settings: sound and haptics', '/settings', ['F0']),
   s('ST-04', 'Data chapter', '/settings', ['F0']),
-  s('ST-05', 'Algorithm settings', '/settings/algorithm', ['F2']),
-  s('ST-06', 'Algorithm advanced with and without deckId', '/settings/algorithm-advanced', ['F2']),
   s('ST-07', 'Text-to-Speech settings', '/settings/tts', ['F0']),
   s('ST-08', 'Offline and install settings', '/settings/offline', ['F0']),
-  s('ST-09', 'Direct-loaded settings child and Back', '/settings/algorithm', ['F0'], NAV, {
-    trigger: 'load /settings/algorithm directly, then press Back',
-  }),
-
-  // ---- Deck ------------------------------------------------------------------
-  s('DK-01', 'Deck ledger', '/deck/[id]', ['F2']),
-  s('DK-02', 'Deck with no cards', '/deck/[id]', ['F2'], ALL_GATES, {
-    trigger: '/deck/deck-empty',
-  }),
-  s('DK-03', 'Archived deck', '/deck/[id]', ['F2'], ALL_GATES, {
-    trigger: '/deck/deck-archived',
-  }),
-  s('DK-04', 'Card search with no match', '/deck/[id]', ['F2']),
-  s('DK-05', 'Colour filter: open, applied, cleared', '/deck/[id]', ['F2']),
-  s('DK-06', 'Card context expanded', '/deck/[id]', ['F2']),
-  s('DK-07', 'Deck options sheet', '/deck/[id]', ['F2'], ALL_GATES, {
-    trigger: 'deck options button',
-    overlay: true,
-  }),
-  s('DK-08', 'Long and RTL card text at 320', '/deck/[id]', ['F2']),
-  s('DK-09', 'Long card ledger scroll', '/deck/[id]', ['F4']),
-
-  // ---- Card composer ---------------------------------------------------------
-  s('AC-01', 'Composer empty validation', '/deck/[id]/add-card', ['F2']),
-  s('AC-02', 'Composer with both faces', '/deck/[id]/add-card', ['F2']),
-  s('AC-03', 'Card colour picker', '/deck/[id]/add-card', ['F2']),
-  s('AC-04', 'Editing an existing card', '/deck/[id]/add-card', ['F2']),
-  s('AC-05', 'Unsaved draft keep or discard', '/deck/[id]/add-card', ['F2'], ALL_GATES, {
-    trigger: 'type, then leave the composer with unsaved text',
-    overlay: true,
-  }),
-  s('AC-06', 'Long prompt that grows', '/deck/[id]/add-card', ['F2']),
-
-  // ---- Study -----------------------------------------------------------------
-  s('SD-01', 'Study front', '/study/[deckId]', ['F2']),
-  s('SD-02', 'Answer revealed with four ratings', '/study/[deckId]', ['F2']),
-  s('SD-03', 'Rate, requeue, next card', '/study/[deckId]', ['F2']),
-  s('SD-04', 'Stable progress denominator', '/study/[deckId]', ['F2']),
-  s('SD-05', 'Session complete', '/study/[deckId]', ['F2']),
-  s('SD-06', 'Deck with no cards copy', '/study/[deckId]', ['F2'], ALL_GATES, {
-    trigger: '/study/deck-empty',
-  }),
-  s('SD-07', 'Space reveals, 1–4 rate', '/study/[deckId]', ['F2'], ALL_GATES, {
-    trigger: 'keyboard only',
-  }),
-  s('SD-08', 'Text-to-Speech playback', '/study/[deckId]', ['F2']),
-  s('SD-09', 'Folder study session', '/study/folder/[folderId]', ['F2']),
-
-  // ---- Quiz ------------------------------------------------------------------
-  s('QZ-01', 'Round start', '/quiz/[deckId]', ['F3']),
-  s('QZ-02', 'Correct answer', '/quiz/[deckId]', ['F3']),
-  s('QZ-03', 'Wrong answer and reveal', '/quiz/[deckId]', ['F3']),
-  s('QZ-04', 'Combo at three or more', '/quiz/[deckId]', ['F3']),
-  s('QZ-05', 'Timer under ten seconds', '/quiz/[deckId]', ['F3']),
-  s('QZ-06', 'Result overlay focus trap and restore', '/quiz/[deckId]', ['F3']),
-  s('QZ-07', 'Play again', '/quiz/[deckId]', ['F3']),
-  s('QZ-08', 'Deck cleared bonus', '/quiz/[deckId]', ['F3']),
-  s('QZ-09', 'Unplayable or deleted deck', '/quiz/[deckId]', ['F2']),
 
   // ---- Statistics ------------------------------------------------------------
   s('TX-01', 'Statistics empty', '/statistics', ['F1']),
@@ -225,31 +164,26 @@ export const SURFACES: readonly Surface[] = [
   s('TX-08', 'Insights section', '/statistics', ['F3']),
   s('TX-09', 'Reports section', '/statistics', ['F3']),
 
+  // ---- Learn path ------------------------------------------------------------
+  s('LE-01', 'Learn path: current level, units and lessons', '/learn', ['F0']),
+  s('LV-01', 'Level lesson map', '/level/[code]', ['F0']),
+  s('UN-01', 'Unit lesson list', '/unit/[id]', ['F0']),
+  s('LS-01', 'Lesson overview before starting', '/lesson/[id]', ['F0']),
+  s('DI-01', 'Dictionary search and filters', '/dictionary', ['F0']),
+  s('WD-01', 'Word detail with memory and saved state', '/word/[id]', ['F0']),
+
+  // ---- Session flow ----------------------------------------------------------
+  s('SE-01', 'Unified session runner', '/session', ['F0']),
+  s('RE-01', 'Session results', '/results', ['F0']),
+  s('SV-01', 'Saved words', '/saved', ['F0']),
+  s('DF-01', 'Difficult words', '/difficult', ['F0']),
+  s('AH-01', 'Achievements', '/achievements', ['F0']),
+  s('PX-01', 'Practice mode picker', '/practice', ['F0']),
+
   // ---- Profile ---------------------------------------------------------------
   s('PR-01', 'Profile empty: no reviews, Start on Home CTA', '/profile', ['F1']),
   s('PR-02', 'Profile populated: Mini Statistics and Statistics CTA', '/profile', ['F3']),
   s('PR-03', 'Badge rail and Mini Statistics at 320', '/profile', ['F3']),
   s('PR-04', 'Mini Statistics: 30-day preview and Statistics CTA', '/profile', ['F3']),
 
-  // ---- Streak ----------------------------------------------------------------
-  s('SK-01', 'Streak calendar and weekly rest day', '/streak', ['F3']),
-
-  // ---- Discover --------------------------------------------------------------
-  s('DS-01', 'Discover catalogue', '/discover', ['F0']),
-  s('DS-02', 'Discover deck detail', '/discover/[id]', ['F0']),
-  s('DS-03', 'Import a Discover deck', '/discover/[id]', ['F0']),
-  s('DS-04', 'Imported deck on Home', '/home', ['F2'], ALL_GATES, {
-    trigger: 'import a Discover deck, then open Home',
-  }),
-  s('DS-05', 'Discover deep link', '/discover/[id]', ['F0'], ALL_GATES, {
-    trigger: 'direct URL',
-  }),
-
-  // ---- Other routes ----------------------------------------------------------
-  s('AD-01', 'New deck sheet: form, validation, direct load', '/add-deck', ['F0'], ALL_GATES, {
-    trigger: 'Create new → New deck from Home, or direct /add-deck',
-    overlay: true,
-  }),
-  s('MI-01', 'Import data: cards and full backup', '/mass-import', ['F0']),
-  s('DV-01', 'Developer data: load, restore, wipe', '/dev', ['F0']),
 ];

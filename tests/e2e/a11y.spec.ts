@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { SEED_DECK_COUNT } from '../ui/fixtures';
 
 /**
  * Accessibility regression suite.
@@ -17,21 +16,22 @@ import { SEED_DECK_COUNT } from '../ui/fixtures';
 
 const ROUTES = [
   { label: 'home', path: '/' },
+  { label: 'learn', path: '/learn' },
   { label: 'review', path: '/review' },
-  { label: 'deck', path: '/deck/deck-en-a1' },
-  { label: 'study', path: '/study/deck-en-a1' },
+  { label: 'practice', path: '/practice' },
+  { label: 'dictionary', path: '/dictionary' },
+  { label: 'level', path: '/level/A1' },
+  { label: 'lesson', path: '/lesson/l-a1-01' },
+  { label: 'word', path: '/word/en-a1-0001' },
   { label: 'settings', path: '/settings' },
-  { label: 'algorithm', path: '/settings/algorithm' },
-  { label: 'advanced', path: '/settings/algorithm-advanced?deckId=deck-en-a1' },
   { label: 'tts', path: '/settings/tts' },
   { label: 'offline', path: '/settings/offline' },
-  { label: 'import', path: '/mass-import' },
-  { label: 'discover', path: '/discover' },
-  { label: 'discover-preview', path: '/discover/discover-english-travel' },
-  { label: 'dev', path: '/dev' },
-  { label: 'add-deck', path: '/add-deck' },
   { label: 'profile', path: '/profile' },
   { label: 'statistics', path: '/statistics' },
+  { label: 'achievements', path: '/achievements' },
+  { label: 'saved', path: '/saved' },
+  { label: 'difficult', path: '/difficult' },
+  { label: 'library-redirect', path: '/library' },
   { label: 'not-found', path: '/this-route-does-not-exist' },
 ];
 
@@ -58,68 +58,6 @@ test.describe('axe — WCAG 2.2 AA', () => {
       expect(summary).toEqual([]);
     });
   }
-});
-
-test('archived study state has no WCAG 2.2 AA violations', async ({ page }) => {
-  await page.goto('/deck/deck-en-a1');
-  await settle(page);
-  await page.getByRole('button', { name: 'More options', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Archive Deck' }).click();
-  await expect(page).toHaveURL(/\/review$/);
-
-  await page.goto('/study/deck-en-a1');
-  await settle(page);
-  await expect(page.getByText('This deck is archived')).toBeVisible();
-
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-    .analyze();
-  const summary = violations.map((v) => ({
-    id: v.id,
-    impact: v.impact,
-    nodes: v.nodes.map((n) => n.target.join(' ')),
-  }));
-  expect(summary).toEqual([]);
-});
-
-test('today plan sheet is an accessible radio dialog at 320px', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 700 });
-  await page.goto('/');
-  await settle(page);
-
-  const trigger = page.getByTestId('today-plan-trigger');
-  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-  await expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
-  await trigger.click();
-  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-
-  const dialog = page.getByRole('dialog', { name: "Today's plan" });
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('radiogroup', { name: 'Due decks' })).toBeVisible();
-  // One radio per due deck: the shipped seed is the five English CEFR decks,
-  // all due on a fresh install.
-  const radios = dialog.getByRole('radio');
-  await expect(radios).toHaveCount(SEED_DECK_COUNT);
-  await expect(radios.first()).toHaveAttribute('aria-checked', 'true');
-
-  const rowBox = await radios.first().boundingBox();
-  expect(rowBox).not.toBeNull();
-  expect(rowBox!.width).toBeGreaterThanOrEqual(44);
-  expect(rowBox!.height).toBeGreaterThanOrEqual(44);
-
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-    .analyze();
-  const summary = violations.map((violation) => ({
-    id: violation.id,
-    impact: violation.impact,
-    nodes: violation.nodes.map((node) => node.target.join(' ')),
-  }));
-  expect(summary).toEqual([]);
-
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-  await expect(trigger).toBeFocused();
 });
 
 test('page shell is dark, English and landmarked', async ({ page }) => {

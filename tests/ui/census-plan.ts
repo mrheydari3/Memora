@@ -10,11 +10,6 @@
 
 import type { FixtureId, Surface } from './surfaces';
 
-export const CENSUS_MAIN_DECK = 'deck-german-a2b1';
-export const CENSUS_EMPTY_DECK = 'deck-empty';
-export const CENSUS_ARCHIVED_DECK = 'deck-archived';
-export const CENSUS_HEAVY_DECK = 'heavy-deck-001';
-export const CENSUS_DISCOVER_DECK = 'discover-english-travel';
 
 export type CensusAction =
   | { kind: 'click'; name: string; exact?: boolean }
@@ -40,15 +35,6 @@ const press = (key: string): CensusAction => ({ kind: 'press', key });
 const scroll = (text: string): CensusAction => ({ kind: 'scroll', text });
 const expect = (text: string): CensusAction => ({ kind: 'expect', text });
 
-function deckFor(surface: Surface): string {
-  if (surface.id === 'DK-02' || surface.id === 'SD-06' || surface.id === 'QZ-09') {
-    return CENSUS_EMPTY_DECK;
-  }
-  if (surface.id === 'DK-03') return CENSUS_ARCHIVED_DECK;
-  if (surface.id === 'DK-09') return CENSUS_HEAVY_DECK;
-  return CENSUS_MAIN_DECK;
-}
-
 export function censusUrl(surface: Surface): string {
   switch (surface.route) {
     case '/':
@@ -57,35 +43,15 @@ export function censusUrl(surface: Surface): string {
     case '/library':
     case '/review':
     case '/settings':
-    case '/settings/algorithm':
     case '/settings/offline':
     case '/settings/tts':
-    case '/add-deck':
-    case '/mass-import':
     case '/profile':
     case '/statistics':
-    case '/streak':
-    case '/discover':
-    case '/dev':
       return surface.route;
-    case '/settings/algorithm-advanced':
-      // The surface covers both the deck-scoped and bare forms; the deck form
-      // exercises the populated branch.
-      return `${surface.route}?deckId=${CENSUS_MAIN_DECK}`;
-    case '/deck/[id]':
-      return `/deck/${deckFor(surface)}`;
-    case '/deck/[id]/add-card':
-      return `/deck/${deckFor(surface)}/add-card`;
-    case '/study/[deckId]':
-      return `/study/${deckFor(surface)}`;
-    case '/study/folder/[folderId]':
-      return '/study/folder/fold-de';
-    case '/quiz/[deckId]':
-      return `/quiz/${deckFor(surface)}`;
-    case '/discover/[id]':
-      return `/discover/${CENSUS_DISCOVER_DECK}`;
     case '*':
       return '/this-route-does-not-exist';
+    default:
+      return surface.route;
   }
 }
 

@@ -48,9 +48,6 @@ export function launchVariant(pathname: string): LaunchVariant {
   if (pathname.startsWith('/profile')) return 'profile';
   if (pathname === '/settings') return 'settings';
   if (pathname === '/review') return 'library';
-  if (pathname.startsWith('/deck/')) return 'deck';
-  if (pathname.startsWith('/study/')) return 'study';
-  if (pathname.startsWith('/quiz/')) return 'quiz';
   return 'generic';
 }
 

@@ -6,17 +6,12 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
-import { useDeckStore } from '../store/useDeckStore';
-import { useReviewStore } from '../store/useReviewStore';
 import { useSettingsStore } from '../store/useSettingsStore';
-import { useGameStore } from '../store/useGameStore';
-import { useStreakStore } from '../store/useStreakStore';
 import { initInstallPromptListener } from '../services/install';
 import { ensureWebFonts } from '../services/webFonts';
 import { noteActivePath } from '../services/navigation';
 import { colors, motion } from '../theme/tokens';
 import { AppSplash } from '../components/AppSplash';
-import { UndoBar } from '../components/UndoBar';
 import { AppText, PrimaryButton } from '../components';
 import { LaunchRevealContext } from '../motion/LaunchReveal';
 
@@ -60,27 +55,15 @@ export default function RootLayout() {
     noteActivePath(pathname);
   }, [pathname]);
 
-  const deckLoaded = useDeckStore((s) => s.loaded);
-  const reviewLoaded = useReviewStore((s) => s.loaded);
   const settingsLoaded = useSettingsStore((s) => s.loaded);
-  const gameLoaded = useGameStore((s) => s.loaded);
-  const streakLoaded = useStreakStore((s) => s.loaded);
-  const deckError = useDeckStore((s) => s.loadError);
-  const reviewError = useReviewStore((s) => s.loadError);
   const settingsError = useSettingsStore((s) => s.loadError);
-  const gameError = useGameStore((s) => s.loadError);
-  const streakError = useStreakStore((s) => s.loadError);
 
   // Initialize stores and PWA install listener on boot
   useEffect(() => {
     // The web build re-registers the two Inter weights expo-font drops; see
     // services/webFonts.ts. It is a no-op on native.
     ensureWebFonts();
-    useDeckStore.getState().load();
-    useReviewStore.getState().load();
     useSettingsStore.getState().load();
-    useGameStore.getState().load();
-    useStreakStore.getState().load();
 
     if (Platform.OS === 'web') {
       initInstallPromptListener();
@@ -88,7 +71,7 @@ export default function RootLayout() {
   }, []);
 
   const fontsReady = fontsLoaded || !!fontError;
-  const storesReady = deckLoaded && reviewLoaded && settingsLoaded && gameLoaded && streakLoaded;
+  const storesReady = settingsLoaded;
   // The app may only mount once every store has hydrated. A timeout must never
   // hand over an empty store: the first write would replace real data.
   const shellReady = storesReady;
@@ -105,9 +88,7 @@ export default function RootLayout() {
   // after the hand-off.
   const [contentReady, setContentReady] = useState(Platform.OS !== 'web');
 
-  // A skip-store read failure disables rest days on the streak screen, but it
-  // must not hide a library whose reviews are perfectly readable.
-  const loadFailed = Boolean(deckError || reviewError || settingsError || gameError);
+  const loadFailed = Boolean(settingsError);
   useEffect(() => {
     if (loadFailed) setSplashDone(true);
   }, [loadFailed]);
@@ -119,11 +100,7 @@ export default function RootLayout() {
 
   const retryLoad = () => {
     setSplashDone(false);
-    if (deckError) void useDeckStore.getState().load();
-    if (reviewError) void useReviewStore.getState().load();
     if (settingsError) void useSettingsStore.getState().load();
-    if (gameError) void useGameStore.getState().load();
-    if (streakError) void useStreakStore.getState().load();
   };
 
   return (
@@ -152,24 +129,9 @@ export default function RootLayout() {
               gestureEnabled: true,
             }}
           >
-            {/* Add Deck presents as a bottom sheet per the spec (6.4). The
-                route itself is transparent so its own scrim can dim the
-                canvas behind it. */}
-            <Stack.Screen
-              name="add-deck"
-              options={{
-                // `transparentModal` keeps the previous screen mounted and
-                // visible behind the route; `modal` unmounts it and leaves the
-                // scrim over black, which is not a sheet over the app.
-                presentation: 'transparentModal',
-                animation: 'slide_from_bottom',
-                contentStyle: { backgroundColor: 'transparent' },
-              }}
-            />
           </Stack>
           </View>
         )}
-        {shellReady && <UndoBar />}
         {loadFailed && (
           <View style={styles.loadError}>
             <AppText variant="title" headingLevel={1} align="center">

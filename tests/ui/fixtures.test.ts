@@ -158,18 +158,6 @@ test('F3 is the exact /dev dataset, sharing F2 cards but not its extra folder', 
   assert.notEqual(dev.entries[K.folders], edge.entries[K.folders]);
 });
 
-test('F4 holds 100 decks × 50 cards', () => {
-  const spec = buildFixture('F4', NOW);
-  assert.equal(spec.sentinel.installed.decks, 100);
-  assert.equal(spec.sentinel.installed.cards, 5000);
-  assert.equal(spec.sentinel.installed.folders, 0);
-  assert.equal(spec.sentinel.installed.reviews, 0);
-
-  const cards = JSON.parse(spec.entries[K.allCards]) as Record<string, unknown[]>;
-  assert.equal(Object.keys(cards).length, 100);
-  assert.ok(Object.values(cards).every((list) => list.length === 50));
-});
-
 test('F5 preserves corrupt JSON and does not seed over it', () => {
   const spec = buildFixture('F5', NOW);
   assert.throws(() => JSON.parse(spec.entries[K.decks]!));

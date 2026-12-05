@@ -180,43 +180,6 @@ function edgeLibrary(now: number): DevLibrary {
   };
 }
 
-/** F4: 100 decks × 50 cards, all New, for scroll and count pressure. */
-function heavyLibrary(now: number): { decks: Deck[]; cardsByDeck: Record<string, Flashcard[]> } {
-  const template = buildDevLibrary(now);
-  const deckTemplate = template.decks[0];
-  const cardTemplate = template.cardsByDeck[deckTemplate.id]?.[0];
-  if (!deckTemplate || !cardTemplate) throw new Error('dev fixture has no template deck/card');
-
-  const decks: Deck[] = [];
-  const cardsByDeck: Record<string, Flashcard[]> = {};
-  for (let i = 1; i <= 100; i++) {
-    const suffix = String(i).padStart(3, '0');
-    const id = `heavy-deck-${suffix}`;
-    decks.push({
-      ...deckTemplate,
-      id,
-      name: `Heavy deck ${suffix}`,
-      folderId: null,
-      pinnedAt: null,
-      archivedAt: null,
-      createdAt: now - i * 1000,
-    });
-    cardsByDeck[id] = Array.from({ length: 50 }, (_, index) => {
-      const n = index + 1;
-      return {
-        ...cardTemplate,
-        id: `${id}-c${String(n).padStart(2, '0')}`,
-        deckId: id,
-        front: { text: `Heavy front ${i}-${n}`, direction: 'ltr' as const },
-        back: { text: `Heavy back ${i}-${n}`, direction: 'ltr' as const },
-        createdAt: now - (i * 50 + index),
-        fsrs: { ...cardTemplate.fsrs, due: new Date(now).toISOString(), last_review: null },
-      };
-    });
-  }
-  return { decks, cardsByDeck };
-}
-
 export function buildFixture(id: FixtureId, now: number = Date.now()): FixtureSpec {
   switch (id) {
     case 'F0':
@@ -279,24 +242,6 @@ export function buildFixture(id: FixtureId, now: number = Date.now()): FixtureSp
         install: 'dev-screen',
         entries,
         sentinel: { installed: counts, booted: counts, text: DEV_DECK_NAME, route: '/home' },
-      };
-    }
-
-    case 'F4': {
-      const { decks, cardsByDeck } = heavyLibrary(now);
-      const entries: Record<string, string> = {
-        [K.decks]: JSON.stringify(decks),
-        [K.allCards]: JSON.stringify(cardsByDeck),
-        [K.initialized]: '1',
-        [K.starterPacks]: STARTER_PACKS_RECEIVED,
-      };
-      const counts = countsFromEntries(entries);
-      return {
-        id,
-        label: 'Heavy library',
-        install: 'storage',
-        entries,
-        sentinel: { installed: counts, booted: counts, text: 'Heavy deck 001', route: '/home' },
       };
     }
 
