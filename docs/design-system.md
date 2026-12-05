@@ -1,0 +1,199 @@
+# Memora design system — Nocturne Focus
+
+Nocturne Focus is the single visual language for Memora 4.0. It is a dark,
+quiet interface built from ink surfaces, one blue accent and a small type scale.
+The design separates surfaces with **fill and depth**, not with decorative
+borders. If this document and the code disagree, the code changes or this
+document is corrected — they must not tell two stories.
+
+## 1. Source of truth
+
+```text
+theme/palette.js
+   ├── tailwind.config.js   → utility classes
+   └── theme/tokens.ts      → colors, type, spacing, heights, radii, icons
+theme/v3.ts                  → the small surviving v3 geometry
+```
+
+- `theme/palette.js` is the only file allowed to contain raw hex or rgba values.
+- `npm run check:design` enforces the token boundary and rejects raw colours
+  outside `theme/`, raw icon sizes and reintroduced border patterns.
+- Tailwind colour names are derived from the palette; `onSurfaceVariant` becomes
+  `text-on-surface-variant`.
+
+### Core palette
+
+| Role | Value | Use |
+| --- | --- | --- |
+| Canvas | `#07090E` | Every page background. |
+| Pane | `#141A24` | The main content surface. |
+| Scene | `#1C3450` | Home/Results/session hero and other accent scenes. |
+| Accent | `#7CBBFF` | Primary action, selected state, focus ring. |
+| Success | `#5FD39A` | Correct, mastered, completed. |
+| Warning | `#F1C75B` | Due/learning attention. |
+| Error | `#F08C8C` | Missed/incorrect. |
+| Primary text | `#DCE2EB` | Body and headings. |
+| Muted text | `#B3BFD0` | Captions and secondary metadata. |
+
+The text colours are not decorative: `outline` is at least 5.24:1 on every
+surface it is used on.
+
+### Fill ladder
+
+Depth is one perceptible step at a time:
+
+```text
+subtle 0.03 → inset 0.05 → tile 0.06 → control 0.075 → track 0.09
+```
+
+A pane has no shadow by default. Objects above the page may use one shadow role:
+`pane` for a resting card, `action` for a primary control, `floating` for
+sheets/menus and `card` for a focused learning card.
+
+### Geometry
+
+- Page measure: **760px** (`PAGE_MAX`); Home may use a wider canvas.
+- Page gutter: **20px**; section gap: **28px**; row gap: **16px**.
+- Controls: **44px** minimum hit area, even when the drawn glyph is smaller.
+- Radii: control **14**, menu **16**, pane **24**, sheet **28**, pill **9999**.
+- Type: display 34/40, title 26/32, headline 20/27, body 17/25, body 15/22,
+  caption 12/17. Web sizes are rem-based so browser text zoom changes them.
+- Icons: 13/16/18/20/22/26/28 from `iconSize`; no raw icon numbers in screens.
+
+The surviving v3 values in `theme/v3.ts` are only the app-bar geometry, spacing,
+radii, two type steps, the hero/deck rail and the 760px/420px measures still used
+by the shell, Settings and launch skeleton. The v3 deck/folder/study tokens were
+removed with those screens.
+
+## 2. Surface grammar
+
+| Level | Component / token | Use |
+| --- | --- | --- |
+| Canvas | `Screen` / `bg-background` | The page. |
+| Scene | `Pane tone="scene"` | Home recommendation, Results hero, session context. |
+| Pane | `Pane tone="pane"` | Cards, grouped rows, settings panels. |
+| Inset | `Pane tone="inset"` | Nested explanation or a secondary group. |
+| Control | `Pane tone="control"` | Inputs, icon tiles, quiet controls. |
+| Rail | `fills.track` | Progress and meters. |
+
+Borders are the exception: a focus ring, a radio dot, a dashed empty frame and
+one lit pane rim. A card, row or settings group must not invent an outline to
+compensate for weak spacing.
+
+## 3. Primitives
+
+### v4 — the shipping UI
+
+`components/v4/index.tsx` is the primary vocabulary:
+
+- **`V4Screen`** — page frame, max width, floating app bar, optional back action,
+  actions, footer and tab clearance.
+- **`Pane`** — the four surface tones above.
+- **`AppText`** — one type scale; `headingLevel` emits a real heading.
+- **`Button`** — primary, secondary, text and outline; minimum height and
+  `maxWidth: 100%` so labels can wrap at 200%.
+- **`Row`** — titled, optionally pressable row with an icon, subtitle and right
+  slot. A pressable row is named by its visible content.
+- **`SectionTitle`**, **`Eyebrow`**, **`Tag`**, **`LevelBadge`** — hierarchy and
+  state without a second colour system.
+- **`Meter`**, **`ProgressRail`**, **`StatStrip`** — measured progress, never
+  decorative invented values.
+- **`EmptyPanel`**, **`HeaderIcon`**, **`SearchEntry`**, **`AudioButton`**,
+  **`WordRow`** — the shared empty/search/word experiences.
+- **`SkeletonBlock`**, **`SkeletonGroup`**, **`SkeletonText`** — loading grammar
+  described below.
+
+`components/Chip.tsx` remains the one filter/selection pill. Chips draw at a
+44px minimum height and labelled chips keep a 72px minimum width. The
+Dictionary filter chips additionally use `minWidth: 44` so a one-character level
+chip cannot collapse below the target.
+
+### v3 survivors
+
+Only components that still render are kept:
+
+- `PageHeader` and `FloatingHeader` — the app bar shell.
+- `HeaderIcon` — icon action with a 44px hit box.
+- `Surface` — legacy Settings surface.
+- `ActionButton` — Settings action.
+- `SettingsPane` (`SettingsHero`, `SettingsLine`, `SettingsChapter`,
+  `SettingsFootnote`) — Settings index/content.
+- `ListDivider` — list separation.
+
+They consume `theme/v3.ts`; they are not a second design system and should not be
+used for new screens. New UI uses `components/v4`.
+
+## 4. Typography and content
+
+- One h1 per page. `AppText headingLevel` is the only way to emit headings.
+- Body text is at least 12px; the previous 11px caption floor is gone.
+- Copy states what is measured. If a number has no source, the UI says so rather
+  than filling it with an estimate.
+- Persian text is rendered with the Persian font and correct direction; English
+  labels remain left-to-right.
+- Truncation is not a responsive strategy. Titles and explanatory copy wrap.
+  Single-line clamps are allowed only where the full value is available in the
+  same view or the row’s accessible name (for example a compact chip).
+
+## 5. Interaction and accessibility
+
+- Every interactive element has a visible `:focus-visible` ring: **2px solid
+  `#7CBBFF`**, drawn inside the box.
+- Every target lays out at least **44×44 CSS px**. `hitSlop` is not a substitute
+  on web.
+- A control’s accessible name must contain the visible label. Compound cards and
+  rows are named by their visible content; do not paste an `aria-label` over
+  text that says something else.
+- Toggles expose `aria-checked`; selected chips/tabs expose `aria-pressed` or
+  `aria-selected`.
+- Keyboard paths are complete. Tab reaches every action, Enter/Space activates,
+  and rating screens accept 1–4 where offered.
+- Reduced motion removes the shimmer and entrance movement without removing
+  content.
+- At 200% text, text wraps and the page grows vertically; controls must not
+  overlap, leave the column or clip.
+
+## 6. Skeleton rules
+
+The skeleton is the layout, not a spinner.
+
+1. **Reserve the loaded box.** A skeleton must occupy the same height, width,
+   radius and alignment as the content it replaces, so the page does not jump
+   when data lands.
+2. **Use the shared clock.** All blocks animate through `useSharedShimmer`; the
+   only animated properties are `translateX` and `opacity`, so a screen of
+   skeletons stays on the native driver.
+3. **No fake content.** Draw bars and tiles, never placeholder words that can be
+   mistaken for data.
+4. **Reduce motion = flat.** The shape remains; the sweep disappears.
+5. **One grammar per page.** Compose `SkeletonGroup` → `SkeletonBlock` /
+   `SkeletonText`; do not create a local loading animation.
+6. **Match the route.** The launch skeleton chooses a Home, Statistics, Profile,
+   Settings or generic variant from the URL before the router mounts, using the
+   same header, measure and dock as the page that follows.
+7. **No skeleton for a non-loading state.** Errors and empty data get
+   `EmptyPanel`, not an endless shimmer.
+
+## 7. Responsive rules
+
+- Below **900px**, the five destinations use the floating dock; at 900px and
+  above they use the leading rail.
+- Home, Learn, Dictionary, Profile and Results were audited at **320, 390, 768,
+  1024 and 1440**. The session was audited at 390 with 200% text.
+- Content must not overflow horizontally at any width.
+- The floating dock overlays scrolling content by design; pages reserve
+  `tabClearance` at the bottom so the last action remains reachable.
+- At 200% text, metadata wraps below its heading rather than pushing it off the
+  column.
+
+## 8. Design QA
+
+Run:
+
+```bash
+npm run check:design
+npm run test:e2e -- --grep "44x44|200%|responsive|focus"
+```
+
+`check:design` guards tokens and the surface vocabulary. Playwright guards the
+44px targets, axe rules, keyboard ring, text scaling and responsive layout.
