@@ -61,10 +61,12 @@ export default function WordScreen() {
         back
         maxWidth={760}
         actions={
-          <View style={{ flexDirection: 'row', gap: 2 }}>
-            <View style={{ width: 32, height: 32 }} />
-            <View style={{ width: 32, height: 32 }} />
-          </View>
+          <SkeletonGroup label="Loading word actions">
+            <View style={{ flexDirection: 'row', gap: 2 }}>
+              <SkeletonBlock width={32} height={32} radius={999} />
+              <SkeletonBlock width={32} height={32} radius={999} />
+            </View>
+          </SkeletonGroup>
         }
       >
         <WordSkeleton />
@@ -206,31 +208,32 @@ export default function WordScreen() {
 function WordSkeleton() {
   const { width } = useWindowDimensions();
   const fourAcross = width >= 700;
+  const stackedActions = width < 700;
   return (
     <View style={{ paddingTop: 8, gap: 18 }}>
-      <SkeletonGroup label="Loading word">
-        <Pane tone="scene" style={{ gap: 12 }}>
+      <SkeletonGroup label="Loading word" gap={18}>
+        <Pane tone="scene" style={{ gap: 12, minHeight: stackedActions ? 384 : 333 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-            <SkeletonBlock width={36} height={24} radius={9} />
-            <SkeletonBlock width={64} height={22} radius={999} />
+            <SkeletonBlock width={44} height={26} radius={9} />
+            <SkeletonBlock width={68} height={28} radius={999} />
           </View>
-          <SkeletonBlock width="54%" height={42} radius={10} />
-          <SkeletonBlock width="38%" height={22} radius={7} />
+          <SkeletonBlock width="54%" height={54} radius={10} />
+          <SkeletonBlock width="38%" height={30} radius={7} />
           <View style={{ gap: 6, marginTop: 4 }}>
-            <SkeletonBlock width={58} height={9} radius={4} />
-            <SkeletonBlock width="88%" height={12} radius={6} />
+            <SkeletonBlock width={58} height={12} radius={4} />
+            <SkeletonBlock width="88%" height={16} radius={6} />
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <SkeletonBlock width={92} height={22} radius={999} />
-            <SkeletonBlock width={58} height={22} radius={999} />
+            <SkeletonBlock width={124} height={28} radius={999} />
+            <SkeletonBlock width={70} height={28} radius={999} />
           </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <SkeletonBlock width={174} height={44} radius={14} />
-            <SkeletonBlock width={128} height={44} radius={14} />
+          <View style={{ flexDirection: stackedActions ? 'column' : 'row', gap: 8 }}>
+            <SkeletonBlock width={stackedActions ? '74%' : 206} height={52} radius={14} />
+            <SkeletonBlock width={stackedActions ? '58%' : 178} height={stackedActions ? 30 : 44} radius={14} />
           </View>
         </Pane>
 
-        <Pane style={{ gap: 12 }}>
+        <Pane style={{ gap: 12, minHeight: fourAcross ? 216 : 306 }}>
           <SkeletonBlock width={78} height={22} radius={7} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20 }}>
             {[0, 1, 2, 3].map((stat) => (
@@ -238,17 +241,17 @@ function WordSkeleton() {
                 key={stat}
                 style={{ flexGrow: 1, flexBasis: fourAcross ? '20%' : '40%', gap: 6 }}
               >
-                <SkeletonBlock width={54} height={24} radius={7} />
-                <SkeletonBlock width={62} height={9} radius={4} />
+                <SkeletonBlock width={54} height={30} radius={7} />
+                <SkeletonBlock width={62} height={14} radius={4} />
               </View>
             ))}
           </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <SkeletonBlock width={64} height={22} radius={999} />
-            <SkeletonBlock width={96} height={22} radius={999} />
-            <SkeletonBlock width={74} height={22} radius={999} />
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <SkeletonBlock width={64} height={30} radius={999} />
+            <SkeletonBlock width={108} height={30} radius={999} />
+            <SkeletonBlock width={116} height={30} radius={999} />
           </View>
-          <SkeletonText lines={2} lineHeight={10} />
+          <SkeletonText lines={fourAcross ? 2 : 3} lineHeight={14} gap={5} />
         </Pane>
 
         <Pane style={{ gap: 2 }}>
@@ -260,21 +263,22 @@ function WordSkeleton() {
               alignItems: 'center',
             }}
           >
-            <SkeletonBlock width={104} height={22} radius={7} />
-            <SkeletonBlock width={58} height={10} radius={5} />
+            <SkeletonBlock width={104} height={24} radius={7} />
+            <SkeletonBlock width={58} height={14} radius={5} />
           </View>
-          {[0, 1, 2].map((row) => (
+          {[0, 1, 2, 3].map((row) => (
             <View
               key={row}
               style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}
             >
               <View style={{ flex: 1, gap: 5 }}>
-                <SkeletonBlock width="34%" height={12} radius={6} />
-                <SkeletonBlock width="24%" height={9} radius={4} />
+                <SkeletonBlock width="34%" height={14} radius={6} />
+                <SkeletonBlock width="24%" height={10} radius={4} />
               </View>
               <SkeletonBlock width={16} height={16} radius={8} />
             </View>
           ))}
+          <SkeletonBlock height={44} radius={14} style={{ marginTop: 6 }} />
         </Pane>
       </SkeletonGroup>
     </View>
