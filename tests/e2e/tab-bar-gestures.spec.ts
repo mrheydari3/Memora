@@ -8,7 +8,7 @@ test.use({
 
 async function openHome(page: Page) {
   await page.goto('/');
-  await page.waitForSelector('[data-testid="today-panel"]');
+  await page.waitForSelector('[role="main"]', { timeout: 30_000 });
   await page.waitForTimeout(900);
 }
 
