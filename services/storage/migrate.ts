@@ -37,6 +37,8 @@ export const V4_STORAGE_VERSION = 4 as const;
 export const V4_ROOT_KEY = 'memory:v4:root';
 export const V4_BACKUP_KEY = 'memory:v4:backup:v3';
 export const V4_BACKUP_CARDS_PREFIX = `${V4_BACKUP_KEY}:cards:`;
+/** The root replaced by an explicit restore; kept for a manual recovery. */
+export const V4_RESTORE_BACKUP_KEY = 'memory:v4:backup:restore';
 /** Small enough that one chunk stays far below Android's per-entry budget. */
 export const BACKUP_CARD_CHUNK_SIZE = 100;
 
@@ -55,6 +57,8 @@ export type StorageV3Snapshot = {
   reviewLog: ReviewLogEntry[];
   streakSkips: StreakSkip[];
   settings: Settings | null;
+  /** Raw corrupt settings JSON, preserved in the migration backup instead of lost. */
+  settingsRaw?: string | null;
   gameRecords: Record<string, GameRecord>;
   starterPacks: unknown;
   initialized: boolean;
@@ -104,6 +108,9 @@ export type StorageV4 = {
   initialized: boolean;
   /** Present when learning memory/reviews live in progress chunks. */
   progress?: V4ProgressDescriptor;
+  /** Monotonic write counter for cross-tab stale-write detection. */
+  revision?: number;
+  updatedAt?: string;
   /** Set after a quota recovery pruned the v3 migration backup. */
   backupPrunedAt?: string;
 };

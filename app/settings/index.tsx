@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { goBackOr, pushOnce } from '../../services/navigation';
 import { HAPTICS_REPAIR_MODE } from '../../services/haptics';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { readV3Snapshot } from '../../services/storage/appMigration';
+import { createV4Backup, restoreV4Backup } from '../../services/storage/backup';
+import { pickJsonFile } from '../../services/import';
 import type { StorageV3Snapshot } from '../../services/storage/migrate';
 import { schedulerLabel } from '../../data/schedulers';
 import { exportJson } from '../../services/export';
@@ -42,7 +44,10 @@ export default function SettingsScreen() {
 
   const settings = useSettingsStore((s) => s.settings);
   const updateSettings = useSettingsStore((s) => s.update);
+  const settingsWarning = useSettingsStore((s) => s.loadWarning);
+  const settingsSaveError = useSettingsStore((s) => s.saveError);
   const [snapshot, setSnapshot] = useState<StorageV3Snapshot | null>(null);
+  const [dataNotice, setDataNotice] = useState<string | null>(null);
 
   // The deck composer is gone, but Settings still reports the migrated shelf's
   // size and exports it. Reading through the migration module keeps the v3
@@ -79,24 +84,36 @@ export default function SettingsScreen() {
 
   const handleExportAll = async () => {
     try {
-      // Read the log on demand: Settings renders no progression state, but the
-      // export still contains the complete migrated history.
-      const data = snapshot ?? (await readV3Snapshot());
-      await exportJson('Memora export', {
-        format: 'memora-backup',
-        version: 1,
-        appVersion: APP_VERSION,
-        exportedAt: new Date().toISOString(),
-        decks: data.decks,
-        folders: data.folders,
-        cardsByDeck: data.cardsByDeck,
-        reviewLog: data.reviewLog,
-        streakSkips: data.streakSkips,
-        gameRecords: data.gameRecords,
-        settings,
-      });
-    } catch {
-      // The user dismissed the share sheet.
+      // The v4 root owns the learning state. Hydrate chunked progress before
+      // writing the file so the backup is complete rather than a shell.
+      const backup = await createV4Backup({ appVersion: APP_VERSION });
+      await exportJson('Memora backup', backup);
+      setDataNotice('Backup exported.');
+    } catch (error) {
+      setDataNotice(error instanceof Error ? error.message : 'The backup could not be exported.');
+    }
+  };
+
+  const handleRestoreBackup = async () => {
+    try {
+      const raw = await pickJsonFile();
+      if (raw === null) return;
+      if (
+        Platform.OS === 'web' &&
+        typeof window !== 'undefined' &&
+        !window.confirm('Restore this backup? It will replace the library on this device after preserving the current root.')
+      ) {
+        return;
+      }
+      const result = await restoreV4Backup(raw);
+      if (result.status === 'restored') {
+        setDataNotice('Backup restored. Reloading…');
+        if (typeof window !== 'undefined') window.location.reload();
+      } else {
+        setDataNotice(result.reason);
+      }
+    } catch (error) {
+      setDataNotice(error instanceof Error ? error.message : 'The backup could not be restored.');
     }
   };
 
@@ -199,13 +216,44 @@ export default function SettingsScreen() {
               />
               <SettingsLine
                 icon="upload"
-                title="Export all data"
-                subtitle="Decks, cards, folders, reviews and rest days"
+                title="Export backup"
+                subtitle="Complete v4 progress, history and legacy data"
                 onPress={handleExportAll}
+              />
+              <SettingsLine
+                icon="download"
+                title="Restore backup"
+                subtitle="Import a Memora v4 or older v3 JSON backup"
+                onPress={handleRestoreBackup}
                 last
               />
             </Chapter>
           </RevealItem>
+
+          {settingsWarning || settingsSaveError || dataNotice ? (
+            <View
+              style={{
+                gap: 6,
+                paddingHorizontal: 4,
+              }}
+            >
+              {settingsWarning ? (
+                <AppText variant="bodySm" tone="warning">
+                  {settingsWarning}
+                </AppText>
+              ) : null}
+              {settingsSaveError ? (
+                <AppText variant="bodySm" tone="warning">
+                  {settingsSaveError}
+                </AppText>
+              ) : null}
+              {dataNotice ? (
+                <AppText variant="bodySm" tone="muted">
+                  {dataNotice}
+                </AppText>
+              ) : null}
+            </View>
+          ) : null}
 
           <View
             style={{
@@ -218,8 +266,8 @@ export default function SettingsScreen() {
             <MaterialIcons name="lock-outline" size={iconSize.sm} color={colors.outline} />
             <AppText variant="caption" tone="tertiary" style={{ flexShrink: 1 }}>
               {APP_VERSION
-                ? `Memora ${APP_VERSION} · Exports are plain JSON. Keep a copy somewhere safe.`
-                : 'Exports are plain JSON. Keep a copy somewhere safe.'}
+                ? `Memora ${APP_VERSION} · Backups are plain JSON. Keep a copy somewhere safe.`
+                : 'Backups are plain JSON. Keep a copy somewhere safe.'}
             </AppText>
           </View>
         </View>
