@@ -502,7 +502,14 @@ function StepView({
                   opacity: state === 'dim' ? 0.55 : pressed ? 0.8 : 1,
                 })}
               >
-                <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                <View
+                  style={{
+                    flex: 1,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: spacing.gutter,
+                  }}
+                >
                   <View
                     style={{
                       width: 24,
