@@ -1,7 +1,6 @@
 /**
- * App wiring for the v3 → v4 root. One attempt per process: boot calls it from
- * the deck store after the legacy collections have loaded, and a retry of the
- * store must not race a second migration.
+ * App wiring for the v3 → v4 root. One attempt per process: the learning store
+ * calls it when it hydrates, and a retry must not race a second migration.
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';

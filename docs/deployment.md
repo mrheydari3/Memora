@@ -131,7 +131,10 @@ On the deployed origin:
 2. Refresh `/lesson/l-a1-01`; the route stays and does not 404.
 3. A missing `/assets/not-real.js` still returns 404.
 4. The console has no failed chunk, font or manifest request.
-5. A session survives reload and writes to `memory:v4:root`.
+5. A session survives reload; progress is in `memory:v4:root`, or in its
+   `memory:v4:progress:*` chunks when the root is large. A failed save must show
+   the quiet storage notice, never a generic `Failed to save learning state:`
+   without a cause.
 6. The service worker cache is `memory-v8`.
 
 HTTP 200 on `/` alone is not proof the app rendered. Record the build version

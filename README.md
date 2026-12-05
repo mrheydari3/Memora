@@ -126,7 +126,10 @@ See [docs/learning-engine.md](docs/learning-engine.md).
 
 ### Local-first and migration
 
-- One versioned root: `memory:v4:root`.
+- One versioned root: `memory:v4:root`; large learning state is saved in
+  100-record progress chunks, with an atomic temp-root swap.
+- If Safari storage is full or unavailable, the session keeps running in memory
+  and a quiet notice says progress is not being saved.
 - A v3 install is backed up first, cards included in 100-card chunks, then
   migrated without deleting the old keys.
 - If verification fails, no v4 root is written and the legacy library remains
@@ -178,9 +181,9 @@ results are recorded in [docs/final-report.md](docs/final-report.md).
 
 ```text
 TypeScript          0 errors
-Unit                310 / 310
+Unit                316 / 316
 Surfaces            54 surfaces / 22 routes
-Playwright          64 / 64
+Playwright          65 / 65
 Production export   exit 0
 ```
 

@@ -12,7 +12,10 @@ is retained for migration, export and rollback.
 
 | Key | Contents |
 | --- | --- |
-| `memory:v4:root` | The v4 root: `{ version: 4, migratedAt, source, library, learning, legacy, settings, starterPacks, initialized }` |
+| `memory:v4:root` | The v4 root: `{ version: 4, migratedAt, source, library, learning, legacy, settings, starterPacks, initialized }`; large roots also carry a `progress` descriptor |
+| `memory:v4:root:tmp` | Temp value used for the atomic root swap; removed after a successful save |
+| `memory:v4:progress:<generation>:m:<n>` | 100 memory records per chunk once progress moves off the monolithic root |
+| `memory:v4:progress:<generation>:r:<n>` | 100 review events per chunk |
 | `memory:v4:backup:v3` | Backup manifest: v3 collections (cards excluded), card chunk metadata, any previous root |
 | `memory:v4:backup:v3:cards:<n>` | Card bodies in 100-card chunks |
 | `memory:decks`, `memory:folders`, `memory:cards:all`, `memory:reviewLog`, `memory:streakSkips`, `memory:settings`, `memory:gameRecords`, `memory:starterPacks`, `memory:initialized` | The original v3 keys, preserved unchanged |
@@ -35,8 +38,8 @@ migration and export. Learning preferences that the engines read live in
 attempt; a retry cannot start a second migration.
 
 - Existing valid root → `current`; no v3 read is repeated.
-- No existing install → `fresh`; no root and no backup are written. The app
-  starts from `initialAppState()`.
+- No existing install → `fresh`; the migration writes no root or backup. The app
+  starts from `initialAppState()`, and the first save creates a fresh root.
 - Existing v3 install → `migrated`.
 - Any read/write/verification failure → `failed`, with the legacy data intact.
 
@@ -96,6 +99,70 @@ one introduced word and one review event with the original due date intact.
 These are web/Node results. The Android database/entry-limit proof still requires
 a device; see [release-gate.md](release-gate.md).
 
+## Progress writes after migration
+
+A normal root stays monolithic. Once the complete root would exceed **512,000
+bytes**, or when the installed root is already chunked, the save path switches to
+100-record chunks and never returns to one large key.
+
+```text
+root (small shell + progress descriptor)
+  progress.memory.prefix  → <generation>/m:0 … m:60
+  progress.reviews.prefix → <generation>/r:0 … r:60
+```
+
+Measured serialized sizes for the full 6,080-word course:
+
+| State | Bytes |
+| --- | ---: |
+| 40 introduced words (normal seeded root) | 18,317 |
+| 6,080 introduced, no review history | 1,833,672 |
+| 6,080 introduced + 6,080 review events | 2,577,547 |
+| Legacy card bodies (`memory:cards:all`) | 2,345,077 |
+| Backup copy of those card bodies | 2,345,077 |
+
+The first two rows are the root itself. The last two are why a small root write
+can still fail: the origin already holds the card library and its migration
+backup. localStorage is about **5 MiB per origin** in Safari; private browsing
+can report the same `QuotaExceededError` with effectively zero quota.
+
+### Atomic swap
+
+1. Serialize the next root.
+2. Write it to `memory:v4:root:tmp`.
+3. Only after that succeeds, write the same value to `memory:v4:root`.
+4. Remove the temp key.
+
+A quota failure at either step leaves the previous root untouched. A failed
+chunk write removes only its new generation; the old generation stays live until
+the root points at the new one.
+
+### Quota recovery
+
+On `QuotaExceededError` the save:
+
+1. logs the real `name`, `message`, `code`/`quota`, the stage/key, the chunk
+   payload size and the complete serialized root size;
+2. prunes `memory:v4:backup:v3` and its card chunks, and the temp key;
+3. retries **once**.
+
+A successful recovery sets `backupPrunedAt` on the root and logs that rollback to
+v3 is no longer available. If the retry still fails, the in-memory session keeps
+running and a quiet notice says progress is not being saved. The session is never
+rolled back and the last saved root is never corrupted.
+
+`services/storage/persistence.test.ts` — **6/6 passing**: full 6,080-word
+chunked write and exact hydration, fresh-root creation, quota error detail with
+intact old root, prune-and-retry recovery, failed chunk cleanup, and rejection of
+an incomplete chunk set.
+
+### Reading a chunked root
+
+`loadLearningState()` detects `root.progress` and reconstructs memory/reviews
+from every chunk. A missing or corrupt chunk is an error, never an empty state:
+returning empty memory would make every word look new and overwrite the next
+save with that mistake.
+
 ## Rollback
 
 ```ts
@@ -113,6 +180,9 @@ It is **not a merge**. Any lesson, review, practice or bookmark added after the
 upgrade exists only in the v4 root and is lost if rollback is run. There is no
 automatic reverse migration; this is a manual recovery path for a failed
 upgrade, not an ordinary undo.
+
+A quota recovery may have pruned the backup (`backupPrunedAt` on the root). In
+that case rollback returns `no-backup`; it must not be presented as available.
 
 ## Why the backup is chunked
 

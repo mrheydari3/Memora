@@ -19,9 +19,9 @@ Measured on the 4.0 tree:
 | Gate | Command | Result |
 | --- | --- | ---: |
 | Types | `npx tsc --noEmit` | 0 errors |
-| Unit/domain | `npm test -- --run` | 310 passing |
+| Unit/domain | `npm test -- --run` | 316 passing |
 | Surfaces | `npm run test:surfaces` | 54 surfaces / 22 routes |
-| Browser | `npm run test:e2e` | 64/64 in 59.7 s |
+| Browser | `npm run test:e2e` | 65/65 in 1.0 min |
 | Export | `npm run build:web` | exit 0 |
 
 `test:e2e` starts Expo on `http://localhost:8081` when `BASE_URL` is unset and
@@ -53,6 +53,7 @@ The ones that protect this release:
 | `data/session.test.ts` | progression/session data contracts still used by the course |
 | `data/library.test.ts` | migration/export collection shapes retained in the root |
 | `services/storage/migrate.test.ts` | backup-first migration, FSRS/review preservation, rollback, chunk limits |
+| `services/storage/persistence.test.ts` | full-size chunked write/hydration, quota detail, atomic old-root preservation, prune-and-retry, failed-chunk cleanup, incomplete chunks |
 
 Run one suite while developing:
 
@@ -97,7 +98,7 @@ Config:
 | Spec | Tests | Protects |
 | --- | ---: | --- |
 | `a11y.spec.ts` | 24 | axe on 18 routes, accessible names, selected states, 44px targets, keyboard focus ring, 200% text |
-| `flows.spec.ts` | 5 | Home → review → Results, reload resume, lesson denominator, practice, dictionary persistence |
+| `flows.spec.ts` | 6 | Home → review → Results, reload resume, lesson denominator, practice, dictionary persistence, quota-failure session completion |
 | `home-experience.spec.ts` | 10 | recommendation states and 320/1280 layout |
 | `shell.spec.ts` | 7 | five tabs, Settings drill-down, deep links, refresh, back, 1440 rail |
 | `tab-bar-gestures.spec.ts` | 5 | drag, cancel, release outside, RTL origin |
@@ -105,7 +106,7 @@ Config:
 | `quiz-result.spec.ts` | 3 | Results route, direct reload, empty state |
 | `statistics.spec.ts` | 4 | stored totals, post-session update, empty and responsive |
 | `skeleton.spec.ts` | 3 | launch skeleton variants and reduced motion |
-| **Total** | **64** | |
+| **Total** | **65** | |
 
 `tests/e2e/v4.ts` is the only seeding helper. It writes a valid v4 root with
 reviewed/learning/due words so a test never depends on a previous test’s run.
@@ -122,8 +123,10 @@ The suite is not only axe:
 - 200% text is applied on six surfaces and checked for clipping/overflow;
 - responsive widths 320/390/768/1024/1440 are checked on the primary surfaces.
 
-`npm run check:design` separately enforces the token boundary: raw colours,
-raw icon sizes and reintroduced border vocabulary fail before the UI does.
+`npm run check:design` separately checks the token boundary. It currently
+reports **45 pre-existing route-level exceptions** (raw route colours/icon sizes
+and existing borders), so it is not part of the four release gates; new shared
+primitives must not add to that count.
 
 ## 5. Build verification
 
@@ -148,7 +151,7 @@ and `find` on this output, not from a bundler estimate.
 - **A real screen reader** (VoiceOver/TalkBack/NVDA) was not driven. Axe,
   accessible-name checks and keyboard navigation are the automated evidence.
 - **Browser pinch zoom** is not simulated; 200% is CSS text scaling.
-- **Service-worker offline** is implemented but not part of the 64-test suite;
+- **Service-worker offline** is implemented but not part of the 65-test suite;
   it is an optional cache and the release does not claim a verified offline
   install path.
 - **Performance** is compared by exported bytes, not by device runtime. See

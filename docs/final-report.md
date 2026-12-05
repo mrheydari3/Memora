@@ -72,11 +72,15 @@ tests. `/library` remains a one-release redirect to `/home`; it is not a shelf.
   `useInstallStore`.
 - `services/engines/session.ts` is the only session state machine;
   `memory.ts` wraps FSRS-6; `stats.ts` derives every number from stored history.
-- `services/storage/learning.ts` serialises whole-root writes so a fast answer
-  sequence cannot land out of order.
+- `services/storage/persistence.ts` serialises saves, swaps the root through a
+  temp key, and chunks learning state when it outgrows one safe value.
 - `memory:v4:root` holds learning state, library manifest, raw audit rows and
   settings snapshot. Card bodies stay at `memory:cards:all` and are referenced
-  by manifest, keeping the root small.
+  by manifest, keeping progress saves from rewriting the library.
+- A root over 512,000 bytes keeps memory and reviews in 100-record
+  `memory:v4:progress:<generation>:m|r:<n>` chunks. Quota recovery prunes the v3
+  backup and retries once; if storage stays unavailable, the session continues
+  in memory behind a quiet notice.
 - `worker.mjs` serves the static export and returns the SPA document for
   extensionless GET navigations; assets still 404 when missing.
 - No server, secret or runtime environment variable is part of the app.
@@ -166,24 +170,70 @@ The Android device proof is still outstanding (section 12).
 
 See [storage-v4-migration.md](storage-v4-migration.md).
 
+### 7.1 iOS Safari quota failure and recovery
+
+Hadi’s iPhone Safari run over `http://172.20.10.2:8083` logged only the generic
+`Failed to save learning state:` because the write-chain catch discarded the
+exception. The failure was a `QuotaExceededError` from localStorage, not a
+session-engine error.
+
+The root is not necessarily the only thing near the ceiling:
+
+| Serialized value | Bytes |
+| --- | ---: |
+| 6,080 introduced words, no reviews | 1,833,672 |
+| 6,080 introduced words + 6,080 reviews | **2,577,547** |
+| Legacy card bodies (`memory:cards:all`) | 2,345,077 |
+| Backup copy of those cards | 2,345,077 |
+| Normal seeded root (40 introduced) | 18,317 |
+
+Safari’s localStorage is about **5 MiB per origin**. The card bodies plus their
+migration backup alone are ~4.69 MB; adding a multi-megabyte progress root (or
+writing a second copy through the old monolithic path) exceeds the origin budget.
+Private browsing also surfaces the same quota error with effectively zero
+available storage.
+
+What changed:
+
+- the real error is logged and returned: `name`, `message`, `code`/`quota`,
+  stage/key, chunk payload size and full root size;
+- the root is written to `memory:v4:root:tmp` and only then swapped into
+  `memory:v4:root`;
+- large roots use 61 memory chunks + 61 review chunks at 100 records each;
+- on quota failure the v3 backup and its chunks are pruned and the save is
+  retried once; a successful recovery records `backupPrunedAt` and makes clear
+  that rollback is no longer available;
+- if storage remains unavailable, the already-updated session stays in memory and
+  a non-blocking notice says progress is not being saved;
+- a fresh install now creates its first root on first save instead of failing
+  with “root is missing”.
+
+Six storage tests cover the full-size write/hydration, quota detail with intact
+old root, prune-and-retry, failed-chunk cleanup, fresh-root creation and an
+incomplete chunk set. One browser test forces every v4 `setItem` to throw and
+proves a four-card review still reaches Results with the notice visible.
+
 ## 8. Verification
 
 | Gate | Command | Result |
 | --- | --- | ---: |
 | TypeScript | `npx tsc --noEmit` | **0 errors** |
-| Domain/unit | `npm test -- --run` | **310/310**, 1.07s |
+| Domain/unit | `npm test -- --run` | **316/316** |
 | Surface manifest | `npm run test:surfaces` | **11/11** assertions; **54 surfaces / 22 routes** |
 | Fixture contract | `npm run test:fixtures` | **13/13** |
-| Browser | `npm run test:e2e` | **64/64**, **59.7s** |
+| Browser | `npm run test:e2e` | **65/65**, **1.0 min** |
 | Web export | `npm run build:web` | **exit 0** |
-| Deploy bundle | `npm run deploy:prepare` | **4.95 MiB / 32 files** |
+| Deploy bundle | `npm run deploy:prepare` | **4.96 MiB / 32 files** |
 
 Playwright is Chromium-only, 4 workers, 390×844 dark, fully parallel. Specs:
-a11y 24, flows 5, home-experience 10, phase13 3, quiz-result 3, shell 7,
+a11y 24, flows 6, home-experience 10, phase13 3, quiz-result 3, shell 7,
 skeleton 3, statistics 4, tab-bar-gestures 5.
 
-`npm run check:design` passes the token boundary; `worker.mjs` SPA routing and
-missing-asset behaviour are implemented and locally served, not deployed.
+`npm run check:design` currently reports **45 pre-existing route-level
+exceptions** (raw route colours/icon sizes and existing borders); the storage
+notice adds none. It is not one of the four release gates. `worker.mjs` SPA
+routing and missing-asset behaviour are implemented and locally served, not
+deployed.
 
 ## 9. Accessibility results
 
@@ -212,13 +262,13 @@ Measured from the same export command, baseline at `fa20817`:
 
 | Artifact | v3 baseline | Memora 4.0 | Change |
 | --- | ---: | ---: | ---: |
-| JavaScript | 3,331,427 B | **2,804,353 B** | **−527,074 B (−15.82%)** |
+| JavaScript | 3,331,427 B | **2,813,302 B** | **−518,125 B (−15.55%)** |
 | CSS | 14,091 B | **12,205 B** | **−1,886 B (−13.38%)** |
-| JS + CSS | 3,345,518 B | **2,816,558 B** | **−528,960 B (−15.81%)** |
+| JS + CSS | 3,345,518 B | **2,825,507 B** | **−520,011 B (−15.54%)** |
 | Export files | 91 | **87** | −4 |
-| Export size | 16 MB (rounded) | **15,502,929 B (14.8 MiB)** | smaller |
+| Export size | 16 MB (rounded) | **15,511,878 B (14.8 MiB)** | smaller |
 
-`dist-deploy` after stripping Metro’s package assets is **5,188,232 B (4.95 MiB)
+`dist-deploy` after stripping Metro’s package assets is **5,197,181 B (4.96 MiB)
 in 32 files**, within the 10 MiB / 1,000-file upload limits.
 
 These are byte measurements, not runtime benchmarks. No device frame-rate,
@@ -232,7 +282,7 @@ is required to study. The PWA manifest and opt-in service worker remain.
 Hadi asked for **no further offline work** in this phase. Therefore:
 
 - The optional offline/install feature is shipped as-is and is **not** part of
-  the 64-test suite.
+  the 65-test suite.
 - No verified “install, go offline, complete a session, reopen offline” claim is
   made.
 - The release does not depend on service-worker behavior.
@@ -281,7 +331,10 @@ No licensing file was changed in this phase.
 - **Settings are split:** toggles write `memory:settings`; learning writes the v4
   root. Migration and export preserve both.
 - **Optional offline install** is unverified as an end-to-end flow.
-- Native storage limits remain device-dependent until Blocker A is cleared.
+- **Quota recovery may remove the v3 backup.** When a save has to free space, the
+  backup and its chunks are pruned, `backupPrunedAt` is recorded, and rollback is
+  no longer available. The current root and card key are never pruned.
+- **Native storage limits remain device-dependent** until Blocker A is cleared.
 
 ## 14. Release recommendation
 

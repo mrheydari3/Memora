@@ -60,8 +60,8 @@ Current navigation evidence on the Expo web build:
 | `tests/e2e/tab-bar-gestures.spec.ts` | 5/5 — drag, cancel, release outside, RTL origin |
 | `tests/e2e/a11y.spec.ts` | 24/24 — tab names/selected state, no Settings tab, axe on 18 routes, route keyboard pass, 44px targets, 200% text |
 
-`npx tsc --noEmit`: 0 errors. Unit suite: **310/310**. Full Playwright suite:
-**64/64**. The standalone keyboard spec was folded into `a11y.spec.ts`; its
+`npx tsc --noEmit`: 0 errors. Unit suite: **316/316**. Full Playwright suite:
+**65/65**. The standalone keyboard spec was folded into `a11y.spec.ts`; its
 keyboard assertion covers Home → review → Results → Home with a visible focus
 stop at every action.
 

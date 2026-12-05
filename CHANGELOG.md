@@ -62,6 +62,24 @@ Persian curriculum and five learning destinations.
 - The full 6,080-card install stays under the 1 MB root / 2 MB per-chunk test
   budget: **61 chunks**, root **4.9 KB** in the recorded web migration.
 
+### Storage reliability on iOS Safari
+
+- The save catch no longer swallows the failure: it logs the real `name`,
+  `message`, `code`/`quota`, stage/key, chunk size and complete serialized root
+  size, and says plainly when the quota was exceeded.
+- Root writes now go through `memory:v4:root:tmp` before the live key, so a
+  failed save cannot corrupt the last good root.
+- A root over **512,000 bytes**, or one already chunked, writes memory and
+  reviews in **100-record generations**. The full 6,080-word state with 6,080
+  reviews is **2,577,547 bytes**; the old monolithic path held all of it in one
+  localStorage value.
+- On quota failure the save prunes the v3 backup and retries once. If storage
+  remains unavailable, the in-memory session completes and a quiet notice says
+  progress is not being saved; the learner is not interrupted.
+- Added six storage tests and one browser regression covering quota detail,
+  full-size chunking/hydration, prune-and-retry, failed-chunk cleanup, and a
+  session completing with saving impossible.
+
 ### Accessibility and layout
 
 - Renamed **23 controls** that had `aria-label`s contradicting their visible
@@ -79,13 +97,13 @@ Persian curriculum and five learning destinations.
 | Gate | Result |
 | --- | --- |
 | TypeScript | 0 errors |
-| Unit | 310 / 310 |
+| Unit | 316 / 316 |
 | Surfaces | 54 surfaces / 22 routes |
-| Playwright | 64 / 64 in 59.7 s |
+| Playwright | 65 / 65 in 1.0 min |
 | axe | 0 violations across 18 routes |
-| Build JS | 2,804,353 B (v3 baseline 3,331,427 B) |
+| Build JS | 2,813,302 B (v3 baseline 3,331,427 B) |
 | Build CSS | 12,205 B (baseline 14,091 B) |
-| Export | 87 files / 15,502,929 B (baseline 91 files / 16 MB) |
+| Export | 87 files / 15,511,878 B (baseline 91 files / 16 MB) |
 
 ### Release identity and limitations
 

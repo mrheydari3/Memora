@@ -60,9 +60,9 @@ data to work around this; resolve the permission or replace the source. See
 | Gate | Result |
 | --- | --- |
 | `npx tsc --noEmit` | 0 errors |
-| `npm test -- --run` | 310/310 |
+| `npm test -- --run` | 316/316 |
 | `npm run test:surfaces` | 54 surfaces / 22 routes |
-| `npm run test:e2e` | 64/64 in 59.7 s |
+| `npm run test:e2e` | 65/65 in 1.0 min |
 | axe | 0 violations across 18 routes |
 | Targets | every measured control ≥ 44×44 CSS px |
 | Keyboard | Home → review → Results → Home, visible 2px `rgb(124, 187, 255)` ring on every stop |
@@ -85,7 +85,10 @@ fixes and the 200% defects are recorded in [final-report.md](final-report.md).
   rating can beat the storage write; the suite waits for the commit before
   reload. This was not observed to lose a normal answer on web, but it has not
   been stress-tested on a slow device.
-- **Optional offline/install** is implemented but not part of the 64-test suite.
+- **Quota recovery can prune the v3 backup.** If a save has to free space, the
+  backup and its chunks are removed, `backupPrunedAt` is recorded, and rollback
+  is no longer available. The current root and card key are never pruned.
+- **Optional offline/install** is implemented but not part of the 65-test suite.
   The release makes no verified offline-install claim.
 - **Settings persistence is split.** Toggles still write `memory:settings` while
   learning state writes the v4 root. Migration/export preserves both.

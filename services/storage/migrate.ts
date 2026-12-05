@@ -3,11 +3,10 @@
  *
  * v3 kept one AsyncStorage key per collection (`data/storageKeys.ts`). v4 adds
  * a single versioned root with the learning state the engines use, plus a
- * manifest of the existing collections. Card bodies stay in their v3 key during
- * Phase 2 for a practical reason: Android AsyncStorage is capped at 6 MB total
- * and about 2 MB per entry, and 6,080 bundled cards are already a multi-megabyte
- * value. Copying them into the root would push a normal install past the limit.
- * Phase 4 folds the cards into the root once the legacy keys are retired.
+ * manifest of the existing collections. Card bodies stay in their v3 key: 6,080
+ * bundled cards are already a multi-megabyte value, and copying them into the
+ * root would make every progress save rewrite the library. The learning state
+ * itself moves to bounded chunks once it grows (see persistence.ts).
  *
  * Safety rules, in order:
  *   1. read the whole v3 snapshot before writing anything;

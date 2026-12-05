@@ -151,9 +151,17 @@ no source, the UI shows an empty state instead of a placeholder number.
 ## 5. Persistence boundary
 
 The store calls the engine with the current immutable state, then commits the
-new state once. `saveLearningState()` serialises whole-root writes so a fast
-answer sequence cannot land out of order. On reload, the saved `session` is
-resumed at its stored index; the persisted `total` is preserved.
+new state once. Saves are serialised, so a fast answer sequence cannot land out
+of order. `saveLearningState()` never rejects: it returns a detailed result and
+the store keeps the in-memory session even if browser storage is full or
+unavailable.
+
+Small roots use one atomic temp-key swap. Large roots (over 512,000 bytes, or an
+install already chunked) write memory and reviews in 100-record generations,
+then swap the root. On a quota failure the save prunes the v3 backup and retries
+once; a failed retry shows a quiet notice and leaves the old root untouched. On
+reload, the saved `session` is resumed at its stored index; the persisted
+`total` is preserved.
 
 ## 6. Tests
 

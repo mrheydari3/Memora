@@ -96,14 +96,22 @@ the same next state.
 
 - `migrate.ts` — versioned v4 root, v3 backup, verification and rollback.
 - `appMigration.ts` — one migration attempt per process and the v3 snapshot read.
-- `learning.ts` — load the v4 learning state; serialized whole-root writes.
+- `learning.ts` — load the v4 learning state and delegate durable writes.
+- `persistence.ts` — atomic temp-root swap, 100-record progress chunks, quota
+  prune-and-retry, and chunk hydration on load.
 - `data/repository.ts` — the legacy collection repository still used by Settings
   and by migration/export.
 
-The root is `memory:v4:root`. Card bodies currently remain at
-`memory:cards:all` and the root holds a manifest (`key`, `count`, `deckIds`), so
-the 6,080-card payload does not duplicate inside the root on constrained native
-storage. See [storage-v4-migration.md](storage-v4-migration.md).
+The root is `memory:v4:root`. Card bodies remain at `memory:cards:all` and the
+root holds a manifest (`key`, `count`, `deckIds`), so the 6,080-card payload does
+not duplicate inside the root or get rewritten on every answer.
+
+A full 6,080-word learning state is 2,577,547 bytes with review history. When a
+root would exceed 512,000 bytes, or is already chunked, memory and review events
+live in 100-record `memory:v4:progress:<generation>:m|r:<n>` keys and the root
+holds a small `progress` descriptor. The swap is temp-root first; quota recovery
+prunes the v3 backup and retries once. See
+[storage-v4-migration.md](storage-v4-migration.md).
 
 ## Data flow
 
@@ -123,8 +131,10 @@ storage. See [storage-v4-migration.md](storage-v4-migration.md).
 1. A route calls a store action (`choose`, `answerText`, `match`, `rate`).
 2. The store passes the current immutable state to `session.ts`.
 3. The engine updates memory/reviews/session and returns a new state.
-4. The store commits once and queues one serialized root write.
+4. The store commits to memory first, then queues an atomic root or chunked save.
 5. On reload, the persisted session resumes at the same index and denominator.
+   If the save failed, the session still completes in memory and shows a quiet
+   non-blocking notice instead of discarding the answer.
 
 Double taps are rejected inside the engine by a per-step answer check. Practice
 records exposure but never calls the scheduler.
@@ -150,7 +160,11 @@ visit shows the last result or an honest empty state.
 - A failed backup/verification writes no v4 root.
 - A failed root verification restores the prior root or removes the partial one.
 - A failed learning load shows a retry state rather than silently resetting.
-- Storage writes are serialized; an error is logged without clearing state.
+- A failed chunk write removes only its new generation; the old root stays live.
+- A quota failure logs its real storage error and retries once after pruning the
+  v3 backup. If it still cannot save, state stays in memory and the UI shows a
+  quiet save notice.
+- Storage writes are serialized; an error is surfaced without clearing state.
 
 ## Verification boundaries
 
