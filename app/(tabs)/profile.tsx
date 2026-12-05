@@ -203,6 +203,13 @@ export default function ProfileScreen() {
                 onPress={() => pushOnce(router, '/achievements' as never)}
                 accessibilityRole="button"
                 accessibilityLabel="Open all achievements"
+                style={{
+                  minHeight: 44,
+                  minWidth: 44,
+                  alignItems: 'flex-end',
+                  justifyContent: 'center',
+                  marginVertical: -11,
+                }}
               >
                 <AppText variant="bodySm" tone="accent">
                   See all

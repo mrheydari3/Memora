@@ -170,7 +170,7 @@ export default function PracticeScreen() {
                 <Pressable
                   key={mode}
                   accessibilityRole="button"
-                  accessibilityLabel={`${meta.title}. ${meta.blurb}`}
+                  /* The mode title, blurb, scope and arrow are already visible. */
                   onPress={() => begin(mode)}
                   style={({ pressed }) => ({
                     flexGrow: 1,

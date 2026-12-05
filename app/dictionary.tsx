@@ -174,6 +174,7 @@ function FilterChip({
       aria-pressed={active}
       style={({ pressed }) => ({
         minHeight: 44,
+        minWidth: 44,
         paddingHorizontal: 13,
         borderRadius: 999,
         justifyContent: 'center',

@@ -153,7 +153,7 @@ export default function LearnScreen() {
                   key={level.code}
                   onPress={() => pushOnce(router, `/level/${level.code}`)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${level.code} ${level.name}, ${count(stats.introduced)} of ${count(stats.total)} words`}
+                  /* The card's visible title, progress and state are its name. */
                   style={({ pressed }) => ({
                     flexGrow: 1,
                     flexBasis: 260,

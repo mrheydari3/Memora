@@ -460,7 +460,12 @@ export function Row({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={subtitle && typeof subtitle === 'string' ? `${title}. ${subtitle}` : title}
+      /*
+       * The row's name is its visible content. A synthesized `${title}. ${subtitle}`
+       * label left out the status tag beside it, so axe saw a name that contradicted
+       * the pixels ("hi. سلام" over a row that also read "New"). Letting the row name
+       * itself keeps title, translation and state in the same accessible name.
+       */
       style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
       {body}
