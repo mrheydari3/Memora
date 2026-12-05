@@ -83,6 +83,7 @@ export default function SessionScreen() {
   // the loaded session arrives; otherwise a reload always looks like index 0
   // and the “Resumed” marker never appears.
   const [startIndex, setStartIndex] = useState<number | null>(null);
+  const [startDone, setStartDone] = useState<number | null>(null);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
@@ -92,6 +93,7 @@ export default function SessionScreen() {
   useEffect(() => {
     if (!loaded || !session || startIndex !== null) return;
     setStartIndex(session.index);
+    setStartDone(session.done);
   }, [loaded, session, startIndex]);
 
   useEffect(() => {
@@ -201,7 +203,9 @@ export default function SessionScreen() {
   }
 
   const progress = sessionProgress(session);
-  const resumed = (startIndex ?? 0) > 0;
+  // A reload on a card whose answer is still on screen has index 0 but a done
+  // count, and that is still a resumed session rather than a fresh one.
+  const resumed = (startIndex ?? 0) > 0 || (startDone ?? 0) > 0;
   const title =
     session.kind === 'review' ? 'Review' : session.kind === 'practice' ? session.label : session.label;
   const memory = state.memory[word.id];

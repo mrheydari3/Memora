@@ -62,6 +62,20 @@ test('a reload restores the same card, mode, scope, mistakes and score', async (
   expect(optionIndex).toBeGreaterThanOrEqual(0);
   await page.getByRole('radio').nth(optionIndex).click();
   await expect(page.getByText('Not quite', { exact: true })).toBeVisible();
+
+  // Reload while the answer is still on screen: index is still 0, but the
+  // answered count makes this a resumed session and the feedback must survive.
+  await page.reload();
+  await waitForLaunch(page);
+  const feedbackState = await learning(page);
+  expect(feedbackState.session?.id).toBe(first!.id);
+  expect(feedbackState.session?.index).toBe(0);
+  expect(feedbackState.session?.done).toBe(1);
+  expect(feedbackState.session?.feedback?.correct).toBe(false);
+  expect(feedbackState.session?.answers).toHaveLength(1);
+  await expect(page.getByText('Resumed', { exact: true })).toBeVisible();
+  await expect(page.getByText('Not quite', { exact: true })).toBeVisible();
+
   await page.getByRole('button', { name: 'Continue' }).click();
 
   await expect.poll(async () => (await currentSession(page))?.index ?? -1).toBe(1);
