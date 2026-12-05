@@ -14,6 +14,8 @@ type MiniBarChartProps = {
   showValues?: boolean;
   /** Replaces the bars when every value is zero, so an empty chart says so. */
   emptyLabel?: string;
+  /** Skip the mount grow; use when a skeleton already supplied the entrance. */
+  staticBars?: boolean;
 };
 
 /** The bar never collapses to a line: 4% keeps the baseline readable. */
@@ -34,19 +36,24 @@ export function MiniBarChart({
   maxValue,
   showValues = false,
   emptyLabel,
+  staticBars = false,
 }: MiniBarChartProps) {
   const max = maxValue ?? Math.max(...data.map((d) => d.value), 1);
   const isEmpty = data.length === 0 || data.every((d) => d.value === 0);
-  const grow = useRef(new Animated.Value(0)).current;
+  const grow = useRef(new Animated.Value(staticBars ? 1 : 0)).current;
   // Values sit above the tallest bar; reserve their strip inside the layout so
   // they cannot spill into the card heading on a narrow screen.
   const valueSpace = showValues ? 22 : 0;
 
   useEffect(() => {
+    if (staticBars) {
+      grow.setValue(1);
+      return;
+    }
     // One short pass on mount: the bars rise from the baseline and stop.
     grow.setValue(0);
     void timingTo(grow, 1, { duration: motion.base });
-  }, [grow]);
+  }, [grow, staticBars]);
 
   if (isEmpty && emptyLabel) {
     return (

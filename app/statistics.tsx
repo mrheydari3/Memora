@@ -108,6 +108,7 @@ export default function StatisticsScreen() {
             }))}
             height={90}
             showValues
+            staticBars
             emptyLabel="No reviews in the last seven days."
           />
           <AppText variant="caption" tone="tertiary">
@@ -219,28 +220,39 @@ export default function StatisticsScreen() {
 function StatisticsSkeleton() {
   const { width } = useWindowDimensions();
   const fourAcross = width >= 700;
+  const narrow = width < 360;
   return (
     <View style={{ paddingTop: 8, gap: 18 }}>
-      <SkeletonGroup label="Loading Statistics">
-        <Pane tone="scene" style={{ gap: 12 }}>
-          <SkeletonBlock width={176} height={10} radius={5} />
-          <SkeletonBlock width={124} height={24} radius={7} />
+      <SkeletonGroup label="Loading Statistics" gap={18}>
+        <Pane tone="scene" style={{ gap: 9 }}>
+          <SkeletonText lines={narrow ? 2 : 1} lineHeight={14} gap={5} lastLineWidth="54%" />
+          <SkeletonBlock width={124} height={28} radius={7} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20 }}>
             {[0, 1, 2, 3].map((stat) => (
               <View
                 key={stat}
                 style={{ flexGrow: 1, flexBasis: fourAcross ? '20%' : '40%', gap: 6 }}
               >
-                <SkeletonBlock width={62} height={24} radius={7} />
-                <SkeletonBlock width={70} height={9} radius={4} />
+                <SkeletonBlock width={62} height={30} radius={7} />
+                <SkeletonBlock width={70} height={14} radius={4} />
               </View>
             ))}
           </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <SkeletonBlock width={84} height={22} radius={999} />
-            <SkeletonBlock width={68} height={22} radius={999} />
-            <SkeletonBlock width={156} height={22} radius={999} />
-          </View>
+          {narrow || !fourAcross ? (
+            <View style={{ gap: 8 }}>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <SkeletonBlock width={100} height={30} radius={999} />
+                <SkeletonBlock width={92} height={30} radius={999} />
+              </View>
+              <SkeletonBlock width={158} height={30} radius={999} />
+            </View>
+          ) : (
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <SkeletonBlock width={100} height={30} radius={999} />
+              <SkeletonBlock width={92} height={30} radius={999} />
+              <SkeletonBlock width={158} height={30} radius={999} />
+            </View>
+          )}
         </Pane>
 
         <Pane style={{ gap: 12 }}>
@@ -248,12 +260,24 @@ function StatisticsSkeleton() {
             <SkeletonBlock width={88} height={22} radius={7} />
             <SkeletonBlock width={64} height={10} radius={5} />
           </View>
-          <View style={{ height: 90, flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-            {[36, 58, 44, 72, 48, 62, 30].map((height, bar) => (
-              <SkeletonBlock key={bar} height={height} radius={4} style={{ flex: 1 }} />
-            ))}
+          <View style={{ gap: 4 }}>
+            <View style={{ height: 12, flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+              {[0, 1, 2, 3, 4, 5, 6].map((tick) => (
+                <SkeletonBlock key={tick} width={10} height={10} radius={3} />
+              ))}
+            </View>
+            <View style={{ height: 95, flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+              {[56, 74, 64, 90, 70, 82, 52].map((height, bar) => (
+                <SkeletonBlock key={bar} height={height} radius={4} style={{ flex: 1 }} />
+              ))}
+            </View>
+            <View style={{ height: 12, flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+              {[0, 1, 2, 3, 4, 5, 6].map((label) => (
+                <SkeletonBlock key={label} width={10} height={10} radius={3} />
+              ))}
+            </View>
           </View>
-          <SkeletonBlock width="78%" height={10} radius={5} />
+          <SkeletonText lines={width < 420 ? 2 : 1} lineHeight={14} gap={4} lastLineWidth="54%" />
         </Pane>
 
         <Pane style={{ gap: 10 }}>
@@ -269,20 +293,21 @@ function StatisticsSkeleton() {
                   flexGrow: 1,
                   flexBasis: 72,
                   minWidth: 64,
-                  minHeight: 54,
+                  minHeight: 69,
                   borderRadius: 12,
                   backgroundColor: colors.surfaceInset,
                   paddingVertical: 10,
                   alignItems: 'center',
-                  gap: 6,
+                  justifyContent: 'center',
+                  gap: 4,
                 }}
               >
-                <SkeletonBlock width={24} height={12} radius={6} />
-                <SkeletonBlock width={28} height={9} radius={4} />
+                <SkeletonBlock width={24} height={16} radius={6} />
+                <SkeletonBlock width={28} height={12} radius={4} />
               </View>
             ))}
           </View>
-          <SkeletonBlock width="82%" height={10} radius={5} />
+          <SkeletonBlock width="82%" height={16} radius={5} />
         </Pane>
 
         <Pane style={{ gap: 12 }}>
@@ -290,14 +315,14 @@ function StatisticsSkeleton() {
             <SkeletonBlock width={108} height={22} radius={7} />
             <SkeletonBlock width={84} height={10} radius={5} />
           </View>
-          {[0, 1, 2].map((level) => (
-            <View key={level} style={{ gap: 6 }}>
+          {[0, 1, 2, 3, 4].map((level) => (
+            <View key={level} style={{ gap: 8 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <SkeletonBlock width={92} height={12} radius={6} />
-                <SkeletonBlock width={30} height={10} radius={5} />
+                <SkeletonBlock width={92} height={18} radius={6} />
+                <SkeletonBlock width={30} height={14} radius={5} />
               </View>
               <SkeletonBlock height={8} radius={999} />
-              <SkeletonBlock width={146} height={9} radius={4} />
+              <SkeletonBlock width={146} height={14} radius={4} />
             </View>
           ))}
         </Pane>
