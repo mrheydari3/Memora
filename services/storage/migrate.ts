@@ -176,6 +176,33 @@ function isStorageV4(value: unknown): value is StorageV4 {
   return Array.isArray(value.library.decks) && isRecord(value.library.cards);
 }
 
+export type StoredRootInspection =
+  | { status: 'missing' }
+  | { status: 'current'; root: StorageV4 }
+  | { status: 'unsupported'; version: unknown; raw: string }
+  | { status: 'corrupt'; raw: string };
+
+/**
+ * Classify an existing root without writing anything. A root from a newer (or
+ * otherwise unknown) version is not "missing": it is data this build must not
+ * replace with a legacy migration.
+ */
+export function inspectStoredV4Root(raw: string | null): StoredRootInspection {
+  if (raw === null) return { status: 'missing' };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw) as unknown;
+  } catch {
+    return { status: 'corrupt', raw };
+  }
+  if (!isRecord(parsed)) return { status: 'corrupt', raw };
+  if (parsed.version !== V4_STORAGE_VERSION) {
+    return { status: 'unsupported', version: parsed.version, raw };
+  }
+  if (!isStorageV4(parsed)) return { status: 'corrupt', raw };
+  return { status: 'current', root: parsed };
+}
+
 /** A first run has nothing to preserve; the store seeds it right after load. */
 export function hasExistingInstall(snapshot: StorageV3Snapshot): boolean {
   return (
@@ -410,8 +437,23 @@ export async function ensureV4Root(input: {
 }): Promise<MigrationResult> {
   const now = input.now ?? new Date();
   const previousRoot = await input.storage.getItem(V4_ROOT_KEY);
-  const parsedRoot = parseJson(previousRoot);
-  if (isStorageV4(parsedRoot)) return { status: 'current', root: parsedRoot };
+  const stored = inspectStoredV4Root(previousRoot);
+  if (stored.status === 'current') return { status: 'current', root: stored.root };
+  if (stored.status === 'unsupported') {
+    return {
+      status: 'failed',
+      reason: `This library was written by an unsupported Memora version (root version ${String(
+        stored.version
+      )}). It has been preserved; restore a compatible backup instead of migrating it.`,
+    };
+  }
+  if (stored.status === 'corrupt') {
+    return {
+      status: 'failed',
+      reason:
+        'This library root is corrupt. It has been preserved; restore a compatible backup instead of migrating it.',
+    };
+  }
 
   let snapshot: StorageV3Snapshot;
   try {

@@ -267,13 +267,27 @@ test('an in-progress session in an existing root is preserved, not rebuilt', asy
   assert.equal(result.root.learning.memory['en-a1-0001']?.due, learningState.memory['en-a1-0001']?.due);
 });
 
-test('a corrupt root is replaced but kept in the backup for recovery', async () => {
+test('a corrupt root is preserved and never replaced by a legacy migration', async () => {
   const snapshot = fixture();
-  const storage = memoryStorage({ [V4_ROOT_KEY]: '{not json' });
+  const raw = '{not json';
+  const storage = memoryStorage({ [V4_ROOT_KEY]: raw });
   const result = await ensureV4Root({ storage, readSnapshot: async () => snapshot, now: NOW });
-  assert.equal(result.status, 'migrated');
-  const backup = JSON.parse(storage.map.get(V4_BACKUP_KEY) ?? '{}');
-  assert.equal(backup.previousRoot, '{not json');
+  assert.equal(result.status, 'failed');
+  assert.match(result.status === 'failed' ? result.reason : '', /corrupt|preserved/i);
+  assert.equal(storage.map.get(V4_ROOT_KEY), raw);
+  assert.equal(storage.map.has(V4_BACKUP_KEY), false);
+  assert.equal(storage.map.get(STORAGE_KEYS.decks), undefined);
+});
+
+test('a version-5 root is refused and preserved instead of being migrated over', async () => {
+  const snapshot = fixture();
+  const raw = JSON.stringify({ version: 5, future: { learning: true } });
+  const storage = memoryStorage({ [V4_ROOT_KEY]: raw });
+  const result = await ensureV4Root({ storage, readSnapshot: async () => snapshot, now: NOW });
+  assert.equal(result.status, 'failed');
+  assert.match(result.status === 'failed' ? result.reason : '', /unsupported|version 5/i);
+  assert.equal(storage.map.get(V4_ROOT_KEY), raw);
+  assert.equal(storage.map.has(V4_BACKUP_KEY), false);
 });
 
 test('rollback restores every v3 key exactly and removes the root', async () => {
