@@ -43,15 +43,35 @@ export async function readV3Snapshot(): Promise<StorageV3Snapshot> {
 
 let inFlight: Promise<MigrationResult> | null = null;
 
-/** Never throws: a failed upgrade leaves the legacy library untouched. */
-export function ensureV4Storage(): Promise<MigrationResult> {
+export type MigrationStorageInput = {
+  storage: StorageKV;
+  readSnapshot: () => Promise<StorageV3Snapshot>;
+};
+
+/**
+ * The injectable form keeps the retry contract testable without mocking the
+ * native AsyncStorage module. Production uses the wrapper below.
+ */
+export function ensureV4StorageWith(input: MigrationStorageInput): Promise<MigrationResult> {
   if (!inFlight) {
-    inFlight = ensureV4Root({ storage, readSnapshot: readV3Snapshot }).catch(() => ({
-      status: 'failed',
-      reason: 'Unexpected migration error.',
-    }));
+    inFlight = ensureV4Root(input)
+      .then((result) => {
+        // A failed attempt is not a permanent state. The startup recovery button
+        // must be able to call this again after the cause is corrected.
+        if (result.status === 'failed') inFlight = null;
+        return result;
+      })
+      .catch(() => {
+        inFlight = null;
+        return { status: 'failed', reason: 'Unexpected migration error.' };
+      });
   }
   return inFlight;
+}
+
+/** Never throws: a failed upgrade leaves the legacy library untouched. */
+export function ensureV4Storage(): Promise<MigrationResult> {
+  return ensureV4StorageWith({ storage, readSnapshot: readV3Snapshot });
 }
 
 /** Test hook only; production uses one attempt per process. */
