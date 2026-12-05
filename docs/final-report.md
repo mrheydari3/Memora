@@ -216,9 +216,9 @@ Measured from the same export command, baseline at `fa20817`:
 | CSS | 14,091 B | **12,205 B** | **−1,886 B (−13.38%)** |
 | JS + CSS | 3,345,518 B | **2,816,558 B** | **−528,960 B (−15.81%)** |
 | Export files | 91 | **87** | −4 |
-| Export size | 16 MB (rounded) | **16,011,264 B (15.3 MiB)** | rounded total unchanged |
+| Export size | 16 MB (rounded) | **15,502,929 B (14.8 MiB)** | smaller |
 
-`dist-deploy` after stripping Metro’s package assets is **5,263,360 B (4.95 MiB)
+`dist-deploy` after stripping Metro’s package assets is **5,188,232 B (4.95 MiB)
 in 32 files**, within the 10 MiB / 1,000-file upload limits.
 
 These are byte measurements, not runtime benchmarks. No device frame-rate,

@@ -85,7 +85,7 @@ Persian curriculum and five learning destinations.
 | axe | 0 violations across 18 routes |
 | Build JS | 2,804,353 B (v3 baseline 3,331,427 B) |
 | Build CSS | 12,205 B (baseline 14,091 B) |
-| Export | 87 files / 16,011,264 B (baseline 91 files / 16 MB) |
+| Export | 87 files / 15,502,929 B (baseline 91 files / 16 MB) |
 
 ### Release identity and limitations
 
