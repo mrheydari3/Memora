@@ -1,0 +1,165 @@
+/**
+ * The Home recommendation.
+ *
+ * One clear action, chosen by documented rules — never a grid of competing
+ * buttons. The order below is the product decision recorded in
+ * docs/information-architecture.md §Home:
+ *
+ *   1. Resume an unfinished session when one exists (nothing is more urgent
+ *      than work already half done — but overdue reviews still come first).
+ *   2. Overdue scheduled reviews: they are the highest-value memory work.
+ *   3. Reviews due today.
+ *   4. Returning after a gap: a deliberately small plan instead of a queue.
+ *   5. New words while the daily goal has room.
+ *   6. Targeted practice when the goal is met and real weaknesses exist.
+ *   7. A completed day.
+ *
+ * Offline is a modifier, not a competing recommendation: the same plan, with
+ * the offline promise stated.
+ */
+
+import { getLesson } from './curriculum';
+import { nextLessonId, pickNextLesson, sessionProgress } from './session';
+import type { Overview } from './stats';
+import type { AppState } from './types';
+
+export type RecommendationKind =
+  | 'resume'
+  | 'overdue'
+  | 'review'
+  | 'welcome-back'
+  | 'learn'
+  | 'practice'
+  | 'complete'
+  | 'offline-review'
+  | 'offline-learn';
+
+export type Recommendation = {
+  kind: RecommendationKind;
+  eyebrow: string;
+  title: string;
+  meta: string;
+  cta: string;
+  /** Where the CTA goes once the session has been created. */
+  action: 'resume' | 'review' | 'lesson' | 'practice' | 'none';
+  lessonId?: string;
+  /** Why this was chosen, shown in the UI so the plan is never a black box. */
+  reason: string;
+};
+
+export function recommend(state: AppState, view: Overview): Recommendation {
+  const session = state.session;
+  if (session) {
+    const progress = Math.round(sessionProgress(session) * 100);
+    return {
+      kind: 'resume',
+      eyebrow: 'Unfinished session',
+      title: session.label,
+      meta: `${progress}% complete · ${session.done} of ${session.total}`,
+      cta: 'Resume session',
+      action: 'resume',
+      ...(session.lessonId ? { lessonId: session.lessonId } : {}),
+      reason: 'A session is already in progress; finishing it first avoids repeating work.',
+    };
+  }
+
+  const lessonId = nextLessonId(state) ?? pickNextLesson(state, state.prefs.level);
+  const lesson = lessonId ? getLesson(lessonId) : null;
+  const lessonLabel = lesson ? `${lesson.level} · ${lesson.name}` : 'your next lesson';
+
+  if (state.simulatedOffline) {
+    if (view.due > 0) {
+      return {
+        kind: 'offline-review',
+        eyebrow: 'Offline · from cache',
+        title: `${view.due} words to review`,
+        meta: 'The queue and your progress are stored on this device.',
+        cta: 'Review offline',
+        action: 'review',
+        reason: 'You are offline and reviews are due; scheduled review works without a connection.',
+      };
+    }
+    return {
+      kind: 'offline-learn',
+      eyebrow: 'Offline · from cache',
+      title: 'Keep learning offline',
+      meta: `${lessonLabel} is available on this device.`,
+      cta: 'Start lesson',
+      action: 'lesson',
+      ...(lessonId ? { lessonId } : {}),
+      reason: 'You are offline with no reviews due; the bundled curriculum is still available.',
+    };
+  }
+
+  if (view.overdue > 0) {
+    return {
+      kind: 'overdue',
+      eyebrow: "Today's focus",
+      title: `${view.due} words due`,
+      meta: `${view.overdue} overdue · start with the oldest`,
+      cta: `Review ${view.due} words`,
+      action: 'review',
+      reason: 'Overdue reviews are prioritised: memory decays fastest when reviews slip.',
+    };
+  }
+
+  if (view.due > 0) {
+    return {
+      kind: 'review',
+      eyebrow: "Today's focus",
+      title: `${view.due} words due`,
+      meta: `About ${Math.max(1, Math.round((view.due * 8) / 60))} min · scheduled by FSRS`,
+      cta: `Review ${view.due} words`,
+      action: 'review',
+      reason: 'Reviews are due today; clearing them keeps intervals accurate.',
+    };
+  }
+
+  if ((view.daysSinceStudy ?? 0) >= 3) {
+    return {
+      kind: 'welcome-back',
+      eyebrow: 'Welcome back',
+      title: 'Start small today',
+      meta: `${view.daysSinceStudy} days since your last session · one short lesson is enough to restart`,
+      cta: 'Start a short lesson',
+      action: 'lesson',
+      ...(lessonId ? { lessonId } : {}),
+      reason: 'After a gap, a short session rebuilds the habit before the plan grows again.',
+    };
+  }
+
+  if (!view.goalComplete && lessonId) {
+    return {
+      kind: 'learn',
+      eyebrow: 'Continue your path',
+      title: `${view.goalRemaining} new ${view.goalRemaining === 1 ? 'word' : 'words'} today`,
+      meta: lessonLabel,
+      cta: 'Continue learning',
+      action: 'lesson',
+      lessonId,
+      reason: 'No reviews are due and the daily new-word goal still has room.',
+    };
+  }
+
+  if (view.weakness.length >= 4) {
+    return {
+      kind: 'practice',
+      eyebrow: "Today's focus",
+      title: `Strengthen ${Math.min(8, view.weakness.length)} words`,
+      meta: 'Chosen from words you have lapsed or missed',
+      cta: 'Practise difficult words',
+      action: 'practice',
+      reason: 'The daily goal is met; targeted practice addresses your actual weak words.',
+    };
+  }
+
+  return {
+    kind: 'complete',
+    eyebrow: 'Done for today',
+    title: 'Your day is complete',
+    meta: `${view.newToday} new words introduced · ${view.reviewsToday} reviews recorded`,
+    cta: 'Practise for fun',
+    action: 'practice',
+    reason: 'Reviews and the new-word goal are both complete.',
+  };
+}

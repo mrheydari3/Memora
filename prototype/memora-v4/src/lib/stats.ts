@@ -1,0 +1,352 @@
+/**
+ * Derived statistics.
+ *
+ * Everything on the profile, statistics, progress and home screens comes from
+ * here so one definition of "mastered", "weak" and "streak" applies everywhere.
+ * No function writes: the caller passes state and gets a plain view back.
+ */
+
+import { LEVELS, WORDS_PER_LESSON, getLevel, getWord } from './curriculum';
+import { addDays, localDateKey, startOfDay } from './format';
+import { isDue, isMastered, isOverdue, retrievability } from './memory';
+import { introducedToday, weakWordIds } from './session';
+import type { AppState, LevelCode, Memory, VocabWord } from './types';
+
+export type LevelProgress = {
+  code: LevelCode;
+  name: string;
+  blurb: string;
+  introduced: number;
+  learning: number;
+  mastered: number;
+  due: number;
+  total: number;
+  /** Alias kept for the progress screen's label. */
+  totalAvailable: number;
+  coverage: number;
+  lessons: number;
+  completedLessons: number;
+};
+
+export type ForecastPoint = { key: string; label: string; count: number; date: Date };
+export type ActivityPoint = { key: string; label: string; count: number; target: number };
+export type WeakEntry = { word: VocabWord; memory: Memory; reasons: string[]; score: number };
+
+export type Overview = {
+  streak: number;
+  longestStreak: number;
+  reviewsToday: number;
+  due: number;
+  overdue: number;
+  newToday: number;
+  dailyNewGoal: number;
+  goalRemaining: number;
+  goalComplete: boolean;
+  introduced: number;
+  learning: number;
+  mastered: number;
+  totalReviews: number;
+  reviewAccuracy: number;
+  practiceAccuracy: number;
+  studyMs: number;
+  lastStudiedAt: string | null;
+  daysSinceStudy: number | null;
+  estimatedRetention: number;
+  forecast: ForecastPoint[];
+  activity: ActivityPoint[];
+  weakness: WeakEntry[];
+  levels: LevelProgress[];
+};
+
+export type Achievement = {
+  id: string;
+  title: string;
+  blurb: string;
+  icon: string;
+  earned: boolean;
+  progress: number;
+  target: number;
+};
+
+export function levelProgress(state: AppState, code: LevelCode): LevelProgress {
+  const level = getLevel(code);
+  const words = level?.words ?? [];
+  const ids = new Set(words.map((word) => word.id));
+  let introduced = 0;
+  let learning = 0;
+  let mastered = 0;
+  let due = 0;
+
+  for (const [wordId, memory] of Object.entries(state.memory)) {
+    if (!ids.has(wordId) || !memory.introducedAt) continue;
+    introduced += 1;
+    if (memory.state === 'Learning' || memory.state === 'Relearning') learning += 1;
+    if (isMastered(memory)) mastered += 1;
+    if (isDue(memory)) due += 1;
+  }
+
+  const lessons = level?.lessons ?? [];
+  return {
+    code,
+    name: level?.name ?? code,
+    blurb: level?.blurb ?? '',
+    introduced,
+    learning,
+    mastered,
+    due,
+    total: words.length,
+    totalAvailable: words.length,
+    coverage: words.length > 0 ? introduced / words.length : 0,
+    lessons: lessons.length,
+    completedLessons: lessons.filter((lesson) => state.lessons[lesson.id]?.completedAt).length,
+  };
+}
+
+/** A study day is any local date with a review, a practice result or a lesson. */
+function studyDays(state: AppState): Set<string> {
+  const days = new Set<string>();
+  for (const review of state.reviews) days.add(localDateKey(review.at));
+  for (const result of state.practice) days.add(localDateKey(result.at));
+  for (const entry of state.studyLog) days.add(localDateKey(entry.at));
+  return days;
+}
+
+function streaks(state: AppState, now: Date): { streak: number; longestStreak: number } {
+  const days = studyDays(state);
+  if (days.size === 0) return { streak: 0, longestStreak: 0 };
+
+  const sorted = [...days].sort();
+  let longest = 1;
+  let run = 1;
+  for (let index = 1; index < sorted.length; index += 1) {
+    const previous = startOfDay(sorted[index - 1]).getTime();
+    const current = startOfDay(sorted[index]).getTime();
+    run = current - previous === 86_400_000 ? run + 1 : 1;
+    longest = Math.max(longest, run);
+  }
+
+  // A streak stays alive from today or from yesterday, never from last week.
+  const today = startOfDay(now).getTime();
+  let cursor = days.has(localDateKey(now)) ? today : today - 86_400_000;
+  let streak = 0;
+  while (days.has(localDateKey(cursor))) {
+    streak += 1;
+    cursor -= 86_400_000;
+  }
+  return { streak, longestStreak: longest };
+}
+
+function forecast(state: AppState, now: Date): ForecastPoint[] {
+  const counts = new Map<string, number>();
+  for (const memory of Object.values(state.memory)) {
+    if (!memory.introducedAt) continue;
+    counts.set(localDateKey(memory.due), (counts.get(localDateKey(memory.due)) ?? 0) + 1);
+  }
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = addDays(startOfDay(now), index);
+    const key = localDateKey(date);
+    return {
+      key,
+      label: index === 0 ? 'Today' : date.toLocaleDateString('en-US', { weekday: 'short' }),
+      count: counts.get(key) ?? 0,
+      date,
+    };
+  });
+}
+
+function activity(state: AppState, now: Date): ActivityPoint[] {
+  const counts = new Map<string, number>();
+  for (const review of state.reviews) {
+    const key = localDateKey(review.at);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = addDays(startOfDay(now), index - 6);
+    const key = localDateKey(date);
+    return {
+      key,
+      label: date.toLocaleDateString('en-US', { weekday: 'narrow' }),
+      count: counts.get(key) ?? 0,
+      target: state.prefs.dailyReviewLimit,
+    };
+  });
+}
+
+export function overview(state: AppState, now: Date = new Date()): Overview {
+  const memories = Object.values(state.memory);
+  const introducedMemories = memories.filter((memory) => memory.introducedAt !== null);
+  const learning = introducedMemories.filter(
+    (memory) => memory.state === 'Learning' || memory.state === 'Relearning'
+  ).length;
+  const mastered = memories.filter((memory) => isMastered(memory)).length;
+  const due = introducedMemories.filter((memory) => isDue(memory, now)).length;
+  const overdue = introducedMemories.filter((memory) => isOverdue(memory, now)).length;
+
+  const newToday = introducedToday(state, now);
+  const dailyNewGoal = state.prefs.dailyNewGoal;
+  const goalRemaining = Math.max(0, dailyNewGoal - newToday);
+
+  const reviewsToday = state.reviews.filter(
+    (review) => localDateKey(review.at) === localDateKey(now)
+  ).length;
+  const reviewAccuracy =
+    state.reviews.length > 0
+      ? state.reviews.filter((review) => review.correct).length / state.reviews.length
+      : 0;
+  const practiceTotal = state.practice.reduce((sum, result) => sum + result.total, 0);
+  const practiceCorrect = state.practice.reduce((sum, result) => sum + result.correct, 0);
+  const practiceAccuracy = practiceTotal > 0 ? practiceCorrect / practiceTotal : 0;
+
+  const retentions = introducedMemories
+    .map((memory) => retrievability(memory, now))
+    .filter((value): value is number => value !== null);
+  const estimatedRetention =
+    retentions.length > 0 ? retentions.reduce((sum, value) => sum + value, 0) / retentions.length : 0;
+
+  const studyMs = state.studyLog.reduce((sum, entry) => sum + entry.ms, 0);
+  const timestamps = [
+    ...state.reviews.map((review) => review.at),
+    ...state.practice.map((result) => result.at),
+    ...state.studyLog.map((entry) => entry.at),
+  ].sort();
+  const lastStudiedAt = timestamps.at(-1) ?? null;
+  const daysSinceStudy = lastStudiedAt
+    ? Math.round((startOfDay(now).getTime() - startOfDay(lastStudiedAt).getTime()) / 86_400_000)
+    : null;
+
+  const weakness: WeakEntry[] = weakWordIds(state, 8).flatMap((wordId) => {
+    const word = getWord(wordId);
+    const memory = state.memory[wordId];
+    if (!word || !memory) return [];
+    const mistakes = state.mistakes.filter((mistake) => mistake.wordId === wordId).length;
+    const reasons: string[] = [];
+    if (memory.lapses > 0) reasons.push(`${memory.lapses} lapse${memory.lapses === 1 ? '' : 's'}`);
+    if (memory.wrong > 0) reasons.push(`${memory.wrong} missed in recall`);
+    if (mistakes > 0) reasons.push(`${mistakes} missed in practice`);
+    return [{ word, memory, reasons, score: memory.lapses * 2 + memory.wrong + mistakes * 1.5 }];
+  });
+
+  const { streak, longestStreak } = streaks(state, now);
+
+  return {
+    streak,
+    longestStreak,
+    reviewsToday,
+    due,
+    overdue,
+    newToday,
+    dailyNewGoal,
+    goalRemaining,
+    goalComplete: newToday >= dailyNewGoal,
+    introduced: introducedMemories.length,
+    learning,
+    mastered,
+    totalReviews: state.reviews.length,
+    reviewAccuracy,
+    practiceAccuracy,
+    studyMs,
+    lastStudiedAt,
+    daysSinceStudy,
+    estimatedRetention,
+    forecast: forecast(state, now),
+    activity: activity(state, now),
+    weakness,
+    levels: LEVELS.map((level) => levelProgress(state, level.code)),
+  };
+}
+
+/** Milestones are earned from measured state, never from a tap. */
+export function achievements(state: AppState, view: Overview): Achievement[] {
+  const completedLessons = Object.values(state.lessons).filter((lesson) => lesson.completedAt).length;
+  const perfectLesson = Object.values(state.lessons).some(
+    (lesson) => lesson.completedAt !== null && lesson.introduced.length >= WORDS_PER_LESSON
+  );
+  const bestLevel = view.levels.reduce(
+    (best, level) => (level.introduced > best.introduced ? level : best),
+    view.levels[0]
+  );
+
+  return [
+    {
+      id: 'first-word',
+      title: 'First word',
+      blurb: 'Introduce your first word',
+      icon: 'sparkle',
+      earned: view.introduced >= 1,
+      progress: Math.min(view.introduced, 1),
+      target: 1,
+    },
+    {
+      id: 'ten-words',
+      title: 'Ten words',
+      blurb: 'Introduce ten words',
+      icon: 'book',
+      earned: view.introduced >= 10,
+      progress: Math.min(view.introduced, 10),
+      target: 10,
+    },
+    {
+      id: 'first-lesson',
+      title: 'First lesson',
+      blurb: 'Complete a lesson',
+      icon: 'check',
+      earned: completedLessons >= 1,
+      progress: Math.min(completedLessons, 1),
+      target: 1,
+    },
+    {
+      id: 'first-review',
+      title: 'First review',
+      blurb: 'Complete a scheduled review',
+      icon: 'clock',
+      earned: view.totalReviews >= 1,
+      progress: Math.min(view.totalReviews, 1),
+      target: 1,
+    },
+    {
+      id: 'streak-3',
+      title: 'Three-day streak',
+      blurb: 'Study three days in a row',
+      icon: 'flame',
+      earned: view.streak >= 3,
+      progress: Math.min(view.streak, 3),
+      target: 3,
+    },
+    {
+      id: 'streak-7',
+      title: 'Week streak',
+      blurb: 'Study seven days in a row',
+      icon: 'trophy',
+      earned: view.streak >= 7,
+      progress: Math.min(view.streak, 7),
+      target: 7,
+    },
+    {
+      id: 'hundred-reviews',
+      title: '100 reviews',
+      blurb: 'Record one hundred reviews',
+      icon: 'chart',
+      earned: view.totalReviews >= 100,
+      progress: Math.min(view.totalReviews, 100),
+      target: 100,
+    },
+    {
+      id: 'level-mastered',
+      title: 'Level complete',
+      blurb: 'Introduce every word in a level',
+      icon: 'layers',
+      earned: view.levels.some((level) => level.total > 0 && level.coverage >= 1),
+      progress: bestLevel ? bestLevel.introduced : 0,
+      target: bestLevel ? Math.max(1, bestLevel.total) : 1,
+    },
+    {
+      id: 'perfect-lesson',
+      title: 'Clean sweep',
+      blurb: 'Finish a lesson with every word answered',
+      icon: 'target',
+      earned: perfectLesson,
+      progress: perfectLesson ? 1 : 0,
+      target: 1,
+    },
+  ];
+}

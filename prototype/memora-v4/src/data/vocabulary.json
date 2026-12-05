@@ -1,0 +1,4312 @@
+{
+  "generatedBy": "prototype/memora-v4/scripts/extract-vocabulary.mjs",
+  "generatedAt": "2026-12-05",
+  "source": "data/englishVocab/*.ts (bundled b-amooz CEFR wordlists)",
+  "note": "Verbatim subset of the bundled curriculum. English headword, Persian gloss and the first bundled example sentence only — the source dataset carries no part of speech, IPA, topic tags, synonyms or Persian example translations, so none are invented here.",
+  "totalAvailable": 6080,
+  "fixtureTotal": 720,
+  "levels": [
+    {
+      "code": "A1",
+      "source": "data/englishVocab/a1.ts",
+      "totalAvailable": 586,
+      "fixtureCount": 144,
+      "words": [
+        {
+          "id": "en-a1-0001",
+          "en": "hi",
+          "fa": "سلام",
+          "example": "Hi guys!"
+        },
+        {
+          "id": "en-a1-0002",
+          "en": "bye",
+          "fa": "خداحافظ",
+          "example": "Are you going? Bye now."
+        },
+        {
+          "id": "en-a1-0003",
+          "en": "hello",
+          "fa": "سلام",
+          "example": "Hello, Paul. I haven't seen you for a while!"
+        },
+        {
+          "id": "en-a1-0004",
+          "en": "goodbye",
+          "fa": "خداحافظ",
+          "example": "Goodbye Marcos! See you next week."
+        },
+        {
+          "id": "en-a1-0005",
+          "en": "see you later",
+          "fa": "بعداً می‌بینمت"
+        },
+        {
+          "id": "en-a1-0006",
+          "en": "good evening",
+          "fa": "عصر به‌خیر",
+          "example": "Good evening, everyone."
+        },
+        {
+          "id": "en-a1-0007",
+          "en": "good morning",
+          "fa": "صبح به‌خیر",
+          "example": "Good morning, Joe - how are you today?"
+        },
+        {
+          "id": "en-a1-0008",
+          "en": "good night",
+          "fa": "شب بخیر (معمولاً قبل از خواب)",
+          "example": "Good night, everyone - I'm off to bed."
+        },
+        {
+          "id": "en-a1-0009",
+          "en": "good afternoon",
+          "fa": "ظهر به‌خیر",
+          "example": "Good afternoon, Cara."
+        },
+        {
+          "id": "en-a1-0010",
+          "en": "name",
+          "fa": "نام",
+          "example": "\"Hi, what's your name?\" \"My name's Diane.\""
+        },
+        {
+          "id": "en-a1-0011",
+          "en": "come from",
+          "fa": "اهل جایی بودن",
+          "example": "Where do you come from?"
+        },
+        {
+          "id": "en-a1-0012",
+          "en": "first name",
+          "fa": "اسم کوچک",
+          "example": "What's your first name?"
+        },
+        {
+          "id": "en-a1-0013",
+          "en": "last name",
+          "fa": "نام خانوادگی",
+          "example": "Her first name is Sarah but I don't know her last name."
+        },
+        {
+          "id": "en-a1-0014",
+          "en": "nationality",
+          "fa": "ملیت",
+          "example": "At the International School they have pupils of 46 different nationalities."
+        },
+        {
+          "id": "en-a1-0015",
+          "en": "age",
+          "fa": "سن",
+          "example": "As he aged, his memory got worse."
+        },
+        {
+          "id": "en-a1-0016",
+          "en": "address",
+          "fa": "نشانی",
+          "example": "Please tell me your address."
+        },
+        {
+          "id": "en-a1-0017",
+          "en": "life",
+          "fa": "زندگی",
+          "example": "Life's too short to worry about money!"
+        },
+        {
+          "id": "en-a1-0018",
+          "en": "job",
+          "fa": "شغل",
+          "example": "I've got various jobs around the house."
+        },
+        {
+          "id": "en-a1-0019",
+          "en": "teacher",
+          "fa": "معلم",
+          "example": "I love my teacher too."
+        },
+        {
+          "id": "en-a1-0020",
+          "en": "student",
+          "fa": "دانش‌آموز",
+          "example": "He was a student at the University of Chicago."
+        },
+        {
+          "id": "en-a1-0021",
+          "en": "doctor",
+          "fa": "پزشک",
+          "example": "Good morning, Doctor Smith."
+        },
+        {
+          "id": "en-a1-0022",
+          "en": "waiter",
+          "fa": "پیشخدمت (آقا)",
+          "example": "The waiter brought our drinks."
+        },
+        {
+          "id": "en-a1-0023",
+          "en": "waitress",
+          "fa": "پیشخدمت (خانم)",
+          "example": "She's working as a waitress at the moment."
+        },
+        {
+          "id": "en-a1-0024",
+          "en": "I",
+          "fa": "من",
+          "example": "Did I tell you about my vacation?"
+        },
+        {
+          "id": "en-a1-0025",
+          "en": "you",
+          "fa": "[ضمیر دوم شخص فاعلی مفرد و جمع]",
+          "example": "Are you ready?"
+        },
+        {
+          "id": "en-a1-0026",
+          "en": "he",
+          "fa": "[ضمیر سوم شخص مفرد مذکر]",
+          "example": "Don't be scared! He's a very friendly dog."
+        },
+        {
+          "id": "en-a1-0027",
+          "en": "she",
+          "fa": "[ضمیر سوم شخص مفرد مونث]",
+          "example": "Doesn't she look like Sue?"
+        },
+        {
+          "id": "en-a1-0028",
+          "en": "it",
+          "fa": "[ضمیر سوم شخص مفرد اجسام]",
+          "example": "\"Where's my pen?\" \"You left it by the phone.\""
+        },
+        {
+          "id": "en-a1-0029",
+          "en": "we",
+          "fa": "[ضمیر اول شخص جمع]",
+          "example": "After dinner we want to go shopping."
+        },
+        {
+          "id": "en-a1-0030",
+          "en": "they",
+          "fa": "آنها",
+          "example": "“Where are John and Liz?” “They went for a walk.”"
+        },
+        {
+          "id": "en-a1-0031",
+          "en": "work",
+          "fa": "شغل",
+          "example": "What time do you finish work?"
+        },
+        {
+          "id": "en-a1-0032",
+          "en": "zero",
+          "fa": "صفر",
+          "example": "Five, four, three, two, one, zero"
+        },
+        {
+          "id": "en-a1-0033",
+          "en": "one",
+          "fa": "یک",
+          "example": "One hundred and ninety-one people died in the accident."
+        },
+        {
+          "id": "en-a1-0034",
+          "en": "two",
+          "fa": "دو",
+          "example": "I spent two years in Ethiopia."
+        },
+        {
+          "id": "en-a1-0035",
+          "en": "three",
+          "fa": "سه",
+          "example": "I've got three sisters."
+        },
+        {
+          "id": "en-a1-0036",
+          "en": "four",
+          "fa": "چهار",
+          "example": "Most animals have four legs."
+        },
+        {
+          "id": "en-a1-0037",
+          "en": "five",
+          "fa": "پنج",
+          "example": "Five, four, three, two, one, blast-off!"
+        },
+        {
+          "id": "en-a1-0038",
+          "en": "six",
+          "fa": "شش",
+          "example": "I have six grandchildren."
+        },
+        {
+          "id": "en-a1-0039",
+          "en": "seven",
+          "fa": "هفت",
+          "example": "The restaurant opens for dinner at seven o'clock."
+        },
+        {
+          "id": "en-a1-0040",
+          "en": "eight",
+          "fa": "هشت",
+          "example": "She was eight years old when her family moved here."
+        },
+        {
+          "id": "en-a1-0041",
+          "en": "nine",
+          "fa": "نه",
+          "example": "The birthday girl was wearing a badge with a nine on it."
+        },
+        {
+          "id": "en-a1-0042",
+          "en": "ten",
+          "fa": "ده",
+          "example": "I've invited ten people."
+        },
+        {
+          "id": "en-a1-0043",
+          "en": "eleven",
+          "fa": "یازده",
+          "example": "Nine, ten, eleven, twelve."
+        },
+        {
+          "id": "en-a1-0044",
+          "en": "twelve",
+          "fa": "دوازده",
+          "example": "Ten, eleven, twelve, thirteen."
+        },
+        {
+          "id": "en-a1-0045",
+          "en": "thirteen",
+          "fa": "سیزده",
+          "example": "Eleven, twelve, thirteen, fourteen."
+        },
+        {
+          "id": "en-a1-0046",
+          "en": "fourteen",
+          "fa": "چهارده",
+          "example": "Her baby is fourteen months old."
+        },
+        {
+          "id": "en-a1-0047",
+          "en": "fifteen",
+          "fa": "پانزده",
+          "example": "\"How many books were returned?\" \"Fifteen.\""
+        },
+        {
+          "id": "en-a1-0048",
+          "en": "sixteen",
+          "fa": "شانزده",
+          "example": "Fourteen, fifteen, sixteen, seventeen."
+        },
+        {
+          "id": "en-a1-0049",
+          "en": "seventeen",
+          "fa": "هفده",
+          "example": "He is seventeen years old."
+        },
+        {
+          "id": "en-a1-0050",
+          "en": "eighteen",
+          "fa": "هجده",
+          "example": "Seventeen, eighteen, nineteen."
+        },
+        {
+          "id": "en-a1-0051",
+          "en": "nineteen",
+          "fa": "نوزده",
+          "example": "Eighteen, nineteen, twenty."
+        },
+        {
+          "id": "en-a1-0052",
+          "en": "twenty",
+          "fa": "بیست",
+          "example": "I think we were twenty people."
+        },
+        {
+          "id": "en-a1-0053",
+          "en": "father",
+          "fa": "پدر",
+          "example": "My father took me to watch football every Saturday."
+        },
+        {
+          "id": "en-a1-0054",
+          "en": "mother",
+          "fa": "مادر",
+          "example": "I want to buy a present for my mother and father."
+        },
+        {
+          "id": "en-a1-0055",
+          "en": "mom",
+          "fa": "مامان",
+          "example": "Aw, Mom, why can't I go?"
+        },
+        {
+          "id": "en-a1-0056",
+          "en": "dad",
+          "fa": "بابا",
+          "example": "Can you give me a ride back from the movies tonight, Dad?"
+        },
+        {
+          "id": "en-a1-0057",
+          "en": "sister",
+          "fa": "خواهر",
+          "example": "Sophie and Emily are sisters."
+        },
+        {
+          "id": "en-a1-0058",
+          "en": "brother",
+          "fa": "برادر"
+        },
+        {
+          "id": "en-a1-0059",
+          "en": "son",
+          "fa": "(فرزند) پسر",
+          "example": "This is our son Raja."
+        },
+        {
+          "id": "en-a1-0060",
+          "en": "daughter",
+          "fa": "(فرزند) دختر",
+          "example": "I married my teacher's daughter."
+        },
+        {
+          "id": "en-a1-0061",
+          "en": "baby",
+          "fa": "بچه"
+        },
+        {
+          "id": "en-a1-0062",
+          "en": "wife",
+          "fa": "همسر",
+          "example": "I met Greg's wife for the first time."
+        },
+        {
+          "id": "en-a1-0063",
+          "en": "husband",
+          "fa": "شوهر",
+          "example": "I've never met Fiona's husband."
+        },
+        {
+          "id": "en-a1-0064",
+          "en": "child",
+          "fa": "کودک",
+          "example": "A small group of children waited outside the door."
+        },
+        {
+          "id": "en-a1-0065",
+          "en": "family",
+          "fa": "خانواده",
+          "example": "He doesn't have any family."
+        },
+        {
+          "id": "en-a1-0066",
+          "en": "man",
+          "fa": "مرد",
+          "example": "Come on, now—be a man."
+        },
+        {
+          "id": "en-a1-0067",
+          "en": "woman",
+          "fa": "زن",
+          "example": "A woman and two men were arrested on the day after the explosion."
+        },
+        {
+          "id": "en-a1-0068",
+          "en": "girl",
+          "fa": "دختر",
+          "example": "He married the girl next door."
+        },
+        {
+          "id": "en-a1-0069",
+          "en": "boy",
+          "fa": "پسر",
+          "example": "All right, boys and girls, quiet now!"
+        },
+        {
+          "id": "en-a1-0070",
+          "en": "person",
+          "fa": "فرد",
+          "example": "Dinner cost about $35 per person."
+        },
+        {
+          "id": "en-a1-0071",
+          "en": "people",
+          "fa": "مردم",
+          "example": "He doesn't care what people think of him."
+        },
+        {
+          "id": "en-a1-0072",
+          "en": "Mr.",
+          "fa": "آقا",
+          "example": "Good afternoon, Mr. Dawson."
+        },
+        {
+          "id": "en-a1-0073",
+          "en": "Mrs.",
+          "fa": "خانم",
+          "example": "Hello, Mrs. Grant, how are you today?"
+        },
+        {
+          "id": "en-a1-0074",
+          "en": "my",
+          "fa": "[صفت ملکی اول شخص مفرد]",
+          "example": "Give me my jacket."
+        },
+        {
+          "id": "en-a1-0075",
+          "en": "your",
+          "fa": "[صفت ملکی دوم شخص مفرد و جمع]",
+          "example": "Is this your bag?"
+        },
+        {
+          "id": "en-a1-0076",
+          "en": "his",
+          "fa": "[صفت ملکی سوم شخص مفرد مذکر]",
+          "example": "Alex is sitting over there with his daughter."
+        },
+        {
+          "id": "en-a1-0077",
+          "en": "her",
+          "fa": "[صفت ملکی سوم شخص مفرد مونث]",
+          "example": "I loved her."
+        },
+        {
+          "id": "en-a1-0078",
+          "en": "our",
+          "fa": "[صفت ملکی اول شخص جمع]",
+          "example": "He walked off and left us on our own."
+        },
+        {
+          "id": "en-a1-0079",
+          "en": "their",
+          "fa": "[صفت ملکی سوم شخص جمع]",
+          "example": "Anyway, that's their problem."
+        },
+        {
+          "id": "en-a1-0080",
+          "en": "house",
+          "fa": "خانه",
+          "example": "We went to my aunt's house for dinner."
+        },
+        {
+          "id": "en-a1-0081",
+          "en": "home",
+          "fa": "خانه",
+          "example": "We sold our home in Dallas and moved to Atlanta."
+        },
+        {
+          "id": "en-a1-0082",
+          "en": "kitchen",
+          "fa": "آشپزخانه",
+          "example": "We usually eat breakfast in the kitchen."
+        },
+        {
+          "id": "en-a1-0083",
+          "en": "living room",
+          "fa": "اتاق نشیمن",
+          "example": "We all settled around the television set in the living room."
+        },
+        {
+          "id": "en-a1-0084",
+          "en": "door",
+          "fa": "در",
+          "example": "The door closed behind him."
+        },
+        {
+          "id": "en-a1-0085",
+          "en": "window",
+          "fa": "پنجره"
+        },
+        {
+          "id": "en-a1-0086",
+          "en": "wall",
+          "fa": "دیوار",
+          "example": "The Berlin Wall came down in 1989."
+        },
+        {
+          "id": "en-a1-0087",
+          "en": "floor",
+          "fa": "کف",
+          "example": "The bathroom floor needs cleaning."
+        },
+        {
+          "id": "en-a1-0088",
+          "en": "bathroom",
+          "fa": "حمام - دستشویی",
+          "example": "Go and wash your hands in the bathroom."
+        },
+        {
+          "id": "en-a1-0089",
+          "en": "bedroom",
+          "fa": "اتاق‌خواب",
+          "example": "Our home has three bedrooms."
+        },
+        {
+          "id": "en-a1-0090",
+          "en": "dining room",
+          "fa": "اتاق غذاخوری",
+          "example": "We ate in the dining room."
+        },
+        {
+          "id": "en-a1-0091",
+          "en": "toilet",
+          "fa": "توالت",
+          "example": "Don't forget to flush the toilet."
+        },
+        {
+          "id": "en-a1-0092",
+          "en": "shower",
+          "fa": "دوش",
+          "example": "There were showers on and off all afternoon."
+        },
+        {
+          "id": "en-a1-0093",
+          "en": "bed",
+          "fa": "تختخواب",
+          "example": "He likes to have breakfast in bed on a Saturday morning."
+        },
+        {
+          "id": "en-a1-0094",
+          "en": "refrigerator",
+          "fa": "یخچال",
+          "example": "Close the refrigerator door!"
+        },
+        {
+          "id": "en-a1-0095",
+          "en": "television",
+          "fa": "تلویزیون",
+          "example": "television commercial"
+        },
+        {
+          "id": "en-a1-0096",
+          "en": "bath",
+          "fa": "حمام",
+          "example": "I took a bath this morning."
+        },
+        {
+          "id": "en-a1-0097",
+          "en": "swimming pool",
+          "fa": "استخر شنا",
+          "example": "The kids were playing in the swimming pool."
+        },
+        {
+          "id": "en-a1-0098",
+          "en": "Miss",
+          "fa": "خانم",
+          "example": "After several misses, he finally managed to hit the target."
+        },
+        {
+          "id": "en-a1-0099",
+          "en": "bottom",
+          "fa": "پایین",
+          "example": "Toby pinched her bottom."
+        },
+        {
+          "id": "en-a1-0100",
+          "en": "middle",
+          "fa": "وسط",
+          "example": "The middle of the road was covered with weeds."
+        },
+        {
+          "id": "en-a1-0101",
+          "en": "inside",
+          "fa": "داخل",
+          "example": "Go inside the house."
+        },
+        {
+          "id": "en-a1-0102",
+          "en": "outside",
+          "fa": "بیرون",
+          "example": "It's cold outside!"
+        },
+        {
+          "id": "en-a1-0103",
+          "en": "here",
+          "fa": "اینجا",
+          "example": "Does Jane live near here?"
+        },
+        {
+          "id": "en-a1-0104",
+          "en": "there",
+          "fa": "[وجود داشتن]",
+          "example": "I went to the party but I didn't know anyone there."
+        },
+        {
+          "id": "en-a1-0105",
+          "en": "where",
+          "fa": "کجا",
+          "example": "Where are my car keys?"
+        },
+        {
+          "id": "en-a1-0106",
+          "en": "behind",
+          "fa": "پشت",
+          "example": "She is behind with her work because she’s often sick."
+        },
+        {
+          "id": "en-a1-0107",
+          "en": "between",
+          "fa": "بین",
+          "example": "A narrow path ran in between the two houses."
+        },
+        {
+          "id": "en-a1-0108",
+          "en": "under",
+          "fa": "زیر",
+          "example": "Is the television still under guarantee?"
+        },
+        {
+          "id": "en-a1-0109",
+          "en": "above",
+          "fa": "بالای",
+          "example": "It says on the box it's for children age three and above."
+        },
+        {
+          "id": "en-a1-0110",
+          "en": "near",
+          "fa": "نزدیک",
+          "example": "His house is very near."
+        },
+        {
+          "id": "en-a1-0111",
+          "en": "next",
+          "fa": "بعد",
+          "example": "I heard a woman in the next room."
+        },
+        {
+          "id": "en-a1-0112",
+          "en": "right",
+          "fa": "درست",
+          "example": "He only got half the answers right."
+        },
+        {
+          "id": "en-a1-0113",
+          "en": "in",
+          "fa": "در",
+          "example": "I started working here in 2007."
+        },
+        {
+          "id": "en-a1-0114",
+          "en": "into",
+          "fa": "(به) داخل",
+          "example": "He's gone into a store across the street."
+        },
+        {
+          "id": "en-a1-0115",
+          "en": "train",
+          "fa": "قطار"
+        },
+        {
+          "id": "en-a1-0116",
+          "en": "plane",
+          "fa": "هواپیما"
+        },
+        {
+          "id": "en-a1-0117",
+          "en": "taxi",
+          "fa": "تاکسی",
+          "example": "The plane taxied to a halt."
+        },
+        {
+          "id": "en-a1-0118",
+          "en": "car",
+          "fa": "خودرو",
+          "example": "They don't have a car."
+        },
+        {
+          "id": "en-a1-0119",
+          "en": "ride",
+          "fa": "سواری کردن",
+          "example": "The rides are free."
+        },
+        {
+          "id": "en-a1-0120",
+          "en": "ticket",
+          "fa": "بلیت"
+        },
+        {
+          "id": "en-a1-0121",
+          "en": "travel",
+          "fa": "سفر کردن",
+          "example": "After leaving school, she spent a year traveling."
+        },
+        {
+          "id": "en-a1-0122",
+          "en": "boat",
+          "fa": "قایق"
+        },
+        {
+          "id": "en-a1-0123",
+          "en": "bus",
+          "fa": "اتوبوس"
+        },
+        {
+          "id": "en-a1-0124",
+          "en": "drive",
+          "fa": "رانندگی کردن",
+          "example": "I'm learning to drive."
+        },
+        {
+          "id": "en-a1-0125",
+          "en": "him",
+          "fa": "[ضمیر مفعولی سوم شخص مفرد مذکر]",
+          "example": "I spoke to him yesterday."
+        },
+        {
+          "id": "en-a1-0126",
+          "en": "them",
+          "fa": "[ضمیر مفعولی سوم شخص جمع]",
+          "example": "I've lost my keys. I can't find them anywhere."
+        },
+        {
+          "id": "en-a1-0127",
+          "en": "us",
+          "fa": "[ضمیر مفعولی اول شخص جمع]",
+          "example": "She gave us all a present."
+        },
+        {
+          "id": "en-a1-0128",
+          "en": "stop",
+          "fa": "ایستگاه",
+          "example": "He stopped and bought some flowers."
+        },
+        {
+          "id": "en-a1-0129",
+          "en": "Saturday",
+          "fa": "شنبه"
+        },
+        {
+          "id": "en-a1-0130",
+          "en": "Sunday",
+          "fa": "یکشنبه",
+          "example": "They go walking every Sunday."
+        },
+        {
+          "id": "en-a1-0131",
+          "en": "Monday",
+          "fa": "دوشنبه"
+        },
+        {
+          "id": "en-a1-0132",
+          "en": "Tuesday",
+          "fa": "سه‌شنبه",
+          "example": "We meet every Tuesday."
+        },
+        {
+          "id": "en-a1-0133",
+          "en": "Wednesday",
+          "fa": "چهارشنبه",
+          "example": "Wednesday would be a good day for us to go running."
+        },
+        {
+          "id": "en-a1-0134",
+          "en": "Thursday",
+          "fa": "پنجشنبه"
+        },
+        {
+          "id": "en-a1-0135",
+          "en": "Friday",
+          "fa": "جمعه",
+          "example": "I love Fridays because I leave work early."
+        },
+        {
+          "id": "en-a1-0136",
+          "en": "week",
+          "fa": "هفته"
+        },
+        {
+          "id": "en-a1-0137",
+          "en": "day",
+          "fa": "روز",
+          "example": "He runs five miles every day."
+        },
+        {
+          "id": "en-a1-0138",
+          "en": "night",
+          "fa": "شب"
+        },
+        {
+          "id": "en-a1-0139",
+          "en": "afternoon",
+          "fa": "بعدازظهر",
+          "example": "He's been in a bad mood all afternoon."
+        },
+        {
+          "id": "en-a1-0140",
+          "en": "morning",
+          "fa": "صبح",
+          "example": "I got up late this morning."
+        },
+        {
+          "id": "en-a1-0141",
+          "en": "today",
+          "fa": "امروز",
+          "example": "It's Annabelle's birthday today."
+        },
+        {
+          "id": "en-a1-0142",
+          "en": "tomorrow",
+          "fa": "فردا",
+          "example": "I'll call you tomorrow."
+        },
+        {
+          "id": "en-a1-0143",
+          "en": "tonight",
+          "fa": "امشب",
+          "example": "I hope you sleep well tonight."
+        },
+        {
+          "id": "en-a1-0144",
+          "en": "yesterday",
+          "fa": "دیروز",
+          "example": "He called yesterday while you were out."
+        }
+      ]
+    },
+    {
+      "code": "A2",
+      "source": "data/englishVocab/a2.ts",
+      "totalAvailable": 884,
+      "fixtureCount": 144,
+      "words": [
+        {
+          "id": "en-a2-0001",
+          "en": "crowded",
+          "fa": "شلوغ",
+          "example": "a crowded room"
+        },
+        {
+          "id": "en-a2-0002",
+          "en": "missing",
+          "fa": "گم‌شده",
+          "example": "Have you found those missing documents?"
+        },
+        {
+          "id": "en-a2-0003",
+          "en": "able",
+          "fa": "توانا",
+          "example": "He'll be able to help you."
+        },
+        {
+          "id": "en-a2-0004",
+          "en": "full",
+          "fa": "پر",
+          "example": "We couldn't get in - the theater was full."
+        },
+        {
+          "id": "en-a2-0005",
+          "en": "free",
+          "fa": "وقت آزاد",
+          "example": "Excuse me, is this seat free?"
+        },
+        {
+          "id": "en-a2-0006",
+          "en": "true",
+          "fa": "واقعی",
+          "example": "Her story is only partly true."
+        },
+        {
+          "id": "en-a2-0007",
+          "en": "broken",
+          "fa": "شکسته",
+          "example": "I managed to make myself understood in broken French."
+        },
+        {
+          "id": "en-a2-0008",
+          "en": "soft",
+          "fa": "نرم"
+        },
+        {
+          "id": "en-a2-0009",
+          "en": "simple",
+          "fa": "ساده",
+          "example": "The instructions were written in simple English."
+        },
+        {
+          "id": "en-a2-0010",
+          "en": "latest",
+          "fa": "آخرین",
+          "example": "Have you seen her latest movie?"
+        },
+        {
+          "id": "en-a2-0011",
+          "en": "dirty",
+          "fa": "کثیف",
+          "example": "Try not to get too dirty!"
+        },
+        {
+          "id": "en-a2-0012",
+          "en": "special",
+          "fa": "خاص",
+          "example": "I have a suit for special occasions."
+        },
+        {
+          "id": "en-a2-0013",
+          "en": "worst",
+          "fa": "بدترین",
+          "example": "\"It was the worst moment of my life,\" she admitted."
+        },
+        {
+          "id": "en-a2-0014",
+          "en": "lost",
+          "fa": "گم‌شده",
+          "example": "You look lost - can I help you?"
+        },
+        {
+          "id": "en-a2-0015",
+          "en": "wonderful",
+          "fa": "شگفت‌انگیز"
+        },
+        {
+          "id": "en-a2-0016",
+          "en": "sure",
+          "fa": "مطمئن",
+          "example": "\"Are you serious?\" \"Sure.\""
+        },
+        {
+          "id": "en-a2-0017",
+          "en": "loud",
+          "fa": "بلند",
+          "example": "Would you speak a little louder, please?"
+        },
+        {
+          "id": "en-a2-0018",
+          "en": "pleasant",
+          "fa": "خوشایند"
+        },
+        {
+          "id": "en-a2-0019",
+          "en": "real",
+          "fa": "واقعی",
+          "example": "He's not real you know, he's just a character in a book."
+        },
+        {
+          "id": "en-a2-0020",
+          "en": "whole",
+          "fa": "تمام",
+          "example": "I spent the whole day cleaning."
+        },
+        {
+          "id": "en-a2-0021",
+          "en": "correct",
+          "fa": "صحیح",
+          "example": "\"Your name is Angela Black?\" \"That is correct.\""
+        },
+        {
+          "id": "en-a2-0022",
+          "en": "available",
+          "fa": "دردسترس",
+          "example": "Do you think he's available?"
+        },
+        {
+          "id": "en-a2-0023",
+          "en": "extra",
+          "fa": "اضافی",
+          "example": "He needs extra help with his English."
+        },
+        {
+          "id": "en-a2-0024",
+          "en": "empty",
+          "fa": "خالی",
+          "example": "Shall I take the empty bottles for recycling?"
+        },
+        {
+          "id": "en-a2-0025",
+          "en": "useful",
+          "fa": "سودمند",
+          "example": "A good knife is probably one of the most useful things you can have in a kitchen."
+        },
+        {
+          "id": "en-a2-0026",
+          "en": "excellent",
+          "fa": "عالی",
+          "example": "Her car is in excellent condition."
+        },
+        {
+          "id": "en-a2-0027",
+          "en": "cool",
+          "fa": "باحال",
+          "example": "\"We'll meet at ten, then?\" \"Cool.\""
+        },
+        {
+          "id": "en-a2-0028",
+          "en": "various",
+          "fa": "گوناگون",
+          "example": "I left London for various reasons."
+        },
+        {
+          "id": "en-a2-0029",
+          "en": "regular",
+          "fa": "همیشگی",
+          "example": "I couldn't see my regular dentist."
+        },
+        {
+          "id": "en-a2-0030",
+          "en": "own",
+          "fa": "خود"
+        },
+        {
+          "id": "en-a2-0031",
+          "en": "awful",
+          "fa": "افتضاح",
+          "example": "It's an awful place."
+        },
+        {
+          "id": "en-a2-0032",
+          "en": "further",
+          "fa": "بیشتر",
+          "example": "A further 20 stores will open next year."
+        },
+        {
+          "id": "en-a2-0033",
+          "en": "tidy",
+          "fa": "مرتب کردن",
+          "example": "The house was clean and tidy."
+        },
+        {
+          "id": "en-a2-0034",
+          "en": "lucky",
+          "fa": "خوش‌شانس",
+          "example": "My lucky number is 13."
+        },
+        {
+          "id": "en-a2-0035",
+          "en": "amazing",
+          "fa": "شگفت‌آور"
+        },
+        {
+          "id": "en-a2-0036",
+          "en": "horrible",
+          "fa": "بسیار بد",
+          "example": "He has a horrible cold."
+        },
+        {
+          "id": "en-a2-0037",
+          "en": "terrible",
+          "fa": "افتضاح",
+          "example": "The weather was terrible."
+        },
+        {
+          "id": "en-a2-0038",
+          "en": "perfect",
+          "fa": "عالی",
+          "example": "Her performance was perfect."
+        },
+        {
+          "id": "en-a2-0039",
+          "en": "unusual",
+          "fa": "غیرعادی",
+          "example": "It's fairly unusual to keep insects as pets."
+        },
+        {
+          "id": "en-a2-0040",
+          "en": "comfortable",
+          "fa": "راحت"
+        },
+        {
+          "id": "en-a2-0041",
+          "en": "awesome",
+          "fa": "فوق‌العاده",
+          "example": "The atom bomb is an awesome achievement for mankind."
+        },
+        {
+          "id": "en-a2-0042",
+          "en": "fantastic",
+          "fa": "خارق‌العاده",
+          "example": "They won a trip? That's fantastic!"
+        },
+        {
+          "id": "en-a2-0043",
+          "en": "average",
+          "fa": "معمولی"
+        },
+        {
+          "id": "en-a2-0044",
+          "en": "strange",
+          "fa": "عجیب",
+          "example": "I had a strange feeling that we had met before."
+        },
+        {
+          "id": "en-a2-0045",
+          "en": "thirsty",
+          "fa": "تشنه",
+          "example": "We were hungry and thirsty by the end of our walk."
+        },
+        {
+          "id": "en-a2-0046",
+          "en": "noisy",
+          "fa": "پرسروصدا",
+          "example": "He was kept awake by noisy neighbors."
+        },
+        {
+          "id": "en-a2-0047",
+          "en": "aged",
+          "fa": "-ساله",
+          "example": "They've got one daughter, Isabel, aged 3."
+        },
+        {
+          "id": "en-a2-0048",
+          "en": "afraid",
+          "fa": "ترسیده"
+        },
+        {
+          "id": "en-a2-0049",
+          "en": "crazy",
+          "fa": "دیوانه",
+          "example": "It's a crazy idea."
+        },
+        {
+          "id": "en-a2-0050",
+          "en": "alone",
+          "fa": "تنها",
+          "example": "He likes being alone in the house."
+        },
+        {
+          "id": "en-a2-0051",
+          "en": "lazy",
+          "fa": "تنبل",
+          "example": "If you weren’t so lazy we could start fixing up the house."
+        },
+        {
+          "id": "en-a2-0052",
+          "en": "unhappy",
+          "fa": "ناراحت",
+          "example": "an unhappy childhood."
+        },
+        {
+          "id": "en-a2-0053",
+          "en": "poor",
+          "fa": "بیچاره",
+          "example": "Many medicines are too expensive for poorer countries to afford."
+        },
+        {
+          "id": "en-a2-0054",
+          "en": "mad",
+          "fa": "عصبانی",
+          "example": "Are you still mad at me?"
+        },
+        {
+          "id": "en-a2-0055",
+          "en": "pale",
+          "fa": "کم‌رنگ",
+          "example": "She wore a pale blue hat."
+        },
+        {
+          "id": "en-a2-0056",
+          "en": "upset",
+          "fa": "ناراحت",
+          "example": "Mike got very upset when I told him the news."
+        },
+        {
+          "id": "en-a2-0057",
+          "en": "angry",
+          "fa": "عصبانی"
+        },
+        {
+          "id": "en-a2-0058",
+          "en": "worried",
+          "fa": "نگران",
+          "example": "I'm not worried about her—she can take care of herself."
+        },
+        {
+          "id": "en-a2-0059",
+          "en": "busy",
+          "fa": "پرمشغله",
+          "example": "\"Would you come to the party?\" \"Sorry, I'm busy.\""
+        },
+        {
+          "id": "en-a2-0060",
+          "en": "heavy",
+          "fa": "سنگین",
+          "example": "Bob is much heavier than the last time I saw him."
+        },
+        {
+          "id": "en-a2-0061",
+          "en": "pleased",
+          "fa": "خوشحال",
+          "example": "Are you pleased about John's promotion?"
+        },
+        {
+          "id": "en-a2-0062",
+          "en": "interested",
+          "fa": "علاقه‌مند",
+          "example": "\"Really?\" he said, with an interested look on his face."
+        },
+        {
+          "id": "en-a2-0063",
+          "en": "foreign",
+          "fa": "خارجی"
+        },
+        {
+          "id": "en-a2-0064",
+          "en": "pretty",
+          "fa": "زیبا"
+        },
+        {
+          "id": "en-a2-0065",
+          "en": "blond",
+          "fa": "طلایی",
+          "example": "blond hair"
+        },
+        {
+          "id": "en-a2-0066",
+          "en": "blonde",
+          "fa": "طلایی",
+          "example": "She is tall and blonde."
+        },
+        {
+          "id": "en-a2-0067",
+          "en": "thin",
+          "fa": "لاغر",
+          "example": "She's too thin."
+        },
+        {
+          "id": "en-a2-0068",
+          "en": "exactly",
+          "fa": "دقیقا",
+          "example": "The journey took exactly three hours."
+        },
+        {
+          "id": "en-a2-0069",
+          "en": "anywhere",
+          "fa": "(هر) جا",
+          "example": "Did you go anywhere interesting this summer?"
+        },
+        {
+          "id": "en-a2-0070",
+          "en": "as",
+          "fa": "چون",
+          "example": "As it was getting late, I decided to check into a hotel."
+        },
+        {
+          "id": "en-a2-0071",
+          "en": "any more",
+          "fa": "دیگر",
+          "example": "I don't do yoga any more."
+        },
+        {
+          "id": "en-a2-0072",
+          "en": "almost",
+          "fa": "تقریبا",
+          "example": "Almost all the passengers on the ferry were French."
+        },
+        {
+          "id": "en-a2-0073",
+          "en": "somewhere",
+          "fa": "جایی",
+          "example": "I'm looking for somewhere to eat."
+        },
+        {
+          "id": "en-a2-0074",
+          "en": "immediately",
+          "fa": "فوراً",
+          "example": "She answered almost immediately."
+        },
+        {
+          "id": "en-a2-0075",
+          "en": "even",
+          "fa": "حتی",
+          "example": "Everyone danced - even Mick."
+        },
+        {
+          "id": "en-a2-0076",
+          "en": "most",
+          "fa": "-ترین (نشانه صفت یا قید عالی)",
+          "example": "She chose the most expensive coat in the shop."
+        },
+        {
+          "id": "en-a2-0077",
+          "en": "so",
+          "fa": "بنابراین",
+          "example": "I was tired so I went to bed."
+        },
+        {
+          "id": "en-a2-0078",
+          "en": "yet",
+          "fa": "هنوز",
+          "example": "He hasn't finished yet."
+        },
+        {
+          "id": "en-a2-0079",
+          "en": "still",
+          "fa": "هنوز",
+          "example": "I still haven't finished my essay."
+        },
+        {
+          "id": "en-a2-0080",
+          "en": "strong",
+          "fa": "نیرومند",
+          "example": "What is the difference between a weak and strong verb?"
+        },
+        {
+          "id": "en-a2-0081",
+          "en": "well-known",
+          "fa": "مشهور",
+          "example": "a well-known actor"
+        },
+        {
+          "id": "en-a2-0082",
+          "en": "friendly",
+          "fa": "دوستانه",
+          "example": "It was only a friendly match."
+        },
+        {
+          "id": "en-a2-0083",
+          "en": "attractive",
+          "fa": "جذاب",
+          "example": "The idea of 10-hour work days wasn't attractive to the employees."
+        },
+        {
+          "id": "en-a2-0084",
+          "en": "normal",
+          "fa": "معمول",
+          "example": "a normal working day"
+        },
+        {
+          "id": "en-a2-0085",
+          "en": "good-looking",
+          "fa": "خوش‌قیافه",
+          "example": "He's very good-looking."
+        },
+        {
+          "id": "en-a2-0086",
+          "en": "quiet",
+          "fa": "ساکت",
+          "example": "It's so quiet without the kids here."
+        },
+        {
+          "id": "en-a2-0087",
+          "en": "fair",
+          "fa": "روشن",
+          "example": "She has always been scrupulously fair."
+        },
+        {
+          "id": "en-a2-0088",
+          "en": "careful",
+          "fa": "مراقب",
+          "example": "Michael is a very careful worker."
+        },
+        {
+          "id": "en-a2-0089",
+          "en": "rich",
+          "fa": "ثروتمند",
+          "example": "He's the third richest man in the country."
+        },
+        {
+          "id": "en-a2-0090",
+          "en": "happy",
+          "fa": "راضی"
+        },
+        {
+          "id": "en-a2-0091",
+          "en": "glad",
+          "fa": "خوشحال"
+        },
+        {
+          "id": "en-a2-0092",
+          "en": "polite",
+          "fa": "مؤدب",
+          "example": "He was too polite to point out my mistake."
+        },
+        {
+          "id": "en-a2-0093",
+          "en": "fit",
+          "fa": "متناسب",
+          "example": "I tried the dress on, but it didn’t fit."
+        },
+        {
+          "id": "en-a2-0094",
+          "en": "surprised",
+          "fa": "متعجب",
+          "example": "They were greatly surprised at the news."
+        },
+        {
+          "id": "en-a2-0095",
+          "en": "especially",
+          "fa": "مخصوصاً",
+          "example": "I loved the show, especially the dancing."
+        },
+        {
+          "id": "en-a2-0096",
+          "en": "far",
+          "fa": "دور",
+          "example": "Have you driven far?"
+        },
+        {
+          "id": "en-a2-0097",
+          "en": "nearly",
+          "fa": "تقریبا",
+          "example": "I've nearly finished that book you lent me."
+        },
+        {
+          "id": "en-a2-0098",
+          "en": "anyway",
+          "fa": "به هر حال",
+          "example": "Anyway, I'll be away next week."
+        },
+        {
+          "id": "en-a2-0099",
+          "en": "unfortunately",
+          "fa": "متاسفانه",
+          "example": "I'd love to come, but unfortunately, I have to work."
+        },
+        {
+          "id": "en-a2-0100",
+          "en": "off",
+          "fa": "مرخصی",
+          "example": "The wedding is so far off, I'm not even thinking about it yet."
+        },
+        {
+          "id": "en-a2-0101",
+          "en": "instead",
+          "fa": "در عوض",
+          "example": "There's no coffee - would you like a cup of tea instead?"
+        },
+        {
+          "id": "en-a2-0102",
+          "en": "perhaps",
+          "fa": "شاید",
+          "example": "He hasn't written to me recently - perhaps he's lost my address."
+        },
+        {
+          "id": "en-a2-0103",
+          "en": "maybe",
+          "fa": "شاید",
+          "example": "\"Are you coming to Kelly's party?\" \"Maybe.\""
+        },
+        {
+          "id": "en-a2-0104",
+          "en": "certainly",
+          "fa": "حتما",
+          "example": "\"Could you pass the salt, please?\" \"Certainly.\""
+        },
+        {
+          "id": "en-a2-0105",
+          "en": "probably",
+          "fa": "احتمالاً",
+          "example": "He probably didn't even notice."
+        },
+        {
+          "id": "en-a2-0106",
+          "en": "possibly",
+          "fa": "احتمالا",
+          "example": "He could possibly decide not to come, in which case there's no problem."
+        },
+        {
+          "id": "en-a2-0107",
+          "en": "actually",
+          "fa": "درواقع",
+          "example": "Actually, I'll be a bit late home."
+        },
+        {
+          "id": "en-a2-0108",
+          "en": "anymore",
+          "fa": "دیگر",
+          "example": "This shirt doesn't fit me anymore, would you like it?"
+        },
+        {
+          "id": "en-a2-0109",
+          "en": "however",
+          "fa": "به هر حال",
+          "example": "There may, however, be other reasons that we don't know about."
+        },
+        {
+          "id": "en-a2-0110",
+          "en": "else",
+          "fa": "دیگر",
+          "example": "I don't like it here. Let's go somewhere else."
+        },
+        {
+          "id": "en-a2-0111",
+          "en": "quite",
+          "fa": "خیلی",
+          "example": "Casey is quite tall."
+        },
+        {
+          "id": "en-a2-0112",
+          "en": "a little bit",
+          "fa": "کمی",
+          "example": "This one’s a little bit cheaper than that one."
+        },
+        {
+          "id": "en-a2-0113",
+          "en": "clearly",
+          "fa": "(به‌طور) واضح",
+          "example": "He spoke very clearly."
+        },
+        {
+          "id": "en-a2-0114",
+          "en": "badly",
+          "fa": "بد",
+          "example": "He needs the money very badly."
+        },
+        {
+          "id": "en-a2-0115",
+          "en": "easily",
+          "fa": "به راحتی",
+          "example": "I can easily get some food on the way home tonight, if you'd like."
+        },
+        {
+          "id": "en-a2-0116",
+          "en": "carefully",
+          "fa": "بادقت",
+          "example": "Drive carefully on those icy roads."
+        },
+        {
+          "id": "en-a2-0117",
+          "en": "slowly",
+          "fa": "به آرامی",
+          "example": "Could you please speak more slowly?"
+        },
+        {
+          "id": "en-a2-0118",
+          "en": "quickly",
+          "fa": "سریع",
+          "example": "He quickly realized she wasn't telling the truth."
+        },
+        {
+          "id": "en-a2-0119",
+          "en": "no problem",
+          "fa": "ایرادی ندارد",
+          "example": "\"Thanks for taking me home.\" - \"No problem.\""
+        },
+        {
+          "id": "en-a2-0120",
+          "en": "let's",
+          "fa": "بیا"
+        },
+        {
+          "id": "en-a2-0121",
+          "en": "never mind",
+          "fa": "مهم نیست",
+          "example": "\"I'm afraid I've lost that wallet you gave me.\" \"Well, never mind, I can easily buy you another one.\""
+        },
+        {
+          "id": "en-a2-0122",
+          "en": "at least",
+          "fa": "حداقل",
+          "example": "It will cost at least $500."
+        },
+        {
+          "id": "en-a2-0123",
+          "en": "somebody",
+          "fa": "کسی",
+          "example": "Can somebody feed the cats?"
+        },
+        {
+          "id": "en-a2-0124",
+          "en": "everywhere",
+          "fa": "همه جا",
+          "example": "Everywhere I look I see things that remind me of Brendan."
+        },
+        {
+          "id": "en-a2-0125",
+          "en": "someone",
+          "fa": "کسی",
+          "example": "Eventually someone in the audience spoke."
+        },
+        {
+          "id": "en-a2-0126",
+          "en": "anybody",
+          "fa": "هیچ کس",
+          "example": "Does anybody arrive in the office before 7 o'clock?"
+        },
+        {
+          "id": "en-a2-0127",
+          "en": "each other",
+          "fa": "یکدیگر",
+          "example": "They kept looking at each other and smiling."
+        },
+        {
+          "id": "en-a2-0128",
+          "en": "everything",
+          "fa": "همه‌چیز",
+          "example": "Is everything all right, Angela?"
+        },
+        {
+          "id": "en-a2-0129",
+          "en": "nothing",
+          "fa": "هیچ‌چیز",
+          "example": "I've had nothing to eat all day."
+        },
+        {
+          "id": "en-a2-0130",
+          "en": "anyone",
+          "fa": "هیچ‌کس",
+          "example": "I haven't told anyone."
+        },
+        {
+          "id": "en-a2-0131",
+          "en": "no one",
+          "fa": "هیچکس",
+          "example": "\"Who was there?\" \"No one you would know.\""
+        },
+        {
+          "id": "en-a2-0132",
+          "en": "another",
+          "fa": "دیگر",
+          "example": "Do you want to exchange this toaster for another (one) or do you want your money back?"
+        },
+        {
+          "id": "en-a2-0133",
+          "en": "nobody",
+          "fa": "هیچکس",
+          "example": "Nobody agreed with me."
+        },
+        {
+          "id": "en-a2-0134",
+          "en": "everyone",
+          "fa": "همه",
+          "example": "Everyone agreed with me."
+        },
+        {
+          "id": "en-a2-0135",
+          "en": "everybody",
+          "fa": "همه",
+          "example": "Everybody thought it was a good idea."
+        },
+        {
+          "id": "en-a2-0136",
+          "en": "enough",
+          "fa": "(به اندازه) کافی",
+          "example": "Have you had enough to eat?"
+        },
+        {
+          "id": "en-a2-0137",
+          "en": "themselves",
+          "fa": "[ضمیر انعکاسی سوم شخص جمع]",
+          "example": "Did they enjoy themselves at the theatre?"
+        },
+        {
+          "id": "en-a2-0138",
+          "en": "ourselves",
+          "fa": "[ضمیر انعکاسی اول شخص جمع]",
+          "example": "The hotel was very quiet so we had the swimming pool all to ourselves."
+        },
+        {
+          "id": "en-a2-0139",
+          "en": "herself",
+          "fa": "[ضمیر انعکاسی سوم شخص مونث]",
+          "example": "She fell and hurt herself."
+        },
+        {
+          "id": "en-a2-0140",
+          "en": "himself",
+          "fa": "[ضمیر انعکاسی سوم شخص مذکر]",
+          "example": "He cut himself shaving."
+        },
+        {
+          "id": "en-a2-0141",
+          "en": "yourself",
+          "fa": "[ضمیر انعکاسی دوم شخص]",
+          "example": "Be careful with that knife or you'll cut yourself!"
+        },
+        {
+          "id": "en-a2-0142",
+          "en": "myself",
+          "fa": "[ضمیر انعکاسی اول شخص مفرد]",
+          "example": "I made this chair myself."
+        },
+        {
+          "id": "en-a2-0143",
+          "en": "itself",
+          "fa": "[ضمیر انعکاسی سوم شخص خنثی]",
+          "example": "The cat licked itself all over."
+        },
+        {
+          "id": "en-a2-0144",
+          "en": "yourselves",
+          "fa": "[ضمیر انعکاسی دوم شخص جمع]",
+          "example": "Enjoy yourselves!"
+        }
+      ]
+    },
+    {
+      "code": "B1",
+      "source": "data/englishVocab/b1.ts",
+      "totalAvailable": 1452,
+      "fixtureCount": 144,
+      "words": [
+        {
+          "id": "en-b1-0001",
+          "en": "kangaroo",
+          "fa": "کانگورو",
+          "example": "Kangaroos can jump immense distances."
+        },
+        {
+          "id": "en-b1-0002",
+          "en": "dolphin",
+          "fa": "دلفین",
+          "example": "Dolphins are very intelligent and often friendly towards humans."
+        },
+        {
+          "id": "en-b1-0003",
+          "en": "cod",
+          "fa": "روغن‌ماهی",
+          "example": "I think I'll have the cod."
+        },
+        {
+          "id": "en-b1-0004",
+          "en": "tuna",
+          "fa": "ماهی تن",
+          "example": "a can of tuna in vegetable oil"
+        },
+        {
+          "id": "en-b1-0005",
+          "en": "frog",
+          "fa": "قورباغه",
+          "example": "The frog jumped into the pond."
+        },
+        {
+          "id": "en-b1-0006",
+          "en": "tiger",
+          "fa": "ببر",
+          "example": "She fought like a tiger to be able to keep her children."
+        },
+        {
+          "id": "en-b1-0007",
+          "en": "spider",
+          "fa": "عنکبوت",
+          "example": "a spider's web"
+        },
+        {
+          "id": "en-b1-0008",
+          "en": "vet",
+          "fa": "دامپزشک",
+          "example": "Helen is training to become a vet."
+        },
+        {
+          "id": "en-b1-0009",
+          "en": "turkey",
+          "fa": "بوقلمون (پرنده‌شناسی)",
+          "example": "Turkey is my native land."
+        },
+        {
+          "id": "en-b1-0010",
+          "en": "kitten",
+          "fa": "بچه گربه",
+          "example": "Kittens drink their mother's milk."
+        },
+        {
+          "id": "en-b1-0011",
+          "en": "bat",
+          "fa": "خفاش",
+          "example": "Bats fly and feed at night."
+        },
+        {
+          "id": "en-b1-0012",
+          "en": "donkey",
+          "fa": "الاغ",
+          "example": "People ride donkeys or use them to carry heavy loads."
+        },
+        {
+          "id": "en-b1-0013",
+          "en": "fur",
+          "fa": "مو (حیوانات)",
+          "example": "She stroked the rabbit's soft fur."
+        },
+        {
+          "id": "en-b1-0014",
+          "en": "bull",
+          "fa": "گاو نر",
+          "example": "He owns 500 bulls."
+        },
+        {
+          "id": "en-b1-0015",
+          "en": "goat",
+          "fa": "بز",
+          "example": "a mountain goat"
+        },
+        {
+          "id": "en-b1-0016",
+          "en": "wildlife",
+          "fa": "حیات وحش",
+          "example": "a documentary on wildlife"
+        },
+        {
+          "id": "en-b1-0017",
+          "en": "hunt",
+          "fa": "شکار کردن",
+          "example": "Some animals hunt at night."
+        },
+        {
+          "id": "en-b1-0018",
+          "en": "male",
+          "fa": "نر",
+          "example": "All the attackers were male, aged between 25 and 30."
+        },
+        {
+          "id": "en-b1-0019",
+          "en": "female",
+          "fa": "مؤنث",
+          "example": "Over half of the staff are female."
+        },
+        {
+          "id": "en-b1-0020",
+          "en": "creature",
+          "fa": "موجود",
+          "example": "Blue whales are the largest living creatures."
+        },
+        {
+          "id": "en-b1-0021",
+          "en": "mosquito",
+          "fa": "پشه",
+          "example": "mosquito bites"
+        },
+        {
+          "id": "en-b1-0022",
+          "en": "cage",
+          "fa": "قفس",
+          "example": "a birdcage"
+        },
+        {
+          "id": "en-b1-0023",
+          "en": "butterfly",
+          "fa": "پروانه",
+          "example": "The butterfly emerged from the pupa."
+        },
+        {
+          "id": "en-b1-0024",
+          "en": "whale",
+          "fa": "نهنگ",
+          "example": "We saw a whale blowing a jet of spray high in the air."
+        },
+        {
+          "id": "en-b1-0025",
+          "en": "shark",
+          "fa": "کوسه (جانورشناسی)"
+        },
+        {
+          "id": "en-b1-0026",
+          "en": "penguin",
+          "fa": "پنگوئن",
+          "example": "Penguins cannot fly but use their wings for swimming."
+        },
+        {
+          "id": "en-b1-0027",
+          "en": "giraffe",
+          "fa": "زرافه",
+          "example": "Of all the animals giraffes have the longest necks."
+        },
+        {
+          "id": "en-b1-0028",
+          "en": "parrot",
+          "fa": "طوطی",
+          "example": "Parrots can be trained to copy human speech."
+        },
+        {
+          "id": "en-b1-0029",
+          "en": "camel",
+          "fa": "شتر",
+          "example": "camels are used in desert countries for riding on or for carrying goods."
+        },
+        {
+          "id": "en-b1-0030",
+          "en": "cattle",
+          "fa": "گاوها (اعم از نر و ماده)",
+          "example": "A herd of cattle"
+        },
+        {
+          "id": "en-b1-0031",
+          "en": "rose",
+          "fa": "گل رز",
+          "example": "She sent him a bunch of red roses."
+        },
+        {
+          "id": "en-b1-0032",
+          "en": "bee",
+          "fa": "زنبور",
+          "example": "a bee sting"
+        },
+        {
+          "id": "en-b1-0033",
+          "en": "ant",
+          "fa": "مورچه",
+          "example": "An ant bit my hand last night."
+        },
+        {
+          "id": "en-b1-0034",
+          "en": "bug",
+          "fa": "حشره",
+          "example": "There's a bug going around."
+        },
+        {
+          "id": "en-b1-0035",
+          "en": "web",
+          "fa": "تار",
+          "example": "A spider had spun a perfect web outside the window."
+        },
+        {
+          "id": "en-b1-0036",
+          "en": "lip",
+          "fa": "لب",
+          "example": "He licked his lips."
+        },
+        {
+          "id": "en-b1-0037",
+          "en": "breast",
+          "fa": "سینه"
+        },
+        {
+          "id": "en-b1-0038",
+          "en": "skin",
+          "fa": "پوست"
+        },
+        {
+          "id": "en-b1-0039",
+          "en": "bone",
+          "fa": "استخوان"
+        },
+        {
+          "id": "en-b1-0040",
+          "en": "curly",
+          "fa": "فرفری",
+          "example": "He has curly hair."
+        },
+        {
+          "id": "en-b1-0041",
+          "en": "bald",
+          "fa": "کچل",
+          "example": "At twenty he was already going bald."
+        },
+        {
+          "id": "en-b1-0042",
+          "en": "go bald",
+          "fa": "کچل شدن",
+          "example": "He went bald in his twenties."
+        },
+        {
+          "id": "en-b1-0043",
+          "en": "shave",
+          "fa": "اصلاح کردن (صورت، ریش و...)",
+          "example": "I was surprised to see he had shaved off his beard"
+        },
+        {
+          "id": "en-b1-0044",
+          "en": "mustache",
+          "fa": "سبیل",
+          "example": "Marx had a thick black mustache."
+        },
+        {
+          "id": "en-b1-0045",
+          "en": "ankle",
+          "fa": "مچ پا",
+          "example": "I fell over and twisted my ankle."
+        },
+        {
+          "id": "en-b1-0046",
+          "en": "heel",
+          "fa": "پاشنه (پا، کفش و جوراب)",
+          "example": "I hurt her feelings. I feel like such a heel."
+        },
+        {
+          "id": "en-b1-0047",
+          "en": "heart",
+          "fa": "قلب",
+          "example": "The patient's heart stopped beating for a few seconds."
+        },
+        {
+          "id": "en-b1-0048",
+          "en": "tongue",
+          "fa": "زبان (عضو دهان)",
+          "example": "I burned my tongue on some soup last night."
+        },
+        {
+          "id": "en-b1-0049",
+          "en": "forehead",
+          "fa": "پیشانی",
+          "example": "She's got a high forehead."
+        },
+        {
+          "id": "en-b1-0050",
+          "en": "knee",
+          "fa": "زانو",
+          "example": "The baby was crawling around on its hands and knees."
+        },
+        {
+          "id": "en-b1-0051",
+          "en": "shoulder",
+          "fa": "شانه",
+          "example": "The baby laid his head on her shoulder."
+        },
+        {
+          "id": "en-b1-0052",
+          "en": "elbow",
+          "fa": "آرنج",
+          "example": "Her arm was bandaged from the elbow to the fingers."
+        },
+        {
+          "id": "en-b1-0053",
+          "en": "thumb",
+          "fa": "شست",
+          "example": "She still sucks her thumb when she's worried."
+        },
+        {
+          "id": "en-b1-0054",
+          "en": "chin",
+          "fa": "چانه",
+          "example": "Fasten the helmet's strap under your chin."
+        },
+        {
+          "id": "en-b1-0055",
+          "en": "cheek",
+          "fa": "گونه",
+          "example": "The tears ran down her cheeks."
+        },
+        {
+          "id": "en-b1-0056",
+          "en": "throat",
+          "fa": "گلو",
+          "example": "A sob caught in his throat."
+        },
+        {
+          "id": "en-b1-0057",
+          "en": "least",
+          "fa": "کمترین",
+          "example": "She chose the least expensive of the hotels."
+        },
+        {
+          "id": "en-b1-0058",
+          "en": "others",
+          "fa": "دیگران",
+          "example": "You shouldn't expect others to do your work for you."
+        },
+        {
+          "id": "en-b1-0059",
+          "en": "plenty",
+          "fa": "(مقدار) زیاد",
+          "example": "There's plenty more beer in the fridge."
+        },
+        {
+          "id": "en-b1-0060",
+          "en": "none",
+          "fa": "هیچ",
+          "example": "It's none of your business."
+        },
+        {
+          "id": "en-b1-0061",
+          "en": "fix",
+          "fa": "تعمیر کردن"
+        },
+        {
+          "id": "en-b1-0062",
+          "en": "haircut",
+          "fa": "مدل مو",
+          "example": "a trendy haircut"
+        },
+        {
+          "id": "en-b1-0063",
+          "en": "exchange rate",
+          "fa": "نرخ تبدیل ارز",
+          "example": "the exchange rate has risen."
+        },
+        {
+          "id": "en-b1-0064",
+          "en": "cash machine",
+          "fa": "دستگاه خودپرداز",
+          "example": "I got some money out from the cash machine."
+        },
+        {
+          "id": "en-b1-0065",
+          "en": "duty-free",
+          "fa": "معاف از عوارض گمرکی",
+          "example": "I bought some duty-free perfume at the airport."
+        },
+        {
+          "id": "en-b1-0066",
+          "en": "count",
+          "fa": "شمردن",
+          "example": "I've always believed that happiness counts more than money."
+        },
+        {
+          "id": "en-b1-0067",
+          "en": "tax",
+          "fa": "مالیات",
+          "example": "a tax on cigarettes"
+        },
+        {
+          "id": "en-b1-0068",
+          "en": "penny",
+          "fa": "پنی",
+          "example": "Have you got a penny?"
+        },
+        {
+          "id": "en-b1-0069",
+          "en": "total",
+          "fa": "کل",
+          "example": "Total losses were $800."
+        },
+        {
+          "id": "en-b1-0070",
+          "en": "coin",
+          "fa": "سکه",
+          "example": "gold coins"
+        },
+        {
+          "id": "en-b1-0071",
+          "en": "admission",
+          "fa": "هزینه ورودی",
+          "example": "They are charging more for admission to the festival this year."
+        },
+        {
+          "id": "en-b1-0072",
+          "en": "fee",
+          "fa": "دستمزد",
+          "example": "There is no entrance fee to the gallery."
+        },
+        {
+          "id": "en-b1-0073",
+          "en": "amount",
+          "fa": "مقدار",
+          "example": "I didn't expect the bill to come to this amount."
+        },
+        {
+          "id": "en-b1-0074",
+          "en": "account",
+          "fa": "حساب (بانکی)",
+          "example": "With internet banking you can manage your account online."
+        },
+        {
+          "id": "en-b1-0075",
+          "en": "sum",
+          "fa": "مبلغ",
+          "example": "Huge sums of money are spent on cleaning up the streets."
+        },
+        {
+          "id": "en-b1-0076",
+          "en": "wage",
+          "fa": "دستمزد",
+          "example": "a laborer's hourly wage"
+        },
+        {
+          "id": "en-b1-0077",
+          "en": "salary",
+          "fa": "حقوق"
+        },
+        {
+          "id": "en-b1-0078",
+          "en": "loan",
+          "fa": "وام",
+          "example": "bank loans with low interest rates"
+        },
+        {
+          "id": "en-b1-0079",
+          "en": "fare",
+          "fa": "کرایه (تاکسی و...)",
+          "example": "Bus fares are going up again."
+        },
+        {
+          "id": "en-b1-0080",
+          "en": "deposit",
+          "fa": "سپرده",
+          "example": "If you damage the apartment, they’ll keep your deposit."
+        },
+        {
+          "id": "en-b1-0081",
+          "en": "refund",
+          "fa": "بازپرداخت",
+          "example": "The airline was responsible for the cancellation and we expect to get a full refund."
+        },
+        {
+          "id": "en-b1-0082",
+          "en": "contract",
+          "fa": "قرارداد",
+          "example": "Metals contract as they cool."
+        },
+        {
+          "id": "en-b1-0083",
+          "en": "credit",
+          "fa": "اعتبار",
+          "example": "The bank refused further credit to the company."
+        },
+        {
+          "id": "en-b1-0084",
+          "en": "bargain",
+          "fa": "خرید ارزان",
+          "example": "The airline regularly offers last-minute airfares at bargain prices."
+        },
+        {
+          "id": "en-b1-0085",
+          "en": "afford",
+          "fa": "بضاعت داشتن"
+        },
+        {
+          "id": "en-b1-0086",
+          "en": "charge",
+          "fa": "هزینه",
+          "example": "He put his phone on charge."
+        },
+        {
+          "id": "en-b1-0087",
+          "en": "groceries",
+          "fa": "مواد غذایی",
+          "example": "We usually shop for groceries on Saturday."
+        },
+        {
+          "id": "en-b1-0088",
+          "en": "currency",
+          "fa": "پول رایج",
+          "example": "The purchase must be paid for in the national currency."
+        },
+        {
+          "id": "en-b1-0089",
+          "en": "mall",
+          "fa": "مرکز خرید",
+          "example": "There are plans to build a new mall in the middle of town."
+        },
+        {
+          "id": "en-b1-0090",
+          "en": "item",
+          "fa": "کالا",
+          "example": "Count those items in the box!"
+        },
+        {
+          "id": "en-b1-0091",
+          "en": "label",
+          "fa": "مارک",
+          "example": "He'll only wear clothes with a designer label."
+        },
+        {
+          "id": "en-b1-0092",
+          "en": "branch",
+          "fa": "شعبه",
+          "example": "Sophie was in the branches of a tree eating an apple."
+        },
+        {
+          "id": "en-b1-0093",
+          "en": "soldier",
+          "fa": "سرباز",
+          "example": "American soldiers"
+        },
+        {
+          "id": "en-b1-0094",
+          "en": "detective",
+          "fa": "کارآگاه",
+          "example": "She hired a private detective to find out if her husband was having an affair."
+        },
+        {
+          "id": "en-b1-0095",
+          "en": "keeper",
+          "fa": "نگهبان",
+          "example": "a lighthouse keeper"
+        },
+        {
+          "id": "en-b1-0096",
+          "en": "farming",
+          "fa": "کشاورزی",
+          "example": "farming methods"
+        },
+        {
+          "id": "en-b1-0097",
+          "en": "butcher",
+          "fa": "قصاب",
+          "example": "My grandfather was a butcher."
+        },
+        {
+          "id": "en-b1-0098",
+          "en": "reporter",
+          "fa": "گزارشگر",
+          "example": "a crime reporter"
+        },
+        {
+          "id": "en-b1-0099",
+          "en": "seller",
+          "fa": "فروشنده",
+          "example": "Do you think the seller will accept $160,000 for the house?"
+        },
+        {
+          "id": "en-b1-0100",
+          "en": "buyer",
+          "fa": "خریدار",
+          "example": "He's still looking for a buyer for his house."
+        },
+        {
+          "id": "en-b1-0101",
+          "en": "saleswoman",
+          "fa": "فروشنده زن",
+          "example": "The saleswoman showed me the car."
+        },
+        {
+          "id": "en-b1-0102",
+          "en": "salesman",
+          "fa": "فروشنده مرد",
+          "example": "I asked the salesman for advice."
+        },
+        {
+          "id": "en-b1-0103",
+          "en": "sailor",
+          "fa": "ملوان",
+          "example": "Over 100 sailors took part in the race."
+        },
+        {
+          "id": "en-b1-0104",
+          "en": "part-time",
+          "fa": "نیمه‌وقت",
+          "example": "He needs a part-time job."
+        },
+        {
+          "id": "en-b1-0105",
+          "en": "builder",
+          "fa": "معمار",
+          "example": "An exhausted builder"
+        },
+        {
+          "id": "en-b1-0106",
+          "en": "baker",
+          "fa": "نانوا",
+          "example": "My father is a baker."
+        },
+        {
+          "id": "en-b1-0107",
+          "en": "politician",
+          "fa": "سیاستمدار",
+          "example": "Churchill was a distinguished politician."
+        },
+        {
+          "id": "en-b1-0108",
+          "en": "politics",
+          "fa": "سیاست",
+          "example": "He has little interest in local politics."
+        },
+        {
+          "id": "en-b1-0109",
+          "en": "instructor",
+          "fa": "مربی",
+          "example": "a driving instructor"
+        },
+        {
+          "id": "en-b1-0110",
+          "en": "hairdresser",
+          "fa": "آرایشگر",
+          "example": "I have a four o'clock appointment with the hairdresser."
+        },
+        {
+          "id": "en-b1-0111",
+          "en": "director",
+          "fa": "مدیر",
+          "example": "He is a famous film director."
+        },
+        {
+          "id": "en-b1-0112",
+          "en": "scientist",
+          "fa": "دانشمند",
+          "example": "Scientists are working to create a vaccine for the disease."
+        },
+        {
+          "id": "en-b1-0113",
+          "en": "unemployed",
+          "fa": "بیکار",
+          "example": "He's been unemployed for over a year."
+        },
+        {
+          "id": "en-b1-0114",
+          "en": "experienced",
+          "fa": "باتجربه",
+          "example": "an experienced teacher"
+        },
+        {
+          "id": "en-b1-0115",
+          "en": "employee",
+          "fa": "کارمند",
+          "example": "She's a former employee of the council."
+        },
+        {
+          "id": "en-b1-0116",
+          "en": "apply",
+          "fa": "درخواست دادن",
+          "example": "Apply the cream to the infected area twice a day."
+        },
+        {
+          "id": "en-b1-0117",
+          "en": "profession",
+          "fa": "شغل",
+          "example": "He's a doctor by profession."
+        },
+        {
+          "id": "en-b1-0118",
+          "en": "quit",
+          "fa": "استعفا دادن",
+          "example": "I hated the work so much that I quit."
+        },
+        {
+          "id": "en-b1-0119",
+          "en": "officer",
+          "fa": "افسر",
+          "example": "Yes, officer, I saw what happened."
+        },
+        {
+          "id": "en-b1-0120",
+          "en": "spy",
+          "fa": "جاسوس",
+          "example": "His father was a British spy."
+        },
+        {
+          "id": "en-b1-0121",
+          "en": "pirate",
+          "fa": "دزد دریایی",
+          "example": "Jones was accused of having pirated the scientist’s work."
+        },
+        {
+          "id": "en-b1-0122",
+          "en": "professional",
+          "fa": "حرفه‌ای",
+          "example": "Many of the performers were very professional."
+        },
+        {
+          "id": "en-b1-0123",
+          "en": "application",
+          "fa": "تقاضا"
+        },
+        {
+          "id": "en-b1-0124",
+          "en": "CV",
+          "fa": "سی‌وی",
+          "example": "Send me your CV."
+        },
+        {
+          "id": "en-b1-0125",
+          "en": "résumé",
+          "fa": "خلاصه تجربیات",
+          "example": "If you wish to apply, please send your résumé."
+        },
+        {
+          "id": "en-b1-0126",
+          "en": "hairstylist",
+          "fa": "آرایشگر",
+          "example": "My hairstylist is my wife."
+        },
+        {
+          "id": "en-b1-0127",
+          "en": "guard",
+          "fa": "نگهبان",
+          "example": "A guard was posted outside the building."
+        },
+        {
+          "id": "en-b1-0128",
+          "en": "agency",
+          "fa": "نمایندگی",
+          "example": "an advertising agency"
+        },
+        {
+          "id": "en-b1-0129",
+          "en": "chemist",
+          "fa": "شیمی‌دان",
+          "example": "Is he a chemist or a physicist?"
+        },
+        {
+          "id": "en-b1-0130",
+          "en": "expert",
+          "fa": "کارشناس",
+          "example": "a computer expert"
+        },
+        {
+          "id": "en-b1-0131",
+          "en": "employer",
+          "fa": "کارفرما",
+          "example": "They're very good employers."
+        },
+        {
+          "id": "en-b1-0132",
+          "en": "employment",
+          "fa": "استخدام",
+          "example": "Graduates are finding it more and more difficult to find employment."
+        },
+        {
+          "id": "en-b1-0133",
+          "en": "assistant",
+          "fa": "دستیار",
+          "example": "an assistant surgeon"
+        },
+        {
+          "id": "en-b1-0134",
+          "en": "interview",
+          "fa": "مصاحبه"
+        },
+        {
+          "id": "en-b1-0135",
+          "en": "journalist",
+          "fa": "روزنامه‌نگار",
+          "example": "Journalists must have a comprehensive knowledge of the city where they work."
+        },
+        {
+          "id": "en-b1-0136",
+          "en": "firefighter",
+          "fa": "آتش‌نشان",
+          "example": "Firefighters are brave men."
+        },
+        {
+          "id": "en-b1-0137",
+          "en": "musician",
+          "fa": "نوازنده",
+          "example": "The concert features singers and musicians of all nationalities."
+        },
+        {
+          "id": "en-b1-0138",
+          "en": "writer",
+          "fa": "نویسنده",
+          "example": "a cookery writer"
+        },
+        {
+          "id": "en-b1-0139",
+          "en": "travel agent",
+          "fa": "کارمند آژانس مسافرتی",
+          "example": "She worked for many years as a travel agent."
+        },
+        {
+          "id": "en-b1-0140",
+          "en": "employ",
+          "fa": "استخدام کردن",
+          "example": "How many people does your company employ?"
+        },
+        {
+          "id": "en-b1-0141",
+          "en": "service",
+          "fa": "خدمت",
+          "example": "He retired last week after 25 years' service."
+        },
+        {
+          "id": "en-b1-0142",
+          "en": "working",
+          "fa": "کاری",
+          "example": "She has a difficult working relationship with many of her staff."
+        },
+        {
+          "id": "en-b1-0143",
+          "en": "unemployment",
+          "fa": "بیکاری",
+          "example": "Unemployment rate has fallen again for the third month in a row."
+        },
+        {
+          "id": "en-b1-0144",
+          "en": "lawyer",
+          "fa": "وکیل",
+          "example": "I want to see my lawyer before I say anything."
+        }
+      ]
+    },
+    {
+      "code": "B2",
+      "source": "data/englishVocab/b2.ts",
+      "totalAvailable": 1903,
+      "fixtureCount": 144,
+      "words": [
+        {
+          "id": "en-b2-0001",
+          "en": "spread",
+          "fa": "گسترش یافتن",
+          "example": "If the paint is too thick, it will not spread evenly."
+        },
+        {
+          "id": "en-b2-0002",
+          "en": "remain",
+          "fa": "باقی ماندن"
+        },
+        {
+          "id": "en-b2-0003",
+          "en": "limit",
+          "fa": "محدود کردن",
+          "example": "There's a limit to my patience."
+        },
+        {
+          "id": "en-b2-0004",
+          "en": "risk",
+          "fa": "خطر"
+        },
+        {
+          "id": "en-b2-0005",
+          "en": "lack",
+          "fa": "کم داشتن"
+        },
+        {
+          "id": "en-b2-0006",
+          "en": "qualify",
+          "fa": "واجد شرایط بودن",
+          "example": "Free lunches are given to children who qualify."
+        },
+        {
+          "id": "en-b2-0007",
+          "en": "descend",
+          "fa": "پایین آمدن",
+          "example": "Knowing her beau was waiting at the bottom of the staircase, Eleanor descended at once."
+        },
+        {
+          "id": "en-b2-0008",
+          "en": "splash",
+          "fa": "صدای شلپ شلوپ (آب)",
+          "example": "There were splashes of paint on the floor."
+        },
+        {
+          "id": "en-b2-0009",
+          "en": "decay",
+          "fa": "پوساندن",
+          "example": "Pollution has decayed the surface of the stonework on the front of the cathedral."
+        },
+        {
+          "id": "en-b2-0010",
+          "en": "regain",
+          "fa": "بازیافتن",
+          "example": "It was several hours before he regained consciousness."
+        },
+        {
+          "id": "en-b2-0011",
+          "en": "vanish",
+          "fa": "ناپدید شدن",
+          "example": "Even in California the sun will sometimes vanish behind a cloud."
+        },
+        {
+          "id": "en-b2-0012",
+          "en": "absorb",
+          "fa": "جذب کردن",
+          "example": "Let the rice cook until it has absorbed all the water."
+        },
+        {
+          "id": "en-b2-0013",
+          "en": "settle",
+          "fa": "سکنی گزیدن",
+          "example": "They haven't yet settled when the wedding is going to be."
+        },
+        {
+          "id": "en-b2-0014",
+          "en": "expand",
+          "fa": "گسترش دادن",
+          "example": "Metals expand when they are heated."
+        },
+        {
+          "id": "en-b2-0015",
+          "en": "represent",
+          "fa": "بازنمایی کردن"
+        },
+        {
+          "id": "en-b2-0016",
+          "en": "differ",
+          "fa": "تفاوت داشتن",
+          "example": "The findings of the various studies differ greatly."
+        },
+        {
+          "id": "en-b2-0017",
+          "en": "renew",
+          "fa": "تمدید کردن",
+          "example": "I've decided not to renew my membership of the tennis club this year."
+        },
+        {
+          "id": "en-b2-0018",
+          "en": "break out",
+          "fa": "(ناگهان) آغاز شدن",
+          "example": "The fire broke out in the early morning."
+        },
+        {
+          "id": "en-b2-0019",
+          "en": "turn out",
+          "fa": "از آب درآمدن",
+          "example": "How did the recipe turn out?"
+        },
+        {
+          "id": "en-b2-0020",
+          "en": "keep down",
+          "fa": "پایین نگه داشتن"
+        },
+        {
+          "id": "en-b2-0021",
+          "en": "to get out of doing something",
+          "fa": "از انجام کاری خودداری کردن",
+          "example": "I got out of seeing her with much difficulty."
+        },
+        {
+          "id": "en-b2-0022",
+          "en": "disguise",
+          "fa": "تغییر چهره دادن",
+          "example": "It is hard to disguise the fact that business is slow."
+        },
+        {
+          "id": "en-b2-0023",
+          "en": "fade",
+          "fa": "کم‌رنگ شدن",
+          "example": "If you hang your clothes out in the sun, they will fade."
+        },
+        {
+          "id": "en-b2-0024",
+          "en": "vary",
+          "fa": "متفاوت بودن",
+          "example": "Car prices vary greatly across Europe."
+        },
+        {
+          "id": "en-b2-0025",
+          "en": "affect",
+          "fa": "تحت‌تأثیر قرار دادن"
+        },
+        {
+          "id": "en-b2-0026",
+          "en": "process",
+          "fa": "پردازش کردن",
+          "example": "Visa applications take 28 days to process."
+        },
+        {
+          "id": "en-b2-0027",
+          "en": "maintain",
+          "fa": "نگه داشتن",
+          "example": "‘But I'm innocent!’ she maintained."
+        },
+        {
+          "id": "en-b2-0028",
+          "en": "consciousness",
+          "fa": "هشیاری",
+          "example": "He lost consciousness for several minutes."
+        },
+        {
+          "id": "en-b2-0029",
+          "en": "circumstances",
+          "fa": "شرایط",
+          "example": "due to circumstances beyond our control"
+        },
+        {
+          "id": "en-b2-0030",
+          "en": "terms",
+          "fa": "شرایط",
+          "example": "He violated the terms of the agreement."
+        },
+        {
+          "id": "en-b2-0031",
+          "en": "reflection",
+          "fa": "بازتاب",
+          "example": "His bright smile was a reflection of his satisfaction."
+        },
+        {
+          "id": "en-b2-0032",
+          "en": "objection",
+          "fa": "اعتراض",
+          "example": "I have no objection if you want to stay an extra day."
+        },
+        {
+          "id": "en-b2-0033",
+          "en": "fighting",
+          "fa": "مبارزه",
+          "example": "Fierce fighting has continued all day."
+        },
+        {
+          "id": "en-b2-0034",
+          "en": "interruption",
+          "fa": "وقفه",
+          "example": "There were so many interruptions, I couldn't get on with my work."
+        },
+        {
+          "id": "en-b2-0035",
+          "en": "opening",
+          "fa": "افتتاح",
+          "example": "The official opening of the new school will take place next month."
+        },
+        {
+          "id": "en-b2-0036",
+          "en": "timing",
+          "fa": "زمان‌بندی",
+          "example": "A perfect timing"
+        },
+        {
+          "id": "en-b2-0037",
+          "en": "understanding",
+          "fa": "استنتاج",
+          "example": "an understanding partner"
+        },
+        {
+          "id": "en-b2-0038",
+          "en": "availability",
+          "fa": "دسترسی",
+          "example": "I checked the availability of flights, yesterday."
+        },
+        {
+          "id": "en-b2-0039",
+          "en": "willingness",
+          "fa": "تمایل",
+          "example": "I was impressed by her willingness to listen."
+        },
+        {
+          "id": "en-b2-0040",
+          "en": "existence",
+          "fa": "وجود",
+          "example": "According to modern cosmology, the Universe came into existence about fifteen billion years ago."
+        },
+        {
+          "id": "en-b2-0041",
+          "en": "consideration",
+          "fa": "تامل",
+          "example": "After careful consideration, we decided to offer her the job."
+        },
+        {
+          "id": "en-b2-0042",
+          "en": "identity",
+          "fa": "هویت",
+          "example": "cultural identity"
+        },
+        {
+          "id": "en-b2-0043",
+          "en": "nonsense",
+          "fa": "مزخرف",
+          "example": "She talks such nonsense sometimes."
+        },
+        {
+          "id": "en-b2-0044",
+          "en": "planning",
+          "fa": "برنامه‌ریزی"
+        },
+        {
+          "id": "en-b2-0045",
+          "en": "protection",
+          "fa": "حفاظت",
+          "example": "protection for many endangered species"
+        },
+        {
+          "id": "en-b2-0046",
+          "en": "reality",
+          "fa": "واقعیت",
+          "example": "Listening to music is my escape from reality."
+        },
+        {
+          "id": "en-b2-0047",
+          "en": "responsibility",
+          "fa": "مسئولیت",
+          "example": "It is your responsibility to make sure that your homework is done on time."
+        },
+        {
+          "id": "en-b2-0048",
+          "en": "remains",
+          "fa": "بقایا",
+          "example": "the remains of a Roman fort"
+        },
+        {
+          "id": "en-b2-0049",
+          "en": "surroundings",
+          "fa": "محیط",
+          "example": "Are you used to your new surroundings yet?"
+        },
+        {
+          "id": "en-b2-0050",
+          "en": "means",
+          "fa": "وسیله"
+        },
+        {
+          "id": "en-b2-0051",
+          "en": "involvement",
+          "fa": "درگیری",
+          "example": "He denies any involvement in the attack."
+        },
+        {
+          "id": "en-b2-0052",
+          "en": "expression",
+          "fa": "حالت (چهره یا چشم)",
+          "example": "His expression changed from surprise to one of amusement."
+        },
+        {
+          "id": "en-b2-0053",
+          "en": "manual",
+          "fa": "یدی",
+          "example": "manual jobs"
+        },
+        {
+          "id": "en-b2-0054",
+          "en": "preference",
+          "fa": "اولویت",
+          "example": "Running at night is a preference for me."
+        },
+        {
+          "id": "en-b2-0055",
+          "en": "surface",
+          "fa": "سطح",
+          "example": "The marble has a smooth, shiny surface."
+        },
+        {
+          "id": "en-b2-0056",
+          "en": "standard",
+          "fa": "استاندارد",
+          "example": "This essay is not of an acceptable standard - do it again."
+        },
+        {
+          "id": "en-b2-0057",
+          "en": "willingly",
+          "fa": "بامیل",
+          "example": "He would willingly risk his life for her."
+        },
+        {
+          "id": "en-b2-0058",
+          "en": "legally",
+          "fa": "قانونا",
+          "example": "The contract is legally binding."
+        },
+        {
+          "id": "en-b2-0059",
+          "en": "illegally",
+          "fa": "(به طور) غیر قانونی",
+          "example": "an illegally parked car"
+        },
+        {
+          "id": "en-b2-0060",
+          "en": "globally",
+          "fa": "در سطح جهانی",
+          "example": "The company has to be able to compete globally."
+        },
+        {
+          "id": "en-b2-0061",
+          "en": "genuinely",
+          "fa": "خالصانه",
+          "example": "she was never genuinely sorry for her behavior."
+        },
+        {
+          "id": "en-b2-0062",
+          "en": "generously",
+          "fa": "سخاوتمندانه",
+          "example": "I generously forgave her wrongdoings."
+        },
+        {
+          "id": "en-b2-0063",
+          "en": "foolishly",
+          "fa": "احمقانه",
+          "example": "I admit that I acted foolishly."
+        },
+        {
+          "id": "en-b2-0064",
+          "en": "jealously",
+          "fa": "حسودانه",
+          "example": "She eyed Gwen's engagement ring jealously."
+        },
+        {
+          "id": "en-b2-0065",
+          "en": "independently",
+          "fa": "به‌طور مستقلانه",
+          "example": "Each part of the organization operates independently of the others."
+        },
+        {
+          "id": "en-b2-0066",
+          "en": "silently",
+          "fa": "آهسته",
+          "example": "She wept silently as she read the letter."
+        },
+        {
+          "id": "en-b2-0067",
+          "en": "secondly",
+          "fa": "ثانیاً",
+          "example": "Secondly, you have not turned 21 yet."
+        },
+        {
+          "id": "en-b2-0068",
+          "en": "warmly",
+          "fa": "به گرمی",
+          "example": "He shook my hand warmly."
+        },
+        {
+          "id": "en-b2-0069",
+          "en": "nicely",
+          "fa": "به خوبی",
+          "example": "His business is doing very nicely."
+        },
+        {
+          "id": "en-b2-0070",
+          "en": "newly",
+          "fa": "تازه",
+          "example": "the newly formed neighborhood association"
+        },
+        {
+          "id": "en-b2-0071",
+          "en": "nervously",
+          "fa": "با استرس و دلهره",
+          "example": "She nervously said no."
+        },
+        {
+          "id": "en-b2-0072",
+          "en": "narrowly",
+          "fa": "به زور",
+          "example": "He narrowly escaped death in the accident."
+        },
+        {
+          "id": "en-b2-0073",
+          "en": "positively",
+          "fa": "واقعا",
+          "example": "he is positively helpful."
+        },
+        {
+          "id": "en-b2-0074",
+          "en": "reasonably",
+          "fa": "به‌طور معقولانه",
+          "example": "Let's control this reasonably."
+        },
+        {
+          "id": "en-b2-0075",
+          "en": "lastly",
+          "fa": "در پایان",
+          "example": "And lastly, I'd like to thank everyone who took part in the event."
+        },
+        {
+          "id": "en-b2-0076",
+          "en": "firstly",
+          "fa": "اولاً",
+          "example": "Firstly let me introduce myself."
+        },
+        {
+          "id": "en-b2-0077",
+          "en": "closely",
+          "fa": "به‌طور نزدیکی",
+          "example": "English and German are closely related."
+        },
+        {
+          "id": "en-b2-0078",
+          "en": "artificially",
+          "fa": "به طور مصنوعی",
+          "example": "Most mushrooms sold in supermarkets have been grown artificially in manure."
+        },
+        {
+          "id": "en-b2-0079",
+          "en": "aggressively",
+          "fa": "تهاجمی",
+          "example": "Small children often behave aggressively."
+        },
+        {
+          "id": "en-b2-0080",
+          "en": "conveniently",
+          "fa": "به راحتی",
+          "example": "I lived there conveniently for 33 years."
+        },
+        {
+          "id": "en-b2-0081",
+          "en": "instantly",
+          "fa": "فورا",
+          "example": "Both drivers were killed instantly."
+        },
+        {
+          "id": "en-b2-0082",
+          "en": "successfully",
+          "fa": "با موفقیت",
+          "example": "I will be passing this semester successfully."
+        },
+        {
+          "id": "en-b2-0083",
+          "en": "unfairly",
+          "fa": "ناعادلانه",
+          "example": "His employers treated him very unfairly."
+        },
+        {
+          "id": "en-b2-0084",
+          "en": "calmly",
+          "fa": "به آرامی",
+          "example": "She reacted surprisingly calmly to the news of his death."
+        },
+        {
+          "id": "en-b2-0085",
+          "en": "rehearsal",
+          "fa": "تمرین",
+          "example": "to have a rehearsal"
+        },
+        {
+          "id": "en-b2-0086",
+          "en": "orchestral",
+          "fa": "ارکستری",
+          "example": "an orchestral arrangement"
+        },
+        {
+          "id": "en-b2-0087",
+          "en": "harmony",
+          "fa": "هماهنگی",
+          "example": "I am sympathetic to Warren because his plans are in harmony with mine."
+        },
+        {
+          "id": "en-b2-0088",
+          "en": "soundtrack",
+          "fa": "موسیقی متن",
+          "example": "The soundtrack of ‘Casablanca’ took weeks to edit."
+        },
+        {
+          "id": "en-b2-0089",
+          "en": "microphone",
+          "fa": "میکروفن",
+          "example": "Their remarks were picked up by the hidden microphones."
+        },
+        {
+          "id": "en-b2-0090",
+          "en": "string",
+          "fa": "تار",
+          "example": "He wrapped the package in brown paper and tied it with string."
+        },
+        {
+          "id": "en-b2-0091",
+          "en": "lyrics",
+          "fa": "متن ترانه",
+          "example": "I've downloaded the lyrics of that song you like."
+        },
+        {
+          "id": "en-b2-0092",
+          "en": "solo",
+          "fa": "انفرادی",
+          "example": "a guitar solo"
+        },
+        {
+          "id": "en-b2-0093",
+          "en": "tone",
+          "fa": "لحن",
+          "example": "Play some new tones."
+        },
+        {
+          "id": "en-b2-0094",
+          "en": "rhythm",
+          "fa": "ریتم",
+          "example": "abnormal heart rhythms"
+        },
+        {
+          "id": "en-b2-0095",
+          "en": "choir",
+          "fa": "گروه کر",
+          "example": "a choir director"
+        },
+        {
+          "id": "en-b2-0096",
+          "en": "compose",
+          "fa": "ساختن (موسیقی)"
+        },
+        {
+          "id": "en-b2-0097",
+          "en": "conduct",
+          "fa": "انجام دادن",
+          "example": "Good conduct will be rewarded."
+        },
+        {
+          "id": "en-b2-0098",
+          "en": "release",
+          "fa": "ترانه منتشرشده",
+          "example": "It's still seven weeks till the film's official release."
+        },
+        {
+          "id": "en-b2-0099",
+          "en": "widen",
+          "fa": "عریض کردن",
+          "example": "They are widening the road."
+        },
+        {
+          "id": "en-b2-0100",
+          "en": "measurement",
+          "fa": "اندازه",
+          "example": "I took your measurements for your new suit."
+        },
+        {
+          "id": "en-b2-0101",
+          "en": "rectangular",
+          "fa": "مستطیلی"
+        },
+        {
+          "id": "en-b2-0102",
+          "en": "pile up",
+          "fa": "انباشته شدن",
+          "example": "My work's really starting to pile up."
+        },
+        {
+          "id": "en-b2-0103",
+          "en": "percentage",
+          "fa": "درصد",
+          "example": "Interest rates have risen by two percentage points."
+        },
+        {
+          "id": "en-b2-0104",
+          "en": "container",
+          "fa": "ظرف"
+        },
+        {
+          "id": "en-b2-0105",
+          "en": "load",
+          "fa": "بار زدن",
+          "example": "The truck was carrying a load of bricks."
+        },
+        {
+          "id": "en-b2-0106",
+          "en": "ton",
+          "fa": "تن",
+          "example": "They generated nearly 6 tons of rubbish."
+        },
+        {
+          "id": "en-b2-0107",
+          "en": "oval",
+          "fa": "بیضی‌شکل",
+          "example": "Draw an oval."
+        },
+        {
+          "id": "en-b2-0108",
+          "en": "triangle",
+          "fa": "مثلث",
+          "example": "Bermuda triangle"
+        },
+        {
+          "id": "en-b2-0109",
+          "en": "extent",
+          "fa": "اندازه"
+        },
+        {
+          "id": "en-b2-0110",
+          "en": "slight",
+          "fa": "ناچیز",
+          "example": "He was of slight build."
+        },
+        {
+          "id": "en-b2-0111",
+          "en": "measure",
+          "fa": "اندازه‌گیری کردن",
+          "example": "A yard is a measure of length."
+        },
+        {
+          "id": "en-b2-0112",
+          "en": "pint",
+          "fa": "پاینت",
+          "example": "a pint of milk"
+        },
+        {
+          "id": "en-b2-0113",
+          "en": "entire",
+          "fa": "تمام",
+          "example": "He'd spent the entire journey asleep."
+        },
+        {
+          "id": "en-b2-0114",
+          "en": "centigrade",
+          "fa": "سانتی‌گراد",
+          "example": "Water boils at 100° centigrade."
+        },
+        {
+          "id": "en-b2-0115",
+          "en": "curve",
+          "fa": "انحنا",
+          "example": "The road curves to the right."
+        },
+        {
+          "id": "en-b2-0116",
+          "en": "rate",
+          "fa": "نرخ",
+          "example": "a first-rate hotel"
+        },
+        {
+          "id": "en-b2-0117",
+          "en": "gap",
+          "fa": "فاصله",
+          "example": "She has a small gap between her front teeth."
+        },
+        {
+          "id": "en-b2-0118",
+          "en": "dense",
+          "fa": "انبوه",
+          "example": "The accident was caused by the dense fog."
+        },
+        {
+          "id": "en-b2-0119",
+          "en": "scale",
+          "fa": "مقیاس",
+          "example": "beautiful scales covered the wings of butterflies."
+        },
+        {
+          "id": "en-b2-0120",
+          "en": "width",
+          "fa": "عرض",
+          "example": "It is 5 inches in width."
+        },
+        {
+          "id": "en-b2-0121",
+          "en": "vast",
+          "fa": "وسیع",
+          "example": "Daniel Boone explored vast areas that had never been settled."
+        },
+        {
+          "id": "en-b2-0122",
+          "en": "minor",
+          "fa": "جزئی",
+          "example": "It requires a few minor adjustments."
+        },
+        {
+          "id": "en-b2-0123",
+          "en": "package",
+          "fa": "بسته",
+          "example": "a package of rice"
+        },
+        {
+          "id": "en-b2-0124",
+          "en": "solid",
+          "fa": "مستحکم",
+          "example": "Freeze the mixture for about three hours or so until solid."
+        },
+        {
+          "id": "en-b2-0125",
+          "en": "billion",
+          "fa": "میلیارد",
+          "example": "Cosmetics is a billion dollar industry."
+        },
+        {
+          "id": "en-b2-0126",
+          "en": "dimension",
+          "fa": "بعد",
+          "example": "Music has added a new dimension to my life."
+        },
+        {
+          "id": "en-b2-0127",
+          "en": "fade away",
+          "fa": "ناپدید شدن",
+          "example": "With time, memories of that painful summer would fade away."
+        },
+        {
+          "id": "en-b2-0128",
+          "en": "get carried away",
+          "fa": "زیاده‌روی کردن",
+          "example": "I only meant to buy one new dress, but I got carried away and bought five."
+        },
+        {
+          "id": "en-b2-0129",
+          "en": "calm down",
+          "fa": "آرام کردن",
+          "example": "Calm down, Lily, and tell me what's wrong."
+        },
+        {
+          "id": "en-b2-0130",
+          "en": "burst into",
+          "fa": "(ناگهان) وارد شدن",
+          "example": "He suddenly burst into the room."
+        },
+        {
+          "id": "en-b2-0131",
+          "en": "turn to",
+          "fa": "پناه بردن",
+          "example": "Eventually she turned to her aunt for help."
+        },
+        {
+          "id": "en-b2-0132",
+          "en": "turn back",
+          "fa": "برگشتن",
+          "example": "They had to turn back because of the bad weather."
+        },
+        {
+          "id": "en-b2-0133",
+          "en": "think through",
+          "fa": "کامل سنجیدن",
+          "example": "He'd put the plan into action without thinking it through."
+        },
+        {
+          "id": "en-b2-0134",
+          "en": "think over",
+          "fa": "کامل فکر کردن",
+          "example": "I'll think it over and give you an answer next week."
+        },
+        {
+          "id": "en-b2-0135",
+          "en": "tell off",
+          "fa": "توبیخ کردن",
+          "example": "Did you get told off?"
+        },
+        {
+          "id": "en-b2-0136",
+          "en": "take around",
+          "fa": "گرداندن",
+          "example": "A guide took us around the museum."
+        },
+        {
+          "id": "en-b2-0137",
+          "en": "stop over",
+          "fa": "توقف کوتاهی داشتن",
+          "example": "I wanted to stop over in India on the way to Australia."
+        },
+        {
+          "id": "en-b2-0138",
+          "en": "pull down",
+          "fa": "کوبیدن"
+        },
+        {
+          "id": "en-b2-0139",
+          "en": "do without",
+          "fa": "(بدون چیزی یا کسی) سر کردن",
+          "example": "Don't worry, I can do without you."
+        },
+        {
+          "id": "en-b2-0140",
+          "en": "put pressure on",
+          "fa": "تحت فشار قرار دادن",
+          "example": "They're putting pressure on me to make a decision."
+        },
+        {
+          "id": "en-b2-0141",
+          "en": "put an end to",
+          "fa": "پایان دادن",
+          "example": "We must put an end to this violence."
+        },
+        {
+          "id": "en-b2-0142",
+          "en": "squeeze in",
+          "fa": "به زور جا کردن",
+          "example": "I must have put on a lot of weight over Christmas because I can only just squeeze into my jeans."
+        },
+        {
+          "id": "en-b2-0143",
+          "en": "lock out",
+          "fa": "در را (به روی کسی) قفل کردن"
+        },
+        {
+          "id": "en-b2-0144",
+          "en": "lock in",
+          "fa": "زندانی کردن (از طریق قفل کردن درب)",
+          "example": "As a punishment, she would take her brother to his room and lock him in."
+        }
+      ]
+    },
+    {
+      "code": "C1",
+      "source": "data/englishVocab/c1.ts",
+      "totalAvailable": 1255,
+      "fixtureCount": 144,
+      "words": [
+        {
+          "id": "en-c1-0001",
+          "en": "compelled",
+          "fa": "مجبور",
+          "example": "He felt compelled to resign from his job."
+        },
+        {
+          "id": "en-c1-0002",
+          "en": "distressed",
+          "fa": "بدحال",
+          "example": "When the baby was born, it was blue and distressed."
+        },
+        {
+          "id": "en-c1-0003",
+          "en": "gifted",
+          "fa": "بااستعداد",
+          "example": "Schools often fail to meet the needs of gifted children."
+        },
+        {
+          "id": "en-c1-0004",
+          "en": "helpless",
+          "fa": "ناتوان",
+          "example": "Babies are totally helpless"
+        },
+        {
+          "id": "en-c1-0005",
+          "en": "grumpy",
+          "fa": "بدخلق",
+          "example": "I hadn't had enough sleep and was feeling kind of grumpy."
+        },
+        {
+          "id": "en-c1-0006",
+          "en": "troubled",
+          "fa": "نگران",
+          "example": "We live in troubled times."
+        },
+        {
+          "id": "en-c1-0007",
+          "en": "restless",
+          "fa": "بی‌قرار",
+          "example": "The audience was getting restless."
+        },
+        {
+          "id": "en-c1-0008",
+          "en": "insensitive",
+          "fa": "بی‌عاطفه",
+          "example": "An insensitive human being"
+        },
+        {
+          "id": "en-c1-0009",
+          "en": "insecure",
+          "fa": "عاری از اعتمادبه‌نفس",
+          "example": "This ladder looks a little insecure."
+        },
+        {
+          "id": "en-c1-0010",
+          "en": "well off",
+          "fa": "پولدار",
+          "example": "They must be very well off - their house is huge."
+        },
+        {
+          "id": "en-c1-0011",
+          "en": "devastated",
+          "fa": "بسیار ناراحت",
+          "example": "He was devastated when his wife left him."
+        },
+        {
+          "id": "en-c1-0012",
+          "en": "well-informed",
+          "fa": "مطلع",
+          "example": "A well-informed visitor to our museum brought this error to our attention."
+        },
+        {
+          "id": "en-c1-0013",
+          "en": "deprived",
+          "fa": "محروم",
+          "example": "deprived families"
+        },
+        {
+          "id": "en-c1-0014",
+          "en": "narrow-minded",
+          "fa": "کوته‌فکر",
+          "example": "My girlfriend's mother is shockingly narrow-minded."
+        },
+        {
+          "id": "en-c1-0015",
+          "en": "shameful",
+          "fa": "شرم‌آور",
+          "example": "shameful scenes"
+        },
+        {
+          "id": "en-c1-0016",
+          "en": "thankful",
+          "fa": "خشنود و آسوده‌خاطر",
+          "example": "We were thankful that none of the children saw the accident."
+        },
+        {
+          "id": "en-c1-0017",
+          "en": "speechless",
+          "fa": "زبان بند آمده (در اثر تعجب یا ترس)",
+          "example": "I couldn't believe what he was telling me - I was speechless."
+        },
+        {
+          "id": "en-c1-0018",
+          "en": "chatty",
+          "fa": "پرحرف",
+          "example": "My sister is very chatty."
+        },
+        {
+          "id": "en-c1-0019",
+          "en": "honored",
+          "fa": "مفتخر",
+          "example": "I am honored to accept your invitation."
+        },
+        {
+          "id": "en-c1-0020",
+          "en": "self-conscious",
+          "fa": "خجالت‌زده",
+          "example": "She was a shy, self-conscious girl."
+        },
+        {
+          "id": "en-c1-0021",
+          "en": "disgusted",
+          "fa": "منزجر",
+          "example": "I was disgusted to find a fly in my soup."
+        },
+        {
+          "id": "en-c1-0022",
+          "en": "conscientious",
+          "fa": "باوجدان",
+          "example": "She is a conscientious representative of the student body."
+        },
+        {
+          "id": "en-c1-0023",
+          "en": "graceful",
+          "fa": "موقر",
+          "example": "He gave a graceful bow to the audience."
+        },
+        {
+          "id": "en-c1-0024",
+          "en": "rebellious",
+          "fa": "یاغی",
+          "example": "rebellious teenagers"
+        },
+        {
+          "id": "en-c1-0025",
+          "en": "open-minded",
+          "fa": "روشن‌فکر",
+          "example": "Luckily, both my parents were very open-minded."
+        },
+        {
+          "id": "en-c1-0026",
+          "en": "accustomed",
+          "fa": "عادت کرده",
+          "example": "I was not accustomed to such hot weather."
+        },
+        {
+          "id": "en-c1-0027",
+          "en": "optimist",
+          "fa": "آدم خوش‌بین",
+          "example": "She's an optimist."
+        },
+        {
+          "id": "en-c1-0028",
+          "en": "trustworthy",
+          "fa": "قابل‌اعتماد"
+        },
+        {
+          "id": "en-c1-0029",
+          "en": "keen",
+          "fa": "تیز",
+          "example": "Only the keenest of students could have solved that math problem."
+        },
+        {
+          "id": "en-c1-0030",
+          "en": "considerate",
+          "fa": "باملاحظه",
+          "example": "Please be more considerate and don’t play loud music at night."
+        },
+        {
+          "id": "en-c1-0031",
+          "en": "talkative",
+          "fa": "پرحرف",
+          "example": "He is a talkative boy."
+        },
+        {
+          "id": "en-c1-0032",
+          "en": "reputable",
+          "fa": "آبرومند",
+          "example": "He was a reputable businessman."
+        },
+        {
+          "id": "en-c1-0033",
+          "en": "privileged",
+          "fa": "برخوردار (از امتیاز، حق و...)",
+          "example": "Those in authority were in a privileged position."
+        },
+        {
+          "id": "en-c1-0034",
+          "en": "moderate",
+          "fa": "معمولی",
+          "example": "an unlikely alliance of radicals and moderates"
+        },
+        {
+          "id": "en-c1-0035",
+          "en": "inconsiderate",
+          "fa": "بی‌ملاحظه",
+          "example": "An inconsiderate behavior"
+        },
+        {
+          "id": "en-c1-0036",
+          "en": "self-centered",
+          "fa": "خودخواه",
+          "example": "Angela is a good kid but at times she can be self-centered."
+        },
+        {
+          "id": "en-c1-0037",
+          "en": "persuasive",
+          "fa": "متقاعدکننده",
+          "example": "a persuasive argument"
+        },
+        {
+          "id": "en-c1-0038",
+          "en": "prejudiced",
+          "fa": "متعصب",
+          "example": "Few people will admit to being racially prejudiced."
+        },
+        {
+          "id": "en-c1-0039",
+          "en": "influential",
+          "fa": "پرنفوذ",
+          "example": "Her father’s very influential."
+        },
+        {
+          "id": "en-c1-0040",
+          "en": "tolerant",
+          "fa": "باگذشت",
+          "example": "we must be tolerant of others."
+        },
+        {
+          "id": "en-c1-0041",
+          "en": "tedious",
+          "fa": "خسته‌کننده",
+          "example": "The tedious lecture bored most of the audience."
+        },
+        {
+          "id": "en-c1-0042",
+          "en": "biased",
+          "fa": "متعصبانه",
+          "example": "A biased piece of writing"
+        },
+        {
+          "id": "en-c1-0043",
+          "en": "extrovert",
+          "fa": "فرد برون‌گرا",
+          "example": "A natural extrovert, he mixes well in any social situation."
+        },
+        {
+          "id": "en-c1-0044",
+          "en": "outgoing",
+          "fa": "اجتماعی",
+          "example": "Anne is very outgoing, but her sister's quite shy."
+        },
+        {
+          "id": "en-c1-0045",
+          "en": "down-to-earth",
+          "fa": "واقع‌بین",
+          "example": "I like your down-to-earth approach to problem-solving."
+        },
+        {
+          "id": "en-c1-0046",
+          "en": "frustrated",
+          "fa": "درمانده",
+          "example": "It's very easy to get frustrated in this job."
+        },
+        {
+          "id": "en-c1-0047",
+          "en": "genius",
+          "fa": "نابغه",
+          "example": "Einstein was a genius."
+        },
+        {
+          "id": "en-c1-0048",
+          "en": "hilarious",
+          "fa": "(خیلی) خنده‌دار",
+          "example": "He told hilarious stories about his friends."
+        },
+        {
+          "id": "en-c1-0049",
+          "en": "naive",
+          "fa": "ساده‌لوح",
+          "example": "I can't believe you were so naive as to trust him!"
+        },
+        {
+          "id": "en-c1-0050",
+          "en": "dedicated",
+          "fa": "متعهد",
+          "example": "She is a dedicated teacher."
+        },
+        {
+          "id": "en-c1-0051",
+          "en": "insane",
+          "fa": "احمقانه",
+          "example": "The prisoners were slowly going insane."
+        },
+        {
+          "id": "en-c1-0052",
+          "en": "accusation",
+          "fa": "اتهام",
+          "example": "The accusations were not true."
+        },
+        {
+          "id": "en-c1-0053",
+          "en": "alleged",
+          "fa": "متهم",
+          "example": "the alleged killer"
+        },
+        {
+          "id": "en-c1-0054",
+          "en": "harassment",
+          "fa": "تعرض",
+          "example": "She accused her boss of harassment."
+        },
+        {
+          "id": "en-c1-0055",
+          "en": "declaration",
+          "fa": "اعلامیه",
+          "example": "the Declaration of Independence"
+        },
+        {
+          "id": "en-c1-0056",
+          "en": "prostitute",
+          "fa": "فاحشه"
+        },
+        {
+          "id": "en-c1-0057",
+          "en": "slavery",
+          "fa": "برده‌داری",
+          "example": "They campaigned for the abolition of slavery."
+        },
+        {
+          "id": "en-c1-0058",
+          "en": "municipal",
+          "fa": "شهری",
+          "example": "municipal councils"
+        },
+        {
+          "id": "en-c1-0059",
+          "en": "course of action",
+          "fa": "اقدام",
+          "example": "I think the best course of action would be to write to him."
+        },
+        {
+          "id": "en-c1-0060",
+          "en": "republic",
+          "fa": "جمهوری"
+        },
+        {
+          "id": "en-c1-0061",
+          "en": "obligatory",
+          "fa": "اجباری",
+          "example": "The college authorities have now made these classes obligatory."
+        },
+        {
+          "id": "en-c1-0062",
+          "en": "amendment",
+          "fa": "اصلاحیه",
+          "example": "The 19th Amendment to the U.S. Constitution gave women the right to vote."
+        },
+        {
+          "id": "en-c1-0063",
+          "en": "supportive",
+          "fa": "حامی",
+          "example": "a supportive teacher"
+        },
+        {
+          "id": "en-c1-0064",
+          "en": "allegation",
+          "fa": "اتهام",
+          "example": "He denied the allegation that he had cheated."
+        },
+        {
+          "id": "en-c1-0065",
+          "en": "comply",
+          "fa": "پیروی کردن",
+          "example": "The pilot complied with instructions to descend."
+        },
+        {
+          "id": "en-c1-0066",
+          "en": "delegate",
+          "fa": "نماینده",
+          "example": "she must learn to delegate routine tasks to others."
+        },
+        {
+          "id": "en-c1-0067",
+          "en": "imprison",
+          "fa": "زندانی کردن",
+          "example": "Some young mothers feel imprisoned in their own homes."
+        },
+        {
+          "id": "en-c1-0068",
+          "en": "inspection",
+          "fa": "بازرسی",
+          "example": "Her passport seemed legitimate, but on closer inspection, it was found to have been altered."
+        },
+        {
+          "id": "en-c1-0069",
+          "en": "left-wing",
+          "fa": "جناح چپ (گرایش سیاسی)"
+        },
+        {
+          "id": "en-c1-0070",
+          "en": "opposed",
+          "fa": "مخالف",
+          "example": "Mom is strongly opposed to my learning to drive."
+        },
+        {
+          "id": "en-c1-0071",
+          "en": "globalization",
+          "fa": "جهانی‌سازی",
+          "example": "We must take advantage of the globalization of the commodity trading business."
+        },
+        {
+          "id": "en-c1-0072",
+          "en": "peasant",
+          "fa": "رعیت",
+          "example": "a peasant farmer"
+        },
+        {
+          "id": "en-c1-0073",
+          "en": "striker",
+          "fa": "اعتصاب‌کننده",
+          "example": "Managers have threatened to fire the strikers."
+        },
+        {
+          "id": "en-c1-0074",
+          "en": "diplomatic",
+          "fa": "دیپلماتیک"
+        },
+        {
+          "id": "en-c1-0075",
+          "en": "nomination",
+          "fa": "نامزدی (در انتخابات و برای دریافت جایزه)",
+          "example": "He has had nine Oscar nominations."
+        },
+        {
+          "id": "en-c1-0076",
+          "en": "nominate",
+          "fa": "کاندید کردن",
+          "example": "The president nominated him for Secretary of State."
+        },
+        {
+          "id": "en-c1-0077",
+          "en": "upper class",
+          "fa": "طبقه فرادست جامعه",
+          "example": "an upper-class accent"
+        },
+        {
+          "id": "en-c1-0078",
+          "en": "negotiation",
+          "fa": "مذاکره",
+          "example": "peace negotiations"
+        },
+        {
+          "id": "en-c1-0079",
+          "en": "middle class",
+          "fa": "طبقه‌ متوسط جامعه",
+          "example": "the urbanization and expansion of the middle class"
+        },
+        {
+          "id": "en-c1-0080",
+          "en": "panel",
+          "fa": "گروه",
+          "example": "One of the glass panels in the front door was cracked."
+        },
+        {
+          "id": "en-c1-0081",
+          "en": "corruption",
+          "fa": "فساد",
+          "example": "the corruption of innocent young children"
+        },
+        {
+          "id": "en-c1-0082",
+          "en": "leadership",
+          "fa": "رهبری",
+          "example": "different styles of leadership"
+        },
+        {
+          "id": "en-c1-0083",
+          "en": "discrimination",
+          "fa": "تبعیض",
+          "example": "Religious discrimination"
+        },
+        {
+          "id": "en-c1-0084",
+          "en": "injustice",
+          "fa": "بی‌عدالتی",
+          "example": "They were aware of the injustices of the system."
+        },
+        {
+          "id": "en-c1-0085",
+          "en": "sue",
+          "fa": "شکایت کردن",
+          "example": "They threatened to sue if the work was not completed."
+        },
+        {
+          "id": "en-c1-0086",
+          "en": "torture",
+          "fa": "شکنجه",
+          "example": "His confession was obtained under torture."
+        },
+        {
+          "id": "en-c1-0087",
+          "en": "bully",
+          "fa": "گردن کلفت",
+          "example": "playground bullies"
+        },
+        {
+          "id": "en-c1-0088",
+          "en": "riot",
+          "fa": "آشوب",
+          "example": "The march turned into a riot when the crowd found the way was blocked."
+        },
+        {
+          "id": "en-c1-0089",
+          "en": "eligible",
+          "fa": "واجد شرایط",
+          "example": "When are you eligible to vote in your country?"
+        },
+        {
+          "id": "en-c1-0090",
+          "en": "corrupt",
+          "fa": "فاسد (از نظر اخلاقی)",
+          "example": "The whole system is corrupt."
+        },
+        {
+          "id": "en-c1-0091",
+          "en": "bribe",
+          "fa": "رشوه دادن",
+          "example": "He accepts bribes all the time."
+        },
+        {
+          "id": "en-c1-0092",
+          "en": "attorney",
+          "fa": "وکیل",
+          "example": "She was made her father's attorney when he became ill."
+        },
+        {
+          "id": "en-c1-0093",
+          "en": "convention",
+          "fa": "سنت",
+          "example": "The party held its biennial convention."
+        },
+        {
+          "id": "en-c1-0094",
+          "en": "humanity",
+          "fa": "بشریت",
+          "example": "Jennifer has always been more interested in humanities than science."
+        },
+        {
+          "id": "en-c1-0095",
+          "en": "innocence",
+          "fa": "بی‌گناهی",
+          "example": "The prisoner’s family is convinced of her innocence."
+        },
+        {
+          "id": "en-c1-0096",
+          "en": "ethnic",
+          "fa": "قومی",
+          "example": "ethnic and cultural rights and traditions"
+        },
+        {
+          "id": "en-c1-0097",
+          "en": "cosmopolitan",
+          "fa": "دنیادیده",
+          "example": "Jamaica is a very cosmopolitan island."
+        },
+        {
+          "id": "en-c1-0098",
+          "en": "constitution",
+          "fa": "قانون اساسی",
+          "example": "The U.S. Constitution"
+        },
+        {
+          "id": "en-c1-0099",
+          "en": "discriminate",
+          "fa": "تبعیض قائل شدن",
+          "example": "This company discriminates against women, it pays them less than men for doing the same work."
+        },
+        {
+          "id": "en-c1-0100",
+          "en": "working class",
+          "fa": "طبقه کارگر",
+          "example": "the political party of the working class"
+        },
+        {
+          "id": "en-c1-0101",
+          "en": "verdict",
+          "fa": "حکم",
+          "example": "Baffled by the verdict, the prosecutor felt that the evidence had been ignored."
+        },
+        {
+          "id": "en-c1-0102",
+          "en": "smuggle",
+          "fa": "قاچاق کردن",
+          "example": "He managed to smuggle a gun into the prison."
+        },
+        {
+          "id": "en-c1-0103",
+          "en": "conservative",
+          "fa": "محافظه‌کارانه",
+          "example": "conservatives are a serious threat to religious freedom."
+        },
+        {
+          "id": "en-c1-0104",
+          "en": "controversy",
+          "fa": "مشاجره",
+          "example": "Her latest book has engendered a lot of controversy."
+        },
+        {
+          "id": "en-c1-0105",
+          "en": "hostile",
+          "fa": "مخالف",
+          "example": "She was openly hostile towards her parents."
+        },
+        {
+          "id": "en-c1-0106",
+          "en": "elite",
+          "fa": "نخبه",
+          "example": "an elite group of business leaders"
+        },
+        {
+          "id": "en-c1-0107",
+          "en": "enforce",
+          "fa": "به اجرا درآوردن",
+          "example": "How will they enforce the new law?"
+        },
+        {
+          "id": "en-c1-0108",
+          "en": "alert",
+          "fa": "هشیار",
+          "example": "A good driver is always alert."
+        },
+        {
+          "id": "en-c1-0109",
+          "en": "ally",
+          "fa": "دوست",
+          "example": "a close ally and friend of the prime minister"
+        },
+        {
+          "id": "en-c1-0110",
+          "en": "empire",
+          "fa": "امپراتوری",
+          "example": "the Roman Empire"
+        },
+        {
+          "id": "en-c1-0111",
+          "en": "boundary",
+          "fa": "مرز",
+          "example": "Residents are opposed to the prison being built within the city boundary."
+        },
+        {
+          "id": "en-c1-0112",
+          "en": "reign",
+          "fa": "دوران فرمانروایی",
+          "example": "the reign of Henry VIII"
+        },
+        {
+          "id": "en-c1-0113",
+          "en": "successor",
+          "fa": "جانشین",
+          "example": "He is her most likely successor."
+        },
+        {
+          "id": "en-c1-0114",
+          "en": "emperor",
+          "fa": "امپراتور",
+          "example": "the Emperor Napoleon"
+        },
+        {
+          "id": "en-c1-0115",
+          "en": "warrior",
+          "fa": "مبارز",
+          "example": "a warrior nation"
+        },
+        {
+          "id": "en-c1-0116",
+          "en": "heroic",
+          "fa": "قهرمانانه",
+          "example": "A national flag can motivate citizens to heroic deeds."
+        },
+        {
+          "id": "en-c1-0117",
+          "en": "tank",
+          "fa": "تانک",
+          "example": "Tanks rolled into the city at dawn."
+        },
+        {
+          "id": "en-c1-0118",
+          "en": "noble",
+          "fa": "نجیب",
+          "example": "He was a generous, noble man."
+        },
+        {
+          "id": "en-c1-0119",
+          "en": "reinforce",
+          "fa": "تقویت کردن",
+          "example": "All buildings are now reinforced to withstand earthquakes."
+        },
+        {
+          "id": "en-c1-0120",
+          "en": "campaign",
+          "fa": "کمپین",
+          "example": "The school is campaigning for new computer equipment."
+        },
+        {
+          "id": "en-c1-0121",
+          "en": "federation",
+          "fa": "فدراسیون"
+        },
+        {
+          "id": "en-c1-0122",
+          "en": "norm",
+          "fa": "عرف",
+          "example": "Short-term job contracts are the norm nowadays."
+        },
+        {
+          "id": "en-c1-0123",
+          "en": "restrict",
+          "fa": "محدود کردن",
+          "example": "I restrict myself to one cup of coffee a day."
+        },
+        {
+          "id": "en-c1-0124",
+          "en": "regulate",
+          "fa": "تنظیم کردن",
+          "example": "This valve regulates the flow of water."
+        },
+        {
+          "id": "en-c1-0125",
+          "en": "federal",
+          "fa": "فدرال",
+          "example": "a federal system of rule"
+        },
+        {
+          "id": "en-c1-0126",
+          "en": "sector",
+          "fa": "بخش",
+          "example": "In the financial sector, banks and insurance companies have both lost a lot of money."
+        },
+        {
+          "id": "en-c1-0127",
+          "en": "ministry",
+          "fa": "وزارت",
+          "example": "a Foreign Ministry spokesman"
+        },
+        {
+          "id": "en-c1-0128",
+          "en": "liberal",
+          "fa": "روشن‌فکرانه",
+          "example": "She is very liberal with her money."
+        },
+        {
+          "id": "en-c1-0129",
+          "en": "restrain",
+          "fa": "جلوی کسی را گرفتن",
+          "example": "I had to restrain myself from shouting at him."
+        },
+        {
+          "id": "en-c1-0130",
+          "en": "pursue",
+          "fa": "دنبال کردن",
+          "example": "Ernie rowed up the river, pursuing it to its source."
+        },
+        {
+          "id": "en-c1-0131",
+          "en": "civil",
+          "fa": "مدنی",
+          "example": "In a civil suit against his neighbor, Barney claimed that the neighbor's dog had bitten him."
+        },
+        {
+          "id": "en-c1-0132",
+          "en": "radical",
+          "fa": "بنیادی",
+          "example": "He acts like a radical."
+        },
+        {
+          "id": "en-c1-0133",
+          "en": "inspect",
+          "fa": "بازرسی کردن",
+          "example": "The plants are regularly inspected for disease."
+        },
+        {
+          "id": "en-c1-0134",
+          "en": "detect",
+          "fa": "تشخیص دادن"
+        },
+        {
+          "id": "en-c1-0135",
+          "en": "monitor",
+          "fa": "کنترل کردن",
+          "example": "I bought a bigger monitor for my computer."
+        },
+        {
+          "id": "en-c1-0136",
+          "en": "impose",
+          "fa": "تحمیل کردن",
+          "example": "I don't want them to impose their religious beliefs on my children."
+        },
+        {
+          "id": "en-c1-0137",
+          "en": "mislead",
+          "fa": "فریب دادن",
+          "example": "He deliberately misled us about the nature of their relationship."
+        },
+        {
+          "id": "en-c1-0138",
+          "en": "misinform",
+          "fa": "اطلاعات غلط دادن",
+          "example": "The parents had been misinformed about the incident."
+        },
+        {
+          "id": "en-c1-0139",
+          "en": "abuse",
+          "fa": "فحش",
+          "example": "Brutal abuse of children in the orphanage was disclosed by the investigation."
+        },
+        {
+          "id": "en-c1-0140",
+          "en": "misuse",
+          "fa": "سوءاستفاده کردن",
+          "example": "He misused his position to obtain money dishonestly."
+        },
+        {
+          "id": "en-c1-0141",
+          "en": "accepted",
+          "fa": "مورد قبول",
+          "example": "an accepted apology"
+        },
+        {
+          "id": "en-c1-0142",
+          "en": "continual",
+          "fa": "پی در پی",
+          "example": "We have had continual problems with this machine."
+        },
+        {
+          "id": "en-c1-0143",
+          "en": "prospective",
+          "fa": "آینده",
+          "example": "Prospective buyers"
+        },
+        {
+          "id": "en-c1-0144",
+          "en": "reassuring",
+          "fa": "اطمینان‌بخش",
+          "example": "a reassuring smile"
+        }
+      ]
+    }
+  ]
+}

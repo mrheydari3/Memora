@@ -1,0 +1,211 @@
+/**
+ * Prototype domain types.
+ *
+ * Deliberately separate from `data/types.ts`: the prototype models a fixed
+ * curriculum with per-word memory state, not decks and cards. Keeping its own
+ * types means no production module is imported for data shape, so production
+ * storage can never be read or written by the prototype.
+ */
+
+export type LevelCode = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
+
+export type VocabWord = {
+  /** Stable id from the curriculum: `en-a1-0001`. Survives content corrections. */
+  id: string;
+  /** English headword. */
+  en: string;
+  /** Persian meaning as bundled. Displayed verbatim, RTL. */
+  fa: string;
+  /** First bundled English example sentence, when the source has one. */
+  example?: string;
+};
+
+export type MemoryState = 'New' | 'Learning' | 'Review' | 'Relearning';
+
+/** A word's memory record. `state` mirrors FSRS; the rest is bookkeeping. */
+export type Memory = {
+  due: string;
+  stability: number;
+  difficulty: number;
+  elapsedDays: number;
+  scheduledDays: number;
+  reps: number;
+  lapses: number;
+  state: MemoryState;
+  lastReview: string | null;
+  learningSteps: number;
+  /** How many times the word has been displayed in a lesson. */
+  exposures: number;
+  correct: number;
+  wrong: number;
+  introducedAt: string | null;
+  /** Last rating given (1 Again … 4 Easy), for weakness reasoning. */
+  lastRating: Rating | null;
+};
+
+export type Rating = 1 | 2 | 3 | 4;
+
+export type ReviewEvent = {
+  id: string;
+  wordId: string;
+  at: string;
+  rating: Rating;
+  correct: boolean;
+  /** Only lesson and scheduled review may affect FSRS; practice never does. */
+  source: 'lesson' | 'review';
+};
+
+export type MistakeEvent = {
+  id: string;
+  wordId: string;
+  at: string;
+  exercise: string;
+  chosen: string;
+  expected: string;
+};
+
+export type LessonProgress = {
+  lessonId: string;
+  startedAt: string;
+  completedAt: string | null;
+  /** Words whose recall was answered — display alone does not count. */
+  introduced: string[];
+};
+
+export type PracticeMode =
+  | 'quick'
+  | 'reverse'
+  | 'spelling'
+  | 'listening'
+  | 'matching'
+  | 'cloze'
+  | 'speed'
+  | 'difficult'
+  | 'mixed';
+
+export type PracticeResult = {
+  id: string;
+  mode: PracticeMode;
+  at: string;
+  total: number;
+  correct: number;
+  durationMs: number;
+};
+
+export type Prefs = {
+  level: LevelCode;
+  dailyNewGoal: number;
+  dailyReviewLimit: number;
+  voice: 'en-US' | 'en-GB';
+  speechRate: number;
+  autoPronounce: boolean;
+  sound: boolean;
+  haptics: boolean;
+  reducedMotion: boolean;
+  offlineCache: boolean;
+  onboardingComplete: boolean;
+};
+
+export type Step =
+  | { kind: 'intro'; wordId: string }
+  | {
+      kind: 'choice';
+      wordId: string;
+      direction: 'en-fa' | 'fa-en';
+      prompt: string;
+      options: { id: string; text: string; correct: boolean }[];
+      /** Listening exercises hide the prompt and rely on speech playback. */
+      audio?: boolean;
+    }
+  | {
+      kind: 'spell';
+      wordId: string;
+      prompt: string;
+      hint: string;
+    }
+  | {
+      kind: 'cloze';
+      wordId: string;
+      before: string;
+      after: string;
+      answer: string;
+      hint: string;
+    }
+  | { kind: 'match'; wordId: string; pairs: { id: string; en: string; fa: string }[] }
+  | { kind: 'rate'; wordId: string };
+
+export type Answer = {
+  wordId: string;
+  stepIndex: number;
+  correct: boolean;
+  chosen: string;
+  expected: string;
+  at: string;
+};
+
+export type ActiveSession = {
+  id: string;
+  kind: 'lesson' | 'review' | 'practice';
+  mode?: PracticeMode;
+  lessonId?: string;
+  label: string;
+  steps: Step[];
+  index: number;
+  answers: Answer[];
+  /** Stable denominator: set when the session is created and never recomputed. */
+  total: number;
+  startedAt: string;
+  revealed: boolean;
+  /** Set while the current step shows corrective feedback, before continuing. */
+  feedback: { correct: boolean; chosen: string; expected: string } | null;
+  /** Weighted units completed. A matching round counts once per pair. */
+  done: number;
+  finished: boolean;
+  /** Pre-review memory snapshots, newest last, for review undo. */
+  undo: { wordId: string; before: Memory; after: Memory }[];
+  /** Words answered for the first time in this session (lessons only). */
+  newlyIntroduced?: number;
+};
+
+export type SessionResult = {
+  kind: 'lesson' | 'review' | 'practice';
+  label: string;
+  lessonId?: string;
+  mode?: PracticeMode;
+  total: number;
+  correct: number;
+  durationMs: number;
+  /** Words whose recall was answered for the first time in this session. */
+  newWords: number;
+  words: { wordId: string; correct: boolean }[];
+  finishedAt: string;
+};
+
+export type StudyEntry = {
+  at: string;
+  kind: 'lesson' | 'review' | 'practice';
+  ms: number;
+  items: number;
+};
+
+export type AppState = {
+  version: 1;
+  scenario: string;
+  prefs: Prefs;
+  memory: Record<string, Memory>;
+  reviews: ReviewEvent[];
+  mistakes: MistakeEvent[];
+  bookmarks: string[];
+  lessons: Record<string, LessonProgress>;
+  practice: PracticeResult[];
+  session: ActiveSession | null;
+  /** Words introduced per local date key, for the daily new-word plan. */
+  newByDay: Record<string, number>;
+  /** Simulated device state for the offline journey. */
+  simulatedOffline: boolean;
+  /** Completed sessions, for recorded study time. */
+  studyLog: StudyEntry[];
+  /** The result screen reads this; sessions clear themselves when they finish. */
+  lastResult: SessionResult | null;
+  createdAt: string;
+};

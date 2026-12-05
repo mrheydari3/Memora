@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="648" viewBox="0 0 1440 648" role="img" aria-label="Practice wireframe at Desktop 1440">
+<rect width="1440" height="648" fill="#f6f7f9"/>
+<rect x="0" y="0" width="248" height="648" fill="#101522"/>
+<text x="20" y="40" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#e8ecf6">Memora</text>
+<rect x="12" y="72" width="224" height="34" rx="10" fill="rgba(79,110,247,0.18)"/>
+<circle cx="32" cy="89" r="6" fill="#4f6ef7"/>
+<text x="50" y="93" font-family="Inter, sans-serif" font-size="12" fill="#e8ecf6">Home</text>
+<rect x="12" y="118" width="224" height="34" rx="10" fill="transparent"/>
+<circle cx="32" cy="135" r="6" fill="#6b7280"/>
+<text x="50" y="139" font-family="Inter, sans-serif" font-size="12" fill="#9aa3b2">Learn</text>
+<rect x="12" y="164" width="224" height="34" rx="10" fill="transparent"/>
+<circle cx="32" cy="181" r="6" fill="#6b7280"/>
+<text x="50" y="185" font-family="Inter, sans-serif" font-size="12" fill="#9aa3b2">Review</text>
+<rect x="12" y="210" width="224" height="34" rx="10" fill="transparent"/>
+<circle cx="32" cy="227" r="6" fill="#6b7280"/>
+<text x="50" y="231" font-family="Inter, sans-serif" font-size="12" fill="#9aa3b2">Practice</text>
+<rect x="12" y="256" width="224" height="34" rx="10" fill="transparent"/>
+<circle cx="32" cy="273" r="6" fill="#6b7280"/>
+<text x="50" y="277" font-family="Inter, sans-serif" font-size="12" fill="#9aa3b2">Profile</text>
+<rect x="12" y="302" width="224" height="34" rx="10" fill="transparent"/>
+<circle cx="32" cy="319" r="6" fill="#6b7280"/>
+<text x="50" y="323" font-family="Inter, sans-serif" font-size="12" fill="#9aa3b2">Dictionary</text>
+<rect x="12" y="348" width="224" height="34" rx="10" fill="transparent"/>
+<circle cx="32" cy="365" r="6" fill="#6b7280"/>
+<text x="50" y="369" font-family="Inter, sans-serif" font-size="12" fill="#9aa3b2">Settings</text>
+<text x="280" y="24" font-family="Inter, sans-serif" font-size="10" letter-spacing="1.2" fill="#6b7280">DESKTOP 1440 · practice</text>
+<rect x="280" y="44" width="836" height="60" rx="10" fill="#e8ebf1" stroke="#c3c9d4" stroke-dasharray="0"/>
+<text x="294" y="64" text-anchor="start" font-family="Inter, sans-serif" font-size="11" fill="#0d1117">App bar — Practice · disclaimer</text>
+<rect x="280" y="116" width="836" height="48" rx="10" fill="#e8ebf1" stroke="#c3c9d4" stroke-dasharray="4 3"/>
+<text x="294" y="136" text-anchor="start" font-family="Inter, sans-serif" font-size="11" fill="#0d1117">Scope — level chips</text>
+<rect x="280" y="176" width="836" height="420" rx="10" fill="#e8ebf1" stroke="#c3c9d4" stroke-dasharray="4 3"/>
+<rect x="288" y="184" width="268" height="404" rx="8" fill="#ffffff" stroke="#c3c9d4"/>
+<rect x="564" y="184" width="268" height="404" rx="8" fill="#ffffff" stroke="#c3c9d4"/>
+<rect x="840" y="184" width="268" height="404" rx="8" fill="#ffffff" stroke="#c3c9d4"/>
+<text x="294" y="196" text-anchor="start" font-family="Inter, sans-serif" font-size="11" fill="#0d1117">Mode cards — 9</text>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="794" viewBox="0 0 390 794" role="img" aria-label="Learn — level detail wireframe at Mobile 390">
+<rect width="390" height="794" fill="#f6f7f9"/>
+<text x="16" y="24" font-family="Inter, sans-serif" font-size="10" letter-spacing="1.2" fill="#6b7280">MOBILE 390 · level</text>
+<rect x="16" y="44" width="358" height="52" rx="10" fill="#e8ebf1" stroke="#c3c9d4" stroke-dasharray="0"/>
+<text x="30" y="64" text-anchor="start" font-family="Inter, sans-serif" font-size="11" fill="#0d1117">App bar — back · A1</text>
+<rect x="16" y="108" width="358" height="132" rx="10" fill="#d6dbe4" stroke="#c3c9d4" stroke-dasharray="4 3"/>
+<text x="30" y="128" text-anchor="start" font-family="Inter, sans-serif" font-size="11" fill="#0d1117">Level header — name, blurb, progress</text>
+<rect x="16" y="252" width="358" height="84" rx="10" fill="#e8ebf1" stroke="#c3c9d4" stroke-dasharray="4 3"/>
+<rect x="24" y="260" width="108.66666666666667" height="68" rx="8" fill="#ffffff" stroke="#c3c9d4"/>
+<rect x="140.66666666666669" y="260" width="108.66666666666667" height="68" rx="8" fill="#ffffff" stroke="#c3c9d4"/>
+<rect x="257.33333333333337" y="260" width="108.66666666666667" height="68" rx="8" fill="#ffffff" stroke="#c3c9d4"/>
+<text x="30" y="272" text-anchor="start" font-family="Inter, sans-serif" font-size="11" fill="#0d1117">Stats strip — words · lessons · done</text>
+<rect x="16" y="348" width="358" height="330" rx="10" fill="#e8ebf1" stroke="#c3c9d4" stroke-dasharray="4 3"/>
+<rect x="26" y="358" width="338" height="16" rx="6" fill="#ffffff" stroke="#c3c9d4"/>
+<rect x="26" y="402" width="338" height="16" rx="6" fill="#ffffff" stroke="#c3c9d4"/>
+<rect x="26" y="446" width="338" height="16" rx="6" fill="#ffffff" stroke="#c3c9d4"/>
+<rect x="26" y="490" width="338" height="16" rx="6" fill="#ffffff" stroke="#c3c9d4"/>
+<text x="30" y="368" text-anchor="start" font-family="Inter, sans-serif" font-size="11" fill="#0d1117">Unit rows with lesson counts</text>
+<rect x="16" y="718" width="358" height="64" rx="18" fill="#101522"/>
+<circle cx="51.8" cy="740" r="8" fill="#4f6ef7"/>
+<text x="51.8" y="764" text-anchor="middle" font-family="Inter, sans-serif" font-size="9" fill="#e8ecf6">Home</text>
+<circle cx="123.39999999999999" cy="740" r="8" fill="#5b6472"/>
+<text x="123.39999999999999" y="764" text-anchor="middle" font-family="Inter, sans-serif" font-size="9" fill="#7f8896">Learn</text>
+<circle cx="195" cy="740" r="8" fill="#5b6472"/>
+<text x="195" y="764" text-anchor="middle" font-family="Inter, sans-serif" font-size="9" fill="#7f8896">Review</text>
+<circle cx="266.59999999999997" cy="740" r="8" fill="#5b6472"/>
+<text x="266.59999999999997" y="764" text-anchor="middle" font-family="Inter, sans-serif" font-size="9" fill="#7f8896">Practice</text>
+<circle cx="338.2" cy="740" r="8" fill="#5b6472"/>
+<text x="338.2" y="764" text-anchor="middle" font-family="Inter, sans-serif" font-size="9" fill="#7f8896">Profile</text>
+</svg>

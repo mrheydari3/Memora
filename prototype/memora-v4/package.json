@@ -1,0 +1,34 @@
+{
+  "name": "memora-v4-prototype",
+  "private": true,
+  "version": "4.0.0-prototype.1",
+  "type": "module",
+  "description": "Memora 4.0 Stage One interactive prototype. Isolated from the production app: own entry point, fixtures, storage namespace and commands.",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5184",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5185",
+    "typecheck": "tsc --noEmit",
+    "fixtures": "node scripts/extract-vocabulary.mjs",
+    "reset": "node scripts/reset.mjs",
+    "verify:responsive": "node scripts/responsive.mjs",
+    "verify:flows": "node scripts/walkthrough.mjs",
+    "verify:a11y": "node scripts/a11y.mjs",
+    "verify:zoom": "node scripts/zoom.mjs",
+    "verify:visual": "node scripts/visual.mjs",
+    "wireframes": "node scripts/wireframes.mjs",
+    "test": "node scripts/walkthrough.mjs --logic-only"
+  },
+  "dependencies": {
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "ts-fsrs": "^5.4.1"
+  },
+  "devDependencies": {
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "^4.14.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

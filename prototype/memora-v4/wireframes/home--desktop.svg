@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="850" viewBox="0 0 1440 850" role="img" aria-label="Home wireframe at Desktop 1440">
+<rect width="1440" height="850" fill="#f6f7f9"/>
+<rect x="0" y="0" width="248" height="850" fill="#101522"/>
+<text x="20" y="40" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#e8ecf6">Memora</text>
+<rect x="12" y="72" width="224" height="34" rx="10" fill="rgba(79,110,247,0.18)"/>
+<circle cx="32" cy="89" r="6" fill="#4f6ef7"/>
+<text x="50" y="93" font-family="Inter, sans-serif" font-size="12" fill="#e8ecf6">Home</text>
+<rect x="12" y="118" width="224" height="34" rx="10" fill="transparent"/>
+<circle cx="32" cy="135" r="6" fill="#6b7280"/>
+<text x="50" y="139" font-family="Inter, sans-serif" font-size="12" fill="#9aa3b2">Learn</text>
+<rect x="12" y="164" width="224" height="34" rx="10" fill="transparent"/>
+<circle cx="32" cy="181" r="6" fill="#6b7280"/>
+<text x="50" y="185" font-family="Inter, sans-serif" font-size="12" fill="#9aa3b2">Review</text>
+<rect x="12" y="210" width="224" height="34" rx="10" fill="transparent"/>
+<circle cx="32" cy="227" r="6" fill="#6b7280"/>
+<text x="50" y="231" font-family="Inter, sans-serif" font-size="12" fill="#9aa3b2">Practice</text>
+<rect x="12" y="256" width="224" height="34" rx="10" fill="transparent"/>
+<circle cx="32" cy="273" r="6" fill="#6b7280"/>
+<text x="50" y="277" font-family="Inter, sans-serif" font-size="12" fill="#9aa3b2">Profile</text>
+<rect x="12" y="302" width="224" height="34" rx="10" fill="transparent"/>
+<circle cx="32" cy="319" r="6" fill="#6b7280"/>
+<text x="50" y="323" font-family="Inter, sans-serif" font-size="12" fill="#9aa3b2">Dictionary</text>
+<rect x="12" y="348" width="224" height="34" rx="10" fill="transparent"/>
+<circle cx="32" cy="365" r="6" fill="#6b7280"/>
+<text x="50" y="369" font-family="Inter, sans-serif" font-size="12" fill="#9aa3b2">Settings</text>
+<text x="280" y="24" font-family="Inter, sans-serif" font-size="10" letter-spacing="1.2" fill="#6b7280">DESKTOP 1440 · home</text>
+<rect x="280" y="44" width="836" height="52" rx="10" fill="#e8ebf1" stroke="#c3c9d4" stroke-dasharray="0"/>
+<text x="294" y="64" text-anchor="start" font-family="Inter, sans-serif" font-size="11" fill="#0d1117">App bar — greeting · streak · prototype tools</text>
+<rect x="280" y="108" width="836" height="168" rx="10" fill="#d6dbe4" stroke="#c3c9d4" stroke-dasharray="4 3"/>
+<text x="294" y="128" text-anchor="start" font-family="Inter, sans-serif" font-size="11" fill="#0d1117">Recommendation card — resume / overdue / due / new</text>
+<rect x="280" y="288" width="836" height="88" rx="10" fill="#e8ebf1" stroke="#c3c9d4" stroke-dasharray="4 3"/>
+<rect x="288" y="296" width="268" height="72" rx="8" fill="#ffffff" stroke="#c3c9d4"/>
+<rect x="564" y="296" width="268" height="72" rx="8" fill="#ffffff" stroke="#c3c9d4"/>
+<rect x="840" y="296" width="268" height="72" rx="8" fill="#ffffff" stroke="#c3c9d4"/>
+<text x="294" y="308" text-anchor="start" font-family="Inter, sans-serif" font-size="11" fill="#0d1117">Today: due · new left · minutes</text>
+<rect x="280" y="388" width="836" height="150" rx="10" fill="#e8ebf1" stroke="#c3c9d4" stroke-dasharray="4 3"/>
+<text x="294" y="408" text-anchor="start" font-family="Inter, sans-serif" font-size="11" fill="#0d1117">Continue the path — next lesson, level chips</text>
+<rect x="280" y="550" width="836" height="116" rx="10" fill="#e8ebf1" stroke="#c3c9d4" stroke-dasharray="4 3"/>
+<rect x="288" y="558" width="268" height="100" rx="8" fill="#ffffff" stroke="#c3c9d4"/>
+<rect x="564" y="558" width="268" height="100" rx="8" fill="#ffffff" stroke="#c3c9d4"/>
+<rect x="840" y="558" width="268" height="100" rx="8" fill="#ffffff" stroke="#c3c9d4"/>
+<text x="294" y="570" text-anchor="start" font-family="Inter, sans-serif" font-size="11" fill="#0d1117">Quick practice — 3 tiles</text>
+<rect x="280" y="678" width="836" height="120" rx="10" fill="#e8ebf1" stroke="#c3c9d4" stroke-dasharray="4 3"/>
+<rect x="300" y="772" width="71.07142857142857" height="14" rx="4" fill="#4f6ef7" opacity="0.55"/>
+<rect x="413.7142857142857" y="735" width="71.07142857142857" height="51" rx="4" fill="#4f6ef7" opacity="0.55"/>
+<rect x="527.4285714285714" y="698" width="71.07142857142857" height="88" rx="4" fill="#4f6ef7" opacity="0.55"/>
+<rect x="641.1428571428571" y="741" width="71.07142857142857" height="45" rx="4" fill="#4f6ef7" opacity="0.55"/>
+<rect x="754.8571428571429" y="704" width="71.07142857142857" height="82" rx="4" fill="#4f6ef7" opacity="0.55"/>
+<rect x="868.5714285714286" y="747" width="71.07142857142857" height="39" rx="4" fill="#4f6ef7" opacity="0.55"/>
+<rect x="982.2857142857143" y="710" width="71.07142857142857" height="76" rx="4" fill="#4f6ef7" opacity="0.55"/>
+<text x="294" y="698" text-anchor="start" font-family="Inter, sans-serif" font-size="11" fill="#0d1117">Weekly activity</text>
+</svg>

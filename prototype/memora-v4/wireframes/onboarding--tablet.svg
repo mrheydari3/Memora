@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="834" height="586" viewBox="0 0 834 586" role="img" aria-label="Onboarding — step 1 to 5 wireframe at Tablet 834">
+<rect width="834" height="586" fill="#f6f7f9"/>
+<text x="24" y="24" font-family="Inter, sans-serif" font-size="10" letter-spacing="1.2" fill="#6b7280">TABLET 834 · onboarding</text>
+<rect x="24" y="44" width="786" height="40" rx="10" fill="#e8ebf1" stroke="#c3c9d4" stroke-dasharray="4 3"/>
+<text x="38" y="64" text-anchor="start" font-family="Inter, sans-serif" font-size="11" fill="#0d1117">Brand + step counter (1 of 5)</text>
+<rect x="24" y="96" width="786" height="10" rx="10" fill="#e8ebf1" stroke="#c3c9d4" stroke-dasharray="4 3"/>
+<text x="38" y="116" text-anchor="start" font-family="Inter, sans-serif" font-size="11" fill="#0d1117">Progress segments</text>
+<rect x="24" y="118" width="786" height="96" rx="10" fill="#e8ebf1" stroke="#c3c9d4" stroke-dasharray="4 3"/>
+<text x="38" y="138" text-anchor="start" font-family="Inter, sans-serif" font-size="11" fill="#0d1117">Headline + subhead</text>
+<rect x="24" y="226" width="786" height="150" rx="10" fill="#e8ebf1" stroke="#c3c9d4" stroke-dasharray="4 3"/>
+<rect x="34" y="236" width="766" height="16" rx="6" fill="#ffffff" stroke="#c3c9d4"/>
+<rect x="34" y="280" width="766" height="16" rx="6" fill="#ffffff" stroke="#c3c9d4"/>
+<text x="38" y="246" text-anchor="start" font-family="Inter, sans-serif" font-size="11" fill="#0d1117">Three value rows</text>
+<rect x="24" y="388" width="786" height="52" rx="10" fill="#4f6ef7" stroke="#4f6ef7" stroke-dasharray="4 3"/>
+<text x="417" y="408" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#ffffff">Primary CTA — Get started</text>
+<rect x="24" y="452" width="786" height="18" rx="10" fill="#e8ebf1" stroke="#c3c9d4" stroke-dasharray="4 3"/>
+<text x="38" y="472" text-anchor="start" font-family="Inter, sans-serif" font-size="11" fill="#0d1117">Privacy line</text>
+<rect x="24" y="510" width="786" height="64" rx="18" fill="#101522"/>
+<circle cx="102.6" cy="532" r="8" fill="#4f6ef7"/>
+<text x="102.6" y="556" text-anchor="middle" font-family="Inter, sans-serif" font-size="9" fill="#e8ecf6">Home</text>
+<circle cx="259.79999999999995" cy="532" r="8" fill="#5b6472"/>
+<text x="259.79999999999995" y="556" text-anchor="middle" font-family="Inter, sans-serif" font-size="9" fill="#7f8896">Learn</text>
+<circle cx="417" cy="532" r="8" fill="#5b6472"/>
+<text x="417" y="556" text-anchor="middle" font-family="Inter, sans-serif" font-size="9" fill="#7f8896">Review</text>
+<circle cx="574.1999999999999" cy="532" r="8" fill="#5b6472"/>
+<text x="574.1999999999999" y="556" text-anchor="middle" font-family="Inter, sans-serif" font-size="9" fill="#7f8896">Practice</text>
+<circle cx="731.4" cy="532" r="8" fill="#5b6472"/>
+<text x="731.4" y="556" text-anchor="middle" font-family="Inter, sans-serif" font-size="9" fill="#7f8896">Profile</text>
+</svg>
