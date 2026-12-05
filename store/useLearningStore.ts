@@ -72,6 +72,15 @@ export const useLearningStore = create<LearningStore>((set, get) => {
       }
       set({ loadError: null });
       try {
+        // E2E seam: tests can hold hydration open to inspect the skeleton.
+        // Development only, and empty unless a test sets the session key.
+        let testDelay = 0;
+        if (process.env.NODE_ENV !== 'production' && typeof window !== 'undefined') {
+          testDelay = Number(window.sessionStorage?.getItem('memora:test:hydrate-delay') ?? 0);
+        }
+        if (Number.isFinite(testDelay) && testDelay > 0) {
+          await new Promise((resolve) => setTimeout(resolve, testDelay));
+        }
         const state = await loadLearningState();
         loadedOnce = true;
         set({ state, loaded: true });

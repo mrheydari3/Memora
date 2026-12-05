@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
+  Animated,
   Platform,
   Pressable,
   StyleSheet,
   View,
   useWindowDimensions,
+  type DimensionValue,
   type ViewStyle,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -17,6 +19,7 @@ import { PageHeader } from '../v3/PageHeader';
 import { Surface } from '../v3/Surface';
 import { HeaderIcon } from '../v3/HeaderIcon';
 import { colors, fills, iconSize, radii, spacing } from '../../theme/tokens';
+import { useReducedMotion, useSharedShimmer } from '../../motion';
 import { v3 } from '../../theme/v3';
 import { speak } from '../../services/tts';
 import type { LevelCode, Memory, VocabWord } from '../../services/engines/types';
@@ -74,6 +77,132 @@ export function Pane({
     <Surface tone={tone} style={style} testID={testID}>
       {children}
     </Surface>
+  );
+}
+
+/**
+ * A loading region with the same box as the content it replaces.
+ *
+ * The group holds its space for a short beat before drawing: a fast storage
+ * read never flashes placeholders. One shared shimmer drives every block, and
+ * reduced motion draws flat blocks instead. Placeholder blocks are hidden from
+ * assistive tech; the container announces a single busy progressbar.
+ */
+export function SkeletonGroup({
+  children,
+  label = 'Loading content',
+  delay = 300,
+  testID = 'skeleton-group',
+}: {
+  children: React.ReactNode;
+  label?: string;
+  delay?: number;
+  testID?: string;
+}) {
+  const [shown, setShown] = useState(delay <= 0);
+
+  useEffect(() => {
+    if (delay <= 0) {
+      setShown(true);
+      return undefined;
+    }
+    const timer = setTimeout(() => setShown(true), delay);
+    return () => clearTimeout(timer);
+  }, [delay]);
+
+  if (!shown) return null;
+  return (
+    <View
+      testID={testID}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      aria-busy
+      style={{ gap: 0 }}
+    >
+      {children}
+    </View>
+  );
+}
+
+/** A single placeholder block. It never carries text, so it is hidden from AT. */
+export function SkeletonBlock({
+  width = '100%',
+  height = 14,
+  radius = 6,
+  style,
+}: {
+  width?: DimensionValue;
+  height?: number;
+  radius?: number;
+  style?: ViewStyle | ViewStyle[];
+}) {
+  const shimmer = useSharedShimmer();
+  const reduced = useReducedMotion();
+  const [boxWidth, setBoxWidth] = useState(0);
+  const sweepWidth = Math.max(48, boxWidth * 0.6);
+  const translateX = shimmer.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-sweepWidth, boxWidth + sweepWidth],
+  });
+
+  return (
+    <View
+      testID="skeleton-block"
+      aria-hidden
+      onLayout={(event) => setBoxWidth(event.nativeEvent.layout.width)}
+      style={[
+        {
+          width,
+          height,
+          borderRadius: radius,
+          backgroundColor: fills.tile,
+          overflow: 'hidden',
+        },
+        style,
+      ]}
+    >
+      {!reduced && boxWidth > 0 ? (
+        <Animated.View
+          testID="skeleton-shimmer"
+          style={{
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            width: sweepWidth,
+            backgroundColor: colors.hairlineGhost,
+            transform: [{ translateX }],
+          }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+export function SkeletonText({
+  lines = 2,
+  lineHeight = 10,
+  gap = 8,
+  lastLineWidth = '62%',
+  style,
+}: {
+  lines?: number;
+  lineHeight?: number;
+  gap?: number;
+  lastLineWidth?: DimensionValue;
+  style?: ViewStyle | ViewStyle[];
+}) {
+  return (
+    <View style={[{ gap }, style]}>
+      {Array.from({ length: lines }).map((_, index) => (
+        <SkeletonBlock
+          key={index}
+          height={lineHeight}
+          radius={lineHeight / 2}
+          width={index === lines - 1 && lines > 1 ? lastLineWidth : '100%'}
+        />
+      ))}
+    </View>
   );
 }
 
