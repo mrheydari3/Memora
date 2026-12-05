@@ -1,18 +1,99 @@
 # CHANGELOG
 
 > **Historical record.** Entries below describe the app at their release date.
-> The current folder model is one flat list: no folder nests in another, folder
-> counts cover only decks filed directly in that folder, and there is no
-> Location/parent picker. Older entries that mention folder nesting, subtree
-> counts or child folders are history, not current behaviour.
+> Entries before 4.0 describe the v3 deck/folder/library/study/quiz app. Those
+> screens no longer ship; 4.0 is the five-tab English → Persian course. Folder
+> nesting, subtree counts, deck sessions and the quiz are history, not current
+> behaviour.
 
-## Unreleased — English with Persian
+## 4.0.0 — 5 December 2026
 
-- **One course ships:** a fresh install is the five English CEFR decks — **6,080 cards**, English word front, Persian meaning back, one example sentence — filed in their own English folder. The 1,817-card German starter deck is no longer bundled, and `data/germanVocab.ts` is deleted. This is the library a new visitor receives, offline, with no account.
-- **Existing libraries are left alone:** the load path still migrates the old placeholder decks (`deck-german-a1`, `deck-cs`, `deck-law`), but a German deck with study history is never deleted; its owner can remove it from the deck menu. New installs never create it.
-- **Discover is on-message:** the four starter decks are now English with Persian meanings — Travel English, Phrasal Verbs, Business English and Academic English — instead of French, Spanish, Japanese and medical English. Their backs are laid out right-to-left, and an imported copy declares `frontLanguage: 'en-US'`, so Study labels and reads the English front in English instead of inheriting an older saved voice.
-- **Speech defaults:** a new install reads the front in **English (en-US)** and the back in **Persian (fa-IR)**. Each English deck also carries `frontLanguage: 'en-US'`, so Study names and reads its fronts in English regardless of the global voice setting.
-- **The seed is the course:** `data/seed.ts` builds the shipped library from the same `buildEnglishDecks`/`buildEnglishCards` functions as the one-time delivery, so the first run and an upgraded library can never disagree about the English decks or their ids. `defaultFSRSState` moved to `data/fsrs-params.ts` so the seed and the card builders do not import each other.
+Memora 4.0 is the vocabulary-course release. The deck/folder library, deck
+study runner and 60-second quiz are gone; the app now ships one English →
+Persian curriculum and five learning destinations.
+
+### What is new
+
+- **One course:** 6,080 English words with Persian meanings across A1–C1,
+  arranged as **508 lessons** and **130 units** of four lessons. Each word has a
+  stable level-scoped id (`en-a1-0001` … `en-c1-1255`); examples are included
+  only where the bundled source provides one.
+- **Five destinations:** Home recommends one action; Learn exposes the full CEFR
+  path; Review runs scheduled FSRS-6 reviews; Practice offers nine unscored
+  modes; Profile owns statistics, achievements, saved/difficult words and
+  Settings.
+- **One session runner:** lessons, reviews and practice share a fixed
+  denominator, resume after reload, keyboard ratings and an undo that restores
+  the exact prior schedule. Practice never writes FSRS.
+- **Offline dictionary:** search over all 6,080 words in English or Persian,
+  with level/state filters, bookmarks, word detail and pronunciation.
+- **Evidence-based Profile:** level progress, streak, review/accuracy/activity
+  statistics, forecast, achievements and export, all derived from the stored
+  learning root.
+
+### What was removed
+
+- The complete v3 deck path: library shelf, folders, deck composer, add-card,
+  Discover, mass import, dev seeder, streak calendar, deck study runner and the
+  60-second quiz.
+- **13 routes**, including `/deck/*`, `/study/*`, `/quiz/*`, `/discover/*`,
+  `/add-deck`, `/mass-import`, `/dev`, `/streak`, `/settings/algorithm` and
+  `/settings/algorithm-advanced`.
+- **49 components** (31 v3 shelf/deck/folder/study/quiz components and 18
+  top-level primitives), **four stores** (`useDeckStore`, `useReviewStore`,
+  `useGameStore`, `useStreakStore`), the folder-transition hook, discovery and
+  import services, and the import parser.
+- **17 legacy e2e specs** and their visual baselines. Coverage was rewritten for
+  the shipping routes rather than kept against deleted screens.
+- `expo-web-browser`, dead shelf/composer CSS and the unused v3 token vocabulary.
+- `/library` remains as a redirect, now to Home for one release.
+
+### Migration
+
+- Existing v3 installs are backed up before the v4 root is written: collection
+  metadata in `memory:v4:backup:v3` and card bodies in 100-card chunks.
+- The migration preserves decks/cards, every FSRS field, review rows (including
+  deleted-card history), bookmarks, settings, starter-pack state and in-progress
+  v4 sessions. Never-answered cards stay out of review memory.
+- Counts are verified after the backup and after the root write. A failed
+  verification leaves the v3 data untouched and writes no root.
+- Rollback restores the upgrade-time snapshot exactly. It is **not** a merge:
+  activity after the upgrade is not written back into v3.
+- The full 6,080-card install stays under the 1 MB root / 2 MB per-chunk test
+  budget: **61 chunks**, root **4.9 KB** in the recorded web migration.
+
+### Accessibility and layout
+
+- Renamed **23 controls** that had `aria-label`s contradicting their visible
+  text on Learn, Practice, Dictionary and Lesson.
+- Brought every measured control to at least **44×44 CSS px**, including the
+  Dictionary chips (40–43px wide) and Profile’s “See all” link (41×20px).
+- Fixed 200% text clipping on Home search, Learn blurbs, Profile rows and
+  achievement progress; wrapped section metadata and constrained button boxes.
+- Added a keyboard-only Home → review → Results → Home regression with a visible
+  focus ring on every stop, 200% checks on six surfaces, and a responsive audit
+  at 320/390/768/1024/1440.
+
+### Measured
+
+| Gate | Result |
+| --- | --- |
+| TypeScript | 0 errors |
+| Unit | 310 / 310 |
+| Surfaces | 54 surfaces / 22 routes |
+| Playwright | 64 / 64 in 1.2 min |
+| axe | 0 violations across 18 routes |
+| Build JS | 2,801,794 B (v3 baseline 3,331,427 B) |
+| Build CSS | 12,205 B (baseline 14,091 B) |
+| Export | 87 files / 15 MB (baseline 91 / 16 MB) |
+
+### Release identity and limitations
+
+- `package.json`, `package-lock.json` and `app.json` are **4.0.0**; the PWA cache
+  is **`memory-v8`**.
+- Chromium is verified; Firefox/WebKit, native devices and browser pinch-zoom are
+  not. The two public-release blockers remain the Android device migration proof
+  and written permission for the b-amooz Persian glosses.
 
 ## v3.2.0 — Phone-first UI
 
