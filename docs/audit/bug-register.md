@@ -40,7 +40,7 @@ Phase One implemented BUG-01, BUG-02, and BUG-34 on `repair/v4-audit`. Their
 status remains the baseline classification above; resolution evidence is
 recorded in each entry and in
 [repository-audit.md](./repository-audit.md#10-phase-one-result-on-the-repair-branch).
-No later-phase bug is marked fixed.
+Later phases record their resolution evidence and status in each entry.
 
 ## Register
 
@@ -693,24 +693,33 @@ No later-phase bug is marked fixed.
 ### BUG-30 — Fixed 24-hour streaks fail across DST
 
 - **Severity:** Medium
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `services/engines/stats.ts:121-134`,
-  `services/engines/format.ts:42-46`
+  `services/engines/format.ts:42-46`, `data/streak.ts`
 - **Reproduction:** In `TZ=Europe/Berlin`, reviews on 2026-03-28, 2026-03-29 and
   2026-03-30 produce streak 2, not 3, because midnights differ by 23 hours.
 - **Expected:** local calendar-day streak arithmetic.
 - **Actual:** subtracts fixed `86_400_000` milliseconds.
 - **Root cause:** streak code uses durations instead of date keys.
-- **Implemented solution:** Phase Five.
-- **Regression test:** planned Berlin spring/fall DST cases.
-- **Verification:** engine reproduction supplied by the engine audit; no browser
-  run.
-- **Remaining limitation:** other time zones need the same table-driven test.
+- **Implemented solution:** `5719dbd` makes `data/streak.ts` the only streak
+  arithmetic. `computeStreakStatsForDays()` builds a set of explicit local date
+  keys, steps with `addLocalDays`, and accepts normalized protected days. v4
+  `stats.streaks()` feeds it every study day (scheduled reviews, lesson answers,
+  practice and study log), plus legacy `streakSkips` hydrated from the root.
+- **Regression test:** `stats.test.ts` covers 23:50 then 00:10 as two days, a
+  no-work gap, a protected day that bridges without incrementing, Berlin spring
+  and autumn DST, and identical local dates in Berlin, New York, Tehran and
+  Auckland. `persistence.test.ts` covers legacy skip hydration.
+- **Verification:** `5719dbd` passes `tsc`, 358/358 unit tests, 11/11 surfaces,
+  13/13 fixtures, 62 design files, 95/95 e2e and 6/6 boot.
+- **Remaining limitation:** the day boundary is the device local zone. Travel
+  between zones can therefore change which local day a timestamp belongs to,
+  by design; no stored event is rewritten.
 
 ### BUG-31 — Scheduled-review achievements include lesson answers
 
 - **Severity:** Medium
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `services/engines/session.ts:405-417`,
   `services/engines/stats.ts:244,298-331`
 - **Reproduction:** Seed one review event with `source: 'lesson'`; the
@@ -719,16 +728,26 @@ No later-phase bug is marked fixed.
   are renamed.
 - **Actual:** `totalReviews` is the length of all review events.
 - **Root cause:** source is not separated in the achievement inputs.
-- **Implemented solution:** Phase Five.
-- **Regression test:** planned lesson-only achievement test.
-- **Verification:** no fix claimed at baseline.
-- **Remaining limitation:** lesson activity should remain available to lesson
-  metrics.
+- **Implemented solution:** `5719dbd` filters `overview.totalReviews`,
+  `reviewsToday`, `reviewAccuracy`, the seven-day activity series and the
+  review achievements to `source === 'review'`. Lesson events remain in the
+  review log for study days, lesson progress and Results; practice never writes
+  a review event. Home, Profile, Review, Statistics and Achievements now say
+  "scheduled reviews" and "review recall".
+- **Regression test:** `stats.test.ts` seeds a lesson-only event and proves it
+  earns no scheduled total, accuracy, activity or first-review achievement
+  while still keeping the streak alive. `phase5.spec.ts` checks the rendered
+  Statistics and Achievements figures.
+- **Verification:** `5719dbd` passes the full gate set; the lesson-only browser
+  case renders 0 scheduled reviews and no recall percentage.
+- **Remaining limitation:** Settings has no review or accuracy figure to
+  rename; its obsolete v3 ledger is Phase Six. Lesson answers still count as
+  study days by design, not as scheduled reviews.
 
 ### BUG-32 — Review forecasts omit overdue workload
 
 - **Severity:** High
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `services/engines/stats.ts:139-172,181`,
   `app/statistics.tsx:147`
 - **Reproduction:** One introduced Review memory due yesterday. `overdue = 1`
@@ -738,10 +757,19 @@ No later-phase bug is marked fixed.
   exposes an overdue bucket.
 - **Actual:** only keys starting today are read.
 - **Root cause:** forecast buckets omit past-due memory.
-- **Implemented solution:** Phase Five.
-- **Regression test:** planned overdue forecast assertion.
-- **Verification:** no fix claimed at baseline.
-- **Remaining limitation:** UI copy must match the chosen correction.
+- **Implemented solution:** `5719dbd` keeps future forecast buckets as
+  scheduled due-date counts but makes the Today bucket exactly
+  `reviewPlan.due`, the same day-level figure Home and Review use. Overdue words
+  are therefore included in the actionable number, and a zero Today bucket is
+  impossible while the review plan has due work.
+- **Regression test:** `stats.test.ts` seeds 16 words overdue from yesterday and
+  8 due today; `reviewPlan.due`, `overview.due` and `forecast[0]` are all 24,
+  and the recommendation is not complete. `phase5.spec.ts` checks Home,
+  Review and the Statistics Today bucket all show 24.
+- **Verification:** `5719dbd` passes the full gate set; no historical review
+  or memory record is rewritten.
+- **Remaining limitation:** later buckets show scheduled due dates rather than
+  a simulated post-review load; only the Today bucket is actionable.
 
 ### BUG-33 — Startup screen shows diagnostic success via predetermined timers
 

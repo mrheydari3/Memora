@@ -279,6 +279,20 @@ Final Phase Four gates: `tsc` exit 0; unit **351/351** (was 336); surfaces
 scheduled-review achievements; overdue forecast test passes; existing stats e2e
 still passes.
 
+**Outcome (5719dbd):** BUG-30, BUG-31 and BUG-32 are fixed. Streaks use local
+date keys with `addLocalDays`; a studied day increments, a missing day breaks
+the run, and a normalized `streakSkips` day bridges the gap without adding to
+the count. Lesson and practice answers still make a study day but never enter
+scheduled-review totals, accuracy, activity or achievements. The Today forecast
+bucket is `reviewPlan.due`, the same call behind Home and Review, so 16 overdue
+plus 8 due today reads 24 in all three places.
+
+Final Phase Five gates: `tsc` exit 0; unit **358/358** (was 351); surfaces
+**11/11**; fixtures **13/13**; design clean (**62 files**); e2e **95/95** (was
+93); boot **6/6**; `build:web` exit 0. New coverage is `phase5.spec.ts` and the
+expanded engine statistics suite. Phase Six still owns the obsolete Settings
+ledger and TTS/audio/haptics work.
+
 ## Phase Six — Settings, TTS, audio, haptics
 
 **Scope:** BUG-07, 20, 21, 23.
