@@ -439,7 +439,9 @@ export function continueSession(state: AppState): AppState {
     return advance(state, { ...session, feedback: null });
   }
   if (step.kind === 'intro') {
-    return advance(state, { ...session, done: session.done + 1 });
+    // An introduction is unscored: advancing it must not move the scored
+    // counter, or the bar reaches 12 of 12 before the first answer.
+    return advance(state, session);
   }
   if (step.kind === 'rate') {
     // A review step is shown, then revealed, then rated — never skipped.
