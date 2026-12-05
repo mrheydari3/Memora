@@ -223,17 +223,17 @@ proves a four-card review still reaches Results with the notice visible.
 | Fixture contract | `npm run test:fixtures` | **13/13** |
 | Browser | `npm run test:e2e` | **84/84** |
 | Web export | `npm run build:web` | **exit 0** |
+| Design tokens | `npm run check:design` | **clean (61 files)** |
 | Deploy bundle | `npm run deploy:prepare` | **4.96 MiB / 32 files** |
 
 Playwright is Chromium-only, 4 workers, 390×844 dark, fully parallel. Specs:
 a11y 24, flows 6, home-experience 10, phase13 3, practice 19, quiz-result 3,
 shell 7, skeleton 3, statistics 4, tab-bar-gestures 5.
 
-`npm run check:design` currently reports **45 pre-existing route-level
-exceptions** (raw route colours/icon sizes and existing borders); the storage
-notice adds none. It is not one of the four release gates. `worker.mjs` SPA
-routing and missing-asset behaviour are implemented and locally served, not
-deployed.
+`npm run check:design` is **clean: 0 violations across 61 files**. The former
+45 route-level reports were fixed in the routes and v4 primitives, not
+allowlisted; the storage notice adds none. `worker.mjs` SPA routing and
+missing-asset behaviour are implemented and locally served, not deployed.
 
 ## 9. Accessibility results
 
@@ -262,13 +262,13 @@ Measured from the same export command, baseline at `fa20817`:
 
 | Artifact | v3 baseline | Memora 4.0 | Change |
 | --- | ---: | ---: | ---: |
-| JavaScript | 3,331,427 B | **2,813,542 B** | **−517,885 B (−15.55%)** |
+| JavaScript | 3,331,427 B | **2,813,444 B** | **−517,983 B (−15.55%)** |
 | CSS | 14,091 B | **12,205 B** | **−1,886 B (−13.38%)** |
-| JS + CSS | 3,345,518 B | **2,825,747 B** | **−519,771 B (−15.54%)** |
+| JS + CSS | 3,345,518 B | **2,825,649 B** | **−519,869 B (−15.54%)** |
 | Export files | 91 | **87** | −4 |
-| Export size | 16 MB (rounded) | **15,512,118 B (14.8 MiB)** | smaller |
+| Export size | 16 MB (rounded) | **15,512,020 B (14.8 MiB)** | smaller |
 
-`dist-deploy` after stripping Metro’s package assets is **5,197,421 B (4.96 MiB)
+`dist-deploy` after stripping Metro’s package assets is **5,197,323 B (4.96 MiB)
 in 32 files**, within the 10 MiB / 1,000-file upload limits.
 
 These are byte measurements, not runtime benchmarks. No device frame-rate,

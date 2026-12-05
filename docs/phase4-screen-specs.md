@@ -61,7 +61,7 @@ input as needed. No tab bar.
 `submitAnswer`, `submitMatchRound`, `revealAnswer`, `rateReview`,
 `continueSession`, `undoLastReview`, `finishSession`.
 
-**States:** intro (unscored), choice, spelling, cloze, match, speed timer,
+**States:** intro (unscored), choice, spelling, cloze, match, speed drill,
 revealed, correct/incorrect feedback, rating, undo, paused offline, resumed after
 reload, finished.
 

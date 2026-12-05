@@ -48,8 +48,8 @@ fixes and the 200% defects are recorded in [final-report.md](final-report.md).
   is no longer available. The current root and card key are never pruned.
 - **Practice audio output** is not acoustically verified; Listening controls,
   scoring and persistence are covered.
-- **Speed Challenge’s clock** is not implemented, so time pressure is unverified
-  even though the session and score are covered.
+- **Speed Challenge** is a six-question fluency drill; its copy makes no clock
+  claim. Time pressure is not implemented and is not claimed.
 - **Optional offline/install** is implemented but not part of the 84-test suite.
   The release makes no verified offline-install claim.
 - **Settings persistence is split.** Toggles still write `memory:settings` while

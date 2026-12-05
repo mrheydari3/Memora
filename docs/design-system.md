@@ -38,6 +38,11 @@ theme/v3.ts                  → the small surviving v3 geometry
 The text colours are not decorative: `outline` is at least 5.24:1 on every
 surface it is used on.
 
+**Status washes.** `successSoft`, `warningSoft` and `errorSoft` are the only
+soft status fills (all 0.12 alpha). They carry feedback and state tags; they do
+not introduce another hue or a second status palette. The text on them remains
+`success`, `warning` or `error`.
+
 ### Fill ladder
 
 Depth is one perceptible step at a time:
@@ -55,9 +60,11 @@ sheets/menus and `card` for a focused learning card.
 - Page measure: **760px** (`PAGE_MAX`); Home may use a wider canvas.
 - Page gutter: **20px**; section gap: **28px**; row gap: **16px**.
 - Controls: **44px** minimum hit area, even when the drawn glyph is smaller.
-- Radii: control **14**, menu **16**, pane **24**, sheet **28**, pill **9999**.
-- Type: display 34/40, title 26/32, headline 20/27, body 17/25, body 15/22,
-  caption 12/17. Web sizes are rem-based so browser text zoom changes them.
+- Radii: micro **10**, control **14**, menu **16**, pane **24**, sheet **28**,
+  pill **9999**.
+- Type: display 34/40, metric 56/58 (score and due-count figures), title 26/32,
+  headline 20/27, body 17/25, body 15/22, caption 12/17. Web sizes are
+  rem-based so browser text zoom changes them.
 - Icons: 13/16/18/20/22/26/28 from `iconSize`; no raw icon numbers in screens.
 
 The surviving v3 values in `theme/v3.ts` are only the app-bar geometry, spacing,
@@ -78,7 +85,9 @@ removed with those screens.
 
 Borders are the exception: a focus ring, a radio dot, a dashed empty frame and
 one lit pane rim. A card, row or settings group must not invent an outline to
-compensate for weak spacing.
+compensate for weak spacing. Route cards, answer options, inputs, notices and
+the navigation rail separate by fill; current/selected state comes from the
+fill and the visible label, never a new edge.
 
 ## 3. Primitives
 
@@ -197,3 +206,8 @@ npm run test:e2e -- --grep "44x44|200%|responsive|focus"
 
 `check:design` guards tokens and the surface vocabulary. Playwright guards the
 44px targets, axe rules, keyboard ring, text scaling and responsive layout.
+
+The guard is clean: **0 violations across 61 files**. It has no route-level
+exception list; the only allowlist entries are the documented §10 shared
+primitives (focus field, selected radio, dashed empty frame, scene rim, sheet,
+navigation chrome), and they were not expanded for this pass.

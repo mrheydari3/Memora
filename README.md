@@ -185,6 +185,7 @@ Unit                319 / 319
 Surfaces            54 surfaces / 22 routes
 Playwright          84 / 84
 Production export   exit 0
+Design tokens       clean (61 files)
 ```
 
 Chromium is the verified browser. Firefox and WebKit are unverified. Memora 4.0

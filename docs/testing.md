@@ -1,7 +1,8 @@
 # Testing
 
-Memora has four verification layers: TypeScript, Node domain tests, route
-manifest checks, and Playwright against the Expo web build. The numbers below
+Memora has five verification layers: TypeScript, Node domain tests, route
+manifest checks, the design-token guard, and Playwright against the Expo web
+build. The numbers below
 were produced by the commands shown; there is no separate “expected” table to
 keep in sync.
 
@@ -12,6 +13,7 @@ npx tsc --noEmit
 npm test -- --run
 npm run test:e2e
 npm run build:web
+npm run check:design
 ```
 
 Measured on the 4.0 tree:
@@ -23,6 +25,7 @@ Measured on the 4.0 tree:
 | Surfaces | `npm run test:surfaces` | 54 surfaces / 22 routes |
 | Browser | `npm run test:e2e` | 84/84 |
 | Export | `npm run build:web` | exit 0 |
+| Design tokens | `npm run check:design` | clean (61 files) |
 
 `test:e2e` starts Expo on `http://localhost:8081` when `BASE_URL` is unset and
 reuses an already-running server. In CI, set `BASE_URL` to the reserved preview
@@ -145,10 +148,11 @@ The suite is not only axe:
 - 200% text is applied on six surfaces and checked for clipping/overflow;
 - responsive widths 320/390/768/1024/1440 are checked on the primary surfaces.
 
-`npm run check:design` separately checks the token boundary. It currently
-reports **45 pre-existing route-level exceptions** (raw route colours/icon sizes
-and existing borders), so it is not part of the four release gates; new shared
-primitives must not add to that count.
+`npm run check:design` checks the token boundary: **clean (61 files)**, zero
+violations. The former 45 route-level reports were fixed in the routes and v4
+primitives rather than allowlisted. The guard's §10 component exceptions remain
+limited to the documented shared focus/rim/sheet primitives; no route exception
+list exists.
 
 ## 5. Build verification
 
@@ -178,8 +182,9 @@ and `find` on this output, not from a bundler estimate.
 - **Mid-round Matching selections** are local to the screen. Leaving or
   reloading before the round submits preserves the v4 session, but resets the
   selected/matched pairs; no answer record exists until the round submits.
-- **Speed Challenge’s clock** is not implemented in the runner; the session and
-  score are covered, but time pressure itself is unverified.
+- **Speed Challenge** is a six-question fluency drill and its copy makes no
+  clock claim. Time pressure is not implemented, so it is neither promised nor
+  claimed as verified.
 - **Service-worker offline** is implemented but not part of the 84-test suite;
   it is an optional cache and the release does not claim a verified offline
   install path.
