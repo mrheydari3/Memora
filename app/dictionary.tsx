@@ -1,79 +1,179 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useLearningStore } from '../store/useLearningStore';
 import { pushOnce } from '../services/navigation';
-import { PageHeader, Surface } from '../components/v3';
-import { AppText, Screen, SearchBar } from '../components';
 import { ALL_WORDS } from '../services/engines/curriculum';
-import { normalizeEn, normalizeFa } from '../services/engines/persian';
-import { colors, iconSize } from '../theme/tokens';
-import { MaterialIcons } from '../components/Icon';
+import { count } from '../services/engines/format';
+import { isMastered } from '../services/engines/memory';
+import { searchCurriculum } from '../services/engines/persian';
+import type { LevelCode } from '../services/engines/types';
+import {
+  AppText,
+  EmptyPanel,
+  Eyebrow,
+  V4Screen,
+  WordRow,
+  colors,
+  fills,
+} from '../components/v4';
+import { SearchBar } from '../components/SearchBar';
 
-const MAX_RESULTS = 80;
+type Filter = 'all' | 'learning' | 'mastered' | 'saved';
+const MAX_RESULTS = 60;
+const FILTERS: { key: Filter; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'learning', label: 'Learning' },
+  { key: 'mastered', label: 'Mastered' },
+  { key: 'saved', label: 'Saved' },
+];
 
 /** Dictionary — offline search over the bundled curriculum, both scripts. */
 export default function DictionaryScreen() {
   const router = useRouter();
+  const state = useLearningStore((store) => store.state);
+  const loaded = useLearningStore((store) => store.loaded);
+  const load = useLearningStore((store) => store.load);
   const [query, setQuery] = useState('');
-  const normalized = query.trim().toLowerCase();
+  const [filter, setFilter] = useState<Filter>('all');
+  const [level, setLevel] = useState<LevelCode | 'ALL'>('ALL');
+
+  useEffect(() => {
+    if (!loaded) void load();
+  }, [loaded, load]);
 
   const results = useMemo(() => {
-    if (normalized.length === 0) return ALL_WORDS.slice(0, MAX_RESULTS);
-    const en = normalizeEn(normalized);
-    const fa = normalizeFa(normalized);
-    return ALL_WORDS.filter((word) => {
-      const english = normalizeEn(word.en);
-      const persian = normalizeFa(word.fa);
-      return english.includes(en) || persian.includes(fa);
-    }).slice(0, MAX_RESULTS);
-  }, [normalized]);
+    const base = query.trim()
+      ? searchCurriculum(ALL_WORDS, query, 500).map((hit) => hit.word)
+      : ALL_WORDS;
+    return base
+      .filter((word) => {
+        if (level !== 'ALL' && word.level !== level) return false;
+        const memory = state.memory[word.id];
+        if (filter === 'learning') return Boolean(memory?.introducedAt) && !isMastered(memory);
+        if (filter === 'mastered') return isMastered(memory);
+        if (filter === 'saved') return state.bookmarks.includes(word.id);
+        return true;
+      })
+      .slice(0, MAX_RESULTS);
+  }, [query, filter, level, state.memory, state.bookmarks]);
 
   return (
-    <Screen scroll gutter header={<PageHeader title="Dictionary" back />}>
-      <SearchBar
-        value={query}
-        onChangeText={setQuery}
-        placeholder="Search English or Persian"
-        accessibilityLabel="Search the dictionary"
-      />
+    <V4Screen title="Dictionary" back maxWidth={760}>
+      <View style={{ paddingTop: 8, gap: 12 }}>
+        <SearchBar
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search English or Persian"
+          accessibilityLabel="Search the dictionary"
+        />
+        <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+          {FILTERS.map((entry) => (
+            <FilterChip
+              key={entry.key}
+              label={
+                entry.key === 'saved'
+                  ? `${entry.label} (${state.bookmarks.length})`
+                  : entry.label
+              }
+              active={filter === entry.key}
+              onPress={() => setFilter(entry.key)}
+            />
+          ))}
+        </View>
+        <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+          <FilterChip label="All levels" active={level === 'ALL'} onPress={() => setLevel('ALL')} />
+          {(['A1', 'A2', 'B1', 'B2', 'C1'] as LevelCode[]).map((code) => (
+            <FilterChip key={code} label={code} active={level === code} onPress={() => setLevel(code)} />
+          ))}
+        </View>
 
-      <AppText variant="caption" tone="muted" style={{ marginTop: 10 }}>
-        {query.trim()
-          ? `${results.length} result${results.length === 1 ? '' : 's'}`
-          : `6,080 words · showing the first ${results.length}`}
-      </AppText>
-
-      <View style={{ gap: 8, marginTop: 12 }}>
-        {results.map((word) => (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
+          <AppText variant="caption" tone="tertiary">
+            {query.trim()
+              ? `${results.length}${results.length === MAX_RESULTS ? '+' : ''} result${results.length === 1 ? '' : 's'}`
+              : `${count(ALL_WORDS.length)} words · ${filter === 'all' ? 'offline' : filter}`}
+          </AppText>
           <Pressable
-            key={word.id}
+            onPress={() => pushOnce(router, '/saved' as never)}
             accessibilityRole="button"
-            accessibilityLabel={`${word.en}, ${word.fa}`}
-            onPress={() => pushOnce(router, `/word/${word.id}`)}
+            accessibilityLabel="Open saved words"
+            style={{ minHeight: 44, justifyContent: 'center' }}
           >
-            <Surface tone="pane" radius="card" padding="md">
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <AppText variant="body" weight="semibold" numberOfLines={1}>
-                    {word.en}
-                  </AppText>
-                  <AppText variant="bodySm" tone="muted" numberOfLines={1} style={{ marginTop: 2 }}>
-                    {word.fa}
-                  </AppText>
-                </View>
-                <AppText variant="caption" tone="tertiary">
-                  {word.level}
-                </AppText>
-                <MaterialIcons
-                  name="chevron-right"
-                  size={iconSize.sm}
-                  color={colors.outline}
-                />
-              </View>
-            </Surface>
+            <AppText variant="bodySm" tone="accent" weight="semibold">
+              Saved words
+            </AppText>
           </Pressable>
-        ))}
+        </View>
+
+        {results.length === 0 ? (
+          <EmptyPanel
+            title={filter === 'saved' ? 'No saved words yet' : 'No words match'}
+            body={
+              filter === 'saved'
+                ? 'Bookmark a word from the dictionary or a session and it appears here.'
+                : 'Try a shorter English prefix, a Persian meaning, or another filter.'
+            }
+            action={
+              filter !== 'all'
+                ? { label: 'Clear filters', onPress: () => { setFilter('all'); setLevel('ALL'); } }
+                : undefined
+            }
+          />
+        ) : (
+          <View style={{ gap: 2 }}>
+            {results.map((word) => (
+              <WordRow
+                key={word.id}
+                word={word}
+                memory={state.memory[word.id]}
+                saved={state.bookmarks.includes(word.id)}
+                onPress={() => pushOnce(router, `/word/${word.id}`)}
+              />
+            ))}
+          </View>
+        )}
+
+        {results.length > 0 && query.trim() === '' && filter === 'all' && level === 'ALL' ? (
+          <View style={{ alignItems: 'center', paddingVertical: 14, gap: 3 }}>
+            <Eyebrow>Showing the first {MAX_RESULTS}</Eyebrow>
+            <AppText variant="caption" tone="tertiary" align="center">
+              Type to search all {count(ALL_WORDS.length)} words, or narrow by level and state.
+            </AppText>
+          </View>
+        ) : null}
       </View>
-    </Screen>
+    </V4Screen>
+  );
+}
+
+function FilterChip({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      aria-pressed={active}
+      style={({ pressed }) => ({
+        minHeight: 44,
+        paddingHorizontal: 13,
+        borderRadius: 999,
+        justifyContent: 'center',
+        backgroundColor: active ? colors.primary : fills.tile,
+        opacity: pressed ? 0.8 : 1,
+      })}
+    >
+      <AppText variant="bodySm" weight="semibold" tone={active ? 'onAccent' : 'muted'}>
+        {label}
+      </AppText>
+    </Pressable>
   );
 }

@@ -1,84 +1,286 @@
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useLearningStore } from '../../store/useLearningStore';
+import { useToday } from '../../hooks/useToday';
 import { pushOnce } from '../../services/navigation';
-import { PageHeader, SectionHeading, Surface } from '../../components/v3';
-import { AppText, Screen } from '../../components';
-import { colors, iconSize } from '../../theme/tokens';
-import { v3 } from '../../theme/v3';
-import { MaterialIcons } from '../../components/Icon';
+import { LEVELS } from '../../services/engines/curriculum';
+import { PRACTICE_LABELS } from '../../services/engines/exercises';
+import { count, durationLabel, percent } from '../../services/engines/format';
+import { overview } from '../../services/engines/stats';
+import { weakWordIds } from '../../services/engines/session';
+import type { LevelCode, PracticeMode } from '../../services/engines/types';
+import {
+  AppText,
+  Button,
+  Eyebrow,
+  LevelBadge,
+  MaterialIcons,
+  Pane,
+  Row,
+  SectionTitle,
+  Tag,
+  V4Screen,
+  colors,
+  fills,
+  useWide,
+} from '../../components/v4';
 
-type PracticeMode = { id: string; label: string; blurb: string };
+const MODE_ICONS: Record<PracticeMode, React.ComponentProps<typeof MaterialIcons>['name']> = {
+  quick: 'bolt',
+  reverse: 'swap-horiz',
+  spelling: 'keyboard',
+  listening: 'volume-up',
+  matching: 'grid-view',
+  cloze: 'format-quote',
+  speed: 'timer',
+  difficult: 'error-outline',
+  mixed: 'auto-awesome',
+};
 
-/** The nine approved modes. Mode sessions land with the Phase 4 session screen. */
 const MODES: PracticeMode[] = [
-  { id: 'quick', label: 'Quick Recall', blurb: 'Choose the Persian meaning. Eight questions, no timer.' },
-  { id: 'reverse', label: 'Reverse Recall', blurb: 'See Persian, produce the English word.' },
-  { id: 'spelling', label: 'Spelling', blurb: 'Type the English word from its meaning and hint.' },
-  { id: 'listening', label: 'Listening', blurb: 'Hear the word and choose what you heard.' },
-  { id: 'matching', label: 'Word Matching', blurb: 'Two rounds of four pairs, matched first try.' },
-  { id: 'cloze', label: 'Fill in the Blank', blurb: 'Restore the missing word in a real example.' },
-  { id: 'speed', label: 'Speed Challenge', blurb: 'Six questions against the clock, for fluency.' },
-  { id: 'difficult', label: 'Difficult Words', blurb: 'Words you lapsed or missed, in rotation.' },
-  { id: 'mixed', label: 'Mixed Practice', blurb: 'Recognition, production, spelling and sentences.' },
+  'quick',
+  'reverse',
+  'spelling',
+  'listening',
+  'matching',
+  'cloze',
+  'speed',
+  'difficult',
+  'mixed',
 ];
+
+const INSTRUCTIONS: Record<PracticeMode, string[]> = {
+  quick: ['Read the English word.', 'Choose the Persian meaning.', 'Twelve questions, no timer.'],
+  reverse: ['Read the Persian meaning.', 'Choose the English word.', 'Production practice is harder than recognition.'],
+  spelling: ['Read the Persian meaning and the letter hint.', 'Type the English word exactly.', 'Case and punctuation are ignored.'],
+  listening: ['Press play to hear the word.', 'Choose the meaning you heard.', 'Audio is generated on this device.'],
+  matching: ['Tap an English word, then its Persian meaning.', 'Two rounds of four pairs.', 'A pair matched first time counts as correct.'],
+  cloze: ['Read a real bundled example with one word missing.', 'Type the missing English word.', 'No invented sentences.'],
+  speed: ['Six questions against the clock.', 'Answer as quickly as you can read.', 'Speed is for fluency, never mastery.'],
+  difficult: ['Words you lapsed or missed, in rotation.', 'Recognition and production alternate.', 'Needs at least four weak words.'],
+  mixed: ['Recognition, production, spelling and sentences.', 'Chosen from your scope.', 'A short all-round warm-up.'],
+};
 
 export default function PracticeScreen() {
   const router = useRouter();
+  const wide = useWide();
+  const nowValue = useToday();
+  const now = useMemo(() => new Date(nowValue), [nowValue]);
+  const state = useLearningStore((store) => store.state);
+  const loaded = useLearningStore((store) => store.loaded);
+  const load = useLearningStore((store) => store.load);
+  const startPractice = useLearningStore((store) => store.startPractice);
+  const [scope, setScope] = useState<LevelCode | 'ALL'>('A1');
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!loaded) void load();
+  }, [loaded, load]);
+
+  const view = useMemo(() => overview(state, now), [state, now]);
+  const weakTotal = useMemo(() => weakWordIds(state, 60).length, [state]);
+  const recent = state.practice.slice(-4).reverse();
+
+  useEffect(() => {
+    if (state.prefs.level !== scope) setScope(state.prefs.level);
+    // The scope follows the learner's level on first render only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const begin = (mode: PracticeMode) => {
+    setNotice(null);
+    if (startPractice(mode, scope)) {
+      pushOnce(router, '/session');
+      return;
+    }
+    setNotice(
+      mode === 'difficult'
+        ? 'Difficult Words needs at least four weak words. Miss a few in a lesson or review first.'
+        : 'No exercises can be built for this mode and scope yet. Try another scope.'
+    );
+  };
 
   return (
-    <Screen scroll gutter tabClearance header={<PageHeader title="Practice" />}>
-      <Surface tone="scene" radius="card">
-        <AppText variant="caption" tone="muted">
-          Deliberate practice
-        </AppText>
-        <AppText variant="headline" weight="semibold" style={{ marginTop: 4 }}>
-          Try without the schedule
-        </AppText>
-        <AppText variant="bodySm" tone="muted" style={{ marginTop: 4 }}>
-          Practice never writes a memory schedule, so experimenting can never
-          inflate mastery.
-        </AppText>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Practise the A1 deck"
-          onPress={() => pushOnce(router, '/deck/deck-en-a1')}
-          style={{ marginTop: 14 }}
-        >
-          <Surface tone="inset" radius="control" padding="md">
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <MaterialIcons name="play-arrow" size={iconSize.md} color={colors.primary} />
-              <AppText variant="body" weight="semibold" tone="accent" style={{ flex: 1 }}>
-                Practise the A1 deck
-              </AppText>
-              <MaterialIcons
-                name="chevron-right"
-                size={iconSize.md}
-                color={colors.outline}
-              />
-            </View>
-          </Surface>
-        </Pressable>
-      </Surface>
+    <V4Screen
+      title="Practice"
+      tabClearance
+      actions={<Tag>{count(weakTotal)} weak words</Tag>}
+    >
+      <View style={{ paddingTop: 8, gap: 20 }}>
+        <Pane tone="scene" style={{ gap: 10 }}>
+          <Eyebrow>Practice centre</Eyebrow>
+          <AppText variant="title" headingLevel={2}>
+            Choose an exercise
+          </AppText>
+          <AppText variant="bodySm" tone="muted">
+            Practice never changes your review schedule. It builds fluency and surfaces the words
+            worth reviewing next.
+          </AppText>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <Tag>{count(state.practice.length)} sessions recorded</Tag>
+            {view.practiceAccuracy > 0 ? (
+              <Tag>Practice accuracy {percent(view.practiceAccuracy)}</Tag>
+            ) : (
+              <Tag>No practice data yet</Tag>
+            )}
+            <Tag>{view.streak} day streak</Tag>
+          </View>
+        </Pane>
 
-      <View style={{ marginTop: v3.spacing.page }}>
-        <SectionHeading label="Modes" hint={`${MODES.length} modes`} />
-        <View style={{ gap: 8, marginTop: 10 }}>
-          {MODES.map((mode) => (
-            <Surface key={mode.id} tone="pane" radius="card" padding="md">
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <AppText variant="body" weight="semibold">
-                    {mode.label}
-                  </AppText>
-                  <AppText variant="caption" tone="muted" style={{ marginTop: 2 }}>
-                    {mode.blurb}
-                  </AppText>
-                </View>
-              </View>
-            </Surface>
-          ))}
+        <View style={{ gap: 8 }}>
+          <SectionTitle meta="Applies to the mode you choose">Scope</SectionTitle>
+          <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+            <ScopeChip label="All levels" active={scope === 'ALL'} onPress={() => setScope('ALL')} />
+            {LEVELS.map((level) => (
+              <ScopeChip
+                key={level.code}
+                label={level.code}
+                active={scope === level.code}
+                onPress={() => setScope(level.code)}
+              />
+            ))}
+          </View>
         </View>
+
+        {notice ? (
+          <View
+            accessibilityRole="alert"
+            style={{
+              borderRadius: 12,
+              padding: 12,
+              backgroundColor: 'rgba(241, 199, 91, 0.12)',
+              borderLeftWidth: 3,
+              borderLeftColor: colors.warning,
+            }}
+          >
+            <AppText variant="bodySm" tone="warning">
+              {notice}
+            </AppText>
+          </View>
+        ) : null}
+
+        <View style={{ gap: 10 }}>
+          <SectionTitle meta={`${MODES.length} modes`}>Modes</SectionTitle>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {MODES.map((mode) => {
+              const meta = PRACTICE_LABELS[mode];
+              const isWeak = mode === 'difficult';
+              return (
+                <Pressable
+                  key={mode}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${meta.title}. ${meta.blurb}`}
+                  onPress={() => begin(mode)}
+                  style={({ pressed }) => ({
+                    flexGrow: 1,
+                    flexBasis: 250,
+                    flexShrink: 0,
+                    maxWidth: wide ? '48%' : '100%',
+                    minWidth: 0,
+                    opacity: pressed ? 0.8 : 1,
+                  })}
+                >
+                  <Pane style={{ gap: 10, minHeight: 150 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                      <View
+                        style={{
+                          width: 36,
+                          height: 36,
+                          borderRadius: 10,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          backgroundColor: isWeak
+                            ? 'rgba(241, 199, 91, 0.14)'
+                            : colors.accentSoft,
+                        }}
+                      >
+                        <MaterialIcons
+                          name={MODE_ICONS[mode]}
+                          size={20}
+                          color={isWeak ? colors.warning : colors.primary}
+                        />
+                      </View>
+                      {isWeak && weakTotal > 0 ? (
+                        <Tag tone="warning">{weakTotal}</Tag>
+                      ) : (
+                        <MaterialIcons name="arrow-forward" size={18} color={colors.outline} />
+                      )}
+                    </View>
+                    <View style={{ gap: 3 }}>
+                      <AppText variant="bodyLg" weight="semibold">
+                        {meta.title}
+                      </AppText>
+                      <AppText variant="bodySm" tone="muted">
+                        {meta.blurb}
+                      </AppText>
+                    </View>
+                    <AppText variant="caption" tone="tertiary">
+                      {scope === 'ALL' ? 'All levels' : scope} · {INSTRUCTIONS[mode][0]}
+                    </AppText>
+                  </Pane>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        {recent.length > 0 ? (
+          <View style={{ gap: 2 }}>
+            <SectionTitle meta={`${state.practice.length} total`}>Recent sessions</SectionTitle>
+            {recent.map((result) => (
+              <Row
+                key={result.id}
+                title={PRACTICE_LABELS[result.mode]?.title ?? result.mode}
+                subtitle={`${result.correct}/${result.total} correct · ${durationLabel(result.durationMs)}`}
+                right={<Tag>{percent(result.correct / Math.max(1, result.total))}</Tag>}
+              />
+            ))}
+          </View>
+        ) : null}
+
+        <Pane tone="inset" style={{ gap: 4 }}>
+          <Eyebrow>How scoring works</Eyebrow>
+          <AppText variant="bodySm" tone="muted">
+            Practice answers are recorded as practice, never as reviews. FSRS is only updated by
+            lessons and scheduled reviews. Every exercise is generated from the bundled curriculum;
+            an ambiguous distractor is skipped rather than invented.
+          </AppText>
+        </Pane>
       </View>
-    </Screen>
+    </V4Screen>
+  );
+}
+
+function ScopeChip({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      aria-pressed={active}
+      style={({ pressed }) => ({
+        minHeight: 44,
+        minWidth: 56,
+        paddingHorizontal: 14,
+        borderRadius: 999,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: active ? colors.primary : fills.tile,
+        opacity: pressed ? 0.8 : 1,
+      })}
+    >
+      <AppText variant="bodySm" weight="semibold" tone={active ? 'onAccent' : 'muted'}>
+        {label}
+      </AppText>
+    </Pressable>
   );
 }

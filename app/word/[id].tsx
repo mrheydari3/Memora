@@ -1,57 +1,183 @@
-import { ScrollView, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
-import { PageHeader, Surface } from '../../components/v3';
-import { AppText, Screen } from '../../components';
+import { useEffect } from 'react';
+import { View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLearningStore } from '../../store/useLearningStore';
+import { pushOnce } from '../../services/navigation';
 import { getWord } from '../../services/engines/curriculum';
+import { count, dayLabel, percent } from '../../services/engines/format';
+import { formatDueIn, isDue, isMastered, retrievability } from '../../services/engines/memory';
+import {
+  AppText,
+  AudioButton,
+  Button,
+  EmptyPanel,
+  Eyebrow,
+  LevelBadge,
+  Pane,
+  Row,
+  SavedButton,
+  SectionTitle,
+  StatStrip,
+  Tag,
+  V4Screen,
+  colors,
+} from '../../components/v4';
 
-/** One word's entry; `/word/en-a1-0001` is a supported deep link. */
 export default function WordScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
+  const router = useRouter();
+  const state = useLearningStore((store) => store.state);
+  const loaded = useLearningStore((store) => store.loaded);
+  const load = useLearningStore((store) => store.load);
+  const toggleBookmark = useLearningStore((store) => store.toggleBookmark);
+  const saveWord = useLearningStore((store) => store.toggleBookmark);
   const word = getWord(params.id ?? '');
+  const memory = word ? state.memory[word.id] : undefined;
+  const saved = word ? state.bookmarks.includes(word.id) : false;
+
+  useEffect(() => {
+    if (!loaded) void load();
+  }, [loaded, load]);
 
   if (!word) {
     return (
-      <Screen scroll gutter header={<PageHeader title="Word" back />}>
-        <Surface tone="pane" radius="card" padding="md">
-          <AppText variant="body" weight="semibold">
-            That word is not in the curriculum
-          </AppText>
-          <AppText variant="bodySm" tone="muted" style={{ marginTop: 4 }}>
-            Search the dictionary to find one that is.
-          </AppText>
-        </Surface>
-      </Screen>
+      <V4Screen title="Word" back>
+        <EmptyPanel
+          title="That word is not in the curriculum"
+          body="Search the dictionary to find one that is."
+          action={{ label: 'Open dictionary', onPress: () => pushOnce(router, '/dictionary') }}
+        />
+      </V4Screen>
     );
   }
 
-  return (
-    <Screen scroll gutter header={<PageHeader title="Word" back />}>
-      <Surface tone="scene" radius="card">
-        <AppText variant="caption" tone="muted">
-          {`${word.level} · ${word.id}`}
-        </AppText>
-        <AppText variant="display" weight="semibold" style={{ marginTop: 6 }}>
-          {word.en}
-        </AppText>
-        <AppText variant="headline" tone="muted" style={{ marginTop: 10 }}>
-          {word.fa}
-        </AppText>
-      </Surface>
+  const status = !memory?.introducedAt
+    ? 'New'
+    : isMastered(memory)
+      ? 'Mastered'
+      : memory.state;
+  const retention = memory ? retrievability(memory) : null;
+  const savedWords = state.bookmarks
+    .map((id) => getWord(id))
+    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
 
-      {word.example ? (
-        <View style={{ marginTop: 18 }}>
-          <AppText variant="caption" tone="muted">
-            Example
-          </AppText>
-          <Surface tone="pane" radius="card" padding="md" style={{ marginTop: 8 }}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <AppText variant="body" style={{ flexShrink: 0 }}>
-                {word.example}
-              </AppText>
-            </ScrollView>
-          </Surface>
+  return (
+    <V4Screen
+      title="Word"
+      back
+      maxWidth={760}
+      actions={
+        <View style={{ flexDirection: 'row', gap: 2 }}>
+          <AudioButton text={word.en} small />
+          <SavedButton saved={saved} onPress={() => toggleBookmark(word.id)} />
         </View>
-      ) : null}
-    </Screen>
+      }
+    >
+      <View style={{ paddingTop: 8, gap: 18 }}>
+        <Pane tone="scene" style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+            <LevelBadge code={word.level} />
+            <Tag tone={status === 'Mastered' ? 'success' : status === 'New' ? 'quiet' : 'accent'}>
+              {status}
+            </Tag>
+          </View>
+          <AppText variant="display" headingLevel={1} language="en" style={{ letterSpacing: -1 }}>
+            {word.en}
+          </AppText>
+          <AppText variant="title" language="fa" style={{ textAlign: 'left' }}>
+            {word.fa}
+          </AppText>
+          {word.example ? (
+            <View style={{ gap: 4, marginTop: 4 }}>
+              <Eyebrow>Example</Eyebrow>
+              <AppText variant="bodyLg" tone="muted" language="en">
+                “{word.example}”
+              </AppText>
+            </View>
+          ) : null}
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <Tag>{`${word.level} · ${word.id}`}</Tag>
+            {saved ? <Tag tone="accent" icon="bookmark">Saved</Tag> : null}
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <Button
+              label="Practise difficult words"
+              variant="primary"
+              size="md"
+              onPress={() => pushOnce(router, '/difficult' as never)}
+            />
+            <Button
+              label={saved ? 'Remove from saved' : 'Save for later'}
+              variant="text"
+              size="md"
+              onPress={() => saveWord(word.id)}
+            />
+          </View>
+        </Pane>
+
+        <Pane style={{ gap: 12 }}>
+          <SectionTitle>Memory</SectionTitle>
+          {memory?.introducedAt ? (
+            <>
+              <StatStrip
+                items={[
+                  { value: count(memory.reps), label: 'Reviews' },
+                  { value: percent(retention ?? 0), label: 'Recall now' },
+                  { value: count(memory.lapses), label: 'Lapses' },
+                  { value: formatDueIn(memory.due), label: isDue(memory) ? 'Due now' : 'Next due' },
+                ]}
+              />
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                <Tag>{memory.state}</Tag>
+                <Tag>Last rating {memory.lastRating ?? '—'}/4</Tag>
+                <Tag>Due {dayLabel(memory.due)}</Tag>
+              </View>
+              <AppText variant="bodySm" tone="muted">
+                Mastery means a Review-state word with at least 21 days of stability after three
+                successful reviews. It is a memory measure, not a CEFR certificate.
+              </AppText>
+            </>
+          ) : (
+            <View style={{ gap: 6 }}>
+              <AppText variant="body" tone="muted">
+                This word has not been introduced yet. A lesson introduces it, then asks you to
+                recall it; display alone never counts.
+              </AppText>
+              <Button
+                label="Find its lesson"
+                variant="secondary"
+                size="md"
+                onPress={() => pushOnce(router, '/learn')}
+              />
+            </View>
+          )}
+        </Pane>
+
+        <Pane style={{ gap: 2 }}>
+          <SectionTitle meta={`${savedWords.length} saved`}>Saved words</SectionTitle>
+          {savedWords.length === 0 ? (
+            <AppText variant="bodySm" tone="muted" style={{ paddingVertical: 8 }}>
+              Bookmark a word and it appears both here and in the Saved list.
+            </AppText>
+          ) : (
+            savedWords.slice(0, 4).map((entry) => (
+              <Row
+                key={entry.id}
+                title={entry.en}
+                subtitle={entry.fa}
+                subtitleLanguage="fa"
+                onPress={() => pushOnce(router, `/word/${entry.id}`)}
+              />
+            ))
+          )}
+          <Button
+            label="Open saved words"
+            variant="text"
+            size="md"
+            onPress={() => pushOnce(router, '/saved' as never)}
+          />
+        </Pane>
+      </View>
+    </V4Screen>
   );
 }
