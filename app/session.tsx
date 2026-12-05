@@ -464,7 +464,11 @@ function StepView({
                 onPress={() => onChoose(option.id, option.correct)}
                 disabled={feedback !== null}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: state === 'correct', disabled: feedback !== null }}
+                accessibilityState={{ disabled: feedback !== null }}
+                aria-checked={
+                  feedback !== null &&
+                  (option.id === feedback.chosen || option.text === feedback.chosen)
+                }
                 accessibilityLabel={`${index + 1}. ${option.text}`}
                 style={({ pressed }) => ({
                   flexGrow: 1,
