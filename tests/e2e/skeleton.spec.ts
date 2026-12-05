@@ -17,7 +17,7 @@ test('the skeleton renders after the delay, shimmers once and is busy', async ({
   });
   await page.goto('/home');
 
-  const group = page.getByTestId('skeleton-group');
+  const group = page.getByRole('progressbar', { name: 'Loading Home' });
   await expect(group).toBeVisible({ timeout: 3_000 });
   await expect(group).toHaveAttribute('aria-busy', 'true');
   await expect(page.getByRole('progressbar', { name: 'Loading Home' })).toBeVisible();
@@ -37,7 +37,7 @@ test.describe('reduced motion', () => {
     });
     await page.goto('/home');
 
-    const group = page.getByTestId('skeleton-group');
+    const group = page.getByRole('progressbar', { name: 'Loading Home' });
     await expect(group).toBeVisible({ timeout: 3_000 });
     await expect(page.getByTestId('skeleton-block').first()).toBeVisible();
     await expect(page.getByTestId('skeleton-shimmer')).toHaveCount(0);
