@@ -7,6 +7,7 @@ import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { useSettingsStore } from '../store/useSettingsStore';
+import { useLearningStore } from '../store/useLearningStore';
 import { initInstallPromptListener } from '../services/install';
 import { ensureWebFonts } from '../services/webFonts';
 import { noteActivePath } from '../services/navigation';
@@ -40,6 +41,9 @@ const NATIVE_FONTS = {
   Inter_700Bold,
 };
 
+/** How long the root waits for both stores before offering recovery. */
+const STARTUP_TIMEOUT_MS = 12_000;
+
 // Web fonts are registered by services/webFonts.ts from static /fonts files,
 // with font-display: swap. Loading the asset modules here as well leaves Chrome
 // with faces in its error state until the static replacement arrives, and those
@@ -58,24 +62,53 @@ export default function RootLayout() {
 
   const settingsLoaded = useSettingsStore((s) => s.loaded);
   const settingsError = useSettingsStore((s) => s.loadError);
+  const learningLoaded = useLearningStore((s) => s.loaded);
+  const learningError = useLearningStore((s) => s.loadError);
 
-  // Initialize stores and PWA install listener on boot
+  const [startupAttempt, setStartupAttempt] = useState(0);
+  const [startupTimedOut, setStartupTimedOut] = useState(false);
+
+  // One controller owns both stores and the PWA listener. Routes are mounted
+  // only after this reaches Ready, so a failed hydration can never expose a
+  // writable empty learning store.
   useEffect(() => {
     // The web build re-registers the two Inter weights expo-font drops; see
     // services/webFonts.ts. It is a no-op on native.
     ensureWebFonts();
-    useSettingsStore.getState().load();
 
     if (Platform.OS === 'web') {
       initInstallPromptListener();
     }
-  }, []);
+
+    let active = true;
+    const timeout = setTimeout(() => {
+      if (active) setStartupTimedOut(true);
+    }, STARTUP_TIMEOUT_MS);
+    void Promise.all([
+      useSettingsStore.getState().load(),
+      useLearningStore.getState().load(),
+    ])
+      .catch(() => {
+        // Both loaders surface their own error state; this only prevents an
+        // unhandled rejection if a store implementation throws unexpectedly.
+      })
+      .finally(() => clearTimeout(timeout));
+
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+    };
+  }, [startupAttempt]);
 
   const fontsReady = fontsLoaded || !!fontError;
-  const storesReady = settingsLoaded;
+  const startupError =
+    settingsError ??
+    learningError ??
+    (startupTimedOut ? 'Memora took too long to open its local library.' : null);
+  const storesReady = settingsLoaded && learningLoaded;
   // The app may only mount once every store has hydrated. A timeout must never
   // hand over an empty store: the first write would replace real data.
-  const shellReady = storesReady;
+  const shellReady = storesReady && !startupError;
   // On web the splash hands off to real body text, not to the shell: the route
   // chunk starts loading as soon as the stores are ready and is laid out behind
   // the splash (see the opacity wrapper below). The splash stays until that body
@@ -89,7 +122,7 @@ export default function RootLayout() {
   // after the hand-off.
   const [contentReady, setContentReady] = useState(Platform.OS !== 'web');
 
-  const loadFailed = Boolean(settingsError);
+  const loadFailed = Boolean(startupError);
   useEffect(() => {
     if (loadFailed) setSplashDone(true);
   }, [loadFailed]);
@@ -101,7 +134,9 @@ export default function RootLayout() {
 
   const retryLoad = () => {
     setSplashDone(false);
-    if (settingsError) void useSettingsStore.getState().load();
+    setContentReady(Platform.OS !== 'web');
+    setStartupTimedOut(false);
+    setStartupAttempt((attempt) => attempt + 1);
   };
 
   return (
@@ -140,7 +175,11 @@ export default function RootLayout() {
               Couldn’t open your library
             </AppText>
             <AppText variant="body" tone="muted" align="center" className="mt-2">
-              Your saved decks are still on this device. Nothing was overwritten.
+              {startupError ?? 'Your saved library is still on this device. Nothing was overwritten.'}
+            </AppText>
+            <AppText variant="bodySm" tone="tertiary" align="center" className="mt-2">
+              Try again without clearing site data. If this keeps happening, reload the page in a
+              normal browser window; your progress has not been replaced.
             </AppText>
             <View style={{ marginTop: 20, width: 200 }}>
               <PrimaryButton label="Try again" icon="refresh" onPress={retryLoad} />

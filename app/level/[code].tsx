@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
@@ -31,8 +32,11 @@ export default function LevelScreen() {
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
 
+  useEffect(() => {
+    if (!loaded) void load();
+  }, [loaded, load]);
+
   if (!loaded) {
-    void load();
     return (
       <V4Screen title="Level" back>
         <AppText variant="body" tone="muted">

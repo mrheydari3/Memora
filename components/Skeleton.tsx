@@ -46,6 +46,8 @@ export function Skeleton({ width = '100%', height = 14, radius = 6, style }: Ske
 
   return (
     <View
+      testID="skeleton-block"
+      aria-hidden
       onLayout={(event) => setBoxWidth(event.nativeEvent.layout.width)}
       style={[
         {
@@ -60,6 +62,7 @@ export function Skeleton({ width = '100%', height = 14, radius = 6, style }: Ske
     >
       {!reduced && boxWidth > 0 && (
         <Animated.View
+          testID="skeleton-shimmer"
           style={{
             position: 'absolute',
             top: 0,

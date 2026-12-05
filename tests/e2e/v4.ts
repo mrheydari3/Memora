@@ -181,8 +181,27 @@ export async function seedV4(page: Page, options: V4SeedOptions = {}): Promise<v
 
 export async function openV4(page: Page, path: string): Promise<void> {
   await page.goto(path);
-  await page.waitForSelector('[role="main"]', { timeout: 30_000 });
-  await page.waitForTimeout(500);
+  await waitForLaunch(page);
+}
+
+/** Wait for the real launch document and AppSplash to finish. */
+export async function waitForLaunch(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () =>
+      Array.from(document.querySelectorAll('[data-testid="screen-body"]')).some(
+        (element) => (element.textContent ?? '').trim().length > 0
+      ),
+    null,
+    { timeout: 30_000 }
+  );
+  await page.waitForFunction(
+    () =>
+      !document.querySelector('#boot-splash') &&
+      !document.querySelector('[aria-label="Loading Memora"]'),
+    null,
+    { timeout: 30_000 }
+  );
+  await page.waitForTimeout(300);
 }
 
 export async function readRoot<T = Record<string, unknown>>(page: Page): Promise<T> {
