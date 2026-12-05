@@ -1,0 +1,155 @@
+# Testing
+
+Memora has four verification layers: TypeScript, Node domain tests, route
+manifest checks, and Playwright against the Expo web build. The numbers below
+were produced by the commands shown; there is no separate “expected” table to
+keep in sync.
+
+## Quick gate
+
+```bash
+npx tsc --noEmit
+npm test -- --run
+npm run test:e2e
+npm run build:web
+```
+
+Measured on the 4.0 tree:
+
+| Gate | Command | Result |
+| --- | --- | ---: |
+| Types | `npx tsc --noEmit` | 0 errors |
+| Unit/domain | `npm test -- --run` | 310 passing |
+| Surfaces | `npm run test:surfaces` | 54 surfaces / 22 routes |
+| Browser | `npm run test:e2e` | 64/64 in 1.2 min |
+| Export | `npm run build:web` | exit 0 |
+
+`test:e2e` starts Expo on `http://localhost:8081` when `BASE_URL` is unset and
+reuses an already-running server. In CI, set `BASE_URL` to the reserved preview
+origin so Playwright does not launch a second server.
+
+## 1. TypeScript
+
+`tsconfig.json` uses Expo’s base config with `strict: true`. `npx tsc --noEmit`
+is the first gate; a type error is not waived to ship a UI change.
+
+## 2. Domain tests
+
+`npm test` runs Node’s test runner with `scripts/ts-resolve.mjs`:
+
+```bash
+node --import ./scripts/ts-resolve.mjs --test "data/**/*.test.ts" "services/**/*.test.ts"
+```
+
+The tree contains the shipping engine suites and retained data-contract suites.
+The ones that protect this release:
+
+| Suite | Covers |
+| --- | --- |
+| `services/engines/session.test.ts` | fixed denominator, double-answer rejection, practice non-scheduling, reveal-before-rate, undo, reload/resume, matching and Results |
+| `services/engines/curriculum.test.ts` | 6,080 words, 508 lessons, 130 units, unique ids, valid lesson/unit links |
+| `services/engines/insights.test.ts` | overview, level progress, forecast and derived values |
+| `data/englishPack.test.ts` | bundled word shape, level ranges and examples |
+| `data/session.test.ts` | progression/session data contracts still used by the course |
+| `data/library.test.ts` | migration/export collection shapes retained in the root |
+| `services/storage/migrate.test.ts` | backup-first migration, FSRS/review preservation, rollback, chunk limits |
+
+Run one suite while developing:
+
+```bash
+node --import ./scripts/ts-resolve.mjs --test services/engines/session.test.ts
+```
+
+## 3. Route and fixture checks
+
+```bash
+npm run test:surfaces   # tests/ui/route-parity.test.ts
+npm run test:fixtures   # tests/ui/fixtures.test.ts
+```
+
+`test:surfaces` asserts the manifest has **54 surfaces / 22 routes**, that every
+surface points at a known route and that no removed `/deck`, `/study`, `/quiz`,
+`/discover`, `/library` shelf or `/streak` surface has returned.
+
+`test:fixtures` validates the seeded browser fixture used by Playwright: bundled
+word ids only, a v4 root with the expected counts, and no data outside the
+course.
+
+## 4. Playwright
+
+```bash
+npm run test:e2e
+npm run test:e2e -- --grep "200%"
+npm run test:flows
+```
+
+Config:
+
+- Chromium only, viewport 390×844, dark scheme.
+- `fullyParallel`, 4 workers by default (`PLAYWRIGHT_WORKERS`).
+- 90s per test, 10s expect timeout.
+- Screenshot diff threshold 2% for the committed statistics baselines.
+- Each test owns its browser context and seeds `localStorage`; tests do not
+  depend on order.
+
+### Specs
+
+| Spec | Tests | Protects |
+| --- | ---: | --- |
+| `a11y.spec.ts` | 24 | axe on 18 routes, accessible names, selected states, 44px targets, keyboard focus ring, 200% text |
+| `flows.spec.ts` | 5 | Home → review → Results, reload resume, lesson denominator, practice, dictionary persistence |
+| `home-experience.spec.ts` | 10 | recommendation states and 320/1280 layout |
+| `shell.spec.ts` | 7 | five tabs, Settings drill-down, deep links, refresh, back, 1440 rail |
+| `tab-bar-gestures.spec.ts` | 5 | drag, cancel, release outside, RTL origin |
+| `phase13.spec.ts` | 3 | session-write/reload race and post-session state |
+| `quiz-result.spec.ts` | 3 | Results route, direct reload, empty state |
+| `statistics.spec.ts` | 4 | stored totals, post-session update, empty and responsive |
+| `skeleton.spec.ts` | 3 | launch skeleton variants and reduced motion |
+| **Total** | **64** | |
+
+`tests/e2e/v4.ts` is the only seeding helper. It writes a valid v4 root with
+reviewed/learning/due words so a test never depends on a previous test’s run.
+
+### Accessibility checks
+
+The suite is not only axe:
+
+- every interactive control is measured for a 44×44 CSS px box;
+- visible labels and accessible names are compared on Learn, Practice,
+  Dictionary and Lesson;
+- a keyboard run goes Home → review → Results → Home and asserts a 2px
+  `rgb(124, 187, 255)` outline at every focus stop;
+- 200% text is applied on six surfaces and checked for clipping/overflow;
+- responsive widths 320/390/768/1024/1440 are checked on the primary surfaces.
+
+`npm run check:design` separately enforces the token boundary: raw colours,
+raw icon sizes and reintroduced border vocabulary fail before the UI does.
+
+## 5. Build verification
+
+```bash
+npm run build:web
+npm run deploy:prepare
+npm run serve:dist
+```
+
+`build:web` writes `dist/`. `deploy:prepare` produces the deployable asset tree
+and injects the cache version. `serve:dist` serves it with the SPA fallback for a
+local production check. The release report’s JS/CSS/file counts come from `stat`
+and `find` on this output, not from a bundler estimate.
+
+## 6. What is not covered
+
+- **Firefox and WebKit** are not in the Playwright projects. Chromium web is the
+  verified browser.
+- **Native Android/iOS** are not run in this repository. The migration test uses
+  a Node storage double; it cannot prove Android AsyncStorage’s database/entry
+  limits. That remains a release blocker.
+- **A real screen reader** (VoiceOver/TalkBack/NVDA) was not driven. Axe,
+  accessible-name checks and keyboard navigation are the automated evidence.
+- **Browser pinch zoom** is not simulated; 200% is CSS text scaling.
+- **Service-worker offline** is implemented but not part of the 64-test suite;
+  it is an optional cache and the release does not claim a verified offline
+  install path.
+- **Performance** is compared by exported bytes, not by device runtime. See
+  [final-report.md](final-report.md).
