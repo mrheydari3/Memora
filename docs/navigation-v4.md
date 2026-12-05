@@ -61,7 +61,7 @@ Current navigation evidence on the Expo web build:
 | `tests/e2e/a11y.spec.ts` | 24/24 — tab names/selected state, no Settings tab, axe on 18 routes, route keyboard pass, 44px targets, 200% text |
 
 `npx tsc --noEmit`: 0 errors. Unit suite: **319/319**. Full Playwright suite:
-**84/84**. The standalone keyboard spec was folded into `a11y.spec.ts`; its
+**85/85**. The standalone keyboard spec was folded into `a11y.spec.ts`; its
 keyboard assertion covers Home → review → Results → Home with a visible focus
 stop at every action.
 

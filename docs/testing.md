@@ -23,7 +23,7 @@ Measured on the 4.0 tree:
 | Types | `npx tsc --noEmit` | 0 errors |
 | Unit/domain | `npm test -- --run` | 319 passing |
 | Surfaces | `npm run test:surfaces` | 54 surfaces / 22 routes |
-| Browser | `npm run test:e2e` | 84/84 |
+| Browser | `npm run test:e2e` | 85/85 |
 | Export | `npm run build:web` | exit 0 |
 | Design tokens | `npm run check:design` | clean (61 files) |
 
@@ -109,8 +109,8 @@ Config:
 | `quiz-result.spec.ts` | 3 | Results route, direct reload, empty state |
 | `statistics.spec.ts` | 4 | stored totals, post-session update, empty and responsive |
 | `skeleton.spec.ts` | 3 | launch skeleton variants and reduced motion |
-| `practice.spec.ts` | 19 | all nine modes: full session, wrong/unanswered/leave paths, score, persistence, axe |
-| **Total** | **84** | |
+| `practice.spec.ts` | 20 | all nine modes: full session, wrong/unanswered/leave paths, score, persistence, axe, full-height choice layout |
+| **Total** | **85** | |
 
 `tests/e2e/v4.ts` is the only seeding helper. It writes a valid v4 root with
 reviewed/learning/due words so a test never depends on a previous test’s run.
@@ -135,6 +135,10 @@ and Mixed Practice.
 - Spelling and Fill in the Blank are completed with the keyboard only. Matching
   asserts the English-column then Persian-column focus order. Axe runs on every
   practice session and every practice Results screen, not only `/practice`.
+- The choice-layout spec starts Quick Recall, asserts the prompt and answer text
+  are centered, the four option rows share the available height equally, and the
+  phone session does not scroll. It then rechecks the same four options at
+  844×390 landscape and at 200% text for horizontal clipping and 44px targets.
 
 ### Accessibility checks
 
@@ -185,7 +189,7 @@ and `find` on this output, not from a bundler estimate.
 - **Speed Challenge** is a six-question fluency drill and its copy makes no
   clock claim. Time pressure is not implemented, so it is neither promised nor
   claimed as verified.
-- **Service-worker offline** is implemented but not part of the 84-test suite;
+- **Service-worker offline** is implemented but not part of the 85-test suite;
   it is an optional cache and the release does not claim a verified offline
   install path.
 - **Performance** is compared by exported bytes, not by device runtime. See

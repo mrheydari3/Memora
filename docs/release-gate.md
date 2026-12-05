@@ -14,7 +14,7 @@ unverified are listed separately and are not conditions for publishing.
 | `npx tsc --noEmit` | 0 errors |
 | `npm test -- --run` | 319/319 |
 | `npm run test:surfaces` | 54 surfaces / 22 routes |
-| `npm run test:e2e` | 84/84 |
+| `npm run test:e2e` | 85/85 |
 | axe | 0 violations across 18 routes |
 | Targets | every measured control ≥ 44×44 CSS px |
 | Keyboard | Home → review → Results → Home, visible 2px `rgb(124, 187, 255)` ring on every stop |
@@ -50,7 +50,7 @@ fixes and the 200% defects are recorded in [final-report.md](final-report.md).
   scoring and persistence are covered.
 - **Speed Challenge** is a six-question fluency drill; its copy makes no clock
   claim. Time pressure is not implemented and is not claimed.
-- **Optional offline/install** is implemented but not part of the 84-test suite.
+- **Optional offline/install** is implemented but not part of the 85-test suite.
   The release makes no verified offline-install claim.
 - **Settings persistence is split.** Toggles still write `memory:settings` while
   learning state writes the v4 root. Migration/export preserves both.

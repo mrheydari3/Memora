@@ -144,6 +144,16 @@ used for new screens. New UI uses `components/v4`.
   Single-line clamps are allowed only where the full value is available in the
   same view or the row’s accessible name (for example a compact chip).
 
+### Session choice layout
+
+A multiple-choice step fills the body between the fixed progress area and the
+footer. Its prompt block is centered, and the four answer rows share the
+remaining height equally; the number badge sits above the centered answer text.
+The same layout serves Quick, Reverse, Listening, Speed, Difficult and the
+choice steps in Mixed. Typing (Spelling) and cloze keep their input and sentence
+left-aligned because centering them makes the answer harder to read. Matching
+keeps its two-column pair grid.
+
 ## 5. Interaction and accessibility
 
 - Every interactive element has a visible `:focus-visible` ring: **2px solid

@@ -183,7 +183,7 @@ results are recorded in [docs/final-report.md](docs/final-report.md).
 TypeScript          0 errors
 Unit                319 / 319
 Surfaces            54 surfaces / 22 routes
-Playwright          84 / 84
+Playwright          85 / 85
 Production export   exit 0
 Design tokens       clean (61 files)
 ```
