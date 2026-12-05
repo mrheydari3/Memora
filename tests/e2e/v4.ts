@@ -186,7 +186,34 @@ export async function openV4(page: Page, path: string): Promise<void> {
 }
 
 export async function readRoot<T = Record<string, unknown>>(page: Page): Promise<T> {
-  return page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}'), V4_KEY) as Promise<T>;
+  return page.evaluate((key) => {
+    const root = JSON.parse(localStorage.getItem(key) ?? '{}') as {
+      progress?: {
+        memory: { prefix: string; chunks: number; count: number };
+        reviews: { prefix: string; chunks: number; count: number };
+      };
+      learning?: { memory?: Record<string, unknown>; reviews?: unknown[] };
+    };
+    // A large session switches the app to generation-scoped progress chunks.
+    // Rebuild the logical root here so the tests still assert persisted state.
+    if (root.progress && root.learning) {
+      const memory: Record<string, unknown> = {};
+      for (let index = 0; index < root.progress.memory.chunks; index += 1) {
+        const raw = localStorage.getItem(`${root.progress.memory.prefix}${index}`);
+        const chunk = JSON.parse(raw ?? '{"items":[]}') as { items: [string, unknown][] };
+        for (const [id, record] of chunk.items) memory[id] = record;
+      }
+      const reviews: unknown[] = [];
+      for (let index = 0; index < root.progress.reviews.chunks; index += 1) {
+        const raw = localStorage.getItem(`${root.progress.reviews.prefix}${index}`);
+        const chunk = JSON.parse(raw ?? '{"items":[]}') as { items: unknown[] };
+        reviews.push(...chunk.items);
+      }
+      root.learning.memory = memory;
+      root.learning.reviews = reviews;
+    }
+    return root;
+  }, V4_KEY) as Promise<T>;
 }
 
 export function reviewResult(overrides: Partial<SeededResult> = {}): SeededResult {

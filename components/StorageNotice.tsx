@@ -1,0 +1,60 @@
+/**
+ * A quiet, non-blocking storage notice.
+ *
+ * This is deliberately not an alert dialog: the session must keep working when
+ * localStorage is full or blocked. It sits above the page, does not accept
+ * pointer events, and disappears on the first successful save.
+ */
+import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppText } from './AppText';
+import { MaterialIcons } from './Icon';
+import { useLearningStore } from '../store/useLearningStore';
+import { colors, fills, iconSize, radii, spacing } from '../theme/tokens';
+
+export function StorageNotice() {
+  const notice = useLearningStore((store) => store.saveNotice);
+  const insets = useSafeAreaInsets();
+  if (!notice) return null;
+
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        top: insets.top + spacing.row,
+        left: spacing.screen,
+        right: spacing.screen,
+        zIndex: 100,
+        alignItems: 'center',
+      }}
+    >
+      <View
+        testID="storage-save-notice"
+        accessible
+        role="status"
+        aria-live="polite"
+        accessibilityLiveRegion="polite"
+        style={{
+          width: '100%',
+          maxWidth: 720,
+          minHeight: 44,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: spacing.row,
+          paddingHorizontal: spacing.row,
+          paddingVertical: spacing.row,
+          borderRadius: radii.menu,
+          backgroundColor: colors.surfaceContainerHighest,
+          borderWidth: 1,
+          borderColor: fills.track,
+        }}
+      >
+        <MaterialIcons name="cloud-off" size={iconSize.md} color={colors.warning} />
+        <AppText variant="caption" style={{ flex: 1 }}>
+          {notice.message}
+        </AppText>
+      </View>
+    </View>
+  );
+}

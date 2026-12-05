@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openV4, readRoot, seedV4 } from './v4';
+import { finishReview, openV4, readRoot, seedV4 } from './v4';
 
 /**
  * Phase 4 core learning flows.
@@ -67,6 +67,40 @@ test('review: rate, resume after reload with the same denominator, then Results'
   expect(root.learning.reviews).toHaveLength(32);
   expect(root.learning.session).toBeNull();
   expect(root.learning.lastResult).toMatchObject({ kind: 'review', total: 4, correct: 4 });
+});
+
+test('a quota failure leaves the session usable and shows the quiet save notice', async ({
+  page,
+}) => {
+  await seedV4(page, { due: 4, overdue: 4 });
+  // Let the fixture seed first, then make every v4 root write fail the way iOS
+  // Safari does when the origin is full or storage is effectively unavailable.
+  await page.addInitScript(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function setItem(key: string, value: string) {
+      if (String(key).startsWith('memory:v4:')) {
+        throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+      }
+      return original.call(this, key, value);
+    };
+  });
+
+  await openV4(page, '/home');
+  await page.getByRole('button', { name: 'Review 4 words' }).click();
+  await expect(page).toHaveURL(/\/session$/);
+
+  const notice = page.getByTestId('storage-save-notice');
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText(/Storage is full\. Progress isn’t being saved/);
+
+  // The write failed, but the session keeps its in-memory state and completes.
+  await finishReview(page);
+  await expect(page.getByText('Review complete', { exact: true })).toBeVisible();
+  await expect(notice).toBeVisible();
+
+  const root = await readRoot<{ learning: { reviews: unknown[]; session: unknown } }>(page);
+  expect(root.learning.reviews).toHaveLength(28);
+  expect(root.learning.session).toBeNull();
 });
 
 test('lesson: introduction advances, recall keeps the fixed 12-recall denominator', async ({

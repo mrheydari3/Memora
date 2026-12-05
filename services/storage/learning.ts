@@ -1,17 +1,22 @@
 /**
  * Read/write access to the learning half of the v4 root.
  *
- * The root is the source of truth from Phase 4 on. Screens read the app state
- * through `useLearningStore`; every transition writes the whole immutable
- * `AppState` back under `learning`. The legacy v3 collections stay intact —
- * decks, folders and card bodies are still read by the library screens, and
- * rollback keeps working.
+ * Learning state is updated in memory first. A save is queued and never throws:
+ * the persistence layer returns a detailed success/failure, and the store keeps
+ * the session usable even when browser storage is full or unavailable.
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ensureV4Storage } from './appMigration';
-import { V4_ROOT_KEY, V4_STORAGE_VERSION, type StorageV4 } from './migrate';
+import {
+  hydrateLearningState,
+  saveLearningStateToStorage,
+  type LearningSaveResult,
+  type LearningStorage,
+} from './persistence';
 import type { AppState } from '../engines/types';
+
+export type { LearningSaveResult, SaveErrorDetail } from './persistence';
 
 export function initialAppState(now: Date = new Date()): AppState {
   return {
@@ -47,28 +52,16 @@ export function initialAppState(now: Date = new Date()): AppState {
 
 export async function loadLearningState(): Promise<AppState> {
   const migration = await ensureV4Storage();
-  if ('root' in migration) return migration.root.learning;
+  if ('root' in migration) return hydrateLearningState(migration.root, AsyncStorage);
   if (migration.status === 'fresh') return initialAppState();
   throw new Error(
     migration.status === 'failed' ? migration.reason : 'The learning root is unavailable.'
   );
 }
 
-/** Serialises writes so a fast answer sequence cannot land out of order. */
-let writeChain: Promise<void> = Promise.resolve();
-
-export function saveLearningState(state: AppState): Promise<void> {
-  writeChain = writeChain
-    .then(async () => {
-      const raw = await AsyncStorage.getItem(V4_ROOT_KEY);
-      if (!raw) throw new Error('The v4 root is missing.');
-      const root = JSON.parse(raw) as StorageV4;
-      if (root.version !== V4_STORAGE_VERSION) throw new Error('The v4 root has a newer version.');
-      const next: StorageV4 = { ...root, learning: state };
-      await AsyncStorage.setItem(V4_ROOT_KEY, JSON.stringify(next));
-    })
-    .catch((error) => {
-      console.error('Failed to save learning state:', error);
-    });
-  return writeChain;
+export function saveLearningState(
+  state: AppState,
+  storage: LearningStorage = AsyncStorage
+): Promise<LearningSaveResult> {
+  return saveLearningStateToStorage(state, storage);
 }

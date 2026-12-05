@@ -69,10 +69,24 @@ export type CardsDescriptor = {
   deckIds: string[];
 };
 
+/**
+ * A root whose learning state has moved into bounded, generation-scoped chunks.
+ * The root keeps a lightweight `learning` shell so older readers still see an
+ * AppState, while `hydrateLearningState` repairs memory and reviews from chunks.
+ */
+export type V4ProgressDescriptor = {
+  version: 1;
+  generation: string;
+  prefix: string;
+  memory: { prefix: string; chunks: number; count: number };
+  reviews: { prefix: string; chunks: number; count: number };
+};
+
 export type StorageV4 = {
   version: typeof V4_STORAGE_VERSION;
   migratedAt: string;
-  source: 'v3';
+  /** `fresh` is used when a first install writes its first learning root. */
+  source: 'v3' | 'fresh';
   /** Library manifest; card bodies stay under `library.cards.key`. */
   library: {
     decks: Deck[];
@@ -89,6 +103,10 @@ export type StorageV4 = {
   settings: Settings | null;
   starterPacks: unknown;
   initialized: boolean;
+  /** Present when learning memory/reviews live in progress chunks. */
+  progress?: V4ProgressDescriptor;
+  /** Set after a quota recovery pruned the v3 migration backup. */
+  backupPrunedAt?: string;
 };
 
 export type MigrationCounts = {

@@ -1,0 +1,297 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { ALL_WORDS } from '../engines/curriculum';
+import type { AppState, Memory, ReviewEvent } from '../engines/types';
+import {
+  V4_PROGRESS_PREFIX,
+  V4_ROOT_TEMP_KEY,
+  hydrateLearningState,
+  saveLearningStateToStorage,
+  type LearningStorage,
+} from './persistence';
+import {
+  V4_BACKUP_CARDS_PREFIX,
+  V4_BACKUP_KEY,
+  V4_ROOT_KEY,
+  type StorageV4,
+} from './migrate';
+
+const NOW = new Date('2026-12-05T12:00:00.000Z');
+
+function quotaError(limit = 5 * 1024 * 1024): Error {
+  const error = new Error('The quota has been exceeded.');
+  error.name = 'QuotaExceededError';
+  Object.assign(error, { code: 22, quota: limit });
+  return error;
+}
+
+type StubOptions = {
+  totalLimit?: number;
+  perKeyLimit?: number;
+  failRootWrites?: boolean;
+};
+
+function memoryStorage(initial: Record<string, string> = {}, options: StubOptions = {}) {
+  const map = new Map<string, string>(Object.entries(initial));
+  const writes: { key: string; bytes: number }[] = [];
+
+  const totalAfter = (key: string, value: string) => {
+    let total = 0;
+    for (const [entryKey, entryValue] of map) {
+      total += entryKey.length + (entryKey === key ? value.length : entryValue.length);
+    }
+    if (!map.has(key)) total += key.length + value.length;
+    return total;
+  };
+
+  const storage: LearningStorage & { map: Map<string, string>; writes: typeof writes } = {
+    map,
+    writes,
+    getItem: async (key) => map.get(key) ?? null,
+    setItem: async (key, value) => {
+      if (options.failRootWrites && (key === V4_ROOT_KEY || key === V4_ROOT_TEMP_KEY)) {
+        throw quotaError(options.totalLimit);
+      }
+      if (options.perKeyLimit !== undefined && value.length > options.perKeyLimit) {
+        throw quotaError(options.perKeyLimit);
+      }
+      if (options.totalLimit !== undefined && totalAfter(key, value) > options.totalLimit) {
+        throw quotaError(options.totalLimit);
+      }
+      map.set(key, value);
+      writes.push({ key, bytes: value.length });
+    },
+    removeItem: async (key) => {
+      map.delete(key);
+    },
+    getAllKeys: async () => [...map.keys()],
+    multiRemove: async (keys) => {
+      for (const key of keys) map.delete(key);
+    },
+  };
+  return storage;
+}
+
+function memoryRecord(index: number): Memory {
+  const due = new Date(NOW.getTime() + index * 86_400_000).toISOString();
+  return {
+    due,
+    stability: 31.5,
+    difficulty: 5.2,
+    elapsedDays: 6,
+    scheduledDays: 10,
+    reps: 5,
+    lapses: 1,
+    state: 'Review',
+    lastReview: due,
+    learningSteps: 0,
+    exposures: 5,
+    correct: 4,
+    wrong: 1,
+    introducedAt: due,
+    lastRating: 3,
+  };
+}
+
+function stateWith(memoryCount: number, reviewCount = memoryCount): AppState {
+  const memory: Record<string, Memory> = {};
+  ALL_WORDS.slice(0, memoryCount).forEach((word, index) => {
+    memory[word.id] = memoryRecord(index);
+  });
+  const reviews: ReviewEvent[] = Array.from({ length: reviewCount }, (_, index) => ({
+    id: `review-${index}`,
+    wordId: ALL_WORDS[index % ALL_WORDS.length].id,
+    at: new Date(NOW.getTime() - index * 60_000).toISOString(),
+    rating: 3,
+    correct: true,
+    source: 'review',
+  }));
+
+  return {
+    version: 1,
+    scenario: 'live',
+    prefs: {
+      level: 'A1',
+      dailyNewGoal: 20,
+      dailyReviewLimit: 80,
+      voice: 'en-US',
+      speechRate: 0.9,
+      autoPronounce: false,
+      sound: true,
+      haptics: true,
+      reducedMotion: false,
+      offlineCache: true,
+      onboardingComplete: true,
+    },
+    memory,
+    reviews,
+    mistakes: [],
+    bookmarks: [],
+    lessons: {},
+    practice: [],
+    session: null,
+    newByDay: {},
+    simulatedOffline: false,
+    studyLog: [],
+    lastResult: null,
+    createdAt: NOW.toISOString(),
+  };
+}
+
+function rootFor(state: AppState): StorageV4 {
+  return {
+    version: 4,
+    migratedAt: NOW.toISOString(),
+    source: 'v3',
+    library: {
+      decks: [],
+      folders: [],
+      gameRecords: {},
+      cards: { key: 'memory:cards:all', count: 0, deckIds: [] },
+    },
+    learning: state,
+    legacy: { reviewLog: [], streakSkips: [] },
+    settings: null,
+    starterPacks: null,
+    initialized: true,
+  };
+}
+
+test('a full 6,080-word root is written as bounded chunks and hydrates exactly', async () => {
+  const oldState = stateWith(0, 0);
+  const storage = memoryStorage({ [V4_ROOT_KEY]: JSON.stringify(rootFor(oldState)) }, {
+    perKeyLimit: 300_000,
+    totalLimit: 20_000_000,
+  });
+  const state = stateWith(ALL_WORDS.length, ALL_WORDS.length);
+
+  const result = await saveLearningStateToStorage(state, storage);
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+
+  assert.equal(result.mode, 'chunked');
+  assert.ok(result.rootBytes > 2_000_000, `full root was only ${result.rootBytes} bytes`);
+  assert.ok(result.payloadBytes < 10_000, `root shell was ${result.payloadBytes} bytes`);
+
+  const rootRaw = storage.map.get(V4_ROOT_KEY) ?? '';
+  assert.ok(rootRaw.length < 10_000);
+  const root = JSON.parse(rootRaw) as StorageV4;
+  assert.equal(root.progress?.memory.count, 6080);
+  assert.equal(root.progress?.memory.chunks, 61);
+  assert.equal(root.progress?.reviews.count, 6080);
+  assert.equal(root.progress?.reviews.chunks, 61);
+  assert.deepEqual(root.learning.memory, {});
+  assert.deepEqual(root.learning.reviews, []);
+
+  const chunkKeys = [...storage.map.keys()].filter((key) => key.startsWith(V4_PROGRESS_PREFIX));
+  assert.ok(chunkKeys.length > 100, `expected chunk keys, found ${chunkKeys.length}`);
+  for (const key of chunkKeys) {
+    assert.ok((storage.map.get(key) ?? '').length < 300_000, `${key} exceeded the key budget`);
+  }
+
+  const hydrated = await hydrateLearningState(root, storage);
+  assert.equal(Object.keys(hydrated.memory).length, 6080);
+  assert.equal(hydrated.reviews.length, 6080);
+  assert.deepEqual(hydrated.memory['en-a1-0001'], state.memory['en-a1-0001']);
+  assert.equal(hydrated.memory[ALL_WORDS[0].id].due, state.memory[ALL_WORDS[0].id].due);
+});
+
+test('a fresh install creates its first root on the first save', async () => {
+  const storage = memoryStorage();
+  const state = stateWith(1, 1);
+  const result = await saveLearningStateToStorage(state, storage);
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.equal(result.mode, 'root');
+  const root = JSON.parse(storage.map.get(V4_ROOT_KEY) ?? '{}') as StorageV4;
+  assert.equal(root.source, 'fresh');
+  assert.equal(Object.keys(root.learning.memory).length, 1);
+  assert.equal(root.learning.reviews.length, 1);
+});
+
+test('a quota failure reports the real error and leaves the previous root intact', async () => {
+  const oldState = stateWith(2, 1);
+  const oldRoot = JSON.stringify(rootFor(oldState));
+  const storage = memoryStorage({ [V4_ROOT_KEY]: oldRoot }, { failRootWrites: true });
+  const next = stateWith(3, 2);
+
+  const result = await saveLearningStateToStorage(next, storage);
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+
+  assert.equal(result.error.name, 'QuotaExceededError');
+  assert.equal(result.error.code, 22);
+  assert.equal(result.error.quotaExceeded, true);
+  assert.ok(result.error.message.length > 0);
+  assert.ok(result.rootBytes > 0);
+  assert.ok(result.error.stage.length > 0);
+  assert.equal(result.prunedBackup, false);
+
+  assert.equal(storage.map.get(V4_ROOT_KEY), oldRoot);
+  assert.equal(storage.map.has(V4_ROOT_TEMP_KEY), false);
+  assert.deepEqual(JSON.parse(oldRoot).learning.memory['en-a1-0001'], oldState.memory['en-a1-0001']);
+});
+
+test('a quota failure prunes the old backup and retries once successfully', async () => {
+  const oldState = stateWith(1, 0);
+  const oldRoot = JSON.stringify(rootFor(oldState));
+  const backupManifest = JSON.stringify({
+    version: 3,
+    createdAt: NOW.toISOString(),
+    snapshot: {},
+    cards: { prefix: V4_BACKUP_CARDS_PREFIX, chunks: 5, count: 500, deckIds: [] },
+    previousRoot: null,
+  });
+  const initial: Record<string, string> = { [V4_ROOT_KEY]: oldRoot, [V4_BACKUP_KEY]: backupManifest };
+  for (let index = 0; index < 5; index += 1) {
+    initial[`${V4_BACKUP_CARDS_PREFIX}${index}`] = 'x'.repeat(20_000);
+  }
+  // The backup makes a temp-root write fail; removing it makes the retry fit.
+  const storage = memoryStorage(initial, { totalLimit: 103_000 });
+  const next = stateWith(20, 20);
+
+  const result = await saveLearningStateToStorage(next, storage);
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+
+  assert.equal(result.prunedBackup, true);
+  assert.equal(result.mode, 'root');
+  assert.equal(storage.map.has(V4_BACKUP_KEY), false);
+  assert.equal(storage.map.has(`${V4_BACKUP_CARDS_PREFIX}0`), false);
+  const root = JSON.parse(storage.map.get(V4_ROOT_KEY) ?? '{}') as StorageV4;
+  assert.ok(root.backupPrunedAt);
+  assert.deepEqual(root.learning.memory['en-a1-0020'], next.memory['en-a1-0020']);
+});
+
+test('a chunk failure removes its new generation and keeps the old root readable', async () => {
+  const oldState = stateWith(1, 0);
+  const oldRoot = JSON.stringify(rootFor(oldState));
+  const storage = memoryStorage({ [V4_ROOT_KEY]: oldRoot }, { perKeyLimit: 100 });
+  const next = stateWith(2500, 2500);
+
+  const result = await saveLearningStateToStorage(next, storage);
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+
+  assert.equal(result.mode, 'chunked');
+  assert.equal(result.error.quotaExceeded, true);
+  assert.match(result.error.stage, /chunk|root/);
+  assert.equal(storage.map.get(V4_ROOT_KEY), oldRoot);
+  assert.equal(storage.map.has(V4_ROOT_TEMP_KEY), false);
+  assert.equal([...storage.map.keys()].some((key) => key.startsWith(V4_PROGRESS_PREFIX)), false);
+});
+
+test('a missing chunk fails hydration instead of emptying memory', async () => {
+  const storage = memoryStorage(
+    { [V4_ROOT_KEY]: JSON.stringify(rootFor(stateWith(0, 0))) },
+    { perKeyLimit: 300_000, totalLimit: 20_000_000 }
+  );
+  const result = await saveLearningStateToStorage(stateWith(2500, 2500), storage);
+  assert.equal(result.ok, true);
+  const root = JSON.parse(storage.map.get(V4_ROOT_KEY) ?? '{}') as StorageV4;
+  assert.ok(root.progress);
+
+  storage.map.delete(`${root.progress.memory.prefix}0`);
+  await assert.rejects(() => hydrateLearningState(root, storage), /missing/);
+});
