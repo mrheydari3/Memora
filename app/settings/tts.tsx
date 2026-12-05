@@ -3,8 +3,9 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { goBackOr } from '../../services/navigation';
 import { useSettingsStore } from '../../store/useSettingsStore';
-import { speak, stopSpeaking } from '../../services/tts';
+import { speakCard, stopSpeaking } from '../../services/tts';
 import {
+  AppText,
   Menu,
   RevealItem,
   Screen,
@@ -56,6 +57,7 @@ export default function TTSSettingsScreen() {
   const router = useRouter();
   const { settings, update } = useSettingsStore();
   const [pickerField, setPickerField] = useState<'front' | 'back' | null>(null);
+  const [previewNotice, setPreviewNotice] = useState<string | null>(null);
   const frontAnchorRef = useRef<React.ComponentRef<typeof View>>(null);
   const backAnchorRef = useRef<React.ComponentRef<typeof View>>(null);
 
@@ -83,15 +85,22 @@ export default function TTSSettingsScreen() {
     },
   }));
 
-  const previewVoices = () => {
-    void stopSpeaking();
-    void speak({
-      text: frontSample,
-      language: front,
-      onDone: () => {
-        void speak({ text: backSample, language: back });
-      },
+  const previewVoices = async () => {
+    setPreviewNotice(null);
+    if (!settings.ttsEnabled) {
+      setPreviewNotice('Text-to-Speech is off. Turn it on to preview the voices.');
+      return;
+    }
+    const result = await speakCard({
+      frontText: frontSample,
+      backText: backSample,
+      frontLanguage: front,
+      backLanguage: back,
+      wholeCard: true,
     });
+    if (!result.ok && result.reason !== 'cancelled' && result.reason !== 'disabled') {
+      setPreviewNotice(result.message ?? 'The speech engine could not play the samples.');
+    }
   };
 
   const ledger = [
@@ -173,7 +182,7 @@ export default function TTSSettingsScreen() {
                   icon="translate"
                   tone={colors.info}
                   title="Front language"
-                  subtitle="Default for decks that don't set their own"
+                  subtitle="Used for every front card and audio button"
                   value={langName(front)}
                   onPress={() => setPickerField('front')}
                   ariaExpanded={pickerField === 'front'}
@@ -185,7 +194,7 @@ export default function TTSSettingsScreen() {
                   icon="translate"
                   tone={colors.info}
                   title="Back language"
-                  subtitle="Every back card answers in this voice"
+                  subtitle="Used for the back half of a whole card"
                   value={langName(back)}
                   onPress={() => setPickerField('back')}
                   ariaExpanded={pickerField === 'back'}
@@ -204,15 +213,23 @@ export default function TTSSettingsScreen() {
                 title="Preview voices"
                 subtitle="Hear a sample in both languages — front first, then back"
                 value="Play"
-                onPress={previewVoices}
+                onPress={() => void previewVoices()}
                 last
               />
+              {previewNotice ? (
+                <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}>
+                  <AppText variant="bodySm" tone="warning">
+                    {previewNotice}
+                  </AppText>
+                </View>
+              ) : null}
             </SettingsChapter>
           </RevealItem>
 
           <SettingsFootnote icon="hearing">
-            Audio comes from the speech engine on your device. Once a voice is installed, it keeps
-            reading offline — no audio leaves the device.
+            Speech uses the voices installed on this device. If a language has no installed voice,
+            Memora says so instead of reading it in another voice. Memora does not upload your
+            cards.
           </SettingsFootnote>
         </View>
       </View>
@@ -225,8 +242,8 @@ export default function TTSSettingsScreen() {
         title={pickerField === 'back' ? 'Back language' : 'Front language'}
         subtitle={
           pickerField === 'back'
-            ? 'Every back card answers in this voice.'
-            : 'Every front card and the samples use this voice.'
+            ? 'Used for the back half when a whole card is read.'
+            : 'Used for every front card and the samples.'
         }
         actions={languageActions}
         width={300}

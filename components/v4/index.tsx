@@ -21,7 +21,8 @@ import { HeaderIcon } from '../v3/HeaderIcon';
 import { colors, fills, iconSize, radii, spacing } from '../../theme/tokens';
 import { useReducedMotion, useSharedShimmer } from '../../motion';
 import { v3 } from '../../theme/v3';
-import { speak } from '../../services/tts';
+import { speak, speakCard, stopSpeaking } from '../../services/tts';
+import { useSettingsStore } from '../../store/useSettingsStore';
 import type { LevelCode, Memory, VocabWord } from '../../services/engines/types';
 import { isMastered, isDue } from '../../services/engines/memory';
 
@@ -541,40 +542,92 @@ export function SearchEntry({ onPress, label = 'Search English or Persian' }: { 
 
 export function AudioButton({
   text,
+  backText,
+  side = 'front',
   label = 'Play pronunciation',
   small = false,
   auto = false,
 }: {
   text: string;
+  /** When whole-card reading is on, speak this side after the front. */
+  backText?: string;
+  side?: 'front' | 'back';
   label?: string;
   small?: boolean;
   auto?: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
-  const play = () => {
-    try {
-      void speak({ text, language: 'en-US' });
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
+  const settings = useSettingsStore((store) => store.settings);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  const run = async (): Promise<string | null> => {
+    if (!settings.ttsEnabled) return null;
+    const frontLanguage = settings.ttsFrontVoiceLang;
+    const backLanguage = settings.ttsBackVoiceLang;
+    const language = side === 'back' ? backLanguage : frontLanguage;
+    const result =
+      backText && settings.ttsReadWholeCard
+        ? await speakCard({
+            frontText: text,
+            backText,
+            frontLanguage,
+            backLanguage,
+            wholeCard: true,
+          })
+        : await speak({ text, language });
+    if (result.ok || result.reason === 'cancelled' || result.reason === 'disabled') return null;
+    return result.message ?? 'Speech unavailable on this device.';
   };
+
+  const play = () => {
+    setFailed(null);
+    void run().then((message) => {
+      setFailed(message);
+    });
+  };
+
   useEffect(() => {
-    if (auto) play();
-    // The button is a manual control after the first automatic play.
+    let active = true;
+    setFailed(null);
+    if (!auto || !settings.ttsEnabled || !settings.ttsAutoPlay) {
+      return () => {
+        void stopSpeaking();
+      };
+    }
+    void run().then((message) => {
+      if (active && message) setFailed(message);
+    });
+    return () => {
+      active = false;
+      // A card change or leaving the screen must never leave the old card
+      // talking over the next one.
+      void stopSpeaking();
+    };
+    // The settings values below are the complete playback contract.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auto, text]);
+  }, [
+    auto,
+    text,
+    backText,
+    side,
+    settings.ttsEnabled,
+    settings.ttsAutoPlay,
+    settings.ttsReadWholeCard,
+    settings.ttsFrontVoiceLang,
+    settings.ttsBackVoiceLang,
+  ]);
+
   return (
     <View style={{ alignItems: 'center', gap: 4 }}>
       <IconButton
-        icon="volume-up"
+        icon={settings.ttsEnabled ? 'volume-up' : 'volume-off'}
         size={small ? 'sm' : 'md'}
-        accessibilityLabel={label}
+        accessibilityLabel={settings.ttsEnabled ? label : `${label} — Text-to-Speech is off`}
+        disabled={!settings.ttsEnabled}
         onPress={play}
       />
       {failed ? (
         <AppText variant="caption" tone="warning">
-          Audio unavailable
+          {failed}
         </AppText>
       ) : null}
     </View>

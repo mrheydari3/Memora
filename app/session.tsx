@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../store/useLearningStore';
+import { useSettingsStore } from '../store/useSettingsStore';
+import { useAnswerSounds } from '../hooks/useAnswerSounds';
 import {
   currentStep,
   expectedAnswer,
@@ -78,6 +80,9 @@ export default function SessionScreen() {
   const step = session ? currentStep(session) : null;
   const word = stepWord(step);
   const feedback = session?.feedback ?? null;
+  const soundEnabled = useSettingsStore((store) => store.settings.soundEnabled !== false);
+  const playAnswerSound = useAnswerSounds(soundEnabled);
+  const lastFeedback = useRef(feedback);
   const [typed, setTyped] = useState('');
   // The store hydrates after the first render, so read the starting index when
   // the loaded session arrives; otherwise a reload always looks like index 0
@@ -130,6 +135,13 @@ export default function SessionScreen() {
   useEffect(() => {
     setTyped('');
   }, [session?.index]);
+
+  useEffect(() => {
+    const previous = lastFeedback.current;
+    lastFeedback.current = feedback;
+    if (!feedback || feedback === previous) return;
+    playAnswerSound(feedback.correct);
+  }, [feedback, playAnswerSound]);
 
   useEffect(() => {
     if (step && (step.kind === 'spell' || step.kind === 'cloze') && !feedback) {
@@ -267,7 +279,10 @@ export default function SessionScreen() {
                 return (
                   <Pressable
                     key={value}
-                    onPress={() => rate(value)}
+                    onPress={() => {
+                      playAnswerSound(value >= 3);
+                      rate(value);
+                    }}
                     accessibilityRole="button"
                     accessibilityLabel={`${RATING_LABELS[value]}${preview ? `, ${preview.label}` : ''}`}
                     style={({ pressed }) => ({
@@ -416,7 +431,7 @@ function StepView({
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
           <Eyebrow>{step.kind === 'intro' ? 'New word' : 'Due now'}</Eyebrow>
           <View style={{ flexDirection: 'row', gap: 2 }}>
-            <AudioButton text={word.en} small />
+            <AudioButton text={word.en} backText={word.fa} small auto />
             <SavedButton saved={saved} onPress={onSave} />
           </View>
         </View>

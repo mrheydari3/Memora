@@ -91,7 +91,7 @@ export default function WordScreen() {
       maxWidth={760}
       actions={
         <View style={{ flexDirection: 'row', gap: 2 }}>
-          <AudioButton text={word.en} small />
+          <AudioButton text={word.en} backText={word.fa} small />
           <SavedButton saved={saved} onPress={() => toggleBookmark(word.id)} />
         </View>
       }

@@ -5,11 +5,11 @@ import Constants from 'expo-constants';
 import { goBackOr, pushOnce } from '../../services/navigation';
 import { HAPTICS_REPAIR_MODE } from '../../services/haptics';
 import { useSettingsStore } from '../../store/useSettingsStore';
-import { readV3Snapshot } from '../../services/storage/appMigration';
+import { useLearningStore } from '../../store/useLearningStore';
+import { useToday } from '../../hooks/useToday';
+import { overview } from '../../services/engines/stats';
 import { createV4Backup, restoreV4Backup } from '../../services/storage/backup';
 import { pickJsonFile } from '../../services/import';
-import type { StorageV3Snapshot } from '../../services/storage/migrate';
-import { schedulerLabel } from '../../data/schedulers';
 import { exportJson } from '../../services/export';
 import { MaterialIcons } from '../../components/Icon';
 import { AppText, RevealItem, Screen, ToggleSwitch } from '../../components';
@@ -30,7 +30,7 @@ const formatCount = (value: number) => value.toLocaleString('en-US');
  * Settings — v3 "Nocturne Focus".
  *
  * Configuration only: the page opens with the shared SettingsHero — an eyebrow,
- * the room's name, a status and a three-cell ledger (cards, decks, scheduler).
+ * the room's name, a status and a three-cell ledger read from the v4 course.
  * Below it each chapter is one 22px pane of 64px lines, so the settings read as
  * a desk drawer rather than a form. Progress and Statistics live on Profile;
  * Settings never duplicates them.
@@ -46,41 +46,24 @@ export default function SettingsScreen() {
   const updateSettings = useSettingsStore((s) => s.update);
   const settingsWarning = useSettingsStore((s) => s.loadWarning);
   const settingsSaveError = useSettingsStore((s) => s.saveError);
-  const [snapshot, setSnapshot] = useState<StorageV3Snapshot | null>(null);
+  const learning = useLearningStore((store) => store.state);
+  const learningLoaded = useLearningStore((store) => store.loaded);
+  const loadLearning = useLearningStore((store) => store.load);
+  const nowValue = useToday();
+  const now = useMemo(() => new Date(nowValue), [nowValue]);
   const [dataNotice, setDataNotice] = useState<string | null>(null);
 
-  // The deck composer is gone, but Settings still reports the migrated shelf's
-  // size and exports it. Reading through the migration module keeps the v3
-  // keys in one place instead of teaching Settings their repository layout.
+  // Settings can be the first route after a refresh; hydrate the v4 state so
+  // the ledger describes the current course, never the migrated v3 shelf.
   useEffect(() => {
-    let active = true;
-    readV3Snapshot()
-      .then((value) => {
-        if (active) setSnapshot(value);
-      })
-      .catch(() => {
-        // The ledger stays at zero; the screen and its settings still work.
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (!learningLoaded) void loadLearning();
+  }, [learningLoaded, loadLearning]);
 
-  const decks = snapshot?.decks ?? [];
-  const cardsByDeck = snapshot?.cardsByDeck ?? {};
-  const activeDecks = useMemo(() => decks.filter((deck) => !deck.archivedAt), [decks]);
-
-  const totalCards = useMemo(
-    () => activeDecks.reduce((sum, deck) => sum + (cardsByDeck[deck.id]?.length ?? 0), 0),
-    [activeDecks, cardsByDeck]
+  const view = useMemo(() => overview(learning, now), [learning, now]);
+  const lessonsCompleted = useMemo(
+    () => view.levels.reduce((sum, level) => sum + level.completedLessons, 0),
+    [view.levels]
   );
-
-  const presetLabel = useMemo(() => {
-    if (activeDecks.length === 0) return undefined;
-    const [first] = activeDecks;
-    const shared = activeDecks.every((deck) => deck.algorithmPreset === first.algorithmPreset);
-    return shared ? schedulerLabel(first.algorithmPreset) : 'Per deck';
-  }, [activeDecks]);
 
   const handleExportAll = async () => {
     try {
@@ -124,9 +107,9 @@ export default function SettingsScreen() {
   );
 
   const ledger = [
-    { label: 'Cards', value: formatCount(totalCards) },
-    { label: 'Decks', value: formatCount(activeDecks.length) },
-    { label: 'Scheduler', value: presetLabel ?? '—' },
+    { label: 'Words', value: formatCount(view.introduced) },
+    { label: 'Lessons', value: formatCount(lessonsCompleted) },
+    { label: 'Due', value: formatCount(view.due) },
   ];
 
   return (
@@ -144,7 +127,7 @@ export default function SettingsScreen() {
               eyebrow="Overview"
               status={{ label: 'On this device' }}
               title="Your study room"
-              description="The scheduler, the voices and the archive."
+              description="The course, the voices and the archive."
               ledger={ledger}
             />
           </RevealItem>

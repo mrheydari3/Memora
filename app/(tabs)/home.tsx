@@ -402,7 +402,7 @@ export default function HomeScreen() {
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Eyebrow>Word of the day</Eyebrow>
                   <View style={{ flexDirection: 'row', gap: 2 }}>
-                    <AudioButton text={wordOfDay.en} small />
+                    <AudioButton text={wordOfDay.en} backText={wordOfDay.fa} small />
                     <SavedButton
                       saved={state.bookmarks.includes(wordOfDay.id)}
                       onPress={() => toggleBookmark(wordOfDay.id)}

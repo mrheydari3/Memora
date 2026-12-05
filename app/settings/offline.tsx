@@ -130,7 +130,7 @@ export default function OfflineScreen() {
                 tone: cached ? 'success' : 'muted',
               }}
               title={cached ? 'Cached on this device' : 'Only online for now'}
-              description="Your decks and review history already live on this device. The offline cache keeps the app shell available when the network is gone."
+              description="Your course and review history already live on this device. The offline cache keeps the app shell available when the network is gone."
               ledger={ledger}
             />
           </RevealItem>
@@ -181,8 +181,8 @@ export default function OfflineScreen() {
           <RevealItem index={3}>{installSection}</RevealItem>
 
           <SettingsFootnote icon="info-outline">
-            Offline caching covers the app shell and pages you have opened. Your decks and reviews
-            are stored locally, but the first load of a page still needs a connection.
+            Offline caching covers the app shell and pages you have opened. Your course and review
+            history are stored locally, but the first load of a page still needs a connection.
           </SettingsFootnote>
         </View>
       </View>
