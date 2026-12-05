@@ -1,67 +1,96 @@
 # Release gate
 
-Items here block release, not development. Keep this list current; a phase is
-not release-ready until every blocking item is checked with evidence.
+These items block public release, not development. Everything else in this
+document is evidence that has been run, not a to-do list.
 
-## Blocking: device-level v3 → v4 migration proof
+**Status: not cleared for public release.** Two blockers remain.
 
-**Status: outstanding.** This environment has `adb`, but no connected Android
-device and no AVD (`adb devices` empty, `emulator -list-avds` empty). iOS
-runtimes are installed with no booted simulator. The migration is proven on the
-Expo web build and in Node fixtures; that does **not** prove an Android
-AsyncStorage write inside the 6 MB database / ~2 MB entry limits.
+## Blocking 1 — Android device migration proof
 
-Run this on a real Android device or emulator with a v3 library (reviews,
-learning cards, at least one partially filled deck):
+**Outstanding.** The migration is proven on the Expo web build and in Node
+fixtures. This host has `adb`, but **no connected Android device and no AVD**
+(`adb devices` empty, `emulator -list-avds` empty). Installed iOS runtimes have
+**no booted simulator**. None of that proves an Android AsyncStorage write inside
+the ~6 MB database / ~2 MB per-entry limits.
 
-1. Install the previous v3 build and open it. Study at least three cards and
-   let one lapse. Note: deck count, card count, review count, current streak.
-2. Install the Stage Two build over it (same application id, do not clear data).
-3. Open Home once and wait for the library to load.
-4. Confirm in the app: the same decks/cards, the same due count, streak and
-   review history. Open Statistics and Profile to check counts.
+What has been proven:
+
+- `services/storage/migrate.test.ts` — **13/13**, including a 6,080-card fixture
+  at 100 cards per chunk, backup verification, rollback and failure paths.
+- The recorded web migration: 5 decks / 6,080 cards → **61 chunks**, **4.9 KB
+  root**, one introduced word and one review row with its original due date.
+
+What a device run must prove:
+
+1. Install the previous v3 build and open it. Study at least three cards and let
+   one lapse. Note deck count, card count, review count and current streak.
+2. Install the 4.0 build over it with the **same application id**; do not clear
+   app data.
+3. Open Home once and wait for the learning root to load.
+4. Confirm the same decks/cards, due count, streak and review history, and check
+   Statistics and Profile counts.
 5. Inspect storage (`adb shell run-as <app-id> cat databases/RKStorage` or the
-   developer data screen): `memory:v4:root` exists with `"version":4`,
-   `memory:v4:backup:v3` exists, and the 100-card backup chunks are present.
-6. Kill and reopen the app. It must read the root, not migrate again, and keep
+   developer data screen):
+   - `memory:v4:root` exists with `"version":4`;
+   - `memory:v4:backup:v3` exists;
+   - the 100-card backup chunks are present (61 for 6,080 cards);
+   - no write reports “database or disk is full”.
+6. Kill and reopen. The app must read the root, **not migrate again**, and keep
    the same counts.
-7. Roll back in a scratch install: restore the backup, remove the root, reopen,
-   and confirm the v3 counts return.
+7. In a scratch install, run rollback: restore the backup, remove the root,
+   reopen, and confirm the v3 counts return.
 
-Record device, Android version, before/after counts and the rollback result in
-this file. If any write fails with "database or disk is full", stop: the root
-must not replace v3 as the source of truth until the storage budget is solved.
+Record device model, Android version, before/after counts, root size, chunk
+count and rollback result in this file. If any write fails, stop: the root must
+not become the source of truth until the storage budget is solved.
 
-## Blocking: Persian gloss licensing
+## Blocking 2 — Persian gloss licensing
 
-The bundled b-amooz glosses and examples have unverified redistribution rights.
-Public release and store submission are blocked until written permission or a
-replacement source exists. Development and internal builds are not blocked.
-See `docs/storage-v4-migration.md`.
+**Outstanding.** The bundled b-amooz Persian glosses and examples have
+unverified redistribution rights. Public release and store submission are
+blocked until **written permission** covers redistribution of the glosses and
+example sentences, or a replacement source is shipped.
 
-## Phase 4 e2e on web
+Development and internal builds are not blocked. Do not alter `LICENSE` or the
+data to work around this; resolve the permission or replace the source. See
+[storage-v4-migration.md](storage-v4-migration.md).
 
-The four legacy specs now test the shipping v4 screens. On 2026-12-05, against
-`npm run web -- --port 8082`:
+## Cleared web evidence (2026-12-05)
 
-| Spec | Result |
+| Gate | Result |
 | --- | --- |
-| `flows.spec.ts` | 5/5 — review resume → Results, lesson 1 of 12, tabs/deep links, practice start/resume, dictionary bookmark |
-| `home-experience.spec.ts` | 10/10 — overdue, singular, resume, offline, returning, next lesson, complete, 320/1280 |
-| `quiz-result.spec.ts` | 3/3 — direct Results, completion, empty state |
-| `statistics.spec.ts` | 4/4 — totals/activity/forecast, post-session update, empty, responsive |
+| `npx tsc --noEmit` | 0 errors |
+| `npm test -- --run` | 310/310 |
+| `npm run test:surfaces` | 54 surfaces / 22 routes |
+| `npm run test:e2e` | 64/64 in 1.2 min |
+| axe | 0 violations across 18 routes |
+| Targets | every measured control ≥ 44×44 CSS px |
+| Keyboard | Home → review → Results → Home, visible 2px `rgb(124, 187, 255)` ring on every stop |
+| 200% text | six surfaces, no clipping/overflow/overlap |
+| Responsive | 320 / 390 / 768 / 1024 / 1440 clean |
+| `npm run build:web` | exit 0 |
 
-The shared `tests/e2e/v4.ts` seed uses bundled curriculum ids only. The old
-deck/folder/quiz assertions were removed because those flows no longer ship
-from Home or Review.
+The 23 controls renamed in the accessibility pass, the Dictionary/Profile target
+fixes and the 200% defects are recorded in [final-report.md](final-report.md).
 
-## Required before release
+## Known limitations, not release gates
 
-- Rollback exercised on a device, not only in unit tests.
-- Accessibility (axe, focus order, 200% text) checks on the new
-  Learn/Practice/Dictionary/word/lesson routes; responsive behaviour has been
-  reviewed visually at 390/768/1440 but not audited with axe.
-- A session write is asynchronous. A reload in the first moment after a rating
-  can beat the storage write; the web flow uses a short settle before reload.
-  Confirm the write window on a slow device and tighten it if resume ever loses
-  the last answer in normal use.
+- **Chromium only.** Firefox and WebKit are not in the Playwright projects.
+- **No native package.** The configured Expo platform is web; store packaging is
+  a separate step.
+- **No real screen reader run.** Axe, accessible names and keyboard are the
+  automated evidence; VoiceOver/TalkBack/NVDA were not driven.
+- **Browser pinch zoom** is not simulated; 200% is CSS text scaling.
+- **Session writes are asynchronous.** A reload in the same instant as the last
+  rating can beat the storage write; the suite waits for the commit before
+  reload. This was not observed to lose a normal answer on web, but it has not
+  been stress-tested on a slow device.
+- **Optional offline/install** is implemented but not part of the 64-test suite.
+  The release makes no verified offline-install claim.
+- **Settings persistence is split.** Toggles still write `memory:settings` while
+  learning state writes the v4 root. Migration/export preserves both.
+
+## Next action
+
+Clear Blocking 1 on a real Android device, then obtain written b-amooz
+permission (or replace the gloss source). Only then publish.
