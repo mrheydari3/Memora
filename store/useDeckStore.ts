@@ -12,8 +12,8 @@ import {
   siblingDecksIn,
   type FolderError,
 } from '../data/folders';
-import { defaultFSRSState, sampleDecks, sampleCards } from '../data/seed';
-import { resolveFsrsParams } from '../data/fsrs-params';
+import { defaultFSRSState, resolveFsrsParams } from '../data/fsrs-params';
+import { sampleDecks, sampleCards } from '../data/seed';
 import {
   ENGLISH_DECK_IDS,
   ENGLISH_FRONT_LANGUAGE,

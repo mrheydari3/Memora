@@ -2,13 +2,14 @@ import { create } from 'zustand';
 import type { Settings } from '../data/types';
 import * as repo from '../data/repository';
 
-const defaultSettings: Settings = {
+/** What a fresh install starts with, and what Developer restore returns to. */
+export const defaultSettings: Settings = {
   ttsEnabled: true,
   ttsReadWholeCard: false,
   ttsAutoPlay: true,
-  ttsFrontVoiceLang: 'de-DE',
-  // The shipped deck answers in Persian; a new install should read the back
-  // side in the language it is actually written in.
+  // The shipped course is English → Persian, so a new install reads the front
+  // in English and the back in the language it is actually written in.
+  ttsFrontVoiceLang: 'en-US',
   ttsBackVoiceLang: 'fa-IR',
   offlineCacheEnabled: false,
   pwaInstalled: false,

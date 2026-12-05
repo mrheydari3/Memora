@@ -43,7 +43,7 @@ const SAMPLES: Record<string, string> = {
 /**
  * Speech — one voice per card side, v3 "Nocturne Focus".
  *
- * The hero reads the pair as one line (DE → FA) and its ledger names each half
+ * The hero reads the pair as one line (EN → FA by default) and its ledger names each half
  * plus what it reads, so the page's subject is legible before any switch. The
  * chapters then hold the three playback switches, the two voices and the sound
  * check as 64px lines in 22px panes.

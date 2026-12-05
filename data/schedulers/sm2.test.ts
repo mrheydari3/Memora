@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSM2Scheduler, isSM2StepValid } from './sm2';
-import { defaultFSRSState } from '../seed';
+import { defaultFSRSState } from '../fsrs-params';
 import type { Deck, Flashcard } from '../types';
 
 const NOW = new Date('2026-03-10T12:00:00Z');

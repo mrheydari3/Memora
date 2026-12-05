@@ -6,6 +6,14 @@
 > Location/parent picker. Older entries that mention folder nesting, subtree
 > counts or child folders are history, not current behaviour.
 
+## Unreleased — English with Persian
+
+- **One course ships:** a fresh install is the five English CEFR decks — **6,080 cards**, English word front, Persian meaning back, one example sentence — filed in their own English folder. The 1,817-card German starter deck is no longer bundled, and `data/germanVocab.ts` is deleted. This is the library a new visitor receives, offline, with no account.
+- **Existing libraries are left alone:** the load path still migrates the old placeholder decks (`deck-german-a1`, `deck-cs`, `deck-law`), but a German deck with study history is never deleted; its owner can remove it from the deck menu. New installs never create it.
+- **Discover is on-message:** the four starter decks are now English with Persian meanings — Travel English, Phrasal Verbs, Business English and Academic English — instead of French, Spanish, Japanese and medical English. Their backs are laid out right-to-left, and an imported copy declares `frontLanguage: 'en-US'`, so Study labels and reads the English front in English instead of inheriting an older saved voice.
+- **Speech defaults:** a new install reads the front in **English (en-US)** and the back in **Persian (fa-IR)**. Each English deck also carries `frontLanguage: 'en-US'`, so Study names and reads its fronts in English regardless of the global voice setting.
+- **The seed is the course:** `data/seed.ts` builds the shipped library from the same `buildEnglishDecks`/`buildEnglishCards` functions as the one-time delivery, so the first run and an upgraded library can never disagree about the English decks or their ids. `defaultFSRSState` moved to `data/fsrs-params.ts` so the seed and the card builders do not import each other.
+
 ## v3.2.0 — Phone-first UI
 
 ### Phone-first UI — 23 November 2026

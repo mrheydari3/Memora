@@ -14,7 +14,7 @@
 import type { Deck, DeckFolder, Flashcard } from '../types';
 import { findFolderByName } from '../folders';
 import { FSRS_DEFAULTS } from '../fsrs-params';
-import { defaultFSRSState } from '../seed';
+import { defaultFSRSState } from '../fsrs-params';
 import { a1Vocab } from './a1';
 import { a2Vocab } from './a2';
 import { b1Vocab } from './b1';

@@ -13,9 +13,9 @@ import { FSRS_DEFAULTS } from './fsrs-params';
 /**
  * Developer fixture — a deterministic test library.
  *
- * The shipped seed is the 1,817-card German deck plus five flat English decks,
- * which cannot exercise the shapes
- * the app actually has to survive: a long folder name, a deck with no cards, an
+ * The shipped seed is five flat English decks, which cannot exercise the
+ * shapes the app actually has to survive: a long folder name, a deck with no
+ * cards, an
  * overflow-prone name, RTL cards, overdue reviews and a review history long
  * enough for a streak. This module is the single source of that library, so the
  * `/dev` screen and any future test harness write exactly the same data.
@@ -24,8 +24,9 @@ import { FSRS_DEFAULTS } from './fsrs-params';
  * clock produce byte-identical output and a test can pin the date.
  */
 
-/** The shipped deck's id, reused so the fixture opens the same routes. */
+/** The fixture's main deck: the id and name the older specs open. */
 export const DEV_MAIN_DECK_ID = 'deck-german-a2b1';
+export const DEV_MAIN_DECK_NAME = 'Schritt Plus Neu A2/B1';
 
 export type DevLibrary = {
   decks: Deck[];
@@ -121,7 +122,7 @@ function makeDeck(id: string, name: string, now: number, overrides: Partial<Deck
 
 export function buildDevLibrary(now: number = Date.now()): DevLibrary {
   const decks: Deck[] = [
-    makeDeck(DEV_MAIN_DECK_ID, 'Schritt Plus Neu A2/B1', now, {
+    makeDeck(DEV_MAIN_DECK_ID, DEV_MAIN_DECK_NAME, now, {
       description: 'German vocabulary with Persian translations',
       folderId: 'fold-de',
       frontLanguage: 'de-DE',

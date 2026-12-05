@@ -67,7 +67,7 @@ export function StudyCard({
       ? v3.type.answer
       : v3.type.composerFront;
   // A note carries the learner's own language: a Persian note stays RTL even
-  // when the card's answer is German.
+  // when the card's answer is written in another script.
   const noteDirection = note ? textDirection(note) : 'ltr';
   const directionStyle = {
     textAlign: card.back.direction === 'rtl' ? ('right' as const) : ('left' as const),

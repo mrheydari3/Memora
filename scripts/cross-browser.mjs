@@ -26,9 +26,9 @@ const engines = only ? [only] : Object.keys(ENGINES);
 const ROUTES = [
   { label: 'home', path: '/' },
   { label: 'review', path: '/review' },
-  { label: 'deck', path: '/deck/deck-german-a2b1' },
-  { label: 'study', path: '/study/deck-german-a2b1' },
-  { label: 'quiz', path: '/quiz/deck-german-a2b1' },
+  { label: 'deck', path: '/deck/deck-en-a1' },
+  { label: 'study', path: '/study/deck-en-a1' },
+  { label: 'quiz', path: '/quiz/deck-en-a1' },
   { label: 'statistics', path: '/statistics' },
   { label: 'profile', path: '/profile' },
   { label: 'settings', path: '/settings' },

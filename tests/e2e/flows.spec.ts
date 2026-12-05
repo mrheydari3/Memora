@@ -14,8 +14,8 @@ import { STORAGE_KEYS } from '../../data/storageKeys';
  * half of their contracts.
  */
 
-const DECK = 'Schritt Plus Neu A2/B1';
-const DECK_ID = 'deck-german-a2b1';
+const DECK = 'English A1 · Beginner';
+const DECK_ID = 'deck-en-a1';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -406,7 +406,12 @@ test.describe('Phase 5 — behaviour', () => {
 
     type Folder = { name: string; parentId?: string | null };
     const saved = await readStorage<Folder[]>(page, STORAGE_KEYS.folders, []);
-    expect(saved.map((folder) => folder.name)).toEqual(['Flat Parent', 'Flat Child Edited']);
+    // The shipped English folder is already first in the flat list.
+    expect(saved.map((folder) => folder.name)).toEqual([
+      'English',
+      'Flat Parent',
+      'Flat Child Edited',
+    ]);
     expect(saved.every((folder) => folder.parentId === undefined)).toBe(true);
 
     await page.reload();
@@ -515,7 +520,7 @@ test.describe('Phase 5 — behaviour', () => {
       (await readStorage<Folder[]>(page, STORAGE_KEYS.folders, [])).map(
         (folder) => folder.name
       );
-    expect(await folderOrder()).toEqual(['Order A', 'Order C', 'Order B']);
+    expect(await folderOrder()).toEqual(['English', 'Order A', 'Order C', 'Order B']);
 
     await page.reload();
     await settle(page);
@@ -526,7 +531,7 @@ test.describe('Phase 5 — behaviour', () => {
     await closeSheet(page);
     await page.reload();
     await settle(page);
-    expect(await folderOrder()).toEqual(['Order A', 'Order B', 'Order C']);
+    expect(await folderOrder()).toEqual(['English', 'Order A', 'Order B', 'Order C']);
   });
 
   test('deck: move up and down rewrites sibling order', async ({ page }) => {
@@ -777,7 +782,8 @@ test.describe('Phase 5 — behaviour', () => {
     await expect.poll(async () => (await ttsCalls(page)).length).toBeGreaterThan(0);
     const first = await ttsCalls(page);
     expect(first.some((call) => fronts.has(call.text))).toBe(true);
-    expect(first.some((call) => call.lang === 'de-DE')).toBe(true);
+    // The shipped English deck names its own front language.
+    expect(first.some((call) => call.lang === 'en-US')).toBe(true);
 
     const beforeReveal = first.length;
     await page.keyboard.press('Space');
@@ -967,10 +973,10 @@ test.describe('Phase 5 — behaviour', () => {
   test('discover: import a starter deck and find it on Home after reload', async ({ page }) => {
     await go(page, '/discover');
     await expect(page.getByRole('heading', { name: 'Starter decks' })).toBeVisible();
-    const french = page.getByRole('button', { name: /French Basics/ }).first();
-    await expect(french).toContainText('4 cards');
-    await french.click();
-    await expect(page).toHaveURL(/\/discover\/discover-french-basics$/);
+    const starter = page.getByRole('button', { name: /Travel English/ }).first();
+    await expect(starter).toContainText('4 cards');
+    await starter.click();
+    await expect(page).toHaveURL(/\/discover\/discover-english-travel$/);
     await expect(
       page.getByTestId('discover-preview-hero').getByText('4 cards', { exact: true })
     ).toBeVisible();
@@ -990,12 +996,15 @@ test.describe('Phase 5 — behaviour', () => {
 
     await page.getByRole('button', { name: 'Add to library' }).click();
     await expect(page).toHaveURL(/\/deck\/deck-\d+$/);
-    await expect(page.getByRole('heading', { name: 'French Basics' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Travel English' })).toBeVisible();
 
-    type ImportedDeck = { id: string; name: string };
+    type ImportedDeck = { id: string; name: string; frontLanguage?: string };
     const importedDecks = await readStorage<ImportedDeck[]>(page, STORAGE_KEYS.decks, []);
-    const imported = importedDecks.find((candidate) => candidate.name === 'French Basics');
+    const imported = importedDecks.find((candidate) => candidate.name === 'Travel English');
     expect(imported).toBeDefined();
+    // The copy names its own front language, so Study labels and reads the
+    // English front in English even for a library whose saved voice is not.
+    expect(imported?.frontLanguage).toBe('en-US');
     const importedCards = await readStorage<Record<string, unknown[]>>(
       page,
       STORAGE_KEYS.allCards,
@@ -1004,10 +1013,10 @@ test.describe('Phase 5 — behaviour', () => {
     expect(importedCards[imported!.id]).toHaveLength(4);
 
     await go(page, '/home');
-    await expect(page.getByTestId('deck-row').filter({ hasText: 'French Basics' })).toBeVisible();
+    await expect(page.getByTestId('deck-row').filter({ hasText: 'Travel English' })).toBeVisible();
     await page.reload();
     await settle(page);
-    await expect(page.getByTestId('deck-row').filter({ hasText: 'French Basics' })).toBeVisible();
+    await expect(page.getByTestId('deck-row').filter({ hasText: 'Travel English' })).toBeVisible();
   });
 
   test('settings: sound, algorithm, and speech choices persist', async ({ page }) => {
@@ -1059,7 +1068,8 @@ test.describe('Phase 5 — behaviour', () => {
 
   test('settings: remaining toggles, back voice, and algorithm preset persist', async ({ page }) => {
     await go(page, '/settings');
-    await expect(page.getByText(/Memora 3\.0\.0/)).toBeVisible();
+    // The footnote names the build that is running, not a past release.
+    await expect(page.getByText(/Memora 3\.\d+\.\d+/)).toBeVisible();
     await expect(page.getByText(/1\.2\.0/)).toHaveCount(0);
     // The engine is in repair mode: the preference is locked off rather than
     // pretending feedback is available. The saved value itself is preserved.
@@ -1099,7 +1109,9 @@ test.describe('Phase 5 — behaviour', () => {
     expect(decks.find((deck) => deck.id === DECK_ID)?.algorithmPreset).toBe('fast');
 
     await go(page, '/settings');
-    await expect(page.getByTestId('settings-hero')).toContainText('Fast');
+    // One of the five English decks changed, so the truthful overview is the
+    // per-deck scheduler rather than a single library-wide preset.
+    await expect(page.getByTestId('settings-hero')).toContainText('Per deck');
     await go(page, '/home');
     const deckRow = page.getByTestId('deck-row').filter({ hasText: DECK });
     await expect(deckRow).toContainText('· Fast');

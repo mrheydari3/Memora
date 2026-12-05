@@ -714,7 +714,7 @@ export default function HomeScreen() {
                     setFolderDraft(text);
                     setFolderError(null);
                   }}
-                  placeholder="e.g. German A2"
+                  placeholder="e.g. English A1"
                   maxLength={40}
                   inputRef={folderDraftRef}
                 />

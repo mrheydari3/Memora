@@ -14,7 +14,7 @@ export const CENSUS_MAIN_DECK = 'deck-german-a2b1';
 export const CENSUS_EMPTY_DECK = 'deck-empty';
 export const CENSUS_ARCHIVED_DECK = 'deck-archived';
 export const CENSUS_HEAVY_DECK = 'heavy-deck-001';
-export const CENSUS_DISCOVER_DECK = 'discover-french-basics';
+export const CENSUS_DISCOVER_DECK = 'discover-english-travel';
 
 export type CensusAction =
   | { kind: 'click'; name: string; exact?: boolean }

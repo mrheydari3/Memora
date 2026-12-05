@@ -5,7 +5,7 @@ import { MaterialIcons } from '../../../components/Icon';
 import { useDeckStore } from '../../../store/useDeckStore';
 import { useTextScale } from '../../../hooks/useTextScale';
 import { goBackOr } from '../../../services/navigation';
-import { defaultFSRSState } from '../../../data/seed';
+import { defaultFSRSState } from '../../../data/fsrs-params';
 import { textDirection } from '../../../data/text';
 import {
   AppText,

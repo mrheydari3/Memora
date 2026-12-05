@@ -83,7 +83,7 @@ async function openNewDeck(page: Page) {
 const ROUTES = [
   { label: 'home', path: '/' },
   { label: 'review', path: '/review' },
-  { label: 'deck', path: '/deck/deck-german-a2b1' },
+  { label: 'deck', path: '/deck/deck-en-a1' },
   { label: 'settings', path: '/settings' },
 ];
 
@@ -102,8 +102,8 @@ test.describe('visual', () => {
     await page.goto('/');
     await waitForRoute(page, 'home');
 
-    // The shipped seed has no folders, so this fixture-backed case is the
-    // baseline for the joined folder silhouette and its continuous shadow.
+    // The shipped course files its five decks in one folder; this fixture-backed
+    // case is the baseline for a joined, multi-deck folder and its shadow.
     const folder = page.getByTestId('folder-group').filter({ hasText: 'German' });
     const lastDeck = page
       .getByTestId('deck-row')
@@ -234,7 +234,7 @@ test.describe('visual', () => {
     await seedFixture(page);
     await page.goto('/');
     await waitForRoute(page, 'home');
-    // Prove the six-deck board, not the shipped single deck, is on screen.
+    // Prove the six-deck board, not the shipped course, is on screen.
     await expect(page.getByText('Empty deck', { exact: true }).first()).toBeVisible();
     await expect(page).toHaveScreenshot('home-1280.png', { fullPage: false });
   });
@@ -298,7 +298,7 @@ test.describe('changed surfaces', () => {
         Math.random = () => 0.42;
       });
       await page.setViewportSize({ width, height });
-      await page.goto('/study/deck-german-a2b1');
+      await page.goto('/study/deck-en-a1');
       await page.waitForSelector('[role="main"]', { timeout: 30_000 });
 
       await page.getByRole('button', { name: 'Show answer' }).click();

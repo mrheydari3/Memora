@@ -13,11 +13,12 @@ import {
 import { useDeckStore } from '../store/useDeckStore';
 import { useReviewStore } from '../store/useReviewStore';
 import { useGameStore } from '../store/useGameStore';
-import { useSettingsStore } from '../store/useSettingsStore';
+import { defaultSettings, useSettingsStore } from '../store/useSettingsStore';
 import { useStreakStore } from '../store/useStreakStore';
 import * as repository from '../data/repository';
 import { buildDevLibrary } from '../data/devFixture';
-import { sampleCards, sampleDecks } from '../data/seed';
+import { withEnglishFolderRecorded } from '../data/englishPack';
+import { buildShippedLibrary } from '../data/seed';
 import { goBackOr } from '../services/navigation';
 import { colors } from '../theme/tokens';
 import { v3 } from '../theme/v3';
@@ -95,15 +96,22 @@ export default function DevDataScreen() {
     });
   };
 
-  const restoreShippedDeck = () => {
+  const restoreShippedLibrary = () => {
     setWipeArmed(false);
-    void run('restore', 'Back to the shipped deck, with no history.', async () => {
-      await repository.saveDecks(sampleDecks);
-      await repository.saveFolders([]);
-      await repository.saveAllCards(sampleCards);
+    void run('restore', 'Back to the shipped library, with no history.', async () => {
+      const shipped = buildShippedLibrary(Date.now());
+      await repository.saveDecks(shipped.decks);
+      await repository.saveFolders(shipped.folders);
+      await repository.saveAllCards(shipped.cards);
       await repository.saveReviewLog([]);
       await repository.saveStreakSkips([]);
       await repository.saveGameRecords({});
+      // The test library writes its own speech settings; a shipped English
+      // library has to read fronts in English again, not in the fixture's voice.
+      await repository.saveSettings(defaultSettings);
+      // Record the delivered folder with the pack, or the load pass would try
+      // to file the decks into a folder the user deleted.
+      await repository.saveStarterPacks(withEnglishFolderRecorded(null));
       await repository.markInitialized();
     });
   };
@@ -165,11 +173,11 @@ export default function DevDataScreen() {
                   onPress={loadTestLibrary}
                 />
                 <ActionButton
-                  label="Restore shipped deck"
+                  label="Restore shipped library"
                   icon="restore"
                   tone="quiet"
                   disabled={busy !== null && busy !== 'restore'}
-                  onPress={restoreShippedDeck}
+                  onPress={restoreShippedLibrary}
                 />
                 <ActionButton
                   label={wipeArmed ? 'Tap again to erase everything' : 'Wipe everything'}
@@ -195,7 +203,7 @@ export default function DevDataScreen() {
               <SettingsLine
                 icon="folder"
                 tone={colors.info}
-                title="Six decks, 47 cards"
+                title="Test library: six decks, 47 cards"
                 subtitle="Flat folders, empty, archived, long names, RTL and overdue."
               />
               <SettingsLine

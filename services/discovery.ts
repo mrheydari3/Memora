@@ -7,7 +7,7 @@
  */
 
 import starterDecks from '../data/starterDecks.json';
-import { FSRS_DEFAULTS } from '../data/fsrs-params';
+import { FSRS_DEFAULTS, defaultFSRSState } from '../data/fsrs-params';
 
 export type FeaturedDeck = {
   id: string;
@@ -33,7 +33,6 @@ export async function fetchFeaturedDecks(): Promise<FeaturedDeck[]> {
 export async function importDeck(
   featured: FeaturedDeck
 ): Promise<string> {
-  const { defaultFSRSState } = await import('../data/seed');
   const { useDeckStore } = await import('../store/useDeckStore');
 
   const deckId = `deck-${Date.now()}`;
@@ -43,6 +42,9 @@ export async function importDeck(
     description: featured.description,
     icon: featured.icon,
     color: featured.color,
+    // Every catalogue deck is English front → Persian back, so the copy names
+    // its own language instead of inheriting a global voice saved earlier.
+    frontLanguage: 'en-US' as const,
     algorithmPreset: 'fsrs' as const,
     newCardsPerDay: 20,
     maxCardsPerDay: 80,

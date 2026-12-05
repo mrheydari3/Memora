@@ -21,8 +21,8 @@ const BASE = process.env.BASE_URL ?? 'http://localhost:8081';
 const ROUTES = [
   { label: 'home', path: '/' },
   { label: 'review', path: '/review' },
-  { label: 'study', path: '/study/deck-german-a2b1' },
-  { label: 'quiz', path: '/quiz/deck-german-a2b1' },
+  { label: 'study', path: '/study/deck-en-a1' },
+  { label: 'quiz', path: '/quiz/deck-en-a1' },
 ];
 
 const snapshot = () => {

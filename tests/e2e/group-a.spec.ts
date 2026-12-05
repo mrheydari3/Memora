@@ -35,13 +35,13 @@ test.describe('Group A navigation', () => {
 
 test.describe('Group A sheets and composer', () => {
   test('a sheet is named, traps focus, and returns focus to its trigger', async ({ page }) => {
-    await page.goto('/deck/deck-german-a2b1');
+    await page.goto('/deck/deck-en-a1');
     await settle(page);
 
     await page.getByRole('button', { name: 'More options', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toHaveCount(1);
-    await expect(dialog).toHaveAttribute('aria-label', 'Schritt Plus Neu A2/B1');
+    await expect(dialog).toHaveAttribute('aria-label', 'English A1 · Beginner');
 
     const close = page.getByRole('button', { name: 'Close sheet' });
     await expect(close).toBeFocused();
@@ -58,7 +58,7 @@ test.describe('Group A sheets and composer', () => {
   });
 
   test('long front text grows instead of clipping', async ({ page }) => {
-    await page.goto('/deck/deck-german-a2b1/add-card');
+    await page.goto('/deck/deck-en-a1/add-card');
     const front = page.getByLabel('Front — the prompt');
     await expect(front).toBeVisible();
 
@@ -81,7 +81,7 @@ test.describe('Group A sheets and composer', () => {
   });
 
   test('an unsaved draft can be kept or discarded', async ({ page }) => {
-    await page.goto('/deck/deck-german-a2b1/add-card');
+    await page.goto('/deck/deck-en-a1/add-card');
     const front = page.getByLabel('Front — the prompt');
     await expect(front).toBeVisible();
 
@@ -100,6 +100,6 @@ test.describe('Group A sheets and composer', () => {
 
     await page.getByRole('button', { name: 'Go back' }).click();
     await page.getByRole('button', { name: 'Discard changes' }).click();
-    await expect(page).toHaveURL(/\/deck\/deck-german-a2b1$/);
+    await expect(page).toHaveURL(/\/deck\/deck-en-a1$/);
   });
 });

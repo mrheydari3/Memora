@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { STORAGE_KEYS as K } from '../../data/storageKeys';
+import { ENGLISH_CARD_COUNT, ENGLISH_DECK_IDS } from '../../data/englishVocab/index';
 import {
   buildFixture,
   countsFromEntries,
@@ -91,12 +92,12 @@ test('F0 is empty storage and boots into the shipped seed', () => {
     initialized: false,
     gameRecords: 0,
   });
-  // Six decks: the shipped German deck plus the five English CEFR decks,
-  // which arrive filed in their own English folder.
+  // Five decks: the shipped English course, filed in its own folder.
   assert.equal(spec.sentinel.booted.decks, SEED_DECK_COUNT);
   assert.equal(spec.sentinel.booted.cards, SEED_CARD_COUNT);
   assert.equal(spec.sentinel.booted.folders, SEED_FOLDER_COUNT);
-  assert.ok(SEED_CARD_COUNT > 1_817, 'the seed still holds the German deck');
+  assert.equal(SEED_DECK_COUNT, ENGLISH_DECK_IDS.length);
+  assert.equal(SEED_CARD_COUNT, ENGLISH_CARD_COUNT);
 });
 
 test('F1 is exactly a wiped device and must not re-seed', () => {

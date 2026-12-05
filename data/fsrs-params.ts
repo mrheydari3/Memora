@@ -12,7 +12,7 @@
 
 import { fsrs, generatorParameters } from 'ts-fsrs';
 import type { FSRSParameters } from 'ts-fsrs';
-import type { Deck } from './types';
+import type { Deck, FSRSCardState } from './types';
 
 export type ResolvedFsrsParams = {
   requestRetention: number;
@@ -41,6 +41,26 @@ export const FSRS_DEFAULTS: ResolvedFsrsParams = {
   fsrsLearningSteps: ['1m', '10m'],
   fsrsRelearningSteps: ['10m'],
 };
+
+/**
+ * Default FSRS state for a brand-new card. It lives next to the scheduler
+ * parameters, not with the shipped library, because imports, Discover copies
+ * and the seed all create new cards with exactly this state.
+ */
+export function defaultFSRSState(): FSRSCardState {
+  return {
+    due: new Date().toISOString(),
+    stability: 0,
+    difficulty: 0,
+    elapsed_days: 0,
+    scheduled_days: 0,
+    reps: 0,
+    lapses: 0,
+    state: 'New',
+    last_review: null,
+    learning_steps: 0,
+  };
+}
 
 const STEP_UNITS: Record<string, 'm' | 'h' | 'd'> = {
   m: 'm',

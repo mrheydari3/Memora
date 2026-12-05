@@ -1,78 +1,78 @@
 [
   {
-    "id": "discover-french-basics",
-    "name": "French Basics",
-    "icon": "language",
+    "id": "discover-english-travel",
+    "name": "Travel English",
+    "icon": "flight",
     "color": "#9DCAFF",
     "cardCount": 4,
     "rating": 4.7,
-    "description": "Essential French vocabulary and phrases for absolute beginners.",
+    "description": "The English you need at an airport, a hotel and a ticket desk, with Persian meanings.",
     "sampleCards": [
-      { "front": "bonjour", "back": "hello" },
-      { "front": "merci", "back": "thank you" },
-      { "front": "au revoir", "back": "goodbye" },
-      { "front": "s'il vous plaît", "back": "please" }
+      { "front": "boarding pass", "back": "کارت پرواز", "backDir": "rtl" },
+      { "front": "luggage", "back": "چمدان", "backDir": "rtl" },
+      { "front": "departure", "back": "خروج، پرواز", "backDir": "rtl" },
+      { "front": "gate", "back": "دروازه", "backDir": "rtl" }
     ],
     "reviews": [
-      { "author": "Marie", "rating": 5, "text": "Perfect for starting out. The pronunciation notes are a lifesaver." },
-      { "author": "Tom", "rating": 4, "text": "Great deck, wish it had more advanced words too." }
+      { "author": "Sara", "rating": 5, "text": "Exactly the words I needed at the airport." },
+      { "author": "Amir", "rating": 4, "text": "Short, practical and easy to review before a trip." }
     ]
   },
   {
-    "id": "discover-spanish-verbs",
-    "name": "Spanish Verbs",
+    "id": "discover-english-phrasal-verbs",
+    "name": "Phrasal Verbs",
     "icon": "translate",
-    "color": "#FFD54F",
+    "color": "#5FD39A",
     "cardCount": 4,
-    "rating": 4.5,
-    "description": "The most common Spanish verbs with conjugations and examples.",
+    "rating": 4.6,
+    "description": "Four everyday phrasal verbs that Persian speakers ask about most, with their meanings.",
     "sampleCards": [
-      { "front": "ser", "back": "to be" },
-      { "front": "estar", "back": "to be (temporary)" },
-      { "front": "tener", "back": "to have" },
-      { "front": "hacer", "back": "to do / make" }
+      { "front": "give up", "back": "تسلیم شدن، دست کشیدن", "backDir": "rtl" },
+      { "front": "look after", "back": "مراقبت کردن از", "backDir": "rtl" },
+      { "front": "find out", "back": "کشف کردن، فهمیدن", "backDir": "rtl" },
+      { "front": "put off", "back": "به تعویق انداختن", "backDir": "rtl" }
     ],
     "reviews": [
-      { "author": "Carlos", "rating": 5, "text": "Excellent conjugation tables. Highly recommend." },
-      { "author": "Ana", "rating": 4, "text": "Clear and well organized." }
+      { "author": "Neda", "rating": 5, "text": "These were the four I kept confusing. Not any more." },
+      { "author": "Reza", "rating": 4, "text": "Clear Persian meanings, no long explanations." }
     ]
   },
   {
-    "id": "discover-japanese-kana",
-    "name": "Japanese Kana",
-    "icon": "translate",
-    "color": "#E57373",
-    "cardCount": 4,
-    "rating": 4.9,
-    "description": "Hiragana and Katakana characters with stroke order.",
-    "sampleCards": [
-      { "front": "あ", "back": "a" },
-      { "front": "い", "back": "i" },
-      { "front": "う", "back": "u" },
-      { "front": "え", "back": "e" }
-    ],
-    "reviews": [
-      { "author": "Kenji", "rating": 5, "text": "The stroke order diagrams make this deck stand out." },
-      { "author": "Lily", "rating": 5, "text": "Beautifully designed and effective." }
-    ]
-  },
-  {
-    "id": "discover-medical-terms",
-    "name": "Medical Terms",
-    "icon": "medical-services",
-    "color": "#81C784",
+    "id": "discover-english-business",
+    "name": "Business English",
+    "icon": "work",
+    "color": "#F1C75B",
     "cardCount": 4,
     "rating": 4.8,
-    "description": "Essential medical terminology for healthcare students.",
+    "description": "The vocabulary of invoices, deadlines and meetings, with Persian meanings.",
     "sampleCards": [
-      { "front": "tachycardia", "back": "abnormally rapid heart rate" },
-      { "front": "bradycardia", "back": "abnormally slow heart rate" },
-      { "front": "hypertension", "back": "high blood pressure" },
-      { "front": "hypotension", "back": "low blood pressure" }
+      { "front": "invoice", "back": "صورت‌حساب", "backDir": "rtl" },
+      { "front": "deadline", "back": "مهلت، آخرین زمان", "backDir": "rtl" },
+      { "front": "revenue", "back": "درآمد", "backDir": "rtl" },
+      { "front": "stakeholder", "back": "ذی‌نفع", "backDir": "rtl" }
     ],
     "reviews": [
-      { "author": "Dr. Smith", "rating": 5, "text": "Comprehensive and accurate. Great for exam prep." },
-      { "author": "Nurse Joy", "rating": 4, "text": "Very helpful for terminology review." }
+      { "author": "Maryam", "rating": 5, "text": "Useful for work emails. The meanings are precise." },
+      { "author": "Omid", "rating": 5, "text": "I added it to my library the day I found it." }
+    ]
+  },
+  {
+    "id": "discover-english-academic",
+    "name": "Academic English",
+    "icon": "school",
+    "color": "#C9D3E0",
+    "cardCount": 4,
+    "rating": 4.5,
+    "description": "The words a paper or a lecture keeps using, with Persian meanings.",
+    "sampleCards": [
+      { "front": "hypothesis", "back": "فرضیه", "backDir": "rtl" },
+      { "front": "evidence", "back": "شواهد، مدرک", "backDir": "rtl" },
+      { "front": "analysis", "back": "تحلیل", "backDir": "rtl" },
+      { "front": "conclusion", "back": "نتیجه‌گیری", "backDir": "rtl" }
+    ],
+    "reviews": [
+      { "author": "Leila", "rating": 4, "text": "A good warm-up before reading a paper." },
+      { "author": "Kaveh", "rating": 5, "text": "The example-free cards keep review fast." }
     ]
   }
 ]

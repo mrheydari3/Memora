@@ -16,7 +16,7 @@ test.use({ reducedMotion: 'reduce' });
 
 async function openResult(page: Page) {
   await page.clock.install({ time: FIXED_NOW });
-  await page.goto('/quiz/deck-german-a2b1');
+  await page.goto('/quiz/deck-en-a1');
   await page.waitForSelector('[role="main"]', { timeout: 30_000 });
   await page.clock.runFor(1_500);
 

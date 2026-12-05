@@ -20,13 +20,14 @@ import {
   buildEnglishDecks,
   ensureEnglishFolder,
 } from './englishVocab/index';
-import { sampleDecks } from './seed';
+import { buildShippedLibrary, sampleCards, sampleDecks } from './seed';
 import type { DeckFolder } from './types';
 
-const GERMAN = 'deck-german-a2b1';
+/** A deck the user already owned before the English course arrived. */
+const USER_DECK = 'deck-user-one';
 
 test('the pack installs into a library that already has decks', () => {
-  const decision = decideEnglishPack({ state: null, deckIds: [GERMAN] });
+  const decision = decideEnglishPack({ state: null, deckIds: [USER_DECK] });
   assert.equal(decision.install, true);
   if (!decision.install) return;
   assert.deepEqual(decision.deckIds, [...ENGLISH_DECK_IDS]);
@@ -34,7 +35,7 @@ test('the pack installs into a library that already has decks', () => {
 
 test('the marker stops a second delivery, so a deleted deck stays deleted', () => {
   const state: StarterPackState = { version: 1, installed: [ENGLISH_PACK_ID] };
-  assert.deepEqual(decideEnglishPack({ state, deckIds: [GERMAN] }), {
+  assert.deepEqual(decideEnglishPack({ state, deckIds: [USER_DECK] }), {
     install: false,
     reason: 'installed',
   });
@@ -55,7 +56,7 @@ test('an emptied library is never repopulated', () => {
 test('a partial library receives only the decks it is missing', () => {
   const decision = decideEnglishPack({
     state: null,
-    deckIds: [GERMAN, ENGLISH_DECK_IDS[0], ENGLISH_DECK_IDS[3]],
+    deckIds: [USER_DECK, ENGLISH_DECK_IDS[0], ENGLISH_DECK_IDS[3]],
   });
   assert.equal(decision.install, true);
   if (!decision.install) return;
@@ -63,7 +64,7 @@ test('a partial library receives only the decks it is missing', () => {
 });
 
 test('a complete library records delivery without installing again', () => {
-  const decision = decideEnglishPack({ state: null, deckIds: [GERMAN, ...ENGLISH_DECK_IDS] });
+  const decision = decideEnglishPack({ state: null, deckIds: [USER_DECK, ...ENGLISH_DECK_IDS] });
   assert.deepEqual(decision, { install: false, reason: 'present' });
 });
 
@@ -119,9 +120,36 @@ test('the five level decks are filed in one English folder', () => {
   assert.equal(reused.folders.length, 1);
 });
 
-test('every shipped deck declares the language of its fronts', () => {
+test('the shipped library is one folder, five decks and their cards', () => {
+  const library = buildShippedLibrary(1_700_000_000_000);
+  assert.equal(library.folders.length, 1);
+  assert.equal(library.folders[0]?.name, 'English');
+  assert.equal(library.decks.length, ENGLISH_DECK_IDS.length);
+  // Every deck points at the folder the same builder returns, so a restored
+  // library cannot render as unfiled rows beside a folder that was not saved.
+  for (const deck of library.decks) {
+    assert.equal(deck.folderId, library.folders[0]?.id);
+  }
+  const total = Object.values(library.cards).reduce((sum, cards) => sum + cards.length, 0);
+  assert.equal(total, ENGLISH_CARD_COUNT);
+  assert.deepEqual(
+    Object.keys(library.cards).sort(),
+    [...ENGLISH_DECK_IDS].sort()
+  );
+});
+
+test('the shipped library is the English course, front to back', () => {
   assert.equal(ENGLISH_FRONT_LANGUAGE, 'en-US');
-  assert.equal(sampleDecks[0]?.frontLanguage, 'de-DE');
+  assert.deepEqual(
+    sampleDecks.map((deck) => deck.id),
+    [...ENGLISH_DECK_IDS]
+  );
+  for (const deck of sampleDecks) assert.equal(deck.frontLanguage, 'en-US');
+  // The front is English and the back is the Persian gloss, laid out RTL.
+  const firstDeckId = Object.keys(sampleCards)[0];
+  assert.ok(firstDeckId);
+  assert.equal(sampleCards[firstDeckId]?.[0]?.front.direction, 'ltr');
+  assert.equal(sampleCards[firstDeckId]?.[0]?.back.direction, 'rtl');
 });
 
 test('the bundled data is complete and every card is a real card', () => {

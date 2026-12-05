@@ -18,16 +18,16 @@ import { SEED_DECK_COUNT } from '../ui/fixtures';
 const ROUTES = [
   { label: 'home', path: '/' },
   { label: 'review', path: '/review' },
-  { label: 'deck', path: '/deck/deck-german-a2b1' },
-  { label: 'study', path: '/study/deck-german-a2b1' },
+  { label: 'deck', path: '/deck/deck-en-a1' },
+  { label: 'study', path: '/study/deck-en-a1' },
   { label: 'settings', path: '/settings' },
   { label: 'algorithm', path: '/settings/algorithm' },
-  { label: 'advanced', path: '/settings/algorithm-advanced?deckId=deck-german-a2b1' },
+  { label: 'advanced', path: '/settings/algorithm-advanced?deckId=deck-en-a1' },
   { label: 'tts', path: '/settings/tts' },
   { label: 'offline', path: '/settings/offline' },
   { label: 'import', path: '/mass-import' },
   { label: 'discover', path: '/discover' },
-  { label: 'discover-preview', path: '/discover/discover-french-basics' },
+  { label: 'discover-preview', path: '/discover/discover-english-travel' },
   { label: 'dev', path: '/dev' },
   { label: 'add-deck', path: '/add-deck' },
   { label: 'profile', path: '/profile' },
@@ -61,13 +61,13 @@ test.describe('axe — WCAG 2.2 AA', () => {
 });
 
 test('archived study state has no WCAG 2.2 AA violations', async ({ page }) => {
-  await page.goto('/deck/deck-german-a2b1');
+  await page.goto('/deck/deck-en-a1');
   await settle(page);
   await page.getByRole('button', { name: 'More options', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Archive Deck' }).click();
   await expect(page).toHaveURL(/\/review$/);
 
-  await page.goto('/study/deck-german-a2b1');
+  await page.goto('/study/deck-en-a1');
   await settle(page);
   await expect(page.getByText('This deck is archived')).toBeVisible();
 
@@ -96,8 +96,8 @@ test('today plan sheet is an accessible radio dialog at 320px', async ({ page })
   const dialog = page.getByRole('dialog', { name: "Today's plan" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('radiogroup', { name: 'Due decks' })).toBeVisible();
-  // One radio per due deck: the shipped seed is the German deck plus the five
-  // English CEFR decks, all due on a fresh install.
+  // One radio per due deck: the shipped seed is the five English CEFR decks,
+  // all due on a fresh install.
   const radios = dialog.getByRole('radio');
   await expect(radios).toHaveCount(SEED_DECK_COUNT);
   await expect(radios.first()).toHaveAttribute('aria-checked', 'true');

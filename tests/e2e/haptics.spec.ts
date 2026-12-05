@@ -79,7 +79,7 @@ test('Settings reports repair mode and locks the preference off', async ({ page 
 test('study, quiz and menu interactions stay silent in repair mode', async ({ page }) => {
   await installSpy(page);
 
-  await page.goto('/study/deck-german-a2b1');
+  await page.goto('/study/deck-en-a1');
   await settle(page);
   const reveal = page.getByRole('button', { name: 'Show answer' });
   if (await reveal.isVisible().catch(() => false)) {
@@ -89,13 +89,13 @@ test('study, quiz and menu interactions stay silent in repair mode', async ({ pa
     await page.waitForTimeout(700);
   }
 
-  await page.goto('/quiz/deck-german-a2b1');
+  await page.goto('/quiz/deck-en-a1');
   await settle(page);
   await page.waitForTimeout(800);
   await page.keyboard.press('1');
   await page.waitForTimeout(350);
 
-  await page.goto('/deck/deck-german-a2b1');
+  await page.goto('/deck/deck-en-a1');
   await settle(page);
   await page.getByRole('button', { name: 'More options', exact: true }).first().click();
   await page.waitForTimeout(300);

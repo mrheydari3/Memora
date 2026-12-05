@@ -18,7 +18,7 @@ import { chromium } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8081';
-const DECK = 'Schritt Plus Neu A2/B1';
+const DECK = 'English A1 · Beginner';
 const FOLDER = 'Prüfung';
 const SECOND = 'Grammatik B1';
 const RENAMED = 'Grammatik';
@@ -64,7 +64,8 @@ const settle = async () => {
 };
 
 async function openFolders() {
-  await page.getByRole('button', { name: 'New folder', exact: true }).click();
+  await page.getByRole('button', { name: 'Create new' }).click();
+  await page.getByRole('button', { name: /^Manage folders/ }).click();
   await wait(400);
 }
 
@@ -73,10 +74,21 @@ async function closeSheet() {
   await wait(450);
 }
 
+const iconLabel = (icon) =>
+  icon
+    .split('-')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+
 async function createFolder(name, { icon, color } = {}) {
   await openFolders();
   await sheet().getByLabel('New folder').fill(name);
-  if (icon) await sheet().getByRole('radio', { name: `Icon ${icon}` }).click();
+  if (icon) {
+    // The folder form opens with the catalogue folded behind this row.
+    await sheet().getByRole('button', { name: /^Change icon/ }).click();
+    await wait(250);
+    await sheet().getByRole('radio', { name: `Icon ${iconLabel(icon)}` }).click();
+  }
   if (color) await sheet().getByRole('radio', { name: `Colour ${color}` }).click();
   await sheet().getByRole('button', { name: 'Create folder' }).click();
   await wait(450);
@@ -116,7 +128,8 @@ try {
   // 2. A second folder, then its editor: no Location or nesting destination.
   await createFolder(SECOND);
   await closeSheet();
-  check('two folders share the one flat list', (await page.getByTestId('folder-group').count()) === 2);
+  // The shipped English folder is always first; the two created folders join it.
+  check('three folders share the one flat list', (await page.getByTestId('folder-group').count()) === 3);
 
   await openOptions(SECOND);
   check(
@@ -138,7 +151,7 @@ try {
   const moved = await stored();
   check(
     'move up rewrites the flat order',
-    moved.folders.map((folder) => folder.name).join('|') === `${SECOND}|${FOLDER}`,
+    moved.folders.map((folder) => folder.name).join('|') === `English|${SECOND}|${FOLDER}`,
     moved.folders.map((folder) => folder.name).join(',')
   );
   const secondBox = await folderCard(SECOND).boundingBox();
@@ -167,7 +180,7 @@ try {
   await axe('home with a pinned flat folder');
 
   // 5. File the seeded deck into the first folder.
-  await page.goto(BASE + '/deck/deck-german-a2b1', { waitUntil: 'domcontentloaded' });
+  await page.goto(BASE + '/deck/deck-en-a1', { waitUntil: 'domcontentloaded' });
   await settle();
   await page.getByRole('button', { name: 'More options', exact: true }).click();
   await wait(400);
@@ -178,7 +191,7 @@ try {
 
   const filedState = await stored();
   const folderId = filedState.folders.find((folder) => folder.name === FOLDER)?.id;
-  const filedDeck = filedState.decks.find((deck) => deck.id === 'deck-german-a2b1');
+  const filedDeck = filedState.decks.find((deck) => deck.id === 'deck-en-a1');
   check('deck is filed in the chosen folder', !!folderId && filedDeck?.folderId === folderId);
 
   await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
@@ -216,7 +229,7 @@ try {
   );
   check(
     'migration keeps the deck in its folder',
-    migrated.decks.find((deck) => deck.id === 'deck-german-a2b1')?.folderId === folderId
+    migrated.decks.find((deck) => deck.id === 'deck-en-a1')?.folderId === folderId
   );
   check('no folder is drawn as a child row', (await page.getByTestId('folder-subitem').count()) === 0);
   check(
@@ -234,7 +247,7 @@ try {
   check('deleted folder is gone', !afterDelete.folders.some((folder) => folder.name === FOLDER));
   check(
     'deleted folder returns its deck to unfiled',
-    !afterDelete.decks.find((deck) => deck.id === 'deck-german-a2b1')?.folderId
+    !afterDelete.decks.find((deck) => deck.id === 'deck-en-a1')?.folderId
   );
   check(
     'the deck is still on the shelf',

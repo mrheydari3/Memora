@@ -2,7 +2,7 @@ import type { Deck, Flashcard } from '../data/types';
 import type { BackupImport, ImportCard } from '../data/importData';
 import { DEFAULT_IMPORT_DECK_NAME } from '../data/importData';
 import { FSRS_DEFAULTS } from '../data/fsrs-params';
-import { defaultFSRSState } from '../data/seed';
+import { defaultFSRSState } from '../data/fsrs-params';
 import { textDirection } from '../data/text';
 import * as repository from '../data/repository';
 import { useDeckStore } from '../store/useDeckStore';

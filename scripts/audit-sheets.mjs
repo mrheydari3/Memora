@@ -19,17 +19,17 @@ const WIDTHS = [
 const SHEETS = [
   { name: 'home-folders', path: '/home', steps: ['New folder'] },
   { name: 'home-deck-menu', path: '/home', steps: ['/^Options for deck/'] },
-  { name: 'deck-options', path: '/deck/deck-german-a2b1', steps: ['More options'] },
-  { name: 'deck-rename', path: '/deck/deck-german-a2b1', steps: ['More options', 'Rename Deck'] },
-  { name: 'deck-folder', path: '/deck/deck-german-a2b1', steps: ['More options', 'Move to folder'] },
-  { name: 'deck-confirm', path: '/deck/deck-german-a2b1', steps: ['More options', 'Delete Deck'] },
+  { name: 'deck-options', path: '/deck/deck-en-a1', steps: ['More options'] },
+  { name: 'deck-rename', path: '/deck/deck-en-a1', steps: ['More options', 'Rename Deck'] },
+  { name: 'deck-folder', path: '/deck/deck-en-a1', steps: ['More options', 'Move to folder'] },
+  { name: 'deck-confirm', path: '/deck/deck-en-a1', steps: ['More options', 'Delete Deck'] },
   { name: 'algorithm-retention', path: '/settings/algorithm', steps: ['Desired retention'] },
   { name: 'algorithm-interval', path: '/settings/algorithm', steps: ['Maximum interval'] },
   { name: 'algorithm-new', path: '/settings/algorithm', steps: ['New cards per day'] },
   { name: 'algorithm-max', path: '/settings/algorithm', steps: ['Maximum cards per day'] },
   // The advanced screen is per deck: without a deckId it reports "Deck not
   // found" and none of its step rows exist.
-  { name: 'advanced-edit', path: '/settings/algorithm-advanced?deckId=deck-german-a2b1', steps: ['Edit step'] },
+  { name: 'advanced-edit', path: '/settings/algorithm-advanced?deckId=deck-en-a1', steps: ['Edit step'] },
   { name: 'tts-language', path: '/settings/tts', steps: ['Front language'] },
   { name: 'add-deck-route', path: '/add-deck', steps: [] },
   { name: 'add-deck-form', path: '/add-deck', steps: ['Add manually'] },

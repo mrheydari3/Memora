@@ -16,26 +16,34 @@
  */
 
 import type { Deck, DeckFolder, Flashcard } from '../../data/types';
-import { buildDevLibrary, type DevLibrary } from '../../data/devFixture';
+import {
+  DEV_MAIN_DECK_NAME,
+  buildDevLibrary,
+  type DevLibrary,
+} from '../../data/devFixture';
 import { sampleCards, sampleDecks } from '../../data/seed';
-import { ENGLISH_CARD_COUNT, ENGLISH_DECK_IDS } from '../../data/englishVocab/index';
 import { ENGLISH_PACK_ID, STARTER_PACK_VERSION } from '../../data/englishPack';
 import { STORAGE_KEYS as K } from '../../data/storageKeys';
 import { FIXTURES, type FixtureId } from './surfaces';
 
 const DAY = 86_400_000;
 
-/** The seed library's shipped deck; F0 and F5 must land here after boot. */
-export const SEED_DECK_NAME = sampleDecks[0]?.name ?? 'Schritt Plus Neu A2/B1';
+/** The seed library's first shipped deck; F0 and F5 must land here after boot. */
+export const SEED_DECK_NAME = sampleDecks[0]?.name ?? 'English A1 · Beginner';
 /**
- * What a booted fresh install holds: the German seed plus the English CEFR pack,
- * which `useDeckStore.load()` installs once on top of the seed.
+ * What a booted fresh install holds: the shipped English course itself. The
+ * five decks arrive filed in their folder, and the pack marker records the
+ * delivery without adding a second copy.
  */
-export const SEED_CARD_COUNT =
-  Object.values(sampleCards).reduce((sum, cards) => sum + cards.length, 0) + ENGLISH_CARD_COUNT;
-export const SEED_DECK_COUNT = sampleDecks.length + ENGLISH_DECK_IDS.length;
-/** The one folder the pack installs: the English CEFR course. */
+export const SEED_CARD_COUNT = Object.values(sampleCards).reduce(
+  (sum, cards) => sum + cards.length,
+  0
+);
+export const SEED_DECK_COUNT = sampleDecks.length;
+/** The one folder the course is filed in. */
 export const SEED_FOLDER_COUNT = 1;
+/** The dev fixture's main deck: F2/F3/F6 storage, not the shipped library. */
+export const DEV_DECK_NAME = DEV_MAIN_DECK_NAME;
 
 /** Exactly forty characters, so HM-13 has a folder name that must not overflow. */
 export const LONG_FOLDER_NAME = 'Folder name with forty characters'.padEnd(40, '.');
@@ -217,11 +225,11 @@ export function buildFixture(id: FixtureId, now: number = Date.now()): FixtureSp
         label: 'Fresh install',
         install: 'storage',
         entries: {},
-                  sentinel: {
-            installed: emptyCounts(),
-            booted: {
-              decks: SEED_DECK_COUNT,
-              cards: SEED_CARD_COUNT,
+        sentinel: {
+          installed: emptyCounts(),
+          booted: {
+            decks: SEED_DECK_COUNT,
+            cards: SEED_CARD_COUNT,
             folders: SEED_FOLDER_COUNT,
             reviews: 0,
             initialized: true,
@@ -257,7 +265,7 @@ export function buildFixture(id: FixtureId, now: number = Date.now()): FixtureSp
         label: 'Edge library',
         install: 'storage',
         entries,
-        sentinel: { installed: counts, booted: counts, text: SEED_DECK_NAME, route: '/home' },
+        sentinel: { installed: counts, booted: counts, text: DEV_DECK_NAME, route: '/home' },
       };
     }
 
@@ -270,7 +278,7 @@ export function buildFixture(id: FixtureId, now: number = Date.now()): FixtureSp
         label: 'Dev fixture',
         install: 'dev-screen',
         entries,
-        sentinel: { installed: counts, booted: counts, text: SEED_DECK_NAME, route: '/home' },
+        sentinel: { installed: counts, booted: counts, text: DEV_DECK_NAME, route: '/home' },
       };
     }
 

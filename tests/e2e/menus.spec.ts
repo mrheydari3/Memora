@@ -10,8 +10,10 @@ import { buildFixture, fixtureInitScript } from '../ui/fixtures';
  * presentations against real screens rather than mounting the primitives alone.
  */
 
-const DECK = 'Schritt Plus Neu A2/B1';
-const DECK_ID = 'deck-german-a2b1';
+const DECK = 'English A1 · Beginner';
+const DECK_ID = 'deck-en-a1';
+/** The F3 fixture's main deck, which only the fixture-backed sheet test opens. */
+const FIXTURE_DECK = 'Schritt Plus Neu A2/B1';
 
 const settle = async (page: Page) => {
   await page.waitForSelector('[role="main"]', { timeout: 30_000 });
@@ -110,6 +112,10 @@ test.describe('anchored menus', () => {
   test('repeatable deck actions keep the menu open', async ({ page }) => {
     await page.goto('/home');
     await settle(page);
+
+    // The shipped course files its decks in the English folder; the desktop
+    // shelf keeps that folder collapsed until it is opened.
+    await page.getByTestId('folder-card').filter({ hasText: 'English' }).first().click();
 
     const trigger = page.getByRole('button', { name: `Options for deck ${DECK}`, exact: true });
     await trigger.click();
@@ -216,9 +222,12 @@ test.describe('compact deck options sheet', () => {
     await page.goto('/home');
     await settle(page);
 
-    const trigger = page.getByRole('button', { name: `Options for deck ${DECK}`, exact: true });
+    const trigger = page.getByRole('button', {
+      name: `Options for deck ${FIXTURE_DECK}`,
+      exact: true,
+    });
     await trigger.click();
-    const sheet = page.getByRole('dialog', { name: DECK });
+    const sheet = page.getByRole('dialog', { name: FIXTURE_DECK });
     await expect(sheet).toBeVisible();
 
     await sheet.getByRole('button', { name: /^Pin deck/ }).click();

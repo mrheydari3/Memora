@@ -84,7 +84,7 @@ test('Profile Statistics CTA and Back work from the keyboard', async ({ page }) 
 });
 
 test('study shortcuts reveal with Space and rate with 1–4', async ({ page }) => {
-  await page.goto('/study/deck-german-a2b1');
+  await page.goto('/study/deck-en-a1');
   await page.waitForSelector('[role="main"]', { timeout: 30_000 });
   await page.waitForTimeout(900);
 
