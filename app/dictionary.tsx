@@ -12,6 +12,8 @@ import {
   AppText,
   EmptyPanel,
   Eyebrow,
+  SkeletonBlock,
+  SkeletonGroup,
   V4Screen,
   WordRow,
   colors,
@@ -41,6 +43,14 @@ export default function DictionaryScreen() {
   useEffect(() => {
     if (!loaded) void load();
   }, [loaded, load]);
+
+  if (!loaded) {
+    return (
+      <V4Screen title="Dictionary" back maxWidth={760}>
+        <DictionarySkeleton />
+      </V4Screen>
+    );
+  }
 
   const results = useMemo(() => {
     const base = query.trim()
@@ -175,5 +185,51 @@ function FilterChip({
         {label}
       </AppText>
     </Pressable>
+  );
+}
+
+function DictionarySkeleton() {
+  return (
+    <View style={{ paddingTop: 8, gap: 12 }}>
+      <SkeletonGroup label="Loading Dictionary">
+        <SkeletonBlock height={46} radius={14} />
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {[54, 82, 82, 94].map((width, chip) => (
+            <SkeletonBlock key={chip} width={width} height={44} radius={999} />
+          ))}
+        </View>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {[86, 44, 44, 44, 44, 44].map((width, chip) => (
+            <SkeletonBlock key={chip} width={width} height={44} radius={999} />
+          ))}
+        </View>
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            minHeight: 44,
+            gap: 10,
+          }}
+        >
+          <SkeletonBlock width={126} height={10} radius={5} />
+          <SkeletonBlock width={86} height={11} radius={5} />
+        </View>
+        <View style={{ gap: 2 }}>
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((row) => (
+            <View
+              key={row}
+              style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10 }}
+            >
+              <View style={{ flex: 1, gap: 5 }}>
+                <SkeletonBlock width={row % 3 === 0 ? '38%' : '28%'} height={13} radius={6} />
+                <SkeletonBlock width={row % 2 === 0 ? '22%' : '30%'} height={9} radius={4} />
+              </View>
+              <SkeletonBlock width={54} height={22} radius={999} />
+            </View>
+          ))}
+        </View>
+      </SkeletonGroup>
+    </View>
   );
 }
