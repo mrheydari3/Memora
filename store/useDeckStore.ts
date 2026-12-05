@@ -29,6 +29,7 @@ import {
 } from '../data/englishPack';
 import { useReviewStore } from './useReviewStore';
 import { useGameStore } from './useGameStore';
+import { ensureV4Storage } from '../services/storage/appMigration';
 
 /** How long a deletion stays reversible before its cleanup commits. */
 export const DELETE_UNDO_MS = 6000;
@@ -293,6 +294,11 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
       } catch (e) {
         console.error('Failed to install the English starter pack:', e);
       }
+
+      // Version the storage after the legacy collections are complete. The
+      // migration backs them up first, never deletes them, and never throws:
+      // a failed upgrade leaves this build working exactly as before.
+      await ensureV4Storage();
 
       set({ decks, folders, cardsByDeck: allCards, loaded: true });
     } catch (e) {

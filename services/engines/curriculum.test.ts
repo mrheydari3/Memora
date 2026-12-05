@@ -68,6 +68,15 @@ test('the 6,080-word pack is 508 lessons and 130 units of four', () => {
   }
 });
 
+test('every word carries its own level and stable id', () => {
+  for (const level of LEVELS) {
+    for (const word of level.words) {
+      assert.equal(word.level, level.code, `${word.id} has the wrong level`);
+      assert.match(word.id, new RegExp(`^en-${level.code.toLowerCase()}-\\d{4}$`));
+    }
+  }
+});
+
 test('only a level tail may hold fewer than twelve words', () => {
   for (const level of LEVELS) {
     const short = level.lessons.filter((lesson) => lesson.wordIds.length < WORDS_PER_LESSON);

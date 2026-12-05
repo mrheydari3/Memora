@@ -86,9 +86,10 @@ const RAW: Array<{ code: LevelCode; words: RawWord[] }> = [
   { code: 'C1', words: c1Vocab },
 ];
 
-function toWord(entry: RawWord): VocabWord {
+function toWord(entry: RawWord, level: LevelCode): VocabWord {
   return {
     id: entry.id,
+    level,
     en: entry.front,
     fa: entry.back,
     ...(entry.example ? { example: entry.example } : {}),
@@ -97,7 +98,7 @@ function toWord(entry: RawWord): VocabWord {
 
 function buildLevel(code: LevelCode, rawWords: RawWord[]): Level {
   const meta = LEVEL_META[code];
-  const words = rawWords.map(toWord);
+  const words = rawWords.map((entry) => toWord(entry, code));
   const lessons: Lesson[] = [];
 
   for (let start = 0; start < words.length; start += WORDS_PER_LESSON) {

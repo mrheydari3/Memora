@@ -1,10 +1,10 @@
 /**
- * Prototype domain types.
+ * Domain types for the learning engines.
  *
- * Deliberately separate from `data/types.ts`: the prototype models a fixed
- * curriculum with per-word memory state, not decks and cards. Keeping its own
- * types means no production module is imported for data shape, so production
- * storage can never be read or written by the prototype.
+ * Deliberately separate from `data/types.ts`: the engines model a fixed
+ * curriculum with per-word memory state, not decks and cards. Keeping their own
+ * types means no storage module is imported into the engines, so the engines
+ * stay pure and testable.
  */
 
 export type LevelCode = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
@@ -12,6 +12,8 @@ export type LevelCode = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
 export type VocabWord = {
   /** Stable id from the curriculum: `en-a1-0001`. Survives content corrections. */
   id: string;
+  /** CEFR level the word was bundled under; the stable id already encodes it. */
+  level: LevelCode;
   /** English headword. */
   en: string;
   /** Persian meaning as bundled. Displayed verbatim, RTL. */
