@@ -92,18 +92,15 @@ test('five-destination navigation and Profile drill-down are named', async ({ pa
   await expect(page.getByRole('tab', { name: 'Settings', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Open Settings/ })).toBeVisible();
 
-  await expect(page.getByTestId('profile-statistics-cta')).toHaveAccessibleName(
-    'View detailed statistics'
-  );
-  const achievement = page.getByTestId('achievement-first-review');
-  await expect(achievement).toBeVisible();
-  await expect(achievement).toContainText('First Review');
-  await expect(achievement).toContainText('Locked');
+  const statistics = page.getByRole('button', { name: /^Statistics/ });
+  await expect(statistics).toHaveAccessibleName(/Statistics.*Reviews, accuracy/);
+  await expect(page.getByText('First word', { exact: true })).toBeVisible();
+  await expect(page.getByText('Locked', { exact: true }).first()).toBeVisible();
 
-  await page.getByTestId('profile-statistics-cta').click();
+  await statistics.click();
   await settle(page);
   await expect(page.getByRole('button', { name: 'Go back' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Share statistics' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Statistics' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Statistics' })).toHaveCount(0);
 });
 

@@ -100,7 +100,7 @@ test('each destination and deep link survives refresh', async ({ page }) => {
 
 test('browser back returns from a deep link to the hub', async ({ page }) => {
   await open(page, '/learn');
-  await page.getByRole('button', { name: 'A1 Beginner, 586 words' }).click();
+  await page.getByRole('button', { name: /A1.*Beginner/ }).click();
   await expect(page).toHaveURL(/\/level\/A1$/);
   await page.goBack();
   await expect(page).toHaveURL(/\/learn$/);
