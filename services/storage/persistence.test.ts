@@ -198,6 +198,20 @@ test('a full 6,080-word root is written as bounded chunks and hydrates exactly',
   assert.equal(hydrated.memory[ALL_WORDS[0].id].due, state.memory[ALL_WORDS[0].id].due);
 });
 
+test('legacy streak skips hydrate into v4 state without touching history', async () => {
+  const root = rootFor(stateWith(0, 0));
+  root.legacy.streakSkips = [
+    { date: '2026-12-04', weekKey: '2026-W49', createdAt: NOW.getTime() },
+  ];
+
+  const hydrated = await hydrateLearningState(root, memoryStorage());
+  assert.deepEqual(hydrated.streakSkips, [
+    { date: '2026-12-04', weekKey: '2026-W49', createdAt: NOW.getTime() },
+  ]);
+  assert.deepEqual(hydrated.reviews, []);
+  assert.deepEqual(hydrated.memory, {});
+});
+
 test('a fresh install creates its first root on the first save', async () => {
   const storage = memoryStorage();
   const state = stateWith(1, 1);

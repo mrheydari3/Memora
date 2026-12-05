@@ -886,7 +886,15 @@ export async function hydrateLearningState(
   root: StorageV4,
   storage: LearningStorage
 ): Promise<AppState> {
-  if (!root.progress) return root.learning;
+  const withLegacySkips = (state: AppState): AppState => {
+    const legacy = root.legacy?.streakSkips ?? [];
+    if (state.streakSkips !== undefined || legacy.length === 0) return state;
+    return {
+      ...state,
+      streakSkips: legacy.map(({ date, weekKey, createdAt }) => ({ date, weekKey, createdAt })),
+    };
+  };
+  if (!root.progress) return withLegacySkips(root.learning);
 
   const memory: Record<string, Memory> = {};
   let memoryCount = 0;
@@ -922,5 +930,5 @@ export async function hydrateLearningState(
     throw new Error('Saved progress is incomplete; the chunk counts do not match the root.');
   }
 
-  return { ...root.learning, memory, reviews };
+  return withLegacySkips({ ...root.learning, memory, reviews });
 }

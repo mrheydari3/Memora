@@ -169,7 +169,7 @@ export function recommend(state: AppState, view: Overview): Recommendation {
     kind: 'complete',
     eyebrow: 'Done for today',
     title: 'Your day is complete',
-    meta: `${view.newToday} new words introduced · ${view.reviewsToday} reviews recorded`,
+    meta: `${view.newToday} new words introduced · ${view.reviewsToday} scheduled reviews`,
     cta: 'Practise for fun',
     action: 'practice',
     reason: 'Reviews and the new-word goal are both complete.',

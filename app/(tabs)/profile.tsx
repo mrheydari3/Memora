@@ -129,10 +129,10 @@ export default function ProfileScreen() {
             items={[
               { value: count(view.introduced), label: 'Introduced' },
               { value: count(view.mastered), label: 'Mastered' },
-              { value: count(view.totalReviews), label: 'Reviews' },
+              { value: count(view.totalReviews), label: 'Scheduled reviews' },
               {
                 value: view.totalReviews > 0 ? percent(view.reviewAccuracy) : '—',
-                label: 'Recall',
+                label: 'Review recall',
               },
             ]}
           />
@@ -173,7 +173,7 @@ export default function ProfileScreen() {
           <Pane tone="inset" style={{ paddingVertical: 2 }}>
             <Row
               title="Statistics"
-              subtitle="Reviews, accuracy, activity, forecast and coverage"
+              subtitle="Scheduled reviews, recall, activity, forecast and coverage"
               icon="insights"
               onPress={() => pushOnce(router, '/statistics')}
             />

@@ -68,7 +68,7 @@ export default function AchievementsScreen() {
             items={[
               { value: `${earned}/${all.length}`, label: 'Earned' },
               { value: count(view.introduced), label: 'Words introduced' },
-              { value: count(view.totalReviews), label: 'Reviews recorded' },
+              { value: count(view.totalReviews), label: 'Scheduled reviews' },
               { value: view.streak, label: 'Current streak' },
             ]}
           />

@@ -209,6 +209,8 @@ export type AppState = {
   lessons: Record<string, LessonProgress>;
   practice: PracticeResult[];
   session: ActiveSession | null;
+  /** Local days covered by the weekly rest-day allowance (legacy v3 skips). */
+  streakSkips?: { date: string; weekKey?: string; createdAt?: number }[];
   /** Words introduced per local date key, for the daily new-word plan. */
   newByDay: Record<string, number>;
   /** Simulated device state for the offline journey. */

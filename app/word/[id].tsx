@@ -144,7 +144,7 @@ export default function WordScreen() {
             <>
               <StatStrip
                 items={[
-                  { value: count(memory.reps), label: 'Reviews' },
+                  { value: count(memory.reps), label: 'Recall reps' },
                   { value: percent(retention ?? 0), label: 'Recall now' },
                   { value: count(memory.lapses), label: 'Lapses' },
                   { value: formatDueIn(memory.due), label: isDue(memory) ? 'Due now' : 'Next due' },

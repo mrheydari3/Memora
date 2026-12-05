@@ -34,6 +34,8 @@ export type V4SeedOptions = {
   reviews?: number;
   /** Review events already recorded today, for the day-level allowance. */
   todayReviews?: number;
+  /** Lesson review events, which must not count as scheduled reviews. */
+  lessonReviews?: number;
   /** Configured daily scheduled-review allowance. */
   dailyReviewLimit?: number;
   /** Put every review this many days ago (for the inactive state). */
@@ -73,6 +75,7 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
   const overdue = Math.min(options.overdue ?? due, due);
   const reviews = options.reviews ?? 28;
   const todayReviews = options.todayReviews ?? 0;
+  const lessonReviews = options.lessonReviews ?? 0;
   const reviewDaysAgo = options.reviewDaysAgo ?? 0;
   const weak = options.weak ?? 0;
   const ids = Array.from({ length: introduced }, (_, index) => `en-a1-${String(index + 1).padStart(4, '0')}`);
@@ -95,6 +98,14 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
   }));
   const reviewEvents = [
     ...todayReviewEvents,
+    ...Array.from({ length: lessonReviews }, (_, index) => ({
+      id: `seed-lesson-review-${index}`,
+      wordId: ids[index % Math.max(1, ids.length)] ?? 'en-a1-0001',
+      at: new Date(now - index * 1000).toISOString(),
+      rating: 3,
+      correct: true,
+      source: 'lesson',
+    })),
     ...(reviews > 0
       ? Array.from({ length: reviews }, (_, index) => ({
           id: `seed-review-${index}`,

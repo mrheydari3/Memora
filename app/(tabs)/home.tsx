@@ -295,7 +295,7 @@ export default function HomeScreen() {
                   <SectionTitle>Today</SectionTitle>
                   <AppText variant="caption" tone="tertiary">
                     {view.newToday} of {view.dailyNewGoal} new words · {view.reviewsToday}{' '}
-                    {view.reviewsToday === 1 ? 'review' : 'reviews'}
+                    {view.reviewsToday === 1 ? 'scheduled review' : 'scheduled reviews'}
                   </AppText>
                 </View>
                 <Tag tone={view.goalComplete ? 'success' : 'quiet'} icon={view.goalComplete ? 'check' : 'local-fire-department'}>
@@ -309,7 +309,7 @@ export default function HomeScreen() {
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 <Tag>{view.streak} day streak</Tag>
                 <Tag>Longest {view.longestStreak}</Tag>
-                <Tag>{view.totalReviews > 0 ? `Recall ${percent(view.reviewAccuracy)}` : 'No recall data yet'}</Tag>
+                <Tag>{view.totalReviews > 0 ? `Review recall ${percent(view.reviewAccuracy)}` : 'No review recall yet'}</Tag>
               </View>
             </Pane>
 
@@ -450,7 +450,7 @@ export default function HomeScreen() {
                 emptyLabel="No reviews yet — your first session starts the chart."
               />
               <AppText variant="caption" tone="tertiary">
-                Measured activity — reviews recorded on each day.
+                Measured activity — scheduled reviews recorded on each day.
               </AppText>
             </Pane>
 

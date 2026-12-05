@@ -94,7 +94,7 @@ test('five-destination navigation and Profile drill-down are named', async ({ pa
   await expect(page.getByRole('button', { name: /Open Settings/ })).toBeVisible();
 
   const statistics = page.getByRole('button', { name: /^Statistics/ });
-  await expect(statistics).toHaveAccessibleName(/Statistics.*Reviews, accuracy/);
+  await expect(statistics).toHaveAccessibleName(/Statistics.*Scheduled reviews, recall/);
   await expect(page.getByText('First word', { exact: true })).toBeVisible();
   await expect(page.getByText('Locked', { exact: true }).first()).toBeVisible();
 

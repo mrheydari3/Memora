@@ -119,7 +119,7 @@ export default function ReviewScreen() {
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 <Tag>{plan.allowance} left today</Tag>
                 <Tag>{plan.limit} daily limit</Tag>
-                <Tag>{view.totalReviews > 0 ? `${percent(view.reviewAccuracy)} recall` : 'No recall data yet'}</Tag>
+                <Tag>{view.totalReviews > 0 ? `${percent(view.reviewAccuracy)} review recall` : 'No review recall yet'}</Tag>
                 <Tag>{view.streak} day streak</Tag>
               </View>
               <Button label={`Review ${count(ready)} ${ready === 1 ? 'word' : 'words'}`} onPress={begin} />
@@ -162,13 +162,13 @@ export default function ReviewScreen() {
         ) : null}
 
         <Pane style={{ gap: 12 }}>
-          <SectionTitle>Lifetime recall</SectionTitle>
+          <SectionTitle>Scheduled review record</SectionTitle>
           <StatStrip
             items={[
-              { value: count(view.totalReviews), label: 'Reviews' },
+              { value: count(view.totalReviews), label: 'Scheduled reviews' },
               {
                 value: view.totalReviews > 0 ? percent(view.reviewAccuracy) : '—',
-                label: 'Accuracy',
+                label: 'Review accuracy',
               },
               { value: count(view.mastered), label: 'Mastered' },
             ]}
