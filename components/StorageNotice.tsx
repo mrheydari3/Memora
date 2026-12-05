@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from './AppText';
 import { MaterialIcons } from './Icon';
 import { useLearningStore } from '../store/useLearningStore';
-import { colors, fills, iconSize, radii, spacing } from '../theme/tokens';
+import { colors, iconSize, radii, spacing } from '../theme/tokens';
 
 export function StorageNotice() {
   const notice = useLearningStore((store) => store.saveNotice);
@@ -46,8 +46,6 @@ export function StorageNotice() {
           paddingVertical: spacing.row,
           borderRadius: radii.menu,
           backgroundColor: colors.surfaceContainerHighest,
-          borderWidth: 1,
-          borderColor: fills.track,
         }}
       >
         <MaterialIcons name="cloud-off" size={iconSize.md} color={colors.warning} />
