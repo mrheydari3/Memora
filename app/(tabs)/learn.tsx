@@ -59,7 +59,7 @@ export default function LearnScreen() {
       <V4Screen
         title="Learn"
         tabClearance
-        actions={<SkeletonBlock width={44} height={44} radius={22} />}
+        actions={<View style={{ width: 44, height: 44 }} />}
       >
         <LearnSkeleton />
       </V4Screen>

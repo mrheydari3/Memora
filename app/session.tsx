@@ -698,8 +698,8 @@ function SessionSkeleton({ viewportHeight }: { viewportHeight: number }) {
       scroll={false}
       header={
         <PageHeader
-          title="Session"
-          leading={<SkeletonBlock width={44} height={44} radius={22} />}
+          title=""
+          leading={<View style={{ width: 44, height: 44 }} />}
           maxWidth={760}
         />
       }
@@ -715,9 +715,13 @@ function SessionSkeleton({ viewportHeight }: { viewportHeight: number }) {
             alignItems: 'center',
           }}
         >
-          <View style={{ width: '100%', maxWidth: 760, gap: 10 }}>
-            <SkeletonBlock height={56} radius={14} />
-            <SkeletonBlock width="76%" height={10} radius={5} style={{ alignSelf: 'center' }} />
+          <View style={{ width: '100%', maxWidth: 760, minHeight: 76 }}>
+            <SkeletonGroup label="Loading session controls">
+              <View style={{ gap: 10 }}>
+                <SkeletonBlock height={56} radius={14} />
+                <SkeletonBlock width="76%" height={10} radius={5} style={{ alignSelf: 'center' }} />
+              </View>
+            </SkeletonGroup>
           </View>
         </View>
       }

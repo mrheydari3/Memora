@@ -62,8 +62,8 @@ export default function WordScreen() {
         maxWidth={760}
         actions={
           <View style={{ flexDirection: 'row', gap: 2 }}>
-            <SkeletonBlock width={32} height={32} radius={999} />
-            <SkeletonBlock width={32} height={32} radius={999} />
+            <View style={{ width: 32, height: 32 }} />
+            <View style={{ width: 32, height: 32 }} />
           </View>
         }
       >
