@@ -193,9 +193,10 @@ Later phases record their resolution evidence and status in each entry.
 ### BUG-07 — TTS ignores global preferences
 
 - **Severity:** High
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `components/v4/index.tsx:542-566`, `services/tts.ts:42-69`,
-  `app/session.tsx:373,432`, `app/settings/tts.tsx:86-162`
+  `services/tts-core.ts`, `app/session.tsx:373,432`,
+  `app/settings/tts.tsx:86-162`
 - **Reproduction:** Turn Text-to-Speech off, then press a speaker button on Home
   or a word page. Change the front/back voice languages; the button still speaks
   `en-US`. Turn automatic playback off and open Listening; it still auto-plays.
@@ -205,10 +206,23 @@ Later phases record their resolution evidence and status in each entry.
   `speakCard()` has no production call sites; Listening bypasses auto-play.
 - **Root cause:** the settings-aware TTS controller was never wired to the v4
   audio control.
-- **Implemented solution:** Phase Six.
-- **Regression test:** planned settings-to-audio matrix.
-- **Verification:** no fix claimed at baseline.
-- **Remaining limitation:** headless audio output is not acoustically verified.
+- **Implemented solution:** `1303321` routes every production speaker through
+  one settings-aware controller in `services/tts.ts`/`tts-core.ts`.
+  `AudioButton` reads `ttsEnabled`, the front/back language, whole-card and
+  automatic playback from the store. Session cards auto-play only when the
+  setting is on, whole-card reads front then back, and a new card, mute change
+  or unmount stops the old utterance. The voice is resolved from
+  `getAvailableVoicesAsync()`; a missing Persian voice returns a visible result
+  instead of speaking Persian with an English voice.
+- **Regression test:** `tts-core.test.ts` covers mute, per-language voice
+  matching, missing Persian, async/sync failure, whole-card order and one stop
+  per sequence. `phase6.spec.ts` covers persisted switches, mute, autoplay off,
+  Persian fallback, and visible async failure on a card.
+- **Verification:** `1303321` passes the full Phase Six gate set; the production
+  card capture records `goodbye`, `en-US`, voice `capture-en-us`.
+- **Remaining limitation:** headless browser output is not acoustically audible;
+  the requested utterance, language and selected voice are verified, not sound
+  pressure. A Persian voice still has to be installed by the device owner.
 
 ### BUG-08 — Daily review limit enforced per session
 
@@ -489,24 +503,38 @@ Later phases record their resolution evidence and status in each entry.
 - **Actual:** disabled consistently; Settings says “In repair.”
 - **Root cause:** deliberate repair-mode switch.
 - **Implemented solution:** none; do not re-enable without device verification.
-- **Regression test:** `haptics-core.test.ts` covers policy, not repair-mode UI.
-- **Verification:** source evidence.
-- **Remaining limitation:** platform behavior is untested.
+  Phase Six rechecked the decision: `HAPTICS_REPAIR_MODE` remains true, the
+  Settings switch stays disabled and says “In repair”, and the saved preference
+  is preserved for later. No Settings copy claims tactile output is active.
+- **Regression test:** `haptics-core.test.ts` covers the preference gate and
+  unsupported drivers; `phase6.spec.ts` asserts the row is visibly in repair and
+  the switch is disabled.
+- **Verification:** `1303321` full gate set; production Settings capture shows
+  the locked row beside the working sound switch.
+- **Remaining limitation:** platform behavior is still unverified. Enabling the
+  switch would promise feedback the repair lock deliberately withholds.
 
 ### BUG-21 — Settings shows obsolete v3 statistics
 
 - **Severity:** Medium
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `app/settings/index.tsx:45-78,109-113`
 - **Reproduction:** Fresh v4 root; open Settings. The hero ledger shows 0 Cards,
   0 Decks, and no scheduler even though the A1–C1 course is loaded.
 - **Expected:** current v4 course/progress facts.
 - **Actual:** the ledger is derived from the legacy deck snapshot.
 - **Root cause:** Settings retained its v3 data model.
-- **Implemented solution:** Phase Six.
-- **Regression test:** planned Settings ledger assertion.
-- **Verification:** source evidence.
-- **Remaining limitation:** visual language must be preserved.
+- **Implemented solution:** `1303321` removes the v3 snapshot read from
+  Settings. The hero ledger now derives from `overview()`: **Words**
+  (`introduced`), **Lessons** (completed course lessons) and **Due**
+  (`reviewPlan.due`, overdue-inclusive). The Nocturne Focus hero, panes, rows
+  and tokens are unchanged. Offline copy now says “course” rather than “decks”.
+- **Regression test:** `phase6.spec.ts` seeds 40 words and 8 lessons, asserts
+  `40 / 8 / 4` and proves Cards, Decks and Scheduler are absent.
+- **Verification:** `1303321` full gate set; production Settings captures show
+  the three v4 facts.
+- **Remaining limitation:** the ledger is a snapshot of current state, not a
+  historical audit trail; Profile and Statistics own deeper totals.
 
 ### BUG-22 — Displayed review count differs from session size
 
@@ -542,7 +570,7 @@ Later phases record their resolution evidence and status in each entry.
 ### BUG-23 — Async audio failures are not shown
 
 - **Severity:** Medium
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `services/tts.ts:20-30`, `components/v4/index.tsx:553-560`,
   `app/settings/tts.tsx:86-94`
 - **Reproduction:** Make `Speech.speak` reject. `AudioButton` wraps the call in a
@@ -552,10 +580,18 @@ Later phases record their resolution evidence and status in each entry.
 - **Actual:** console warning or unhandled rejection; only synchronous throws set
   the failed flag.
 - **Root cause:** async result ignored at every call site.
-- **Implemented solution:** Phase Six.
-- **Regression test:** planned rejected-speech test.
-- **Verification:** no fix claimed at baseline.
-- **Remaining limitation:** headless audio is not acoustically verified.
+- **Implemented solution:** `1303321` makes the TTS controller resolve every
+  utterance to a result and catches synchronous throws, adapter rejections and
+  `onError`. `AudioButton` and the voice preview render the message; blocked
+  answer cues go through `services/sfx.ts`, which consumes rejected play/seek
+  promises. No audio path leaves an unhandled rejection.
+- **Regression test:** `tts-core.test.ts` covers rejected/error/throw paths;
+  `sfx.test.ts` covers refused play and seek; `phase6.spec.ts` forces
+  `Speech.speak` to fail asynchronously and asserts the visible card message.
+- **Verification:** `1303321` full gate set; the failure test shows the message
+  on the card control.
+- **Remaining limitation:** a failed cue is silent by design; the learner sees
+  the error only for speech, because a sound cue has no separate status row.
 
 ### BUG-24 — Matching timer conflict
 

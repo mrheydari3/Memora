@@ -21,9 +21,9 @@ Measured on the 4.0 tree:
 | Gate | Command | Result |
 | --- | --- | ---: |
 | Types | `npx tsc --noEmit` | 0 errors |
-| Unit/domain | `npm test` | 358 passing |
+| Unit/domain | `npm test` | 368 passing |
 | Surfaces | `npm run test:surfaces` | 54 surfaces / 22 routes |
-| Browser | `npm run test:e2e` | 95/95 |
+| Browser | `npm run test:e2e` | 102/102 |
 | Production boot | `npm run test:boot` | 6/6 |
 | Export | `npm run build:web` | exit 0 |
 | Design tokens | `npm run check:design` | clean (62 files) |
@@ -56,6 +56,8 @@ The ones that protect this release:
 | `services/engines/curriculum.test.ts` | 6,080 words, 508 lessons, 130 units, unique ids, valid lesson/unit links |
 | `services/engines/insights.test.ts` | overview, level progress, forecast and derived values |
 | `services/engines/stats.test.ts` | local calendar-day streaks across DST and time zones, protected-day bridging, review-only totals/activity/achievements, overdue-inclusive forecast |
+| `services/tts-core.test.ts` | mute gating, installed-voice matching, missing Persian voice, cancellation, async/sync speech failure, whole-card order |
+| `services/sfx.test.ts` | refused play/seek and released-player safety for answer cues |
 | `data/englishPack.test.ts` | bundled word shape, level ranges and examples |
 | `data/session.test.ts` | progression/session data contracts still used by the course |
 | `data/library.test.ts` | migration/export collection shapes retained in the root |
@@ -122,7 +124,8 @@ Config:
 | `startup.spec.ts` | 2 | both stores hydrate before a route mounts; five cold-load progress routes |
 | `phase4.spec.ts` | 1 | day-level review allowance: 8 offered, 8 served, then the 20/20 limit panel |
 | `phase5.spec.ts` | 2 | 16 overdue plus 8 due today reads 24 on Home, Review and the Today forecast; lesson answers earn no scheduled-review figures |
-| **Total** | **95** | |
+| `phase6.spec.ts` | 7 | v4 Settings ledger, persisted sound/TTS/whole-card/autoplay switches, Persian fallback, mute, autoplay-off silence, answer sounds and visible async failure |
+| **Total** | **102** | |
 
 `tests/e2e/v4.ts` is the only seeding helper. It writes a valid v4 root with
 reviewed/learning/due words so a test never depends on a previous test’s run.
@@ -226,7 +229,7 @@ and `find` on this output, not from a bundler estimate.
 - **Speed Challenge** is a six-question fluency drill and its copy makes no
   clock claim. Time pressure is not implemented, so it is neither promised nor
   claimed as verified.
-- **Service-worker offline** is implemented but not part of the 95-test suite;
+- **Service-worker offline** is implemented but not part of the 102-test suite;
   it is an optional cache and the release does not claim a verified offline
   install path.
 - **Performance** is compared by exported bytes, not by device runtime. See

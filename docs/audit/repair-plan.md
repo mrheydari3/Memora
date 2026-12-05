@@ -306,6 +306,23 @@ ledger and TTS/audio/haptics work.
 **Acceptance:** functional TTS settings test, async failure test, accurate
 Settings ledger test, and no regression to accessibility.
 
+**Outcome (1303321):** BUG-07, BUG-21 and BUG-23 are fixed; BUG-20 remains
+intentional. Every production speaker uses one settings-aware TTS controller.
+TTS off means no utterance, the front/back language selects the matching
+installed voice, whole-card and auto-play follow their switches, and a missing
+Persian voice is shown rather than replaced with English. Answer cues use the
+existing `assets/sfx` files and do nothing when sound is off. Settings now
+reports v4 Words, Lessons and Due instead of the v3 Cards/Decks/Scheduler
+ledger. The haptics switch stays visibly locked in repair mode with the saved
+preference intact; no Settings line claims it is active.
+
+Final Phase Six gates: `tsc` exit 0; unit **368/368** (was 358); surfaces
+**11/11**; fixtures **13/13**; design clean (**62 files**); e2e **102/102** (was
+95); boot **6/6**; `build:web` exit 0. New coverage is `phase6.spec.ts`, the
+TTS controller suite and the sound-effect safety suite. Phase Seven owns the
+service-worker lifecycle, cache policy, install detection and UI-driven offline
+controls.
+
 ## Phase Seven — PWA and offline
 
 **Scope:** BUG-13, 14, 15, 16, 17, 26, 35, 36.
