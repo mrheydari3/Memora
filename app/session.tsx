@@ -23,6 +23,9 @@ import {
   Meter,
   Pane,
   SavedButton,
+  SkeletonBlock,
+  SkeletonGroup,
+  SkeletonText,
   Tag,
   colors,
   fills,
@@ -132,12 +135,14 @@ export default function SessionScreen() {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  if (!loaded || !session || !step || !word) {
+  if (!loaded) return <SessionSkeleton viewportHeight={viewportHeight} />;
+
+  if (!session || !step || !word) {
     return (
       <Screen scroll={false}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
           <AppText variant="body" tone="muted">
-            {loaded ? 'Closing session…' : 'Opening session…'}
+            Closing session…
           </AppText>
         </View>
       </Screen>
@@ -684,5 +689,79 @@ function MatchStep({
         <View style={{ flex: 1, gap: 8 }}>{persian.map((pair) => cell('fa', pair.id, pair.fa))}</View>
       </View>
     </View>
+  );
+}
+
+function SessionSkeleton({ viewportHeight }: { viewportHeight: number }) {
+  return (
+    <Screen
+      scroll={false}
+      header={
+        <PageHeader
+          title="Session"
+          leading={<SkeletonBlock width={44} height={44} radius={22} />}
+          maxWidth={760}
+        />
+      }
+      footer={
+        <View
+          style={{
+            paddingHorizontal: spacing.screen,
+            paddingTop: 12,
+            paddingBottom: 24,
+            borderTopWidth: 1,
+            borderTopColor: colors.hairlineRule,
+            backgroundColor: colors.surface,
+            alignItems: 'center',
+          }}
+        >
+          <View style={{ width: '100%', maxWidth: 760, gap: 10 }}>
+            <SkeletonBlock height={56} radius={14} />
+            <SkeletonBlock width="76%" height={10} radius={5} style={{ alignSelf: 'center' }} />
+          </View>
+        </View>
+      }
+    >
+      <View style={{ paddingTop: 12, gap: 14, paddingBottom: 20 }}>
+        <SkeletonGroup label="Loading session">
+          <View style={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+              <SkeletonBlock width={104} height={10} radius={5} />
+              <SkeletonBlock width={42} height={10} radius={5} />
+            </View>
+            <SkeletonBlock height={8} radius={999} />
+          </View>
+
+          <View
+            style={{
+              minHeight: Math.max(300, viewportHeight - 400),
+              justifyContent: 'center',
+              gap: 14,
+            }}
+          >
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              <SkeletonBlock width={36} height={24} radius={9} />
+              <SkeletonBlock width={72} height={24} radius={999} />
+            </View>
+            <Pane tone="scene" style={{ gap: 14 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                <SkeletonBlock width={78} height={10} radius={5} />
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  <SkeletonBlock width={32} height={32} radius={999} />
+                  <SkeletonBlock width={32} height={32} radius={999} />
+                </View>
+              </View>
+              <SkeletonBlock width="64%" height={40} radius={10} />
+              <SkeletonBlock width="42%" height={22} radius={7} />
+              <SkeletonText lines={2} lineHeight={10} />
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <SkeletonBlock width={64} height={22} radius={999} />
+                <SkeletonBlock width={52} height={22} radius={999} />
+              </View>
+            </Pane>
+          </View>
+        </SkeletonGroup>
+      </View>
+    </Screen>
   );
 }
