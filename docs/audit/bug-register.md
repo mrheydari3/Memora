@@ -102,7 +102,7 @@ No later-phase bug is marked fixed.
 ### BUG-03 — Active sessions can be overwritten
 
 - **Severity:** High
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `store/useLearningStore.ts:118-136`,
   `app/(tabs)/practice.tsx:93-97`, `app/(tabs)/review.tsx:50-52`,
   `app/lesson/[id].tsx:58-65`
@@ -114,11 +114,18 @@ No later-phase bug is marked fixed.
 - **Actual:** `startLesson`, `startReview`, and `startPractice` all commit a new
   session without checking `state.session`; only the same lesson is protected.
 - **Root cause:** session replacement is a UI policy gap in the store actions.
-- **Implemented solution:** Phase Three.
-- **Regression test:** planned session-replacement matrix.
-- **Verification:** no fix claimed at baseline.
-- **Remaining limitation:** session recovery is otherwise strong for duplicate
-  answers and fixed denominators.
+- **Implemented solution:** `ac297f0` makes `startLesson`, `startReview` and
+  `startPractice` refuse an active session, and every affected entry point
+  (Review, Practice, Lesson, Difficult Words) renders Resume session, Start
+  new, Discard session and Cancel before replacing it. Discard retires only the
+  stored session; it never records a completion or review.
+- **Regression test:** `tests/e2e/lifecycle.spec.ts` starts a review, opens
+  Practice, checks all four choices, resumes the review, then starts Quick
+  Recall and verifies the practice session replaced it without adding reviews.
+- **Verification:** `tsc` exit 0; unit 336/336; e2e 91/91; boot 6/6.
+- **Remaining limitation:** a new session can still be started from Results if
+  no session is active; that is the intended path. The current build has level
+  scopes, Difficult Words, lessons and reviews, not deck practice.
 
 ### BUG-04 — Failed migration promise prevents retry
 
@@ -224,7 +231,7 @@ No later-phase bug is marked fixed.
 ### BUG-09 — Inactive time counted in study duration
 
 - **Severity:** Medium
-- **Status:** REPRODUCED
+- **Status:** FIXED
 - **Affected:** `services/engines/session.ts:643-646,652-653,709-712`
 - **Reproduction:** Start a review and finish it much later without interacting.
   The engine records `durationMs = now - startedAt`; a 29,940,104 ms gap was
@@ -233,11 +240,20 @@ No later-phase bug is marked fixed.
   excluded.
 - **Actual:** wall-clock time since session start is recorded as study time.
 - **Root cause:** no active-clock or paused-duration state exists.
-- **Implemented solution:** Phase Three.
-- **Regression test:** planned paused/refresh duration test.
-- **Verification:** engine reproduction only; no browser assertion yet.
-- **Remaining limitation:** the session remains usable; FSRS scheduling is not
-  affected.
+- **Implemented solution:** `ac297f0` adds active intervals to the persisted
+  session. Every session commit closes the current interval, pause/resume
+  closes and reopens it, the runner pauses on `visibilitychange`/`pagehide`,
+  and a restored session starts paused. Completed sessions use the sum of
+  active intervals; `studyLog` splits intervals at local midnight so each day
+  gets the time actually studied. FSRS scheduling is unchanged.
+- **Regression test:** `session.test.ts` proves an hour-long pause contributes
+  only the two active intervals, and that active time is split across two local
+  days. `lifecycle.spec.ts` reloads the runner and checks the resumed card and
+  score. The existing review and practice completion tests still pass.
+- **Verification:** `tsc` exit 0; unit 336/336; e2e 91/91; boot 6/6.
+- **Remaining limitation:** if the OS kills the page before `pagehide` can
+  write, the unsaved tail after the last commit is dropped rather than counted;
+  it cannot overstate study time.
 
 ### BUG-10 — Practice introduces unseen words into introduction metrics
 
@@ -276,16 +292,21 @@ No later-phase bug is marked fixed.
   invoked synchronously inside `load()`; the stated “during render” failure was
   not reproduced as a state/loop defect.
 - **Root cause:** guard-style hydration in three older routes.
-- **Implemented solution:** Phase One removes the render-body calls while adding
-  the centralized startup gate; Phase Three owns full lifecycle coverage.
-- **Regression test:** startup gate plus route-level hydration checks.
-- **Verification:** no render loop or duplicate read was observed at baseline.
-- **Remaining limitation:** classify narrowly; do not claim a data-loss defect.
+- **Implemented solution:** no new fix. Phase One had already moved all three
+  calls into `useEffect`: `app/level/[code].tsx:35-37`,
+  `app/unit/[id].tsx:32-34` and `app/lesson/[id].tsx:33-35`. Phase Three
+  rechecked every `void load()` call site; all 16 are inside effects, none in a
+  render body.
+- **Regression test:** `startup.spec.ts` covers the gate and five cold-load
+  routes; no render loop or duplicate read is observed.
+- **Verification:** `tsc` exit 0; e2e 91/91. No data-loss defect is claimed.
+- **Remaining limitation:** the original “during render” failure remains
+  unreproduced; it is classified narrowly as a historical guard-style call.
 
 ### BUG-12 — Practice scope initializes before hydration
 
 - **Severity:** High
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `app/(tabs)/practice.tsx:76,87-97`
 - **Reproduction:** Store `prefs.level = B2`, cold-load `/practice`; the scope
   initializes to `A1` and the one-shot effect reads the default state. Quick
@@ -294,13 +315,16 @@ No later-phase bug is marked fixed.
 - **Actual:** the effect runs once with `[]` dependencies against the default
   store.
 - **Root cause:** a one-shot effect used before learning hydration.
-- **Implemented solution:** Phase One’s startup gate means the route mounts after
-  learning hydration; Phase Three will make the scope lifecycle explicit and
-  tested.
-- **Regression test:** planned cold-start B2 practice test.
-- **Verification:** source evidence; the e2e seed uses an init script and masks
-  the cold-start ordering.
-- **Remaining limitation:** not claimed fixed until the regression exists.
+- **Implemented solution:** `ac297f0` removes the one-shot `A1` default. The
+  selected scope is `null` until the learner chooses one, and the effective
+  scope reads hydrated `state.prefs.level` directly. The stored practice
+  session carries that scope for resume.
+- **Regression test:** `lifecycle.spec.ts` seeds `prefs.level = B2`, cold-loads
+  `/practice`, asserts B2 is selected, starts Quick Recall and checks the
+  session reports scope B2 before and after reload.
+- **Verification:** `tsc` exit 0; unit 336/336; e2e 91/91; boot 6/6.
+- **Remaining limitation:** the startup gate remains the first line of defence;
+  the route still hydrates through `load()` if mounted directly.
 
 ### BUG-13 — Offline status ignores registration failures
 
@@ -498,7 +522,7 @@ No later-phase bug is marked fixed.
 ### BUG-24 — Matching timer conflict
 
 - **Severity:** Medium
-- **Status:** CONDITIONAL
+- **Status:** FIXED
 - **Affected:** `app/session.tsx:660-667`
 - **Condition:** a wrong pair is followed by a new round/selection within 520 ms.
 - **Reproduction:** Trigger a wrong match, then begin the next round and select a
@@ -507,15 +531,21 @@ No later-phase bug is marked fixed.
 - **Expected:** stale timers are cancelled on step change.
 - **Actual:** no timer id or cleanup; only state is reset on `wordId`.
 - **Root cause:** screen-local timeout without lifecycle ownership.
-- **Implemented solution:** Phase Three.
-- **Regression test:** planned fast matching round test.
-- **Verification:** existing practice helper waits 650 ms and masks it.
-- **Remaining limitation:** not browser-reproduced at baseline.
+- **Implemented solution:** `ac297f0` gives the 520 ms error reset an owned
+  timer ref. It is cancelled before a new wrong pair, before submitting a
+  completed round, and by the step-change/unmount cleanup.
+- **Regression test:** `practice.spec.ts` starts a wrong pair, completes the
+  round without the old 650 ms wait, selects a cell in the next round, waits
+  past 520 ms and proves the selection is still active.
+- **Verification:** focused matching test passes; full e2e 91/91.
+- **Remaining limitation:** this was conditional exactly because it needed a
+  wrong pair followed by a new round within 520 ms. Mid-round selections still
+  reset on reload; no answer exists until the round submits.
 
 ### BUG-25 — Screens render unhydrated default state
 
 - **Severity:** High
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `app/(tabs)/review.tsx:32-54`,
   `app/(tabs)/practice.tsx:72-106`, `app/(tabs)/profile.tsx:51-70`,
   `app/saved.tsx:12-24`, `app/achievements.tsx:39-51`
@@ -525,11 +555,16 @@ No later-phase bug is marked fixed.
 - **Expected:** render a loading state until learning hydration succeeds.
 - **Actual:** no `!loaded` guard in these routes; they compute from defaults.
 - **Root cause:** inconsistent route hydration guards.
-- **Implemented solution:** Phase One’s startup gate prevents the empty store
-  from reaching these routes; Phase Three will add route-level lifecycle tests.
-- **Regression test:** planned cold-load assertions for each route.
-- **Verification:** source evidence; skeleton tests cover Home only.
-- **Remaining limitation:** not independently fixed per route until tested.
+- **Implemented solution:** `ac297f0` adds explicit `!loaded` guards to Review,
+  Practice, Profile, Saved and Achievements. The startup gate still prevents
+  those routes from mounting before both stores are ready; the guards are a
+  second line of defence.
+- **Regression test:** `startup.spec.ts` now cold-loads Practice, Review,
+  Profile, Saved and Achievements with stored B2 progress and a hydration delay,
+  asserting no route body before the stores finish and real content after.
+- **Verification:** startup suite 2/2; full e2e 91/91; boot 6/6.
+- **Remaining limitation:** native route mounting is not part of this web
+  release; the guard is verified in the web build.
 
 ### BUG-26 — Incorrect install status
 

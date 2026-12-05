@@ -183,6 +183,27 @@ BroadcastChannel or new dependency was added.
 cold-load route tests, duplicate answer/rate tests, and reload/resume tests all
 pass.
 
+### Outcome (completed)
+
+| Work | Commit | Evidence |
+| --- | --- | --- |
+| BUG-03 / BUG-12 / BUG-25 | `ac297f0` | active sessions cannot be replaced; Resume/Start new/Discard/Cancel on every entry point; hydrated practice scope; route-level guards |
+| BUG-09 / BUG-24 | `ac297f0` | active-interval clock, local-day study entries, matching timer ownership |
+
+Final Phase Three gates: `tsc` exit 0; unit **336/336** (was 334); surfaces
+**11/11**; fixtures **13/13**; design clean (**62 files**); e2e **91/91** (was
+87); boot **6/6**; `build:web` exit 0.
+
+The new browser coverage is `lifecycle.spec.ts` (resume of the same card with
+mode, B2 scope, position, mistake list and score; and the replacement-choice
+matrix) plus the rapid matching timer test and the five-route cold-load test.
+
+BUG-11 is **not** reopened. All three named course-detail routes already call
+`load()` from `useEffect`; a Phase Three audit of every `void load()` call site
+found all of them inside effects, so no fix was invented. BUG-24 was conditional
+because it required a wrong pair and a new round/selection inside the 520 ms
+error window; that exact sequence is now the browser regression test.
+
 ## Phase Four — Learning engine and FSRS
 
 **Scope:** BUG-08, 10, 22.

@@ -21,12 +21,12 @@ Measured on the 4.0 tree:
 | Gate | Command | Result |
 | --- | --- | ---: |
 | Types | `npx tsc --noEmit` | 0 errors |
-| Unit/domain | `npm test` | 334 passing |
+| Unit/domain | `npm test` | 336 passing |
 | Surfaces | `npm run test:surfaces` | 54 surfaces / 22 routes |
-| Browser | `npm run test:e2e` | 87/87 |
+| Browser | `npm run test:e2e` | 91/91 |
 | Production boot | `npm run test:boot` | 6/6 |
 | Export | `npm run build:web` | exit 0 |
-| Design tokens | `npm run check:design` | clean (61 files) |
+| Design tokens | `npm run check:design` | clean (62 files) |
 
 `test:e2e` starts Expo on `http://localhost:8081` when `BASE_URL` is unset and
 reuses an already-running server. In CI, set `BASE_URL` to the reserved preview
@@ -114,9 +114,10 @@ Config:
 | `quiz-result.spec.ts` | 3 | Results route, direct reload, empty state |
 | `statistics.spec.ts` | 4 | stored totals, post-session update, empty and responsive |
 | `skeleton.spec.ts` | 3 | launch skeleton variants, busy/decorative state and reduced motion |
-| `practice.spec.ts` | 21 | all nine modes: full session, wrong/unanswered/leave paths, score, persistence, axe, full-width choice rows and badge containment, feedback deduplication |
-| `startup.spec.ts` | 1 | both stores hydrate before a route mounts |
-| **Total** | **87** | |
+| `practice.spec.ts` | 22 | all nine modes: full session, wrong/unanswered/leave paths, score, persistence, axe, full-width choice rows and badge containment, feedback deduplication, matching timer ownership |
+| `lifecycle.spec.ts` | 2 | same-card reload with mode/scope/mistakes/score; Resume/Start new/Discard/Cancel replacement matrix |
+| `startup.spec.ts` | 2 | both stores hydrate before a route mounts; five cold-load progress routes |
+| **Total** | **91** | |
 
 `tests/e2e/v4.ts` is the only seeding helper. It writes a valid v4 root with
 reviewed/learning/due words so a test never depends on a previous test’s run.
@@ -151,6 +152,20 @@ and Mixed Practice.
   phone session does not scroll. It then rechecks the same four options at
   844×390 landscape and at 200% text for horizontal clipping and 44px targets.
 
+### Session lifecycle
+
+`lifecycle.spec.ts` proves the resume behaviour by hand, not only in the engine:
+it starts a B2 Quick Recall, answers one card wrong, reloads immediately after
+the next card appears, and asserts the same card, mode, scope, index, answer
+count, mistake list and running score come back with the Resumed marker. The
+second test starts a scheduled review, leaves it, opens Practice, checks all
+four replacement choices, resumes the review, then starts a new practice mode
+and verifies the review produced no extra review event.
+
+The matching test triggers a wrong pair and completes the round inside the old
+520 ms error window, then selects a cell in the next round and waits past the
+timer. The selection must remain active, proving the timer was cancelled.
+
 ### Accessibility checks
 
 The suite is not only axe:
@@ -163,7 +178,7 @@ The suite is not only axe:
 - 200% text is applied on six surfaces and checked for clipping/overflow;
 - responsive widths 320/390/768/1024/1440 are checked on the primary surfaces.
 
-`npm run check:design` checks the token boundary: **clean (61 files)**, zero
+`npm run check:design` checks the token boundary: **clean (62 files)**, zero
 violations. The former 45 route-level reports were fixed in the routes and v4
 primitives rather than allowlisted. The guard's §10 component exceptions remain
 limited to the documented shared focus/rim/sheet primitives; no route exception
@@ -200,7 +215,7 @@ and `find` on this output, not from a bundler estimate.
 - **Speed Challenge** is a six-question fluency drill and its copy makes no
   clock claim. Time pressure is not implemented, so it is neither promised nor
   claimed as verified.
-- **Service-worker offline** is implemented but not part of the 86-test suite;
+- **Service-worker offline** is implemented but not part of the 91-test suite;
   it is an optional cache and the release does not claim a verified offline
   install path.
 - **Performance** is compared by exported bytes, not by device runtime. See

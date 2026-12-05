@@ -9,13 +9,19 @@ import {
   continueSession,
   currentStep,
   expectedAnswer,
+  noteSessionActivity,
+  pauseSession,
   rateReview,
   revealAnswer,
+  resumeSession,
+  sessionActiveMs,
+  sessionStudyEntries,
   submitAnswer,
   submitMatchRound,
   undoLastReview,
 } from './session';
 import type { AppState, Prefs, Step } from './types';
+import { localDateKey } from './format';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
 const DAY = 86_400_000;
@@ -306,6 +312,62 @@ test('a session survives serialisation at the same step', () => {
   const restored: AppState = JSON.parse(JSON.stringify(current));
   assert.equal(restored.session?.index, index);
   assert.equal(restored.session?.answers.length, current.session?.answers.length);
+});
+
+test('paused time is excluded and active time is split across local days', () => {
+  const start = new Date(2026, 11, 5, 23, 59, 50);
+  const session = buildPracticeSession(state(), 'quick', start, 'A1');
+  assert.ok(session);
+  let current: AppState = { ...state(), session };
+
+  // Five active seconds, then a ten-minute pause over midnight.
+  current = noteSessionActivity(current, new Date(2026, 11, 5, 23, 59, 55));
+  current = pauseSession(current, new Date(2026, 11, 5, 23, 59, 55));
+  const paused = current;
+  current = pauseSession(current, new Date(2026, 11, 6, 0, 10, 0));
+  assert.equal(current, paused, 'pausing an already paused session is a no-op');
+
+  current = resumeSession(current, new Date(2026, 11, 6, 0, 10, 0));
+  current = noteSessionActivity(current, new Date(2026, 11, 6, 0, 10, 3));
+  const end = new Date(2026, 11, 6, 0, 10, 3);
+  assert.ok(current.session);
+  assert.equal(sessionActiveMs(current.session, end), 8_000);
+
+  const entries = sessionStudyEntries(current.session, end);
+  assert.deepEqual(
+    entries.map((entry) => localDateKey(entry.at)),
+    ['2026-12-05', '2026-12-06']
+  );
+  assert.equal(
+    entries.reduce((sum, entry) => sum + entry.ms, 0),
+    8_000
+  );
+  assert.equal(entries[0].ms, 5_000);
+  assert.equal(entries[1].ms, 3_000);
+});
+
+test('finishing a paused review records active time, not wall-clock time', () => {
+  const start = new Date(2026, 11, 5, 10, 0, 0);
+  const memory = { ...emptyMemory(start) };
+  memory.introducedAt = new Date(start.getTime() - 3 * DAY).toISOString();
+  memory.due = new Date(start.getTime() - DAY).toISOString();
+  memory.state = 'Review';
+  memory.reps = 3;
+  let current: AppState = state({ memory: { 'en-a1-0001': memory } });
+  const session = buildReviewSession(current, start);
+  assert.ok(session);
+
+  current = { ...current, session };
+  current = noteSessionActivity(current, new Date(start.getTime() + 5_000));
+  current = pauseSession(current, new Date(start.getTime() + 5_000));
+  // An hour away must not become study time.
+  current = resumeSession(current, new Date(start.getTime() + 3_600_000));
+  current = revealAnswer(current);
+  current = rateReview(current, 3, new Date(start.getTime() + 3_603_000));
+
+  assert.equal(current.session, null);
+  assert.equal(current.lastResult?.durationMs, 8_000);
+  assert.equal(current.studyLog[0].ms, 8_000);
 });
 
 test('due counts ignore words that were never introduced', () => {

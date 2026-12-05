@@ -219,7 +219,7 @@ npm run test:e2e -- --grep "44x44|200%|responsive|focus"
 `check:design` guards tokens and the surface vocabulary. Playwright guards the
 44px targets, axe rules, keyboard ring, text scaling and responsive layout.
 
-The guard is clean: **0 violations across 61 files**. It has no route-level
+The guard is clean: **0 violations across 62 files**. It has no route-level
 exception list; the only allowlist entries are the documented §10 shared
 primitives (focus field, selected radio, dashed empty frame, scene rim, sheet,
 navigation chrome), and they were not expanded for this pass.
