@@ -219,6 +219,28 @@ test('practice never writes a schedule, a review or a lesson completion', () => 
   }
 });
 
+test('difficult practice uses scope distractors when weak words share a gloss', () => {
+  const ids = ['en-a1-0001', 'en-a1-0002', 'en-a1-0003', 'en-a1-0004'];
+  const memory = Object.fromEntries(
+    ids.map((id) => [
+      id,
+      {
+        ...emptyMemory(NOW),
+        introducedAt: NOW.toISOString(),
+        lapses: 1,
+        wrong: 1,
+      },
+    ])
+  );
+  const session = buildPracticeSession(state({ memory }), 'difficult', NOW, 'A1');
+  assert.ok(session);
+  assert.equal(session.total, 4);
+  for (const step of session.steps) {
+    assert.equal(step.kind, 'choice');
+    if (step.kind === 'choice') assert.equal(step.options.length, 4);
+  }
+});
+
 test('matching counts once per pair', () => {
   let current = state();
   const session = buildPracticeSession(current, 'matching', NOW, 'A1');
@@ -235,6 +257,45 @@ test('matching counts once per pair', () => {
   );
   assert.equal(after.session?.done, step.pairs.length);
   assert.equal(after.session?.index, 1);
+});
+
+test('a matching round keeps a mistake for every missed pair', () => {
+  const session = buildPracticeSession(state(), 'matching', NOW, 'A1');
+  assert.ok(session);
+  const step = session.steps[0];
+  assert.equal(step.kind, 'match');
+  if (step.kind !== 'match') return;
+  const after = submitMatchRound(
+    { ...state(), session },
+    step.pairs.map((pair, index) => ({ wordId: pair.id, correct: index >= 2 })),
+    NOW
+  );
+  assert.equal(after.mistakes.length, 2);
+  assert.deepEqual(
+    after.mistakes.map((entry) => entry.wordId),
+    step.pairs.slice(0, 2).map((pair) => pair.id)
+  );
+});
+
+test('matching fills both rounds when a four-word slice repeats glosses', () => {
+  const ids = Array.from({ length: 40 }, (_, index) => `en-a1-${String(index + 1).padStart(4, '0')}`);
+  const memory = Object.fromEntries(
+    ids.map((id) => [id, { ...emptyMemory(NOW), introducedAt: NOW.toISOString() }])
+  );
+  // At this seed the old fixed-slice builder produced zero rounds: the first
+  // four shuffled words contained duplicate Persian glosses.
+  const session = buildPracticeSession(
+    state({ memory }),
+    'matching',
+    new Date('2026-12-05T12:00:04.000Z'),
+    'A1'
+  );
+  assert.ok(session);
+  assert.equal(session.steps.length, 2);
+  for (const step of session.steps) {
+    assert.equal(step.kind, 'match');
+    if (step.kind === 'match') assert.equal(step.pairs.length, 4);
+  }
 });
 
 test('a session survives serialisation at the same step', () => {

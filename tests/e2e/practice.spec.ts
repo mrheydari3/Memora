@@ -1,0 +1,405 @@
+import { expect, test, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+import { getWord } from '../../services/engines/curriculum';
+import type {
+  ActiveSession,
+  Memory,
+  PracticeMode,
+  PracticeResult,
+  SessionResult,
+  Step,
+  StudyEntry,
+  MistakeEvent,
+} from '../../services/engines/types';
+import { openV4, readRoot, seedV4 } from './v4';
+
+/**
+ * Practice modes, exercised through the real runner and real curriculum.
+ *
+ * A practice session is not proven by starting it. Each mode below completes
+ * every generated item, checks the stored arithmetic and verifies the practice
+ * firewall: no review event, no FSRS scheduling field and no lesson completion
+ * may change. The failure path covers an unanswered step, a wrong answer,
+ * leaving the session, and a manual Results visit before the final item.
+ */
+
+const TITLES: Record<PracticeMode, string> = {
+  quick: 'Quick Recall',
+  reverse: 'Reverse Recall',
+  spelling: 'Spelling',
+  listening: 'Listening',
+  matching: 'Word Matching',
+  cloze: 'Fill in the Blank',
+  speed: 'Speed Challenge',
+  difficult: 'Difficult Words',
+  mixed: 'Mixed Practice',
+};
+
+const MODES = Object.keys(TITLES) as PracticeMode[];
+
+type Root = {
+  progress?: {
+    memory: { prefix: string; chunks: number; count: number };
+    reviews: { prefix: string; chunks: number; count: number };
+  };
+  learning: {
+    session: ActiveSession | null;
+    memory: Record<string, Memory>;
+    reviews: unknown[];
+    lessons: Record<string, { completedAt: string | null }>;
+    practice: PracticeResult[];
+    mistakes: MistakeEvent[];
+    studyLog: StudyEntry[];
+    newByDay: Record<string, number>;
+    lastResult: SessionResult | null;
+  };
+};
+
+async function learning(page: Page): Promise<Root['learning']> {
+  return (await readRoot<Root>(page)).learning;
+}
+
+async function currentSession(page: Page): Promise<ActiveSession | null> {
+  return (await learning(page)).session;
+}
+
+async function currentStep(page: Page): Promise<Step> {
+  const session = await currentSession(page);
+  expect(session).not.toBeNull();
+  return session!.steps[session!.index];
+}
+
+async function start(page: Page, mode: PracticeMode): Promise<void> {
+  await seedV4(page, { introduced: 40, weak: mode === 'difficult' ? 4 : 0 });
+  await openV4(page, '/practice');
+  await page.getByRole('button', { name: new RegExp(TITLES[mode]) }).click();
+  await expect(page).toHaveURL(/\/session$/);
+  await expect(page.getByText('Practice session', { exact: true })).toBeVisible();
+  await expect
+    .poll(async () => (await currentSession(page))?.mode ?? null)
+    .toBe(mode);
+}
+
+function weight(step: Step): number {
+  return step.kind === 'match' ? step.pairs.length : 1;
+}
+
+async function waitForIndex(page: Page, index: number): Promise<void> {
+  await expect.poll(async () => (await currentSession(page))?.index ?? -1).toBe(index);
+}
+
+async function waitForDone(page: Page, done: number): Promise<void> {
+  await expect.poll(async () => (await currentSession(page))?.done ?? -1).toBe(done);
+}
+
+async function waitForFinish(page: Page): Promise<void> {
+  await expect(page).toHaveURL(/\/results$/, { timeout: 10_000 });
+  await expect.poll(async () => (await currentSession(page)) ?? null).toBe(null);
+}
+
+async function answer(page: Page, step: Step, correct: boolean, keyboardTyping = false): Promise<void> {
+  if (step.kind === 'choice') {
+    const index = step.options.findIndex((option) => option.correct === correct);
+    expect(index).toBeGreaterThanOrEqual(0);
+    await page.getByRole('radio').nth(index).click();
+  } else if (step.kind === 'spell' || step.kind === 'cloze') {
+    const expected = step.kind === 'cloze' ? step.answer : getWord(step.wordId)?.en;
+    expect(expected, `the curriculum has ${step.wordId}`).toBeTruthy();
+    const input = page.getByRole('textbox', { name: 'Your answer in English' });
+    const text = correct ? expected! : 'zzzz-not-the-answer';
+    if (keyboardTyping) {
+      await expect(input).toBeFocused();
+      await page.keyboard.type(text);
+      await page.keyboard.press('Enter');
+    } else {
+      await input.fill(text);
+      await input.press('Enter');
+    }
+  } else if (step.kind === 'match') {
+    if (!correct) {
+      const [first, second] = step.pairs;
+      await page.getByRole('button', { name: first.en, exact: true }).click();
+      await page.getByRole('button', { name: second.fa, exact: true }).click();
+      await page.waitForTimeout(650);
+    }
+    for (const pair of step.pairs) {
+      await page.getByRole('button', { name: pair.en, exact: true }).click();
+      await page.getByRole('button', { name: pair.fa, exact: true }).click();
+    }
+    return;
+  } else {
+    throw new Error(`practice step ${step.kind} cannot be answered directly`);
+  }
+
+  await expect(page.getByText(correct ? 'Correct' : 'Not quite', { exact: true }).first()).toBeVisible();
+  if (keyboardTyping && (step.kind === 'spell' || step.kind === 'cloze')) {
+    await page.keyboard.press('Enter');
+  } else {
+    await page.getByRole('button', { name: 'Continue' }).click();
+  }
+}
+
+async function leaveAndResume(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Close session' }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await page.getByRole('button', { name: 'Resume session' }).click();
+  await expect(page).toHaveURL(/\/session$/);
+}
+
+function scheduling(memory: Memory) {
+  return {
+    due: memory.due,
+    stability: memory.stability,
+    difficulty: memory.difficulty,
+    elapsedDays: memory.elapsedDays,
+    scheduledDays: memory.scheduledDays,
+    reps: memory.reps,
+    lapses: memory.lapses,
+    state: memory.state,
+    lastReview: memory.lastReview,
+    learningSteps: memory.learningSteps,
+    introducedAt: memory.introducedAt,
+    lastRating: memory.lastRating,
+  };
+}
+
+async function assertPracticeWrites(
+  page: Page,
+  before: Root['learning'],
+  mode: PracticeMode,
+  total: number,
+  correct: number,
+  expectedMistakes = 0
+): Promise<void> {
+  const after = await learning(page);
+  expect(after.session).toBeNull();
+  expect(after.practice).toHaveLength(before.practice.length + 1);
+  expect(after.practice.at(-1)).toMatchObject({ mode, total, correct });
+  expect(after.lastResult).toMatchObject({ kind: 'practice', mode, total, correct });
+  expect(after.lastResult?.words.filter((word) => !word.correct)).toHaveLength(expectedMistakes);
+  expect(after.reviews).toEqual(before.reviews);
+  expect(after.lessons).toEqual(before.lessons);
+  expect(after.mistakes).toHaveLength(before.mistakes.length + expectedMistakes);
+  expect(after.studyLog).toHaveLength(before.studyLog.length + 1);
+  expect(after.studyLog.at(-1)).toMatchObject({ kind: 'practice' });
+  expect(after.newByDay).toEqual(before.newByDay);
+
+  for (const [wordId, original] of Object.entries(before.memory)) {
+    expect(after.memory[wordId], `memory for ${wordId} survives`).toBeTruthy();
+    expect(scheduling(after.memory[wordId])).toEqual(scheduling(original));
+  }
+}
+
+async function assertSummary(page: Page, title: string, total: number, correct: number): Promise<void> {
+  await expect(page.getByText('Practice complete', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+  await expect(page.getByText(`of ${total}`, { exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByText(`${Math.round((correct / total) * 100)}%`, { exact: true })
+      .filter({ visible: true })
+      .first()
+  ).toBeVisible();
+  const summary = await page.getByText(`of ${total}`, { exact: true }).locator('xpath=..').textContent();
+  expect(summary?.replace(/\s/g, '')).toContain(`${correct}of${total}`);
+}
+
+async function assertNoAxeViolations(page: Page): Promise<void> {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(
+    violations.map((violation) => ({
+      id: violation.id,
+      impact: violation.impact,
+      nodes: violation.nodes.map((node) => node.target.join(' ')),
+    }))
+  ).toEqual([]);
+}
+
+for (const mode of MODES) {
+  test(`${mode}: completes every item with the correct score and practice writes`, async ({
+    page,
+  }) => {
+    await start(page, mode);
+    await assertNoAxeViolations(page);
+
+    if (mode === 'listening') {
+      await page.getByRole('button', { name: 'Play the word' }).click();
+      await expect(page.getByText('Audio only — the word is hidden.')).toBeVisible();
+    }
+
+    const before = await learning(page);
+    const initial = await currentSession(page);
+    expect(initial, 'the practice session is persisted').not.toBeNull();
+    const total = initial!.total;
+    const modeWeight = initial!.steps.reduce((sum, step) => sum + weight(step), 0);
+    expect(total).toBe(modeWeight);
+
+    if (mode === 'matching') {
+      const match = initial!.steps.find((step) => step.kind === 'match');
+      expect(match?.kind).toBe('match');
+      if (match?.kind === 'match') {
+        const english = [...match.pairs].sort((a, b) => a.en.localeCompare(b.en)).map((pair) => pair.en);
+        const persian = [...match.pairs].sort((a, b) => a.id.localeCompare(b.id)).map((pair) => pair.fa);
+        await page.getByRole('button', { name: 'Close session' }).focus();
+        const expected = new Set([...english, ...persian]);
+        const focusOrder: string[] = [];
+        // The scroll container is focusable before the grid; collect only the
+        // pair cells and assert they follow the visual column order.
+        for (let index = 0; index < match.pairs.length * 2 + 4; index += 1) {
+          await page.keyboard.press('Tab');
+          const name = await page.evaluate(() => {
+            const active = document.activeElement as HTMLElement | null;
+            return (active?.getAttribute('aria-label') ?? active?.textContent ?? '').trim();
+          });
+          if (expected.has(name)) focusOrder.push(name);
+        }
+        expect(focusOrder).toEqual([...english, ...persian]);
+      }
+    }
+
+    let guard = 0;
+    while (guard < 100) {
+      const session = await currentSession(page);
+      if (!session) break;
+      const step = await currentStep(page);
+      await answer(page, step, true, mode === 'spelling' || mode === 'cloze');
+      await page.waitForTimeout(120);
+      guard += 1;
+    }
+
+    await waitForFinish(page);
+    await assertSummary(page, TITLES[mode], total, total);
+    await assertNoAxeViolations(page);
+    await assertPracticeWrites(page, before, mode, total, total);
+    const after = await learning(page);
+    const expectedWords = new Set(
+      initial!.steps.flatMap((step) =>
+        step.kind === 'match' ? step.pairs.map((pair) => pair.id) : [step.wordId]
+      )
+    );
+    expect(after.lastResult?.words).toHaveLength(expectedWords.size);
+
+    await page.reload();
+    await page.waitForSelector('[role="main"]');
+    await assertSummary(page, TITLES[mode], total, total);
+
+    if (mode === 'matching') {
+      const after = await learning(page);
+      const matchWords = new Set(after.practice.at(-1) ? initial!.steps.flatMap((step) => step.kind === 'match' ? step.pairs.map((pair) => pair.id) : []) : []);
+      expect(matchWords.size).toBe(total);
+    }
+  });
+
+  test(`${mode}: wrong, unanswered, leave and manual Results cannot corrupt the session`, async ({
+    page,
+  }) => {
+    await start(page, mode);
+    const before = await learning(page);
+    const initial = await currentSession(page);
+    expect(initial).not.toBeNull();
+    const total = initial!.total;
+    const first = await currentStep(page);
+
+    // An unanswered scored item cannot be advanced.
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(250);
+    const skipped = await currentSession(page);
+    expect(skipped?.index).toBe(0);
+    expect(skipped?.done).toBe(0);
+
+    // Leaving before the first answer keeps the same session.
+    await leaveAndResume(page);
+    expect((await currentSession(page))?.index).toBe(0);
+
+    // A wrong first item is counted once; the denominator stays fixed.
+    await answer(page, first, false);
+    await waitForDone(page, weight(first));
+    await waitForIndex(page, 1);
+    expect((await currentSession(page))?.total).toBe(total);
+
+    // The answered step and its feedback survive a real browser reload.
+    await page.waitForTimeout(500);
+    await page.reload();
+    await page.waitForSelector('[role="main"]');
+    await expect(page.getByText('Resumed', { exact: true })).toBeVisible();
+    expect((await currentSession(page))?.index).toBe(1);
+    expect((await currentSession(page))?.done).toBe(weight(first));
+
+    // Complete everything except the last step, then leave it unanswered.
+    let guard = 0;
+    while (guard < 100) {
+      const session = await currentSession(page);
+      if (!session || session.index >= session.steps.length - 1) break;
+      await answer(page, await currentStep(page), true);
+      await page.waitForTimeout(120);
+      guard += 1;
+    }
+    const last = await currentSession(page);
+    expect(last).not.toBeNull();
+    expect(last!.index).toBe(last!.steps.length - 1);
+    const doneBeforeLast = last!.done;
+
+    await leaveAndResume(page);
+    await expect(page.getByText('Resumed', { exact: true })).toBeVisible();
+    expect((await currentSession(page))?.done).toBe(doneBeforeLast);
+    expect((await currentSession(page))?.index).toBe(last!.index);
+
+    // A manual Results visit before the final item must not finish or score it.
+    await page.goto('/results');
+    await expect(page.getByText('No result to show', { exact: true })).toBeVisible();
+    await page.goto('/session');
+    await expect(page.getByText('Practice session', { exact: true })).toBeVisible();
+    expect((await currentSession(page))?.done).toBe(doneBeforeLast);
+
+    await answer(page, await currentStep(page), true);
+    await waitForFinish(page);
+    const expectedMistakes = mode === 'matching' ? 2 : 1;
+    const expectedCorrect = total - expectedMistakes;
+    await assertSummary(page, TITLES[mode], total, expectedCorrect);
+    await assertPracticeWrites(page, before, mode, total, expectedCorrect, expectedMistakes);
+  });
+}
+
+test('practice answers survive a reload through the chunked v4 save path', async ({ page }) => {
+  await seedV4(page, { introduced: 2600 });
+  await openV4(page, '/practice');
+  await page.getByRole('button', { name: /^Quick Recall/ }).click();
+  await expect(page).toHaveURL(/\/session$/);
+
+  await expect.poll(async () => Boolean((await readRoot<Root>(page)).progress)).toBe(true);
+  const initial = await currentSession(page);
+  expect(initial).not.toBeNull();
+  const total = initial!.total;
+  const first = await currentStep(page);
+  await answer(page, first, true);
+  await waitForIndex(page, 1);
+  await page.waitForTimeout(500);
+
+  const beforeReload = await learning(page);
+  expect(beforeReload.session?.index).toBe(1);
+
+  await page.reload();
+  await page.waitForSelector('[role="main"]');
+  await expect(page.getByText('Resumed', { exact: true })).toBeVisible();
+  expect((await readRoot<Root>(page)).progress).toBeTruthy();
+  expect((await currentSession(page))?.index).toBe(1);
+
+  let guard = 0;
+  while (guard < 100) {
+    const session = await currentSession(page);
+    if (!session) break;
+    await answer(page, await currentStep(page), true);
+    await page.waitForTimeout(120);
+    guard += 1;
+  }
+  await waitForFinish(page);
+  await assertSummary(page, TITLES.quick, total, total);
+  const after = await learning(page);
+  expect(after.practice.at(-1)).toMatchObject({ mode: 'quick', total, correct: total });
+  await page.reload();
+  await page.waitForSelector('[role="main"]');
+  await assertSummary(page, TITLES.quick, total, total);
+});
