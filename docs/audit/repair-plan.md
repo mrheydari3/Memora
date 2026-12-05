@@ -143,6 +143,28 @@ unsupported roots remain untouched; failed migration retry is bounded and
 recoverable; immediate reload test passes; two-tab conflict test fails the
 unsafe path and passes the chosen strategy; quota path is visible and tested.
 
+### Outcome (completed)
+
+| Work | Commit | Evidence |
+| --- | --- | --- |
+| BUG-04 | `ae39452` | failed attempt is cleared; retry reaches a usable v4 root |
+| BUG-05 / corrupt settings | `8c614c0` | serialized settings writes; corrupt JSON preserved and warned |
+| BUG-06 / BUG-27 backup | `a729b4f` | v4 backup round-trip, chunk hydration, v3 import, restore recovery copy |
+| BUG-18 / BUG-19 / BUG-29 | `89c7ff5` | synchronous answer save, explicit quota trim order with notice, revision conflict + storage-event adoption |
+| BUG-28 | `1f47562` | corrupt and version-5 roots preserved; migration refuses them |
+
+Final Phase Two gates: `tsc` exit 0; unit **334/334** (was 319); surfaces
+**11/11**; fixtures **13/13**; design clean (**61 files**); e2e **86/86**; boot
+**6/6** after a fresh `build:web`; `build:web` exit 0. No production deploy or
+publish was performed.
+
+The register describes BUG-27 as corrupt-settings handling while this plan
+groups it with backup integrity; both were required, so both were implemented.
+The quota policy trims only orphaned progress generations and the stale temp
+root first, then prunes the v3 backup and reports that trim. Cross-tab
+coordination uses a revision on the root plus the `storage` event; no
+BroadcastChannel or new dependency was added.
+
 ## Phase Three — Session lifecycle
 
 **Scope:** BUG-03, 09, 11, 12, 24, 25.
@@ -278,6 +300,5 @@ evidence; green Phase One tests do not establish v4 release readiness.
 
 ## Current next task
 
-Phase One only: implement BUG-01, BUG-02, and BUG-34, add their regression
-coverage, rerun every required command, and commit the audit docs and each fix
-separately on `repair/v4-audit`.
+Phase Three: implement BUG-03, 09, 11, 12, 24, and 25 on `repair/v4-audit`,
+with a separate commit for each coherent group and no merge or deploy.

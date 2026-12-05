@@ -21,7 +21,7 @@ Measured on the 4.0 tree:
 | Gate | Command | Result |
 | --- | --- | ---: |
 | Types | `npx tsc --noEmit` | 0 errors |
-| Unit/domain | `npm test -- --run` | 319 passing |
+| Unit/domain | `npm test` | 334 passing |
 | Surfaces | `npm run test:surfaces` | 54 surfaces / 22 routes |
 | Browser | `npm run test:e2e` | 86/86 |
 | Production boot | `npm run test:boot` | 6/6 |
@@ -57,7 +57,11 @@ The ones that protect this release:
 | `data/session.test.ts` | progression/session data contracts still used by the course |
 | `data/library.test.ts` | migration/export collection shapes retained in the root |
 | `services/storage/migrate.test.ts` | backup-first migration, FSRS/review preservation, rollback, chunk limits |
-| `services/storage/persistence.test.ts` | full-size chunked write/hydration, quota detail, atomic old-root preservation, prune-and-retry, failed-chunk cleanup, incomplete chunks |
+| `services/storage/appMigration.test.ts` | failed migration retry into a usable v4 root, reset hook |
+| `services/storage/persistence.test.ts` | full-size chunked write/hydration, synchronous answer durability, revision conflict, quota detail, explicit stale-chunk/backup policy, atomic old-root preservation, failed-chunk cleanup, incomplete chunks |
+| `services/storage/backup.test.ts` | complete v4 round-trip, chunk hydration, recovery copy, v3 import |
+| `services/storage/serialQueue.test.ts` | settings writes serialize and continue after a failure |
+| `data/settingsValue.test.ts` | missing vs corrupt settings JSON |
 
 Run one suite while developing:
 
@@ -133,7 +137,9 @@ and Mixed Practice.
   it must not gain review events, lesson completions or a changed scheduling
   field for any practiced word. Results survive a reload.
 - One full-size test crosses the 512 KB root threshold and repeats the answer,
-  reload and completion checks through the chunked save path.
+  reload and completion checks through the chunked save path. It reloads as
+  soon as the next step is visible (no settle delay), so a deferred save fails
+  the test.
 - Spelling and Fill in the Blank are completed with the keyboard only. Matching
   asserts the English-column then Persian-column focus order. Axe runs on every
   practice session and every practice Results screen, not only `/practice`.

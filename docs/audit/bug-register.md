@@ -123,7 +123,7 @@ No later-phase bug is marked fixed.
 ### BUG-04 — Failed migration promise prevents retry
 
 - **Severity:** High
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `services/storage/appMigration.ts:44-54`,
   `store/useLearningStore.ts:93-115`
 - **Reproduction:** Make `ensureV4Root` fail, then retry loading in the same page.
@@ -132,15 +132,17 @@ No later-phase bug is marked fixed.
 - **Actual:** the failure is cached for the process; only the test reset hook
   clears it.
 - **Root cause:** the “one attempt per process” guard also caches failures.
-- **Implemented solution:** Phase Two.
-- **Regression test:** planned retry-through-appMigration test.
-- **Verification:** no fix claimed at baseline.
-- **Remaining limitation:** retry/backoff policy is not defined.
+- **Implemented solution:** `ae39452` clears the cached attempt when a migration
+  result fails, without clearing a successful attempt.
+- **Regression test:** `services/storage/appMigration.test.ts` fails once, retries
+  through the injectable migration, and reaches a usable v4 root.
+- **Verification:** unit suite passes; retry path exercised twice in one process.
+- **Remaining limitation:** retry/backoff policy is still not defined.
 
 ### BUG-05 — Concurrent settings updates overwrite each other
 
 - **Severity:** Medium
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `store/useSettingsStore.ts:51-55`
 - **Reproduction:** Dispatch two partial updates from the same rendered settings
   snapshot in quick succession. Both write a full settings object; the later
@@ -148,15 +150,18 @@ No later-phase bug is marked fixed.
 - **Expected:** serialized or merged updates.
 - **Actual:** last writer wins and can silently lose the other change.
 - **Root cause:** no settings write queue or revision check.
-- **Implemented solution:** Phase Two.
-- **Regression test:** planned concurrent-update test.
-- **Verification:** no fix claimed at baseline.
-- **Remaining limitation:** save rejection is not surfaced by the Settings UI.
+- **Implemented solution:** `8c614c0` merges each partial update against the
+  current in-memory settings and serializes the writes.
+- **Regression test:** `services/storage/serialQueue.test.ts` proves a later
+  write starts after the previous one and still runs after a failure.
+- **Verification:** unit suite passes.
+- **Remaining limitation:** a failed write is visible as a Settings warning but
+  is not retried automatically.
 
 ### BUG-06 — Backup export excludes v4 learning progress
 
 - **Severity:** Critical
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `app/settings/index.tsx:45-97`,
   `services/storage/appMigration.ts:17-42`
 - **Reproduction:** Export a backup from Settings after completing v4 lessons or
@@ -168,11 +173,15 @@ No later-phase bug is marked fixed.
 - **Actual:** the primary v4 progression is omitted; the snapshot is loaded once
   at mount and can also be stale.
 - **Root cause:** the export path was retained from the v3 backup UI.
-- **Implemented solution:** Phase Two; no export/restore behavior is changed in
-  Phase One.
-- **Regression test:** planned export/restore round-trip.
-- **Verification:** no fix claimed at baseline.
-- **Remaining limitation:** no restore path exists yet.
+- **Implemented solution:** `a729b4f` exports a versioned v2 v4 root with every
+  learning field (hydrating chunks first) and restores it after preserving the
+  old root under a recovery key. Version-1 v3 exports remain readable.
+- **Regression test:** `services/storage/backup.test.ts` round-trips memory,
+  reviews, bookmarks, lessons, practice, mistakes, an active session, study log,
+  lastResult, newByDay and legacy data, and covers a chunked root.
+- **Verification:** unit suite and `tsc` pass; restore path exercised in tests.
+- **Remaining limitation:** fields beyond the current `StorageV4` schema are not
+  validated independently during import.
 
 ### BUG-07 — TTS ignores global preferences
 
@@ -378,7 +387,7 @@ No later-phase bug is marked fixed.
 ### BUG-18 — Immediate reload interrupts persistence
 
 - **Severity:** High
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `store/useLearningStore.ts:60-80`,
   `services/storage/persistence.ts:550-562`
 - **Reproduction:** Answer and reload in the same turn. The store commits to
@@ -389,17 +398,20 @@ No later-phase bug is marked fixed.
 - **Actual:** a same-turn reload can resume from the previous step. Not yet
   reproduced as a browser data-loss event; the race is code-level.
 - **Root cause:** fire-and-forget writes with a deferred chain.
-- **Implemented solution:** Phase Two (durable write/flush protocol).
-- **Regression test:** planned immediate-reload assertion; existing tests do not
-  cover it.
-- **Verification:** no fix claimed at baseline.
-- **Remaining limitation:** localStorage is synchronous underneath, but the app
-  defers it.
+- **Implemented solution:** `89c7ff5` writes the current monolith or chunked
+  generation synchronously through web localStorage before the write chain
+  yields, and flushes the chain on pagehide/visibilitychange.
+- **Regression test:** `services/storage/persistence.test.ts` reads both root
+  forms before the save promise settles; the chunked e2e test now reloads with
+  no settle delay.
+- **Verification:** unit suite and full e2e pass.
+- **Remaining limitation:** the synchronous path is web-only; native keeps the
+  asynchronous path and lifecycle flush.
 
 ### BUG-19 — Quota recovery removes migration backups
 
 - **Severity:** High
-- **Status:** CONDITIONAL
+- **Status:** FIXED
 - **Affected:** `services/storage/persistence.ts:202-238,512-531`
 - **Condition:** a learning save hits quota exhaustion.
 - **Reproduction:** Fill storage, answer a question, and force a quota failure.
@@ -409,11 +421,14 @@ No later-phase bug is marked fixed.
 - **Actual:** rollback is destroyed to make the current save fit; the root gets
   `backupPrunedAt` but the UI does not warn.
 - **Root cause:** quota recovery chooses progress over rollback without consent.
-- **Implemented solution:** Phase Two.
-- **Regression test:** existing `persistence.test.ts:236-264` asserts pruning;
-  a safer policy needs a new test.
-- **Verification:** source and existing test evidence; no browser quota run.
-- **Remaining limitation:** deliberate recovery path, not silent corruption.
+- **Implemented solution:** `89c7ff5` first removes only orphaned progress
+  generations and a stale temp root; only if the retry still fails does it prune
+  the v3 backup, and the success result reports both trims to the UI notice.
+- **Regression test:** the existing prune test now also asserts the reported
+  trim; a new test proves current chunks and the backup survive the first pass.
+- **Verification:** unit suite passes; no browser quota run.
+- **Remaining limitation:** quota exhaustion can still remove the rollback
+  backup, but only after the safer trim and with a visible notice.
 
 ### BUG-20 — Haptics intentionally disabled
 
@@ -537,7 +552,7 @@ No later-phase bug is marked fixed.
 ### BUG-27 — Invalid settings JSON silently falls back to defaults
 
 - **Severity:** Medium
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `data/repository.ts:27-35`, `store/useSettingsStore.ts:36-45`
 - **Reproduction:** Write malformed JSON to `memory:settings`, reload, change a
   setting. The app uses defaults and overwrites the malformed value with no
@@ -547,16 +562,20 @@ No later-phase bug is marked fixed.
 - **Actual:** parse failure becomes `null`; defaults are installed and later
   written.
 - **Root cause:** repository conflates absent and invalid data.
-- **Implemented solution:** Phase Two.
-- **Regression test:** planned corrupt-settings test.
-- **Verification:** no fix claimed at baseline.
+- **Implemented solution:** `8c614c0` distinguishes missing from corrupt JSON;
+  `a729b4f` preserves the raw corrupt value in the migration backup. Settings
+  now warns and does not overwrite the file until the learner edits something.
+- **Regression test:** `data/settingsValue.test.ts` covers missing, malformed and
+  valid payloads; the Settings UI renders the warning path.
+- **Verification:** unit suite and `tsc` pass; corrupt settings are not silently
+  replaced on load.
 - **Remaining limitation:** valid JSON with wrong fields also lacks schema
   validation.
 
 ### BUG-28 — Corrupt or unsupported v4 root can trigger unsafe legacy migration
 
 - **Severity:** Critical
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `services/storage/migrate.ts:412-451`,
   `services/storage/persistence.ts:475-482`
 - **Reproduction:** Put a version-5 or malformed `memory:v4:root` alongside a v3
@@ -568,17 +587,19 @@ No later-phase bug is marked fixed.
   which is not the active source of truth.
 - **Root cause:** version recognition treats everything not exactly v4 as “no
   usable root.”
-- **Implemented solution:** Phase Two.
-- **Regression test:** existing test asserts corrupt-root replacement; a new test
-  must assert unsupported-version recovery.
-- **Verification:** no fix claimed at baseline.
-- **Remaining limitation:** no v3 install means the save path later refuses the
-  corrupt root, leaving an empty UI.
+- **Implemented solution:** `1f47562` inspects the stored root before reading v3
+  or writing a backup, and returns a failed/recoverable result for corrupt or
+  unsupported versions without replacing them.
+- **Regression test:** `migrate.test.ts` now asserts the corrupt root is
+  preserved and adds a version-5 root case.
+- **Verification:** 14/14 migration tests and `tsc` pass.
+- **Remaining limitation:** the UI presents the existing startup recovery rather
+  than a version-specific explanation.
 
 ### BUG-29 — Concurrent tabs overwrite progress
 
 - **Severity:** Critical
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `services/storage/persistence.ts:554-562`,
   `store/useLearningStore.ts:60-80`
 - **Reproduction:** Open two tabs, answer in each, let both save. Each tab holds a
@@ -586,10 +607,15 @@ No later-phase bug is marked fixed.
 - **Expected:** tabs detect external writes or serialize/merge safely.
 - **Actual:** no `storage` event, BroadcastChannel, lock, or revision check.
 - **Root cause:** write serialization is per JS context only.
-- **Implemented solution:** Phase Two.
-- **Regression test:** planned two-tab conflict test.
-- **Verification:** no fix claimed at baseline.
-- **Remaining limitation:** chunk generations also need reconciliation.
+- **Implemented solution:** `89c7ff5` adds a monotonic root revision. A save
+  carries the revision it was based on; a newer root produces a conflict instead
+  of a write. The store subscribes to the `storage` event and adopts a newer
+  root after hydrating its chunks.
+- **Regression test:** `persistence.test.ts` starts two writers from one revision
+  and shows the stale writer is rejected with the first result intact.
+- **Verification:** unit suite passes; e2e remains 86/86.
+- **Remaining limitation:** the conflict path adopts the newer complete state
+  rather than merging two simultaneous edits field by field.
 
 ### BUG-30 — Fixed 24-hour streaks fail across DST
 
