@@ -220,8 +220,8 @@ export const PRACTICE_LABELS: Record<string, { title: string; blurb: string; ico
   },
   speed: {
     title: 'Speed Challenge',
-    blurb: 'Six questions against the clock.',
-    icon: 'clock',
+    blurb: 'Six quick questions, no timer.',
+    icon: 'speed',
   },
   difficult: {
     title: 'Difficult Words',

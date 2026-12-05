@@ -35,7 +35,7 @@ const MODE_ICONS: Record<PracticeMode, React.ComponentProps<typeof MaterialIcons
   listening: 'volume-up',
   matching: 'grid-view',
   cloze: 'format-quote',
-  speed: 'timer',
+  speed: 'speed',
   difficult: 'error-outline',
   mixed: 'auto-awesome',
 };
@@ -59,7 +59,7 @@ const INSTRUCTIONS: Record<PracticeMode, string[]> = {
   listening: ['Press play to hear the word.', 'Choose the meaning you heard.', 'Audio is generated on this device.'],
   matching: ['Tap an English word, then its Persian meaning.', 'Two rounds of four pairs.', 'A pair matched first time counts as correct.'],
   cloze: ['Read a real bundled example with one word missing.', 'Type the missing English word.', 'No invented sentences.'],
-  speed: ['Six questions against the clock.', 'Answer as quickly as you can read.', 'Speed is for fluency, never mastery.'],
+  speed: ['Six quick questions, no timer.', 'Answer at the pace that keeps you reading.', 'Speed is for fluency, never mastery.'],
   difficult: ['Words you lapsed or missed, in rotation.', 'Recognition and production alternate.', 'Needs at least four weak words.'],
   mixed: ['Recognition, production, spelling and sentences.', 'Chosen from your scope.', 'A short all-round warm-up.'],
 };
