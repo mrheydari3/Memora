@@ -168,7 +168,7 @@ export function LiquidTabBar({ state, descriptors, navigateToTab, insets }: Liqu
   // touch — so every large-text reader gets the icon-only form and name.
   const dockWidth = phone
     ? Math.min(tabBar.maxWidth, viewportWidth - 24)
-    : tabBar.cell * 4 + tabBar.padding * 2;
+    : tabBar.cell * count + tabBar.padding * 2;
   const iconOnly = largeText;
 
   /** Each tab's box, measured from the row. Empty until the first layout pass. */
@@ -616,11 +616,11 @@ const styles = StyleSheet.create({
     zIndex: 50,
   },
   bar: {
-    // Four-cell width: the dock is sized by its tabs, not by the viewport, so
+    // Five-cell width: the dock is sized by its tabs, not by the viewport, so
     // it keeps the page gutter at 200% text and the selection lens always sits
     // exactly on a tab.
     alignSelf: 'center',
-    width: tabBar.cell * 4 + tabBar.padding * 2,
+    width: tabBar.cell * 5 + tabBar.padding * 2,
     maxWidth: tabBar.maxWidth,
     minHeight: tabBar.height,
     padding: tabBar.padding,

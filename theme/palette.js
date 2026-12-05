@@ -401,17 +401,19 @@ const tabBar = {
    * on phones and stretched on tablets, and it forced the selection tile to
    * float inside a slot wider than itself.
    */
-  // Four tabs, so the cell is narrower than the three-tab dock was. A full cell
-  // remains a comfortable target and the labels still fit at 200% text size.
-  cell: 72,
+  // Five destinations share the dock. The cell is narrower so all five captions
+  // fit at 390px while the whole cell stays a comfortable target; at 200% text
+  // the bar falls back to icon-only and the labels move to accessible names.
+  cell: 64,
   height: 68,
   /**
    * The phone dock's ceiling. It is fluid up to this width on phones only: at
-   * 390px the captions get 360px instead of a fixed 300px, and at 320px the
-   * dock still keeps a 12px gutter. Tablet and desktop keep the fixed 300px
-   * dock. A 200% text reader gets the icon-only fallback at every phone width.
+   * 390px the captions get the full width instead of a fixed 300px, and at
+   * 320px the dock still keeps a 12px gutter. Tablet keeps the fixed five-cell
+   * dock; desktop uses the rail. A 200% text reader gets the icon-only fallback
+   * at every phone width.
    */
-  maxWidth: 360,
+  maxWidth: 380,
   padding: 6,
   /** The tappable tile that holds one glyph and its caption; height − 2 padding. */
   pill: 56,

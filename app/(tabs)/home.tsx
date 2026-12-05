@@ -354,6 +354,11 @@ export default function HomeScreen() {
       actions={
         <>
           <HeaderIcon
+            icon="search"
+            label="Open dictionary"
+            onPress={() => pushOnce(router, '/dictionary')}
+          />
+          <HeaderIcon
             icon="explore"
             label="Discover"
             raised

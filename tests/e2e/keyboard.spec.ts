@@ -28,37 +28,38 @@ test('create menu opens the add-deck sheet, which traps focus and returns to its
   await expect(page.getByRole('button', { name: 'Create new' })).toBeFocused();
 });
 
-test('four-tab bar follows the ARIA tab keyboard pattern', async ({ page }) => {
+test('five-destination bar follows the ARIA tab keyboard pattern', async ({ page }) => {
   await page.goto('/home');
   await page.waitForSelector('[role="main"]', { timeout: 30_000 });
   await page.waitForTimeout(700);
 
   const tabs = page.getByRole('tab');
-  await expect(tabs).toHaveCount(4);
-  for (const [index, name] of ['Home', 'Review', 'Profile', 'Settings'].entries()) {
+  // Deliberate navigation spec change: five destinations, no Settings tab.
+  await expect(tabs).toHaveCount(5);
+  for (const [index, name] of ['Home', 'Learn', 'Review', 'Practice', 'Profile'].entries()) {
     await expect(tabs.nth(index)).toHaveAccessibleName(name);
   }
 
   await tabs.nth(0).focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page).toHaveURL(/\/review$/);
-  await expect(page.getByRole('tab', { name: 'Review' })).toBeFocused();
-  await expect(page.getByRole('tab', { name: 'Review' })).toHaveAttribute(
+  await expect(page).toHaveURL(/\/learn$/);
+  await expect(page.getByRole('tab', { name: 'Learn' })).toBeFocused();
+  await expect(page.getByRole('tab', { name: 'Learn' })).toHaveAttribute(
     'aria-selected',
     'true'
   );
 
   await page.keyboard.press('End');
-  await expect(page).toHaveURL(/\/settings$/);
-  await expect(page.getByRole('tab', { name: 'Settings' })).toBeFocused();
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByRole('tab', { name: 'Profile' })).toBeFocused();
 
   await page.keyboard.press('Home');
   await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByRole('tab', { name: 'Home' })).toBeFocused();
 
   await page.keyboard.press('ArrowLeft');
-  await expect(page).toHaveURL(/\/settings$/);
-  await expect(page.getByRole('tab', { name: 'Settings' })).toBeFocused();
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByRole('tab', { name: 'Profile' })).toBeFocused();
 });
 
 test('Profile Statistics CTA and Back work from the keyboard', async ({ page }) => {

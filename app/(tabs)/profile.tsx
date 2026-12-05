@@ -19,6 +19,7 @@ import {
   AppText,
   EmptyState,
   HeroSkeleton,
+  ListRow,
   RevealItem,
   Screen,
   SettingsGroupSkeleton,
@@ -627,8 +628,8 @@ export default function ProfileScreen() {
       ? bundle.achievements[bundle.achievements.length - 1]?.id
       : undefined;
 
-  // A tab root has no back stack and no Settings shortcut: Settings is its own
-  // tab, and this screen owns identity and progress only.
+  // Settings lives inside Profile: configuration is reached from the hub that
+  // owns identity and progress, not from a competing sixth destination.
   const header = <PageHeader title="Profile" />;
 
   return (
@@ -679,6 +680,22 @@ export default function ProfileScreen() {
                   summary={bundle.summary}
                   onOpen={() => pushOnce(router, '/statistics')}
                 />
+              </View>
+            </View>
+          </RevealItem>
+
+          <RevealItem index={4}>
+            <View style={{ marginTop: v3.spacing.page }}>
+              <SectionHeading label="Settings" hint="Voice, haptics, offline" />
+              <View style={{ marginTop: 10 }}>
+                <Surface tone="pane" radius="card">
+                  <ListRow
+                    title="Open Settings"
+                    subtitle="Voice, haptics, offline and study options"
+                    icon="settings"
+                    onPress={() => pushOnce(router, '/settings')}
+                  />
+                </Surface>
               </View>
             </View>
           </RevealItem>

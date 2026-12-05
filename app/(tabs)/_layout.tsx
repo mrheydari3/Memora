@@ -1,6 +1,8 @@
 import { Tabs } from 'expo-router';
+import { useWindowDimensions, View } from 'react-native';
 import { MaterialIcons } from '../../components/Icon';
 import { LiquidTabBar } from '../../components/LiquidTabBar';
+import { NavRail } from '../../components/NavRail';
 import { iconSize } from '../../theme/tokens';
 
 type TabIconName = React.ComponentProps<typeof MaterialIcons>['name'];
@@ -11,55 +13,60 @@ type TabDefinition = {
   icon: TabIconName;
 };
 
-// The Review tab lives at `/review`. The old `/library` path is a standalone
-// redirect route (app/library.tsx) so existing deep links keep working.
+/**
+ * The approved five-destination shell: Home, Learn, Review, Practice, Profile.
+ *
+ * Settings is a route (`/settings`), not a destination: it is reached from the
+ * Profile hub, so configuration stops competing with learning for a tab. The
+ * old `/library` path stays a standalone redirect (app/library.tsx) so existing
+ * deep links keep working.
+ */
 const TABS: TabDefinition[] = [
   { name: 'home', title: 'Home', icon: 'home' },
+  { name: 'learn', title: 'Learn', icon: 'school' },
   { name: 'review', title: 'Review', icon: 'rate-review' },
+  { name: 'practice', title: 'Practice', icon: 'fitness-center' },
   { name: 'profile', title: 'Profile', icon: 'person' },
-  { name: 'settings', title: 'Settings', icon: 'settings' },
 ];
 
 /**
- * Root tabs — one floating liquid-glass capsule, centred at the bottom.
- *
- * The navigator owns route state and the fade transition; `LiquidTabBar` owns
- * the pane, the travelling lens and the drag gesture. Labels live in the bar
- * now that it is tall enough, so each tab carries its name visually as well as
- * through `tabBarAccessibilityLabel`.
+ * Root tabs. A floating dock on phones and tablets; at 900px the same five
+ * destinations move into a leading rail, as the approved prototype does.
  */
 export default function TabLayout() {
+  const { width } = useWindowDimensions();
+  const rail = width >= 900;
+
   return (
-    <Tabs
-      tabBar={(props) => <LiquidTabBar {...props} />}
-      screenOptions={{
-        headerShown: false,
-        // Tabs cross-fade instead of switching abruptly; the Screen shell adds
-        // the body's fade/rise on focus inside each of them.
-        animation: 'fade',
-      }}
-    >
-      {TABS.map((tab) => (
-        <Tabs.Screen
-          key={tab.name}
-          name={tab.name}
-          options={{
-            title: tab.title,
-            tabBarAccessibilityLabel: tab.title,
-            // The custom bar passes a token string; resolve the navigation
-            // ColorValue (which can be null/native) before handing it on.
-            // v3's dock uses a 20px glyph; the token falls back for the
-            // preview states that do not pass a size.
-            tabBarIcon: ({ color }) => (
-              <MaterialIcons
-                name={tab.icon}
-                size={iconSize.lg}
-                color={typeof color === 'string' ? color : undefined}
-              />
-            ),
+    <View style={{ flex: 1, flexDirection: 'row' }}>
+      {rail ? <NavRail /> : null}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Tabs
+          tabBar={rail ? () => null : (props) => <LiquidTabBar {...props} />}
+          screenOptions={{
+            headerShown: false,
+            animation: 'fade',
           }}
-        />
-      ))}
-    </Tabs>
+        >
+          {TABS.map((tab) => (
+            <Tabs.Screen
+              key={tab.name}
+              name={tab.name}
+              options={{
+                title: tab.title,
+                tabBarAccessibilityLabel: tab.title,
+                tabBarIcon: ({ color }) => (
+                  <MaterialIcons
+                    name={tab.icon}
+                    size={iconSize.lg}
+                    color={typeof color === 'string' ? color : undefined}
+                  />
+                ),
+              }}
+            />
+          ))}
+        </Tabs>
+      </View>
+    </View>
   );
 }

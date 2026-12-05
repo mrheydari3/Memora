@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
-import { pushOnce } from '../../services/navigation';
+import { goBackOr, pushOnce } from '../../services/navigation';
 import { HAPTICS_REPAIR_MODE } from '../../services/haptics';
 import { useDeckStore } from '../../store/useDeckStore';
 import { useGameStore } from '../../store/useGameStore';
@@ -88,7 +88,11 @@ export default function SettingsScreen() {
     }
   };
 
-  const header = <PageHeader title="Settings" />;
+  // Settings is a Profile drill-down now: a refreshed page has no history to
+  // pop, so Back returns to the hub that owns it rather than Home.
+  const header = (
+    <PageHeader title="Settings" back onBack={() => goBackOr(router, '/profile')} />
+  );
 
   const ledger = [
     { label: 'Cards', value: formatCount(totalCards) },

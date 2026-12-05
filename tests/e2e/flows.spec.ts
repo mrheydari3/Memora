@@ -1216,14 +1216,15 @@ test.describe('Phase 5 — behaviour', () => {
 
   test('navigation: tabs and direct-link fallback land on the right route', async ({ page }) => {
     await go(page, '/home');
-    // Exactly four tabs, in this order: no fifth and no hidden destination.
-    await expect(page.getByRole('tab')).toHaveCount(4);
+    // Deliberate navigation spec change: five destinations, Settings inside Profile.
+    await expect(page.getByRole('tab')).toHaveCount(5);
     expect(
       await page
         .getByRole('tab')
         .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label')))
-    ).toEqual(['Home', 'Review', 'Profile', 'Settings']);
+    ).toEqual(['Home', 'Learn', 'Review', 'Practice', 'Profile']);
     await expect(page.getByRole('tab', { name: 'Statistics' })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Settings' })).toHaveCount(0);
 
     await page.getByRole('tab', { name: 'Profile' }).click();
     await expect(page).toHaveURL(/\/profile$/);
@@ -1233,14 +1234,37 @@ test.describe('Phase 5 — behaviour', () => {
     );
     await expect(page.getByRole('button', { name: 'Go back' })).toHaveCount(0);
 
+    await page.getByRole('tab', { name: 'Learn' }).click();
+    await expect(page).toHaveURL(/\/learn$/);
+    await expect(page.getByRole('tab', { name: 'Learn' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await expect(page.getByText('Your path', { exact: true })).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Practice' }).click();
+    await expect(page).toHaveURL(/\/practice$/);
+    await expect(page.getByRole('tab', { name: 'Practice' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+
     await page.getByRole('tab', { name: 'Review' }).click();
     await expect(page).toHaveURL(/\/review$/);
     await expect(page.getByRole('tab', { name: 'Review' })).toHaveAttribute(
       'aria-selected',
       'true'
     );
-    await page.getByRole('tab', { name: 'Settings' }).click();
+
+    // Settings is reached from Profile, and remains its own addressable route.
+    await page.getByRole('tab', { name: 'Profile' }).click();
+    await expect(page).toHaveURL(/\/profile$/);
+    await page.getByRole('button', { name: /Open Settings/ }).click();
     await expect(page).toHaveURL(/\/settings$/);
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/profile$/);
+
     await page.getByRole('tab', { name: 'Home' }).click();
     await expect(page).toHaveURL(/\/home$/);
 
@@ -1274,12 +1298,13 @@ test.describe('Phase 5 — behaviour', () => {
     await expect(page).toHaveURL(/\/profile$/);
   });
 
-  test('navigation: tab and Statistics routes survive refresh', async ({ page }) => {
+  test('navigation: tab routes and Settings survive refresh', async ({ page }) => {
     const tabRoutes: Array<[string, string]> = [
       ['/home', 'Home'],
+      ['/learn', 'Learn'],
       ['/review', 'Review'],
+      ['/practice', 'Practice'],
       ['/profile', 'Profile'],
-      ['/settings', 'Settings'],
     ];
     for (const [path, label] of tabRoutes) {
       await go(page, path);
@@ -1291,6 +1316,14 @@ test.describe('Phase 5 — behaviour', () => {
         'true'
       );
     }
+
+    // Settings is a stack route now: refresh keeps the page, with no tab selected.
+    await go(page, '/settings');
+    await page.reload();
+    await settle(page);
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+    await expect(page.getByRole('tab')).toHaveCount(0);
 
     await go(page, '/statistics');
     await page.reload();

@@ -137,16 +137,22 @@ test('page shell is dark, English and landmarked', async ({ page }) => {
   expect(shell.headings).toBeGreaterThan(0);
 });
 
-test('four-tab navigation and Profile drill-down are named', async ({ page }) => {
+test('five-destination navigation and Profile drill-down are named', async ({ page }) => {
   await page.goto('/profile');
   await settle(page);
 
   const tabs = page.getByRole('tab');
-  await expect(tabs).toHaveCount(4);
-  for (const [index, name] of ['Home', 'Review', 'Profile', 'Settings'].entries()) {
-    await expect(tabs.nth(index)).toHaveAccessibleName(name);
+  // Deliberate navigation spec change: Settings is no longer a destination.
+  await expect(tabs).toHaveCount(5);
+  for (const name of ['Home', 'Learn', 'Review', 'Practice', 'Profile']) {
+    await expect(page.getByRole('tab', { name, exact: true })).toBeVisible();
   }
-  await expect(tabs.nth(2)).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Profile', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  );
+  await expect(page.getByRole('tab', { name: 'Settings', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Open Settings/ })).toBeVisible();
 
   await expect(page.getByTestId('profile-statistics-cta')).toHaveAccessibleName(
     'View detailed statistics'
