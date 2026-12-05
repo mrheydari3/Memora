@@ -137,8 +137,8 @@ test('navigation: v4 tabs, deep links and the legacy /library redirect', async (
   await expect(page.getByText('سلام', { exact: true }).first()).toBeVisible();
 
   await openV4(page, '/library');
-  await expect(page).toHaveURL(/\/review$/);
-  await expect(page.getByRole('tab', { name: 'Review', exact: true })).toHaveAttribute(
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByRole('tab', { name: 'Home', exact: true })).toHaveAttribute(
     'aria-selected',
     'true'
   );

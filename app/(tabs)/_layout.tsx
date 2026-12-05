@@ -18,8 +18,8 @@ type TabDefinition = {
  *
  * Settings is a route (`/settings`), not a destination: it is reached from the
  * Profile hub, so configuration stops competing with learning for a tab. The
- * old `/library` path stays a standalone redirect (app/library.tsx) so existing
- * deep links keep working.
+ * old `/library` path stays a standalone redirect to Home (app/library.tsx) so
+ * existing deep links keep working.
  */
 const TABS: TabDefinition[] = [
   { name: 'home', title: 'Home', icon: 'home' },
