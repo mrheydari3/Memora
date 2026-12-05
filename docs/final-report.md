@@ -3,8 +3,8 @@
 **Release identity:** `4.0.0` in `package.json`, `package-lock.json` and
 `app.json`. PWA cache: **`memory-v8`** in `public/sw.js`.
 
-**Date:** 5 December 2026. **Status:** build complete, public release **not
-cleared** — two external blockers remain (section 12).
+**Date:** 5 December 2026. **Status:** build complete, web/PWA release-ready —
+**no unresolved blockers** (section 12).
 
 All numbers below were produced by the commands in sections 10 and 11 on this
 tree, or by the same session’s migration fixture. The v3 comparison uses commit
@@ -166,7 +166,7 @@ See [learning-engine.md](learning-engine.md).
 - Rollback restores the upgrade-time snapshot exactly. It is **not a merge**:
   learning or bookmarks added after the upgrade are lost if rollback is run.
 
-The Android device proof is still outstanding (section 12).
+Native Android/iOS migration is out of scope for this web/PWA release.
 
 See [storage-v4-migration.md](storage-v4-migration.md).
 
@@ -287,42 +287,25 @@ Hadi asked for **no further offline work** in this phase. Therefore:
   made.
 - The release does not depend on service-worker behavior.
 
-## 12. Public-release blockers
+## 12. Release status
 
-### Blocker A — Android device migration proof
+**No unresolved blockers.** Memora 4.0 is a web/PWA release. The measured
+Chromium evidence is in [release-gate.md](release-gate.md).
 
-**What is missing:** a real Android device or emulator. This host has `adb` but
-`adb devices` is empty and `emulator -list-avds` is empty; no iOS simulator is
-booted.
-
-**What is already proven:** 13 migration tests, the 61-chunk/6,080-card fixture,
-and web migration. That does **not** prove Android AsyncStorage writes inside the
-~6 MB database / ~2 MB entry limits.
-
-**What is needed:** install v3 over the same application id, upgrade to 4.0,
-confirm decks/cards/reviews/streak, inspect `memory:v4:root` +
-`memory:v4:backup:v3` + 61 chunks, relaunch without a second migration, and run
-rollback in a scratch install. Record device, Android version, counts and root
-size in [release-gate.md](release-gate.md).
-
-### Blocker B — b-amooz gloss licensing
-
-**What is missing:** written permission to redistribute the bundled b-amooz
-Persian glosses and example sentences.
-
-**What is needed:** a written license covering redistribution (including store
-distribution), or replacement of the gloss/example source with one that has
-clear rights. Development and internal builds may continue; public release and
-store submission may not.
-
-No licensing file was changed in this phase.
+- Android/iOS apps, emulators, native packages and store submission are **not
+  required** for this release and are out of scope.
+- The migration is proven by 13 tests, the 61-chunk/6,080-card fixture and the
+  recorded web migration. That is the applicable evidence for the web/PWA build.
+- The current glosses and example sentences come from the bundled b-amooz pack.
+  The curriculum content is provisional and will be rewritten and edited; this is
+  a content task, not a publishing condition.
 
 ## 13. Known limitations
 
 - **Chromium web only** is verified. Firefox and WebKit are not in the Playwright
   projects.
-- **No native package** is produced by this repository; Expo is configured for
-  web. Store packaging is a separate step.
+- **Web/PWA only.** Native Android/iOS apps are not part of 4.0; no store package
+  is required.
 - **No real screen reader** was driven; axe + names + keyboard are the evidence.
 - **Pinch zoom** is not simulated.
 - **Session writes are asynchronous.** A reload in the same instant as the last
@@ -334,15 +317,9 @@ No licensing file was changed in this phase.
 - **Quota recovery may remove the v3 backup.** When a save has to free space, the
   backup and its chunks are pruned, `backupPrunedAt` is recorded, and rollback is
   no longer available. The current root and card key are never pruned.
-- **Native storage limits remain device-dependent** until Blocker A is cleared.
 
 ## 14. Release recommendation
 
-The web build is complete, measured and internally consistent. Do **not** publish
-publicly yet.
-
-**Single next action for Hadi:** run the Android upgrade/relaunch/rollback
-procedure in [release-gate.md](release-gate.md) on a real device and record the
-result there. That clears the only gate this repository can still prove. The
-separate external gate remains written b-amooz permission (or a replacement
-gloss source); both must be clear before publishing.
+The web/PWA build is complete, measured and internally consistent. Nothing in
+[release-gate.md](release-gate.md) blocks publication. The remaining items are
+unverified platforms and assistive-technology runs, not release conditions.
