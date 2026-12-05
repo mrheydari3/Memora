@@ -175,6 +175,9 @@ and `find` on this output, not from a bundler estimate.
 - **Browser pinch zoom** is not simulated; 200% is CSS text scaling.
 - **Practice audio output** is not acoustically verified in headless Chromium.
   The Listening route, play control, scoring and persistence are covered.
+- **Mid-round Matching selections** are local to the screen. Leaving or
+  reloading before the round submits preserves the v4 session, but resets the
+  selected/matched pairs; no answer record exists until the round submits.
 - **Speed Challenge’s clock** is not implemented in the runner; the session and
   score are covered, but time pressure itself is unverified.
 - **Service-worker offline** is implemented but not part of the 84-test suite;
