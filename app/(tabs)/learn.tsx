@@ -180,7 +180,7 @@ export default function LearnScreen() {
                       <AppText variant="bodyLg" weight="semibold">
                         {level.name}
                       </AppText>
-                      <AppText variant="bodySm" tone="muted" numberOfLines={2}>
+                      <AppText variant="bodySm" tone="muted">
                         {level.blurb}
                       </AppText>
                     </View>

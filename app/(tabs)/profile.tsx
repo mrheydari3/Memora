@@ -246,7 +246,7 @@ export default function ProfileScreen() {
                     <AppText variant="bodySm" weight="semibold" numberOfLines={1}>
                       {entry.title}
                     </AppText>
-                    <AppText variant="caption" tone="tertiary" numberOfLines={1}>
+                    <AppText variant="caption" tone="tertiary">
                       {`${entry.progress} of ${entry.target} recorded`}
                     </AppText>
                   </View>

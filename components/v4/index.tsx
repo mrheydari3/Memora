@@ -227,7 +227,15 @@ export function SectionTitle({
   level?: 1 | 2 | 3;
 }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'baseline',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: 12,
+      }}
+    >
       <AppText variant="headline" headingLevel={level} style={{ letterSpacing: -0.3 }}>
         {children}
       </AppText>
@@ -432,7 +440,6 @@ export function Row({
         <AppText
           variant="body"
           weight="semibold"
-          numberOfLines={2}
           {...(rtl ? { language: 'fa' } : {})}
           style={rtl ? { textAlign: 'left' } : undefined}
         >
@@ -442,7 +449,6 @@ export function Row({
           <AppText
             variant="caption"
             tone="tertiary"
-            numberOfLines={2}
             {...(subtitleLanguage ? { language: subtitleLanguage } : {})}
             style={{ textAlign: 'left' }}
           >
@@ -527,7 +533,7 @@ export function SearchEntry({ onPress, label = 'Search English or Persian' }: { 
       })}
     >
       <MaterialIcons name="search" size={iconSize.lg} color={colors.outline} />
-      <AppText variant="body" tone="tertiary" style={{ flex: 1 }} numberOfLines={1}>
+      <AppText variant="body" tone="tertiary" style={{ flex: 1 }}>
         {label}
       </AppText>
       <MaterialIcons name="chevron-right" size={iconSize.md} color={colors.outline} />

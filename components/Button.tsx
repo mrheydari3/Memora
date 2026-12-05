@@ -117,15 +117,16 @@ export function Button({
         : undefined;
 
   return (
-    <View className={className}>
+    <View className={className} style={{ maxWidth: '100%', minWidth: 0 }}>
       <Animated.View style={press.style}>
         <Pressable
           className="w-full flex-row items-center justify-center rounded-md px-5"
           style={[
             // A minimum, not a fixed height: at 200% text size the label wraps
             // onto a second line and the button grows with it instead of
-            // clipping the words.
-            { minHeight: isText ? 44 : height, paddingVertical: 12 },
+            // clipping the words. maxWidth keeps that growth inside the page
+            // column rather than letting padding push the action off-screen.
+            { minHeight: isText ? 44 : height, paddingVertical: 12, maxWidth: '100%' },
             background,
             depth,
             isQuiet && { overflow: 'hidden' },
