@@ -67,7 +67,7 @@ function answer(stateIn: AppState, correct: boolean, now: Date = NOW): AppState 
   const step = currentStep(session);
   assert.ok(step, 'a step is current');
 
-  if (step.kind === 'intro') return continueSession(stateIn);
+  if (step.kind === 'intro') return continueSession(stateIn, now);
   if (step.kind === 'match') {
     return submitMatchRound(
       stateIn,
@@ -86,7 +86,7 @@ function drive(stateIn: AppState, correct: boolean, now: Date = NOW): AppState {
   let current = stateIn;
   for (let guard = 0; guard < 300 && current.session; guard += 1) {
     current = current.session.feedback
-      ? continueSession(current)
+      ? continueSession(current, now)
       : answer(current, correct, now);
   }
   assert.equal(current.session, null, 'the session finished');
