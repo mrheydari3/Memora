@@ -21,9 +21,9 @@ Measured on the 4.0 tree:
 | Gate | Command | Result |
 | --- | --- | ---: |
 | Types | `npx tsc --noEmit` | 0 errors |
-| Unit/domain | `npm test` | 336 passing |
+| Unit/domain | `npm test` | 351 passing |
 | Surfaces | `npm run test:surfaces` | 54 surfaces / 22 routes |
-| Browser | `npm run test:e2e` | 91/91 |
+| Browser | `npm run test:e2e` | 93/93 |
 | Production boot | `npm run test:boot` | 6/6 |
 | Export | `npm run build:web` | exit 0 |
 | Design tokens | `npm run check:design` | clean (62 files) |
@@ -51,6 +51,8 @@ The ones that protect this release:
 | Suite | Covers |
 | --- | --- |
 | `services/engines/session.test.ts` | fixed denominator, double-answer rejection, practice non-scheduling, reveal-before-rate, undo, reload/resume, matching and Results |
+| `services/engines/memory.test.ts` | FSRS 0.90/`1m`+`10m` preset, previews against actual grades, New first intervals, overdue retention, corrupt-record sanitisation |
+| `services/engines/persian.test.ts` | Arabic/Persian letter, ZWNJ, tatweel, digit and diacritic pairs; genuinely different words stay different |
 | `services/engines/curriculum.test.ts` | 6,080 words, 508 lessons, 130 units, unique ids, valid lesson/unit links |
 | `services/engines/insights.test.ts` | overview, level progress, forecast and derived values |
 | `data/englishPack.test.ts` | bundled word shape, level ranges and examples |
@@ -114,10 +116,11 @@ Config:
 | `quiz-result.spec.ts` | 3 | Results route, direct reload, empty state |
 | `statistics.spec.ts` | 4 | stored totals, post-session update, empty and responsive |
 | `skeleton.spec.ts` | 3 | launch skeleton variants, busy/decorative state and reduced motion |
-| `practice.spec.ts` | 22 | all nine modes: full session, wrong/unanswered/leave paths, score, persistence, axe, full-width choice rows and badge containment, feedback deduplication, matching timer ownership |
+| `practice.spec.ts` | 23 | all nine modes: full session, wrong/unanswered/leave paths, score, persistence, axe, full-width choice rows and badge containment, feedback deduplication, matching timer ownership, unseen-word introduction firewall |
 | `lifecycle.spec.ts` | 2 | same-card reload with mode/scope/mistakes/score; Resume/Start new/Discard/Cancel replacement matrix |
 | `startup.spec.ts` | 2 | both stores hydrate before a route mounts; five cold-load progress routes |
-| **Total** | **91** | |
+| `phase4.spec.ts` | 1 | day-level review allowance: 8 offered, 8 served, then the 20/20 limit panel |
+| **Total** | **93** | |
 
 `tests/e2e/v4.ts` is the only seeding helper. It writes a valid v4 root with
 reviewed/learning/due words so a test never depends on a previous test’s run.
@@ -209,13 +212,17 @@ and `find` on this output, not from a bundler estimate.
 - **Browser pinch zoom** is not simulated; 200% is CSS text scaling.
 - **Practice audio output** is not acoustically verified in headless Chromium.
   The Listening route, play control, scoring and persistence are covered.
+- **Persian free-text comparison** is table-tested at the engine boundary;
+  browser choice and matching items compare stable ids, so no browser IME test
+  is claimed. `answerMatches()` is the single dispatch point and the table
+  covers Arabic-keyboard letters, ZWNJ, tatweel, digits and diacritics.
 - **Mid-round Matching selections** are local to the screen. Leaving or
   reloading before the round submits preserves the v4 session, but resets the
   selected/matched pairs; no answer record exists until the round submits.
 - **Speed Challenge** is a six-question fluency drill and its copy makes no
   clock claim. Time pressure is not implemented, so it is neither promised nor
   claimed as verified.
-- **Service-worker offline** is implemented but not part of the 91-test suite;
+- **Service-worker offline** is implemented but not part of the 93-test suite;
   it is an optional cache and the release does not claim a verified offline
   install path.
 - **Performance** is compared by exported bytes, not by device runtime. See

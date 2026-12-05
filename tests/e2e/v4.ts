@@ -32,6 +32,10 @@ export type V4SeedOptions = {
   overdue?: number;
   /** Recorded review events, spread across the last week. */
   reviews?: number;
+  /** Review events already recorded today, for the day-level allowance. */
+  todayReviews?: number;
+  /** Configured daily scheduled-review allowance. */
+  dailyReviewLimit?: number;
   /** Put every review this many days ago (for the inactive state). */
   reviewDaysAgo?: number;
   /** Words counted as introduced today for the daily goal. */
@@ -68,6 +72,7 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
   const due = options.due ?? 4;
   const overdue = Math.min(options.overdue ?? due, due);
   const reviews = options.reviews ?? 28;
+  const todayReviews = options.todayReviews ?? 0;
   const reviewDaysAgo = options.reviewDaysAgo ?? 0;
   const weak = options.weak ?? 0;
   const ids = Array.from({ length: introduced }, (_, index) => `en-a1-${String(index + 1).padStart(4, '0')}`);
@@ -80,8 +85,17 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
     memory[id] = memoryRecord(now, dueAt, index < weak);
   });
 
-  const reviewEvents =
-    reviews > 0
+  const todayReviewEvents = Array.from({ length: todayReviews }, (_, index) => ({
+    id: `seed-review-today-${index}`,
+    wordId: ids[index % Math.max(1, ids.length)] ?? 'en-a1-0001',
+    at: new Date(now - index * 1000).toISOString(),
+    rating: 3,
+    correct: true,
+    source: 'review',
+  }));
+  const reviewEvents = [
+    ...todayReviewEvents,
+    ...(reviews > 0
       ? Array.from({ length: reviews }, (_, index) => ({
           id: `seed-review-${index}`,
           wordId: ids[index % ids.length],
@@ -90,7 +104,8 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
           correct: index % 9 !== 0,
           source: 'review',
         }))
-      : [];
+      : []),
+  ];
 
   const lessons = Object.fromEntries(
     Array.from({ length: 8 }, (_, index) => {
@@ -128,7 +143,7 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
       prefs: {
         level: options.level ?? 'A1',
         dailyNewGoal: 20,
-        dailyReviewLimit: 80,
+        dailyReviewLimit: options.dailyReviewLimit ?? 80,
         voice: 'en-US',
         speechRate: 0.9,
         autoPronounce: false,

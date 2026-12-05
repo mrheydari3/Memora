@@ -8,8 +8,8 @@
 
 import { LEVELS, WORDS_PER_LESSON, getLevel, getWord } from './curriculum';
 import { addDays, localDateKey, startOfDay } from './format';
-import { isDue, isMastered, isOverdue, retrievability } from './memory';
-import { introducedToday, weakWordIds } from './session';
+import { isDue, isMastered, retrievability } from './memory';
+import { introducedToday, reviewPlan, weakWordIds } from './session';
 import type { AppState, LevelCode, Memory, VocabWord } from './types';
 
 export type LevelProgress = {
@@ -38,6 +38,12 @@ export type Overview = {
   reviewsToday: number;
   due: number;
   overdue: number;
+  /** What remains of today's scheduled-review allowance. */
+  reviewRemaining: number;
+  /** The size of the next scheduled review session. */
+  reviewSessionSize: number;
+  reviewUsed: number;
+  reviewLimit: number;
   newToday: number;
   dailyNewGoal: number;
   goalRemaining: number;
@@ -173,14 +179,17 @@ function activity(state: AppState, now: Date): ActivityPoint[] {
 }
 
 export function overview(state: AppState, now: Date = new Date()): Overview {
-  const memories = Object.values(state.memory);
+  const memories = Object.entries(state.memory)
+    .filter(([wordId]) => Boolean(getWord(wordId)))
+    .map(([, memory]) => memory);
   const introducedMemories = memories.filter((memory) => memory.introducedAt !== null);
   const learning = introducedMemories.filter(
     (memory) => memory.state === 'Learning' || memory.state === 'Relearning'
   ).length;
   const mastered = memories.filter((memory) => isMastered(memory)).length;
-  const due = introducedMemories.filter((memory) => isDue(memory, now)).length;
-  const overdue = introducedMemories.filter((memory) => isOverdue(memory, now)).length;
+  const plan = reviewPlan(state, now);
+  const due = plan.due;
+  const overdue = plan.overdue;
 
   const newToday = introducedToday(state, now);
   const dailyNewGoal = state.prefs.dailyNewGoal;
@@ -234,6 +243,10 @@ export function overview(state: AppState, now: Date = new Date()): Overview {
     reviewsToday,
     due,
     overdue,
+    reviewRemaining: plan.allowance,
+    reviewSessionSize: plan.sessionSize,
+    reviewUsed: plan.used,
+    reviewLimit: plan.limit,
     newToday,
     dailyNewGoal,
     goalRemaining,

@@ -585,3 +585,33 @@ test('practice answers survive a reload through the chunked v4 save path', async
   await waitForLaunch(page);
   await assertSummary(page, TITLES.quick, total, total);
 });
+
+test('practice on unseen words never introduces them or advances the new-word count', async ({
+  page,
+}) => {
+  await seedV4(page, { introduced: 0, due: 0, reviews: 0, newToday: 0 });
+  await openV4(page, '/practice');
+  await page.getByRole('button', { name: /^Quick Recall/ }).click();
+  await expect(page).toHaveURL(/\/session$/);
+
+  const before = await learning(page);
+  const step = await currentStep(page);
+  expect(step.kind).toBe('choice');
+  const wordId = step.wordId;
+  await answer(page, step, true);
+  await waitForIndex(page, 1);
+
+  const after = await learning(page);
+  expect(after.newByDay).toEqual(before.newByDay);
+  expect(after.reviews).toEqual(before.reviews);
+  expect(after.session?.newlyIntroduced ?? 0).toBe(0);
+
+  const memory = after.memory[wordId];
+  expect(memory).toBeTruthy();
+  expect(memory.introducedAt).toBeNull();
+  expect(memory.state).toBe('New');
+  expect(memory.reps).toBe(0);
+  expect(memory.stability).toBe(0);
+  expect(memory.difficulty).toBe(0);
+  expect(memory.exposures).toBe(1);
+});

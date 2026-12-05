@@ -18,7 +18,7 @@ test('review: rate, resume after reload with the same denominator, then Results'
   await openV4(page, '/home');
 
   await expect(page.getByRole('heading', { name: '4' })).toBeVisible();
-  await expect(page.getByText('words due', { exact: true })).toBeVisible();
+  await expect(page.getByText('words ready', { exact: true })).toBeVisible();
   await expect(page.getByText('4 overdue', { exact: false }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Review 4 words' }).click();
   await expect(page).toHaveURL(/\/session$/);

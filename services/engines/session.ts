@@ -31,7 +31,7 @@ import {
   type Rng,
 } from './exercises';
 import { eventId, localDateKey, startOfDay } from './format';
-import { emptyMemory, isDue, isOverdue, rateMemory } from './memory';
+import { emptyMemory, isDue, isOverdue, rateMemory, sanitizeMemory } from './memory';
 import { answerMatches } from './persian';
 import type {
   ActiveSession,
@@ -95,7 +95,7 @@ export function evaluateText(step: Step, typed: string): boolean {
     const value = typed.trim();
     const option =
       step.options.find((candidate) => candidate.id === value) ??
-      step.options.find((candidate) => candidate.text === value);
+      step.options.find((candidate) => answerMatches(value, candidate.text));
     return option?.correct ?? false;
   }
   return false;
@@ -160,14 +160,54 @@ export function buildLessonSession(lessonId: string, now: Date = new Date()): Ac
 /** Every introduced word that is due, soonest first. */
 export function reviewQueue(state: AppState, now: Date = new Date()): string[] {
   return Object.entries(state.memory)
-    .filter(([, memory]) => memory.introducedAt !== null && isDue(memory, now))
+    .filter(
+      ([wordId, memory]) =>
+        Boolean(getWord(wordId)) && memory.introducedAt !== null && isDue(memory, now)
+    )
     .sort((a, b) => Date.parse(a[1].due) - Date.parse(b[1].due))
     .map(([wordId]) => wordId);
 }
 
-export function buildReviewSession(state: AppState, now: Date = new Date()): ActiveSession | null {
+export type ReviewPlan = {
+  /** Every known word that is due right now. */
+  due: number;
+  overdue: number;
+  /** The configured day-level allowance. */
+  limit: number;
+  /** Scheduled reviews already recorded on this local day. */
+  used: number;
+  /** What remains of the daily allowance. */
+  allowance: number;
+  /** The quiz size the Review screen and the builder both use. */
+  sessionSize: number;
+  /** The exact due ids for this session. */
+  ids: string[];
+};
+
+/** One source for the displayed count, the button and the built session. */
+export function reviewPlan(state: AppState, now: Date = new Date()): ReviewPlan {
+  const queue = reviewQueue(state, now);
   const limit = Math.max(1, state.prefs.dailyReviewLimit);
-  const ids = reviewQueue(state, now).slice(0, limit);
+  const today = localDateKey(now);
+  const used = state.reviews.filter(
+    (review) => review.source === 'review' && localDateKey(review.at) === today
+  ).length;
+  const allowance = Math.max(0, limit - used);
+  const sessionSize = Math.min(queue.length, allowance);
+  const overdue = queue.filter((wordId) => isOverdue(state.memory[wordId], now)).length;
+  return {
+    due: queue.length,
+    overdue,
+    limit,
+    used,
+    allowance,
+    sessionSize,
+    ids: queue.slice(0, sessionSize),
+  };
+}
+
+export function buildReviewSession(state: AppState, now: Date = new Date()): ActiveSession | null {
+  const ids = reviewPlan(state, now).ids;
   if (ids.length === 0) return null;
   const steps: Step[] = ids.map((wordId) => ({ kind: 'rate', wordId }));
   return sessionBase({
@@ -318,7 +358,7 @@ function recordAnswer(
   now: Date,
   scored: boolean
 ): MemoryUpdate {
-  const current = memory ?? emptyMemory(now);
+  const current = sanitizeMemory(memory ?? emptyMemory(now), now);
   const firstIntroduction = current.introducedAt === null;
   const base: Memory = {
     ...current,
@@ -327,7 +367,19 @@ function recordAnswer(
     correct: current.correct + (correct ? 1 : 0),
     wrong: current.wrong + (correct ? 0 : 1),
   };
-  if (!scored) return { memory: base, firstIntroduction };
+  if (!scored) {
+    // Practice is exposure, not introduction: it may update its own counters
+    // but never assigns introducedAt or touches an FSRS field.
+    return {
+      memory: {
+        ...current,
+        exposures: current.exposures + 1,
+        correct: current.correct + (correct ? 1 : 0),
+        wrong: current.wrong + (correct ? 0 : 1),
+      },
+      firstIntroduction: false,
+    };
+  }
 
   const rating: Rating = correct ? 3 : 1;
   const scheduled = rateMemory(base, rating, now);
@@ -389,6 +441,7 @@ export function submitAnswer(
   if (!session || session.finished) return state;
   const step = currentStep(session);
   if (!step) return state;
+  if (!getWord(step.wordId)) return discardSession(state);
   if (step.kind === 'intro' || step.kind === 'match' || step.kind === 'rate') return state;
   // One answer per step: a double tap cannot credit or penalise twice.
   if (session.feedback || session.answers.some((answer) => answer.stepIndex === session.index)) {
@@ -490,6 +543,7 @@ export function submitMatchRound(
   if (!session || session.finished) return state;
   const step = currentStep(session);
   if (!step || step.kind !== 'match') return state;
+  if (results.some((result) => !getWord(result.wordId))) return discardSession(state);
   if (session.answers.some((answer) => answer.stepIndex === session.index)) return state;
 
   const scored = session.kind !== 'practice';
@@ -563,6 +617,7 @@ export function rateReview(state: AppState, rating: Rating, now: Date = new Date
   const step = currentStep(session);
   // Rating before the answer is revealed would be guessing, not recall.
   if (!step || step.kind !== 'rate' || !session.revealed) return state;
+  if (!getWord(step.wordId)) return discardSession(state);
 
   const before = state.memory[step.wordId] ?? emptyMemory(now);
   const after = { ...rateMemory(before, rating, now).memory, lastRating: rating };
@@ -829,14 +884,14 @@ function finishSession(state: AppState, session: ActiveSession, now: Date = new 
 // ---- Queries ----------------------------------------------------------------
 
 export function dueCount(state: AppState, now: Date = new Date()): number {
-  return Object.values(state.memory).filter(
-    (memory) => memory.introducedAt !== null && isDue(memory, now)
+  return Object.entries(state.memory).filter(
+    ([wordId, memory]) => Boolean(getWord(wordId)) && memory.introducedAt !== null && isDue(memory, now)
   ).length;
 }
 
 export function overdueCount(state: AppState, now: Date = new Date()): number {
-  return Object.values(state.memory).filter(
-    (memory) => memory.introducedAt !== null && isOverdue(memory, now)
+  return Object.entries(state.memory).filter(
+    ([wordId, memory]) => Boolean(getWord(wordId)) && memory.introducedAt !== null && isOverdue(memory, now)
   ).length;
 }
 
@@ -859,7 +914,7 @@ export function nextLessonId(state: AppState, code?: LevelCode): string | null {
 export function weakWordIds(state: AppState, limit = WEAK_LIMIT): string[] {
   return Object.entries(state.memory)
     .flatMap(([wordId, memory]) => {
-      if (!memory.introducedAt) return [];
+      if (!memory.introducedAt || !getWord(wordId)) return [];
       const mistakes = state.mistakes.filter((entry) => entry.wordId === wordId).length;
       const score = memory.lapses * 2 + memory.wrong + mistakes * 1.5;
       return score > 0 ? [{ wordId, score }] : [];

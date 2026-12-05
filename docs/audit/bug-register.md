@@ -213,7 +213,7 @@ No later-phase bug is marked fixed.
 ### BUG-08 — Daily review limit enforced per session
 
 - **Severity:** High
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `services/engines/session.ts:162-166`,
   `app/(tabs)/review.tsx:89`
 - **Reproduction:** Set `dailyReviewLimit = 2` with three due words; build a
@@ -223,10 +223,21 @@ No later-phase bug is marked fixed.
 - **Actual:** the builder only slices the queue by `dailyReviewLimit`; it never
   subtracts today's scheduled reviews.
 - **Root cause:** the limit is read as a session-size setting.
-- **Implemented solution:** Phase Four.
-- **Regression test:** planned multi-session limit test.
-- **Verification:** no fix claimed at baseline.
-- **Remaining limitation:** no test currently exceeds the limit.
+- **Implemented solution:** `reviewPlan()` in `services/engines/session.ts` now
+  derives one plan from the due queue and the scheduled `review` events whose
+  local day is today. It exposes `due`, `used`, `allowance`, `sessionSize` and
+  the exact ids. `buildReviewSession()`, the Review screen and `overview()` all
+  consume that plan; the screen shows "words ready" rather than the uncapped
+  queue, and a used-up allowance gets a dedicated limit-reached panel instead
+  of an empty session.
+- **Regression test:** `session.test.ts` exercises 24 due, 12 done, limit 20
+  (8 offered; 0 and no session after 20), and ignores same-day lesson events.
+  `phase4.spec.ts` drives the same case through the real UI, serves exactly 8
+  steps, completes them, and checks the 20/20 message with 16 still due.
+- **Verification:** `tsc` exit 0; focused unit and browser checks pass; full
+  Phase Four gates recorded in `docs/audit/repair-plan.md`.
+- **Remaining limitation:** the allowance intentionally applies only to
+  scheduled `review` events; lessons and practice do not spend it.
 
 ### BUG-09 — Inactive time counted in study duration
 
@@ -258,7 +269,7 @@ No later-phase bug is marked fixed.
 ### BUG-10 — Practice introduces unseen words into introduction metrics
 
 - **Severity:** Medium
-- **Status:** CONDITIONAL
+- **Status:** FIXED
 - **Affected:** `services/engines/session.ts:182-186,315-323,428`
 - **Condition:** practice uses unseen words, which happens when the pool has
   fewer than four introduced words and falls back to the level.
@@ -270,12 +281,24 @@ No later-phase bug is marked fixed.
 - **Actual:** the scheduled queue is not changed, but introduction progress and
   new-word metrics are changed.
 - **Root cause:** practice and lesson paths share the introduction update.
-- **Implemented solution:** Phase Four.
-- **Regression test:** planned practice-on-unseen-word test.
-- **Verification:** no fix claimed at baseline; existing tests assert only that
-  scheduling fields do not change.
+- **Implemented solution:** `recordAnswer()` now splits scored and unscored
+  paths. Practice increments only `exposures`, `correct` and `wrong`; it never
+  assigns `introducedAt`, never reports a first introduction, and never calls
+  the scheduler. A practice-only record therefore stays `New` with zero reps,
+  stability and difficulty, and `newByDay` is unchanged. Corrupt records are
+  sanitised before counters are incremented.
+- **Regression test:** `session.test.ts` answers Quick Recall with an empty
+  state and proves `newByDay`, review events, `introducedAt`, state, reps,
+  stability, difficulty and due are unchanged while exposure increments; a
+  second test proves an introduced card keeps its full schedule.
+  `practice.spec.ts` repeats the unseen-word case through the runner and the
+  persisted v4 root.
+- **Verification:** `tsc` exit 0; focused unit and browser checks pass; full
+  Phase Four gates recorded in `docs/audit/repair-plan.md`.
 - **Remaining limitation:** the brief’s “scheduled queue” wording overstates the
-  observed mutation; the register records the narrower real defect.
+  observed mutation; the register records the narrower real defect. A practice
+  exposure for a never-seen word creates a `New` record with `introducedAt:
+  null`; it is not due, not introduced and does not enter the review queue.
 
 ### BUG-11 — Hydration triggered during render
 
@@ -488,7 +511,7 @@ No later-phase bug is marked fixed.
 ### BUG-22 — Displayed review count differs from session size
 
 - **Severity:** Medium
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `app/(tabs)/review.tsx:42,72-93`,
   `services/engines/session.ts:162-166,718-722`
 - **Reproduction:** Three due words, daily limit 2. The button says “Review 3
@@ -496,10 +519,25 @@ No later-phase bug is marked fixed.
 - **Expected:** display and button use the actual session size.
 - **Actual:** `dueCount` is uncapped; `buildReviewSession` caps.
 - **Root cause:** two different count derivations.
-- **Implemented solution:** Phase Four.
-- **Regression test:** planned label/session-size assertion.
-- **Verification:** no fix claimed at baseline.
-- **Remaining limitation:** same root as BUG-08.
+- **Implemented solution:** the Review screen, primary button, due-queue meta
+  and `buildReviewSession()` now all read `reviewPlan().sessionSize` and the
+  same `ids`; `overview()` exposes the same allowance for Home. The FSRS
+  scheduling path was separately hardened: previews and actual grades are
+  tested at one instant, overdue cards retain history, New cards get the
+  `1m/6m/10m/7d` first intervals, unknown ids are excluded, empty pools return
+  no session, and corrupt state/date/stability/difficulty values are sanitised
+  before scheduling instead of throwing.
+- **Regression test:** the BUG-08 unit and browser tests assert the displayed
+  8, built 8 and served 8; `memory.test.ts` covers preset 0.90 + `1m/10m`,
+  preview/actual equality for New and overdue Review cards, New first
+  intervals, corrupt records and valid historical pass-through;
+  `session.test.ts` covers unknown ids, empty pools and a corrupt session id.
+- **Verification:** `tsc` exit 0; focused unit and browser checks pass; full
+  Phase Four gates recorded in `docs/audit/repair-plan.md`.
+- **Remaining limitation:** preview labels are rendered when the step appears
+  and the grade uses the click instant, so a delay of seconds can move the
+  displayed minute label. At one instant, preview due dates and actual grades
+  are exact; sub-day preview labels remain intentionally coarse.
 
 ### BUG-23 — Async audio failures are not shown
 

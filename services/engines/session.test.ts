@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildReviewSession, dueCount } from './session';
+import { buildReviewSession, dueCount, reviewPlan } from './session';
 import { emptyMemory, rateMemory } from './memory';
 import {
   buildLessonSession,
@@ -20,7 +20,7 @@ import {
   submitMatchRound,
   undoLastReview,
 } from './session';
-import type { AppState, Prefs, Step } from './types';
+import type { ActiveSession, AppState, Prefs, Step } from './types';
 import { localDateKey } from './format';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
@@ -380,6 +380,169 @@ test('due counts ignore words that were never introduced', () => {
     memory: { 'en-a1-0001': { ...emptyMemory(NOW), due: new Date(NOW.getTime() - DAY).toISOString() } },
   });
   assert.equal(dueCount(neverIntroduced, NOW), 0);
+});
+
+function dueMemory(due: Date): ReturnType<typeof emptyMemory> {
+  return {
+    ...emptyMemory(NOW),
+    introducedAt: new Date(NOW.getTime() - 10 * DAY).toISOString(),
+    due: due.toISOString(),
+    state: 'Review',
+    reps: 4,
+    stability: 10,
+    difficulty: 5,
+    lastReview: new Date(NOW.getTime() - 3 * DAY).toISOString(),
+  };
+}
+
+function reviewState(dueWords: number, usedToday: number, limit = 20): AppState {
+  const ids = Array.from({ length: dueWords }, (_, index) => `en-a1-${String(index + 1).padStart(4, '0')}`);
+  const memory = Object.fromEntries(ids.map((id) => [id, dueMemory(new Date(NOW.getTime() - DAY))]));
+  const reviews = Array.from({ length: usedToday }, (_, index) => ({
+    id: `review-today-${index}`,
+    wordId: 'en-a1-0001',
+    at: new Date(NOW.getTime() - index * 1000).toISOString(),
+    rating: 3 as const,
+    correct: true,
+    source: 'review' as const,
+  }));
+  return state({ prefs: { ...PREFS, dailyReviewLimit: limit }, memory, reviews });
+}
+
+test('the daily review limit is a day-level allowance across sessions', () => {
+  const started = reviewState(24, 12, 20);
+  const plan = reviewPlan(started, NOW);
+  assert.equal(plan.due, 24);
+  assert.equal(plan.used, 12);
+  assert.equal(plan.allowance, 8);
+  assert.equal(plan.sessionSize, 8);
+  assert.equal(plan.ids.length, 8);
+
+  const built = buildReviewSession(started, NOW);
+  assert.ok(built);
+  assert.equal(built.steps.length, 8);
+  assert.equal(built.total, 8);
+
+  // Lessons also create review events, but only scheduled reviews consume the
+  // daily review allowance.
+  const withLesson = {
+    ...started,
+    reviews: [
+      ...started.reviews,
+      {
+        id: 'lesson-today',
+        wordId: 'en-a1-0001',
+        at: NOW.toISOString(),
+        rating: 3 as const,
+        correct: true,
+        source: 'lesson' as const,
+      },
+    ],
+  };
+  assert.equal(reviewPlan(withLesson, NOW).sessionSize, 8);
+
+  const afterFirstSession = {
+    ...started,
+    reviews: [
+      ...started.reviews,
+      ...Array.from({ length: 8 }, (_, index) => ({
+        id: `review-first-session-${index}`,
+        wordId: `en-a1-${String(index + 1).padStart(4, '0')}`,
+        at: new Date(NOW.getTime() - 500 - index).toISOString(),
+        rating: 3 as const,
+        correct: true,
+        source: 'review' as const,
+      })),
+    ],
+  };
+  const second = reviewPlan(afterFirstSession, NOW);
+  assert.equal(second.due, 24);
+  assert.equal(second.used, 20);
+  assert.equal(second.allowance, 0);
+  assert.equal(second.sessionSize, 0);
+  assert.equal(buildReviewSession(afterFirstSession, NOW), null);
+});
+
+test('practice over unseen words changes exposure but not introduction or FSRS state', () => {
+  const started = state({ newByDay: { '2026-12-05': 3 } });
+  const session = buildPracticeSession(started, 'quick', NOW, 'A1');
+  assert.ok(session);
+  const step = currentStep(session);
+  assert.ok(step && step.kind !== 'intro' && step.kind !== 'match' && step.kind !== 'rate');
+
+  const after = submitAnswer({ ...started, session }, true, expectedAnswer(step), expectedAnswer(step), NOW);
+  assert.deepEqual(after.newByDay, { '2026-12-05': 3 });
+  assert.equal(after.reviews.length, 0);
+  assert.equal(after.session?.newlyIntroduced ?? 0, 0);
+
+  const memory = after.memory[step.wordId];
+  assert.ok(memory);
+  assert.equal(memory.introducedAt, null);
+  assert.equal(memory.state, 'New');
+  assert.equal(memory.reps, 0);
+  assert.equal(memory.stability, 0);
+  assert.equal(memory.difficulty, 0);
+  assert.equal(memory.due, emptyMemory(NOW).due);
+  assert.equal(memory.exposures, 1);
+  assert.equal(memory.correct, 1);
+});
+
+test('practice preserves the schedule of an introduced word', () => {
+  const ids = Array.from({ length: 12 }, (_, index) => `en-a1-${String(index + 1).padStart(4, '0')}`);
+  const memory = Object.fromEntries(
+    ids.map((id) => [id, rateMemory(dueMemory(new Date(NOW.getTime() - DAY)), 3, NOW).memory])
+  );
+  const started = state({ memory });
+  const session = buildPracticeSession(started, 'quick', NOW, 'A1');
+  assert.ok(session);
+  const step = currentStep(session);
+  assert.ok(step && step.kind === 'choice');
+  const before = memory[step.wordId];
+  assert.ok(before);
+  const current = answer({ ...started, session }, true);
+  const after = current.memory[step.wordId];
+  assert.ok(after);
+  assert.equal(after.state, before.state);
+  assert.equal(after.due, before.due);
+  assert.equal(after.stability, before.stability);
+  assert.equal(after.difficulty, before.difficulty);
+  assert.equal(after.reps, before.reps);
+  assert.equal(after.lapses, before.lapses);
+  assert.ok(after.exposures >= before.exposures);
+});
+
+test('a corrupt session id is discarded without writing memory', () => {
+  const session: ActiveSession = {
+    id: 'corrupt',
+    kind: 'review',
+    label: 'Scheduled review',
+    startedAt: NOW.toISOString(),
+    steps: [{ kind: 'rate', wordId: 'not-a-word' }],
+    index: 0,
+    total: 1,
+    done: 0,
+    answers: [],
+    undo: [],
+    revealed: true,
+    feedback: null,
+    finished: false,
+  };
+  const after = rateReview(state({ session }), 3, NOW);
+  assert.equal(after.session, null);
+  assert.deepEqual(after.memory, {});
+});
+
+test('unknown ids are excluded from the queue and an empty pool builds no session', () => {
+  const orphan = state({
+    memory: {
+      'not-a-word': dueMemory(new Date(NOW.getTime() - DAY)),
+    },
+  });
+  const plan = reviewPlan(orphan, NOW);
+  assert.equal(plan.due, 0);
+  assert.equal(plan.sessionSize, 0);
+  assert.equal(buildReviewSession(orphan, NOW), null);
+  assert.equal(dueCount(orphan, NOW), 0);
 });
 
 test('the engine keeps a stable step type for every step', () => {

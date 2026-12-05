@@ -224,10 +224,10 @@ export default function HomeScreen() {
                         letterSpacing: wide ? -2 : -1.4,
                       }}
                     >
-                      {count(view.due)}
+                      {count(view.reviewSessionSize)}
                     </AppText>
                     <AppText variant="headline" tone="muted" style={{ paddingBottom: 7 }}>
-                      {view.due === 1 ? 'word due' : 'words due'}
+                      {view.reviewSessionSize === 1 ? 'word ready' : 'words ready'}
                     </AppText>
                   </View>
                   <AppText variant="body" tone="muted">

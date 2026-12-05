@@ -218,6 +218,53 @@ error window; that exact sequence is now the browser regression test.
 **Acceptance:** multi-session limit, practice-on-unseen-word, display/session
 size, FSRS interval, empty-pool, and malformed-session tests pass.
 
+### Phase Four outcome
+
+**BUG-08 is fixed.** `reviewPlan()` now counts scheduled `review` events on the
+local day, subtracts them from `dailyReviewLimit`, and returns the due total,
+the allowance, the session size and the exact ids. `buildReviewSession()`,
+`overview()`, Home and the Review screen consume that one plan. With 24 due and
+12 done at a limit of 20, the screen offers 8, the built session has 8 steps,
+and the runner serves 8; a second visit at 20/20 shows the limit-reached panel
+with the remaining 16 still queued.
+
+**BUG-10 is fixed.** Unscored practice answers now update only exposure and
+mistake counters. They do not assign `introducedAt`, do not report a first
+introduction, do not increment `newByDay`, and do not call FSRS. An unseen word
+keeps a `New` record with no reps, stability or difficulty. The browser test
+runs Quick Recall from an empty root and proves the persisted introduction and
+new-word state stay empty while exposure increments.
+
+**BUG-22 is fixed.** The displayed count, primary button, due-queue meta and
+session builder all read the same `reviewPlan().sessionSize`. The scheduler was
+also audited: at one instant every preview due equals the due produced by that
+grade; a New card gives `1m`/`6m`/`10m`/`7d`; an overdue Review card keeps its
+introduced date and history; unknown ids are excluded from the queue; an empty
+pool returns no session; and corrupt states, dates, stability or difficulty are
+sanitised instead of throwing. Retention remains **0.90** and the learning
+steps remain **`1m`/`10m`**; no scheduler parameter was retuned.
+
+**Persian normalization is fixed at the answer boundary.** `answerMatches()` is
+the single dispatch point: Persian-script answers use `normalizeFa()`, and the
+choice fallback uses the same comparison. The table proves equality for `ي/ی`,
+`ى/ی`, `ك/ک`, `أ/ا`, `إ/ا`, `آ/ا`, `ة/ه`, `ۀ/ه`, ZWNJ insertion/removal,
+tatweel, Arabic-Indic/Persian digits and harakat/superscript alef. It keeps
+`ک/گ`, `ب/پ`, `ز/ژ`, `ع/غ`, `ه/ح`, different vowels, different digits,
+singular/plural and English words distinct. Word ids and stored text are
+untouched.
+
+**Already correct at baseline:** the FSRS-6 preset was already 0.90 with
+`1m`/`10m` and `10m` relearning; preview-to-actual due dates already matched at
+one instant; the choice and matching distractors already used the shared
+Persian/English normalizers; and the review queue already excluded `New` cards.
+The gap was the separate count derivation, practice's shared introduction path,
+and unguarded corrupt records — not the FSRS parameters.
+
+Final Phase Four gates: `tsc` exit 0; unit **351/351** (was 336); surfaces
+**11/11**; fixtures **13/13**; design clean (**62 files**); e2e **93/93** (was
+91); boot **6/6**; `build:web` exit 0. New browser coverage is `phase4.spec.ts`
+(the 8-of-20, then 0-at-20 allowance) and the unseen-word practice test.
+
 ## Phase Five — Statistics and intelligence
 
 **Scope:** BUG-30, 31, 32.
