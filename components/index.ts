@@ -47,14 +47,8 @@ export { AppSplash } from './AppSplash';
 export {
   Skeleton,
   SkeletonText,
-  SkeletonCircle,
-  SkeletonRow,
-  DeckListSkeleton,
-  DeckCardGridSkeleton,
   DeckShelfSkeleton,
   HeroSkeleton,
   StatisticsSkeleton,
   SettingsGroupSkeleton,
-  QuizSkeleton,
-  StudyCardSkeleton,
 } from './Skeleton';

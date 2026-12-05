@@ -3,14 +3,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Surface } from './v3/Surface';
 import { FloatingHeader } from './v3/FloatingHeader';
 import {
-  DeckCardGridSkeleton,
   DeckShelfSkeleton,
   HeroSkeleton,
-  QuizSkeleton,
   SettingsGroupSkeleton,
   Skeleton,
   StatisticsSkeleton,
-  StudyCardSkeleton,
 } from './Skeleton';
 import {
   colors,
@@ -37,9 +34,6 @@ export type LaunchVariant =
   | 'profile'
   | 'settings'
   | 'library'
-  | 'deck'
-  | 'study'
-  | 'quiz'
   | 'generic';
 
 export function launchVariant(pathname: string): LaunchVariant {
@@ -94,9 +88,7 @@ function LaunchTopBar({ variant }: { variant: LaunchVariant }) {
   const tab =
     home || variant === 'library' || variant === 'profile' || variant === 'settings';
   const leading = !tab;
-  const centered = variant === 'quiz';
-  const actionCount =
-    home ? 2 : variant === 'statistics' || variant === 'quiz' ? 1 : 0;
+  const actionCount = home ? 2 : variant === 'statistics' ? 1 : 0;
   const titleWidth =
     variant === 'settings'
       ? 76
@@ -106,8 +98,6 @@ function LaunchTopBar({ variant }: { variant: LaunchVariant }) {
           ? 104
           : variant === 'statistics'
             ? 88
-            : variant === 'quiz'
-              ? 96
               : 84;
 
   return (
@@ -150,19 +140,9 @@ function LaunchTopBar({ variant }: { variant: LaunchVariant }) {
             <Skeleton width={44} height={30} radius={radii.pill} />
           </View>
         </View>
-      ) : centered ? (
-        <View style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: 4 }}>
-          <Skeleton width={78} height={8} radius={4} />
-          <Skeleton width={titleWidth} height={18} radius={7} />
-        </View>
       ) : (
         <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' }}>
           <Skeleton width={titleWidth} height={18} radius={7} style={{ marginStart: 4 }} />
-          {variant === 'study' && (
-            <View style={{ marginLeft: 'auto' }}>
-              <Skeleton width={100} height={22} radius={radii.pill} />
-            </View>
-          )}
         </View>
       )}
 
@@ -203,22 +183,6 @@ function LaunchBody({ variant }: { variant: LaunchVariant }) {
   // caption, so reserve that step to land each chapter pane on its final top.
   const settingsGroupOffset = v3.spacing.page + v3.spacing.row;
 
-  if (variant === 'study') {
-    return (
-      <View style={{ flex: 1 }}>
-        <StudyCardSkeleton />
-      </View>
-    );
-  }
-
-  if (variant === 'quiz') {
-    return (
-      <View style={{ flex: 1 }}>
-        <QuizSkeleton />
-      </View>
-    );
-  }
-
   return (
     <View
       style={{
@@ -258,13 +222,6 @@ function LaunchBody({ variant }: { variant: LaunchVariant }) {
           <HeroSkeleton height={300} />
           <View style={{ marginTop: v3.spacing.page }}>
             <DeckShelfSkeleton count={2} />
-          </View>
-        </>
-      ) : variant === 'deck' ? (
-        <>
-          <HeroSkeleton height={190} />
-          <View style={{ marginTop: v3.spacing.page }}>
-            <DeckCardGridSkeleton count={1} />
           </View>
         </>
       ) : (
