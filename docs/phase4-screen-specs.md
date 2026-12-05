@@ -1,124 +1,204 @@
-# Phase 4 screen specs
+# Shipping screen specs
 
-One page per screen, in the build order. The approved prototype
-(`prototype/memora-v4`, `docs/ui-review.md`) is the visual and behavioural
-reference; the Nocturne Focus identity and existing palette do not change.
-Data comes from the v4 root (`services/storage/migrate.ts`) and the engines in
-`services/engines/`; screens never compute scheduling or denominators.
+Reference for the screens Memora 4.0 actually ships. The visual law is
+[design-system.md](design-system.md); data comes from the v4 root and the pure
+engines. Screens never compute FSRS intervals or session denominators.
 
-Global rules: 390 / 768 / 1440 parity, one h1 per page, 44px targets, 200% text,
-reduced motion respected, dock below 900px and rail above it.
+Global rules: 20px gutter, one h1 per page, 44px targets, 200% text, reduced
+motion, focus rings, dock below 900px and rail above it. Every loading state
+reserves the final layout.
 
 ---
 
-## 1. Home
+## 1. Home — `/home`
 
-**Purpose:** answer "what do I do now?" before "what do I own?".
-**Layout:** app bar (brand, streak chip, dictionary, discover, create) → Today
-hero (day label, due count, estimated minutes, one primary action, new/learning/
-review split) → due decks → library shelf with folders/search/sort.
-**Data:** `overview(state)`, `recommend(state, view)`, deck/card stores.
-**States:** loading skeleton; new learner (no reviews, recommendation = first
-lesson); active day; goal complete ("Done for today" + practice); nothing due
-(recommendation = learn); offline (offline-only recommendation); empty library
-(user deleted everything — never reseed); read error (retry, no write paths).
-**Actions:** start/resume session; open deck, folder, dictionary, discover,
-create menu. Resuming after reload returns to the saved step.
-**Prototype:** Home screenshot, "Today first" hero, quiet CTA for New words.
+**Purpose:** answer “what do I do now?”.
 
-## 2. Learn
+**Layout:** app bar (brand, streak chip, Dictionary) → recommendation hero (label,
+title, due/lesson context, primary action) → today’s numbers (new / learning /
+review or completed goal) → saved-word or level shortcut as applicable.
 
-**Purpose:** the CEFR path without locks.
-**Layout:** app bar (Learn, dictionary) → current level hero with progress rail
-→ level list (code, name, lessons/words, chevron) → dictionary entry.
+**Data:** `recommendation(state)`, `overview(state)`, `levelProgress`.
+
+**States:** first run (first lesson), due reviews, overdue, lesson continuation,
+goal complete (“Done for today” + Practice), nothing due (Learn), inactive,
+offline preference, loading skeleton, read error with retry. Resume after reload
+returns to the saved session step.
+
+**Actions:** start/resume a session, open Learn, open Dictionary.
+
+**Removed:** deck shelf, folder list, Discover, create menu and deck cards. Home
+is not a library.
+
+## 2. Learn — `/learn`
+
+**Purpose:** the whole CEFR path, without locks.
+
+**Layout:** app bar → current-level hero with progress rail and next lesson →
+A1–C1 rows (code, name, lessons/words, chevron) → Dictionary entry.
+
 **Data:** `LEVELS`, `CURRICULUM_TOTALS`, `levelProgress`, `pickNextLesson`.
-**States:** current level with next lesson; level complete; no progress;
-all-complete; loading (decks not ready).
-**Drill-down:** `/level/[code]` lists units of four and their lessons;
-`/lesson/[id]` lists the 12 words. Every level is open.
-**Copy:** sequential lessons, because the pack has no verified topic labels.
-**Built:** level list + level/lesson pages exist from Phase 3; progress rail and
-next-lesson CTA are the Phase 4 additions.
 
-## 3. Session
+**States:** current level with a next lesson, level complete, no progress,
+all-complete, loading, read error.
+
+**Drill-down:** `/level/[code]` lists units of four and their lessons;
+`/lesson/[id]` lists the 12 words. Every level is open; changing the current
+level changes recommendations, not access.
+
+**Copy:** lessons are sequential because the bundled pack has no verified topic
+labels. No invented unit themes.
+
+## 3. Session — `/session`
 
 **Purpose:** one runner for lesson, review and practice.
-**Layout:** minimal chrome; close/undo; progress "n of 12"; prompt; answer area;
-fixed footer action; reveal; rating row (review); match grid or cloze input as
-needed. No tab bar.
+
+**Layout:** minimal chrome; close/undo; progress “n of total”; prompt; answer
+area; fixed footer action; reveal; rating row for review; match grid or cloze
+input as needed. No tab bar.
+
 **Engine:** `buildLessonSession`, `buildReviewSession`, `buildPracticeSession`,
 `submitAnswer`, `submitMatchRound`, `revealAnswer`, `rateReview`,
 `continueSession`, `undoLastReview`, `finishSession`.
-**States:** intro (unscored), choice (en→fa / fa→en), spelling, cloze, match,
-speed timer, revealed answer, correct/incorrect feedback, rating, undo, paused
-online → offline, resumed after reload, finished.
-**Invariants:** 12 scored answers, one answer per step, no skip, reveal before
-rating, practice never writes FSRS, undo restores the exact prior memory.
-**Layout notes:** vertically centred on tall screens; choices are full-width
-44px rows; keyboard shortcuts 1–4 for ratings; the answer is never scaled text
-inside SVG.
-**Prototype:** Session screens and the 32-check walkthrough.
 
-## 4. Results
+**States:** intro (unscored), choice, spelling, cloze, match, speed timer,
+revealed, correct/incorrect feedback, rating, undo, paused offline, resumed after
+reload, finished.
 
-**Purpose:** close the loop honestly.
-**Layout:** app-bar title by kind (Lesson / Review / Practice complete); score
-"correct of 12"; accuracy; time; new words; weak words; primary "Continue";
-secondary "Back to Home"; practice gets "Practise again".
+**Invariants:** fixed denominator; one answer per step; no skip; reveal before
+rating; practice never schedules; undo restores the exact prior memory.
+
+**Layout notes:** choices are full-width 44px rows; keyboard 1–4 rates a review;
+answer text is real text, not scaled SVG.
+
+## 4. Results — `/results`
+
+**Purpose:** close the loop with the stored result.
+
+**Layout:** title by kind (Lesson / Review / Practice complete); correct of
+total; accuracy; time; new words; weak words; primary Continue; secondary Back to
+Home; Practice gets Practise again.
+
 **Data:** `state.lastResult`, `state.practice`; never recompute a denominator.
-**States:** perfect, mixed, zero correct, practice result, interrupted session
-(no result), review result (rated count).
-**Copy:** lesson: "12 words introduced"; review: "N reviews recorded"; practice:
-scores do not affect mastery.
-**Prototype:** Results screens for all three kinds.
 
-## 5. Practice centre
+**States:** perfect, mixed, zero correct, practice result, review result,
+interrupted session (no result), direct visit with no result (honest empty
+state).
+
+**Copy:** lesson says how many words were introduced; review says how many
+reviews were recorded; practice says it does not change mastery.
+
+## 5. Practice — `/practice`
 
 **Purpose:** experiment without touching the schedule.
-**Layout:** hero ("Try without the schedule") → primary A1 practice entry →
-nine modes (Quick, Reverse, Spelling, Listening, Matching, Cloze, Speed,
-Difficult, Mixed) with one-line instructions.
-**Data:** `buildPracticeSession`, weak words, level scope.
-**States:** no weak words yet (spoken empty state), scope A1–C1 or ALL, audio
-unavailable (listening says so), session unavailable (toast with reason).
-**Rules:** mistakes are recorded but no FSRS review/memory is written.
-**Built:** the centre and mode list exist from Phase 3; starting a mode session
-and weak-word scoping are the Phase 4 additions.
 
-## 6. Dictionary
+**Layout:** hero (“Try without the schedule”) → scope selector A1–C1 / ALL →
+nine modes with a one-line instruction and start action.
 
-**Purpose:** offline lookup over the bundled 6,080 words.
-**Layout:** search field → filter chips (All, Learning, Mastered, Saved) →
-result rows (English, Persian, level) → word detail (word, gloss, level,
-example, audio, bookmark, mastery) → saved/difficult/mistakes lists.
+**Modes:** Quick Recall, Reverse Recall, Spelling, Listening, Word Matching,
+Fill in the Blank, Speed Challenge, Difficult Words, Mixed Practice.
+
+**Data:** `buildPracticeSession`, weak-word queue, selected level.
+
+**States:** no weak words (spoken empty state), no examples for cloze, audio
+unavailable (Listening says so), not enough introduced words (bundled fallback),
+session unavailable (toast with reason).
+
+**Rules:** mistakes and exposure are recorded; FSRS state, due date and interval
+are not changed.
+
+## 6. Dictionary — `/dictionary`
+
+**Purpose:** offline lookup over all 6,080 words.
+
+**Layout:** search field → state filters (All, Learning, Mastered, Saved) →
+level chips (All levels, A1–C1) → result rows (English, Persian, level) → word
+detail (word, gloss, level, example, audio, bookmark, mastery).
+
 **Search:** English exact → prefix → contains; Persian after normalisation
-(yeh/kaf folding, ZWNJ/harakat removed); display text untouched.
-**States:** empty query (first words), no results (with clear action), recent
-history, word not found, no saved/difficult words.
-**Built:** search and word detail exist from Phase 3; filters, saved/difficult/
-mistakes and audio are the Phase 4 additions.
+(yeh/kaf folding, ZWNJ/harakat removed); display text untouched. Search is local.
 
-## 7. Profile, Statistics, Achievements, Streak
+**States:** empty query (first words), no results with Clear filters, recent
+history for a query, no saved words, word not found.
 
-**Purpose:** the record, not a dashboard of invented numbers.
-**Profile layout:** identity card (level, XP, streak) → Settings row (approved
-Phase 3 position) → mini statistics → achievements.
-**Statistics:** review counts and accuracy for a range, active days, level
-coverage, forecast, weakness; empty-range state starts on Home.
-**Achievements:** earned facts only, each with its evidence; untracked facts say
-so instead of showing a fake progress.
-**Streak:** calendar with rest days, current/longest, local today.
-**Data:** `overview`, `levelProgress`, `achievements`, review log, streak skips.
-**States:** no reviews (empty state links Home), partial history, range with no
-activity, all-time.
-**Constraint:** no XP, streak or accuracy may be derived differently here than
-on Home; one normalisation feeds all surfaces.
+## 7. Saved — `/saved`; Difficult — `/difficult`
+
+**Saved:** bookmarked words with the same row/detail language as Dictionary.
+Empty state links to Dictionary.
+
+**Difficult:** words with lapses/wrong answers and recorded mistakes, ordered by
+the weak-word score. Empty state explains that difficult words appear after
+practice/review mistakes. Neither screen changes scheduling by itself.
+
+## 8. Profile — `/profile`
+
+**Purpose:** the record and the way into settings.
+
+**Layout:** identity card (level, streak, accuracy) → progress strip (mastered /
+learning / new) → Open Settings row → Saved words, Difficult words, Statistics,
+Achievements → current level selector.
+
+**Data:** `overview`, `levelProgress`, `achievements`, bookmarks, memory.
+
+**States:** no reviews (empty state links Home), partial history, all-time
+record, loading, read error.
+
+**Constraint:** no XP and no invented score. A number shown here is the same
+normalised value shown on Home and Statistics.
+
+## 9. Statistics — `/statistics`
+
+**Purpose:** measured history, not a vanity dashboard.
+
+**Layout:** all-time eyebrow (“measured on this device”) → reviews, accuracy,
+active days, study time → level coverage → seven-day forecast → practice
+activity. Empty range links Home.
+
+**Data:** study log, review events, due dates, practice records.
+
+**States:** no activity, partial history, all-time. Practice is counted as
+activity but never as a review or a schedule change.
+
+## 10. Achievements — `/achievements`
+
+**Purpose:** earned facts with evidence.
+
+**Layout:** earned/total count → achievement rows with title, description and the
+evidence line that earned it. Locked rows show the real requirement; untracked
+facts are labelled as such rather than given a fake progress bar.
+
+**Data:** `achievements(state)` only.
+
+## 11. Settings — `/settings`, `/settings/tts`, `/settings/offline`
+
+Settings is a Profile drill-down, not a tab. The index opens on “Your study
+room” and groups **Study** (Text-to-Speech), **Interaction** (haptics),
+**Review** (sound effects) and **Data** (offline & install, export). The TTS and
+offline routes carry their own detail.
+
+**TTS:** enable, read whole card, auto-play, front/back voice language, speech
+rate and sample.
+
+**Offline:** local cache toggle, install state and explanation. The learning data
+is local regardless of the optional cache.
+
+**Export:** writes a JSON backup of the current collections, learning state and
+settings. Developer restore is not a shipping screen.
+
+## 12. Not-found — any unknown route
+
+Branded page with a route back to Home. No blank screen and no redirect loop.
 
 ---
 
-## Build order and verification
+## Verification
 
-Home → Learn → Session → Results → Practice → Dictionary → Profile/Statistics.
-Each screen: build, then prototype parity at 390/768/1440, axe, keyboard, 200%
-text and reduced motion. Do not start Session before the Home and Learn data
-path reads the v4 root as its source.
+- All routes above are covered by the 54-surface / 22-route manifest used by the
+  route checks.
+- `tests/e2e/shell.spec.ts` — reachability, refresh and back behaviour.
+- `tests/e2e/flows.spec.ts` — lesson, review, Results, practice, dictionary.
+- `tests/e2e/a11y.spec.ts` — axe, names, 44px, keyboard and 200% text.
+- `tests/e2e/statistics.spec.ts` — stored totals, post-session update, empty and
+  responsive states.
+
+See [testing.md](testing.md) for commands and the full count.
