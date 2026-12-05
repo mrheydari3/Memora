@@ -1,0 +1,719 @@
+# Memora v4 bug register
+
+Baseline: `2cca58c2d555d1f900392522d3a01cb380f9a2b6`
+Status in this document is the **Phase Zero baseline classification**. Phase One
+entries are updated in place only when the implementation and regression evidence
+exist.
+
+Status vocabulary:
+
+- **CONFIRMED** — source/control-flow evidence establishes the defect; not
+  necessarily reproduced in a browser.
+- **REPRODUCED** — a concrete run produced the stated wrong result.
+- **CONDITIONAL** — real only under a stated environmental or data condition.
+- **INTENTIONAL** — deliberate product/engineering behavior, disclosed in the UI.
+- **ALREADY FIXED** — present in the brief but no longer present at baseline.
+- **NOT REPRODUCIBLE** — inspection or an attempted reproduction did not find the
+  claimed behavior.
+
+## Classification summary
+
+| Status | Count | Bug IDs |
+| --- | ---: | --- |
+| CONFIRMED | 28 | 01–08, 12–16, 18, 21–23, 25, 27–36 |
+| REPRODUCED | 1 | 09 |
+| CONDITIONAL | 5 | 10, 17, 19, 24, 26 |
+| INTENTIONAL | 1 | 20 |
+| ALREADY FIXED | 0 | — |
+| NOT REPRODUCIBLE | 1 | 11 |
+| **Total** | **36** | |
+
+Severity is a delivery priority, not a claim about exploitability: **Critical**
+means data loss or an unusable production path; **High** means a stated learning,
+recovery, or safety behavior is wrong; **Medium** means a functional or trust
+defect with a workaround; **Low** means documented cleanup or a deliberate
+limitation.
+
+## Register
+
+### BUG-01 — Incomplete Vercel build configuration
+
+- **Severity:** High
+- **Status:** CONFIRMED
+- **Affected:** `vercel.json:1-9`, `package.json`, `docs/deployment.md`
+- **Reproduction:** Inspect `vercel.json`; it contains only a rewrite. Run a
+  Vercel build with no project-level build command and observe that the
+  repository does not declare install command, build command, output directory,
+  or a Node constraint.
+- **Expected:** a reproducible Vercel build contract: deterministic install,
+  explicit Expo web export, `dist` output, SPA rewrites, and a supported Node
+  line.
+- **Actual:** Vercel must infer the framework and output; `package.json` has no
+  `engines` field. The rewrite does route deep links, but the build contract is
+  not pinned.
+- **Root cause:** deployment configuration was treated as a hosting detail
+  rather than a checked source file.
+- **Implemented solution:** Phase One adds an explicit Vercel contract and a
+  Node engine constraint.
+- **Regression test:** deployment configuration assertions plus the production
+  export and deep-link checks.
+- **Verification:** `npm run build:web` and `npm run deploy:prepare`; no
+  production Vercel deployment is authorized.
+- **Remaining limitation:** Vercel's hosted build was not run without project
+  credentials.
+
+### BUG-02 — Fragmented application initialization
+
+- **Severity:** High
+- **Status:** CONFIRMED
+- **Affected:** `app/_layout.tsx:55-84`, `app/(tabs)/home.tsx:62-72`,
+  `app/(tabs)/review.tsx:32-39`, `app/(tabs)/practice.tsx:73-81`,
+  `app/session.tsx:43-69`, `app/level/[code].tsx:31-35`,
+  `app/unit/[id].tsx:28-33`, `app/lesson/[id].tsx:25-33`
+- **Reproduction:** Cold-load `/practice` or `/review`; the root waits only for
+  Settings, then each route calls `load()` independently. Some routes render
+  default state before learning hydration; level/unit/lesson call `load()` in
+  the render body.
+- **Expected:** one startup controller coordinates Settings and Learning,
+  exposes Loading/Ready/Error/Recovery, and never mounts a writable route against
+  the empty default store.
+- **Actual:** hydration is scattered across at least sixteen routes. There is no
+  coordinated error or recovery state and no startup timeout.
+- **Root cause:** incremental route migration left each screen responsible for
+  its own store lifecycle.
+- **Implemented solution:** Phase One moves both store loads into the root
+  startup gate, prevents route mounting until both succeed, and adds a timed
+  error/retry state.
+- **Regression test:** startup gate test plus the full browser suite; each route
+  now starts from hydrated state.
+- **Verification:** `npx tsc --noEmit`, `npm test`, `npm run test:e2e`, boot suite.
+- **Remaining limitation:** migration failures still reuse the cached migration
+  promise until BUG-04 is repaired in Phase Two.
+
+### BUG-03 — Active sessions can be overwritten
+
+- **Severity:** High
+- **Status:** CONFIRMED
+- **Affected:** `store/useLearningStore.ts:118-136`,
+  `app/(tabs)/practice.tsx:93-97`, `app/(tabs)/review.tsx:50-52`,
+  `app/lesson/[id].tsx:58-65`
+- **Reproduction:** Start a review, leave the session, open Practice, and start
+  Quick Recall. The persisted review session is replaced without a Resume/New
+  choice.
+- **Expected:** an active session is protected; starting another mode offers
+  Resume, Start New, Discard, or Cancel.
+- **Actual:** `startLesson`, `startReview`, and `startPractice` all commit a new
+  session without checking `state.session`; only the same lesson is protected.
+- **Root cause:** session replacement is a UI policy gap in the store actions.
+- **Implemented solution:** Phase Three.
+- **Regression test:** planned session-replacement matrix.
+- **Verification:** no fix claimed at baseline.
+- **Remaining limitation:** session recovery is otherwise strong for duplicate
+  answers and fixed denominators.
+
+### BUG-04 — Failed migration promise prevents retry
+
+- **Severity:** High
+- **Status:** CONFIRMED
+- **Affected:** `services/storage/appMigration.ts:44-54`,
+  `store/useLearningStore.ts:93-115`
+- **Reproduction:** Make `ensureV4Root` fail, then retry loading in the same page.
+  `inFlight` returns the same resolved `failed` result forever.
+- **Expected:** a failed migration can be retried after the cause is corrected.
+- **Actual:** the failure is cached for the process; only the test reset hook
+  clears it.
+- **Root cause:** the “one attempt per process” guard also caches failures.
+- **Implemented solution:** Phase Two.
+- **Regression test:** planned retry-through-appMigration test.
+- **Verification:** no fix claimed at baseline.
+- **Remaining limitation:** retry/backoff policy is not defined.
+
+### BUG-05 — Concurrent settings updates overwrite each other
+
+- **Severity:** Medium
+- **Status:** CONFIRMED
+- **Affected:** `store/useSettingsStore.ts:51-55`
+- **Reproduction:** Dispatch two partial updates from the same rendered settings
+  snapshot in quick succession. Both write a full settings object; the later
+  write wins.
+- **Expected:** serialized or merged updates.
+- **Actual:** last writer wins and can silently lose the other change.
+- **Root cause:** no settings write queue or revision check.
+- **Implemented solution:** Phase Two.
+- **Regression test:** planned concurrent-update test.
+- **Verification:** no fix claimed at baseline.
+- **Remaining limitation:** save rejection is not surfaced by the Settings UI.
+
+### BUG-06 — Backup export excludes v4 learning progress
+
+- **Severity:** Critical
+- **Status:** CONFIRMED
+- **Affected:** `app/settings/index.tsx:45-97`,
+  `services/storage/appMigration.ts:17-42`
+- **Reproduction:** Export a backup from Settings after completing v4 lessons or
+  reviews. Inspect the JSON; it contains v3 decks/cards/log fields but no
+  `learning.memory`, `learning.reviews`, bookmarks, lessons, practice, mistakes,
+  active session, study log, `lastResult`, or `newByDay`.
+- **Expected:** a versioned backup contains v4 progress, settings, migration
+  metadata, and legacy data needed for restore.
+- **Actual:** the primary v4 progression is omitted; the snapshot is loaded once
+  at mount and can also be stale.
+- **Root cause:** the export path was retained from the v3 backup UI.
+- **Implemented solution:** Phase Two; no export/restore behavior is changed in
+  Phase One.
+- **Regression test:** planned export/restore round-trip.
+- **Verification:** no fix claimed at baseline.
+- **Remaining limitation:** no restore path exists yet.
+
+### BUG-07 — TTS ignores global preferences
+
+- **Severity:** High
+- **Status:** CONFIRMED
+- **Affected:** `components/v4/index.tsx:542-566`, `services/tts.ts:42-69`,
+  `app/session.tsx:373,432`, `app/settings/tts.tsx:86-162`
+- **Reproduction:** Turn Text-to-Speech off, then press a speaker button on Home
+  or a word page. Change the front/back voice languages; the button still speaks
+  `en-US`. Turn automatic playback off and open Listening; it still auto-plays.
+- **Expected:** every audio control honors enabled/mute, language, rate,
+  auto-play, and whole-card preferences.
+- **Actual:** `AudioButton` calls `speak({ language: 'en-US' })` directly;
+  `speakCard()` has no production call sites; Listening bypasses auto-play.
+- **Root cause:** the settings-aware TTS controller was never wired to the v4
+  audio control.
+- **Implemented solution:** Phase Six.
+- **Regression test:** planned settings-to-audio matrix.
+- **Verification:** no fix claimed at baseline.
+- **Remaining limitation:** headless audio output is not acoustically verified.
+
+### BUG-08 — Daily review limit enforced per session
+
+- **Severity:** High
+- **Status:** CONFIRMED
+- **Affected:** `services/engines/session.ts:162-166`,
+  `app/(tabs)/review.tsx:89`
+- **Reproduction:** Set `dailyReviewLimit = 2` with three due words; build a
+  review, complete it, and build again. The second session offers two more
+  reviews even though the daily allowance was already consumed.
+- **Expected:** the daily limit is a day-level allowance, not a per-session cap.
+- **Actual:** the builder only slices the queue by `dailyReviewLimit`; it never
+  subtracts today's scheduled reviews.
+- **Root cause:** the limit is read as a session-size setting.
+- **Implemented solution:** Phase Four.
+- **Regression test:** planned multi-session limit test.
+- **Verification:** no fix claimed at baseline.
+- **Remaining limitation:** no test currently exceeds the limit.
+
+### BUG-09 — Inactive time counted in study duration
+
+- **Severity:** Medium
+- **Status:** REPRODUCED
+- **Affected:** `services/engines/session.ts:643-646,652-653,709-712`
+- **Reproduction:** Start a review and finish it much later without interacting.
+  The engine records `durationMs = now - startedAt`; a 29,940,104 ms gap was
+  produced in the engine run. `pauseSession()` is a no-op.
+- **Expected:** only active study time is recorded; background/paused time is
+  excluded.
+- **Actual:** wall-clock time since session start is recorded as study time.
+- **Root cause:** no active-clock or paused-duration state exists.
+- **Implemented solution:** Phase Three.
+- **Regression test:** planned paused/refresh duration test.
+- **Verification:** engine reproduction only; no browser assertion yet.
+- **Remaining limitation:** the session remains usable; FSRS scheduling is not
+  affected.
+
+### BUG-10 — Practice introduces unseen words into introduction metrics
+
+- **Severity:** Medium
+- **Status:** CONDITIONAL
+- **Affected:** `services/engines/session.ts:182-186,315-323,428`
+- **Condition:** practice uses unseen words, which happens when the pool has
+  fewer than four introduced words and falls back to the level.
+- **Reproduction:** Seed an empty learning state and answer a Quick Recall item.
+  The new memory has `state: "New"` and `introducedAt`, and `newByDay` increments.
+  It is not in `reviewQueue` because `isDue` rejects `New`.
+- **Expected:** practice records exposure/mistakes but does not assign
+  introduction or consume the daily new-word count.
+- **Actual:** the scheduled queue is not changed, but introduction progress and
+  new-word metrics are changed.
+- **Root cause:** practice and lesson paths share the introduction update.
+- **Implemented solution:** Phase Four.
+- **Regression test:** planned practice-on-unseen-word test.
+- **Verification:** no fix claimed at baseline; existing tests assert only that
+  scheduling fields do not change.
+- **Remaining limitation:** the brief’s “scheduled queue” wording overstates the
+  observed mutation; the register records the narrower real defect.
+
+### BUG-11 — Hydration triggered during render
+
+- **Severity:** Low
+- **Status:** NOT REPRODUCIBLE
+- **Affected:** `app/level/[code].tsx:31-35`, `app/unit/[id].tsx:28-33`,
+  `app/lesson/[id].tsx:25-33`
+- **Reproduction:** Inspect every route’s hydration call. The common routes use
+  `useEffect`; the three course-detail routes call `void load()` in the guard
+  branch of the render body.
+- **Expected:** no storage read is initiated as a render side effect.
+- **Actual:** the three course-detail calls are render-body calls, but the root
+  does not mount them before Settings hydration and a storage read is not
+  invoked synchronously inside `load()`; the stated “during render” failure was
+  not reproduced as a state/loop defect.
+- **Root cause:** guard-style hydration in three older routes.
+- **Implemented solution:** Phase One removes the render-body calls while adding
+  the centralized startup gate; Phase Three owns full lifecycle coverage.
+- **Regression test:** startup gate plus route-level hydration checks.
+- **Verification:** no render loop or duplicate read was observed at baseline.
+- **Remaining limitation:** classify narrowly; do not claim a data-loss defect.
+
+### BUG-12 — Practice scope initializes before hydration
+
+- **Severity:** High
+- **Status:** CONFIRMED
+- **Affected:** `app/(tabs)/practice.tsx:76,87-97`
+- **Reproduction:** Store `prefs.level = B2`, cold-load `/practice`; the scope
+  initializes to `A1` and the one-shot effect reads the default state. Quick
+  Recall then builds A1 words.
+- **Expected:** scope initializes from hydrated `prefs.level`.
+- **Actual:** the effect runs once with `[]` dependencies against the default
+  store.
+- **Root cause:** a one-shot effect used before learning hydration.
+- **Implemented solution:** Phase One’s startup gate means the route mounts after
+  learning hydration; Phase Three will make the scope lifecycle explicit and
+  tested.
+- **Regression test:** planned cold-start B2 practice test.
+- **Verification:** source evidence; the e2e seed uses an init script and masks
+  the cold-start ordering.
+- **Remaining limitation:** not claimed fixed until the regression exists.
+
+### BUG-13 — Offline status ignores registration failures
+
+- **Severity:** High
+- **Status:** CONFIRMED
+- **Affected:** `services/install.ts:46-56`, `app/settings/offline.tsx:42-69`
+- **Reproduction:** Abort `/sw.js`, enable Offline cache, and open Settings →
+  Offline. The screen reports Cached/On while registration failed.
+- **Expected:** UI distinguishes registered, cached, unsupported, and failed.
+- **Actual:** status is derived from the preference boolean; the failure is only
+  logged.
+- **Root cause:** no registration result/state model.
+- **Implemented solution:** Phase Seven.
+- **Regression test:** planned failed-registration UI test.
+- **Verification:** no fix claimed at baseline.
+- **Remaining limitation:** no service-worker lifecycle test.
+
+### BUG-14 — Duplicate service-worker registration
+
+- **Severity:** Medium
+- **Status:** CONFIRMED
+- **Affected:** `app/settings/offline.tsx:46-56`, `services/install.ts:46-56`
+- **Reproduction:** Instrument `navigator.serviceWorker.register`; toggle Offline
+  cache from off to on. The toggle handler and the setting effect both call
+  registration.
+- **Expected:** one lifecycle owner and idempotent transitions.
+- **Actual:** duplicate app-level registration work; the browser may deduplicate
+  the underlying registration for the same scope.
+- **Root cause:** two effects own the same side effect.
+- **Implemented solution:** Phase Seven.
+- **Regression test:** planned registration-call count.
+- **Verification:** no fix claimed at baseline.
+- **Remaining limitation:** browser deduplication can hide the duplicate.
+
+### BUG-15 — Unsafe cache and registration deletion
+
+- **Severity:** High
+- **Status:** CONFIRMED
+- **Affected:** `services/install.ts:66-75`, `public/sw.js:36-49`
+- **Reproduction:** Register another worker/cache under the same origin; disable
+  Memora offline cache. `unregisterServiceWorker()` unregisters every
+  registration; cache cleanup removes every `memory-` cache. The service worker
+  activation removes every cache except two exact names.
+- **Expected:** only Memora-owned registrations and caches are removed.
+- **Actual:** cleanup is origin-wide and name-prefix based.
+- **Root cause:** no ownership manifest or scoped registration.
+- **Implemented solution:** Phase Seven.
+- **Regression test:** planned foreign-cache preservation test.
+- **Verification:** no fix claimed at baseline.
+- **Remaining limitation:** test requires a second worker/cache fixture.
+
+### BUG-16 — Unlimited runtime cache growth
+
+- **Severity:** Medium
+- **Status:** CONFIRMED
+- **Affected:** `public/sw.js:53-70`
+- **Reproduction:** Browse many routes/assets with the worker active; inspect
+  `caches.open('memory-runtime').keys()`. Entry count grows with no cap/expiry.
+- **Expected:** bounded cache with eviction.
+- **Actual:** every successful same-origin GET is cached indefinitely.
+- **Root cause:** runtime caching has no budget.
+- **Implemented solution:** Phase Seven.
+- **Regression test:** planned cache-size/eviction test.
+- **Verification:** no fix claimed at baseline.
+- **Remaining limitation:** offline test only proves one shell reload.
+
+### BUG-17 — Stale assets after a shell upgrade
+
+- **Severity:** Medium
+- **Status:** CONDITIONAL
+- **Affected:** `public/sw.js:10-25,53-56`, `docs/deployment.md`
+- **Condition:** a new shell is deployed without changing `memory-v8`, or an old
+  runtime asset remains alongside a new HTML bundle.
+- **Reproduction:** Load version A, deploy version B with the same cache name,
+  reload, then go offline. The old shell/assets can be served.
+- **Expected:** a new build invalidates or replaces the old shell cache.
+- **Actual:** cache identity is a manually maintained constant.
+- **Root cause:** no build-derived cache version.
+- **Implemented solution:** Phase Seven.
+- **Regression test:** planned upgrade/offline test.
+- **Verification:** conditional source evidence; no two-deployment run.
+- **Remaining limitation:** network-first masks this while online.
+
+### BUG-18 — Immediate reload interrupts persistence
+
+- **Severity:** High
+- **Status:** CONFIRMED
+- **Affected:** `store/useLearningStore.ts:60-80`,
+  `services/storage/persistence.ts:550-562`
+- **Reproduction:** Answer and reload in the same turn. The store commits to
+  memory then defers the save behind `writeChain`; the browser can reload before
+  `storage.setItem` is reached. Existing tests wait 500–800 ms.
+- **Expected:** an answer is durable before navigation/reload, or the UI warns
+  that a save is pending.
+- **Actual:** a same-turn reload can resume from the previous step. Not yet
+  reproduced as a browser data-loss event; the race is code-level.
+- **Root cause:** fire-and-forget writes with a deferred chain.
+- **Implemented solution:** Phase Two (durable write/flush protocol).
+- **Regression test:** planned immediate-reload assertion; existing tests do not
+  cover it.
+- **Verification:** no fix claimed at baseline.
+- **Remaining limitation:** localStorage is synchronous underneath, but the app
+  defers it.
+
+### BUG-19 — Quota recovery removes migration backups
+
+- **Severity:** High
+- **Status:** CONDITIONAL
+- **Affected:** `services/storage/persistence.ts:202-238,512-531`
+- **Condition:** a learning save hits quota exhaustion.
+- **Reproduction:** Fill storage, answer a question, and force a quota failure.
+  The retry path prunes `memory:v4:backup:v3` and its card chunks, then saves.
+- **Expected:** valuable backup data is preserved or the user explicitly
+  approves pruning.
+- **Actual:** rollback is destroyed to make the current save fit; the root gets
+  `backupPrunedAt` but the UI does not warn.
+- **Root cause:** quota recovery chooses progress over rollback without consent.
+- **Implemented solution:** Phase Two.
+- **Regression test:** existing `persistence.test.ts:236-264` asserts pruning;
+  a safer policy needs a new test.
+- **Verification:** source and existing test evidence; no browser quota run.
+- **Remaining limitation:** deliberate recovery path, not silent corruption.
+
+### BUG-20 — Haptics intentionally disabled
+
+- **Severity:** Low
+- **Status:** INTENTIONAL
+- **Affected:** `services/haptics.ts:33-43`, `app/settings/index.tsx:153-163`
+- **Reproduction:** Enable haptics and trigger a semantic event. No haptic fires
+  because `HAPTICS_REPAIR_MODE = true`.
+- **Expected:** the temporary repair mode is disclosed and the preference is
+  preserved.
+- **Actual:** disabled consistently; Settings says “In repair.”
+- **Root cause:** deliberate repair-mode switch.
+- **Implemented solution:** none; do not re-enable without device verification.
+- **Regression test:** `haptics-core.test.ts` covers policy, not repair-mode UI.
+- **Verification:** source evidence.
+- **Remaining limitation:** platform behavior is untested.
+
+### BUG-21 — Settings shows obsolete v3 statistics
+
+- **Severity:** Medium
+- **Status:** CONFIRMED
+- **Affected:** `app/settings/index.tsx:45-78,109-113`
+- **Reproduction:** Fresh v4 root; open Settings. The hero ledger shows 0 Cards,
+  0 Decks, and no scheduler even though the A1–C1 course is loaded.
+- **Expected:** current v4 course/progress facts.
+- **Actual:** the ledger is derived from the legacy deck snapshot.
+- **Root cause:** Settings retained its v3 data model.
+- **Implemented solution:** Phase Six.
+- **Regression test:** planned Settings ledger assertion.
+- **Verification:** source evidence.
+- **Remaining limitation:** visual language must be preserved.
+
+### BUG-22 — Displayed review count differs from session size
+
+- **Severity:** Medium
+- **Status:** CONFIRMED
+- **Affected:** `app/(tabs)/review.tsx:42,72-93`,
+  `services/engines/session.ts:162-166,718-722`
+- **Reproduction:** Three due words, daily limit 2. The button says “Review 3
+  words”; the session has two steps.
+- **Expected:** display and button use the actual session size.
+- **Actual:** `dueCount` is uncapped; `buildReviewSession` caps.
+- **Root cause:** two different count derivations.
+- **Implemented solution:** Phase Four.
+- **Regression test:** planned label/session-size assertion.
+- **Verification:** no fix claimed at baseline.
+- **Remaining limitation:** same root as BUG-08.
+
+### BUG-23 — Async audio failures are not shown
+
+- **Severity:** Medium
+- **Status:** CONFIRMED
+- **Affected:** `services/tts.ts:20-30`, `components/v4/index.tsx:553-560`,
+  `app/settings/tts.tsx:86-94`
+- **Reproduction:** Make `Speech.speak` reject. `AudioButton` wraps the call in a
+  synchronous try/catch and discards the returned promise; no visible failure
+  state appears.
+- **Expected:** unsupported speech/playback failure is visible and non-blocking.
+- **Actual:** console warning or unhandled rejection; only synchronous throws set
+  the failed flag.
+- **Root cause:** async result ignored at every call site.
+- **Implemented solution:** Phase Six.
+- **Regression test:** planned rejected-speech test.
+- **Verification:** no fix claimed at baseline.
+- **Remaining limitation:** headless audio is not acoustically verified.
+
+### BUG-24 — Matching timer conflict
+
+- **Severity:** Medium
+- **Status:** CONDITIONAL
+- **Affected:** `app/session.tsx:660-667`
+- **Condition:** a wrong pair is followed by a new round/selection within 520 ms.
+- **Reproduction:** Trigger a wrong match, then begin the next round and select a
+  cell before the 520 ms timeout. The old timer clears the new selection/wrong
+  state.
+- **Expected:** stale timers are cancelled on step change.
+- **Actual:** no timer id or cleanup; only state is reset on `wordId`.
+- **Root cause:** screen-local timeout without lifecycle ownership.
+- **Implemented solution:** Phase Three.
+- **Regression test:** planned fast matching round test.
+- **Verification:** existing practice helper waits 650 ms and masks it.
+- **Remaining limitation:** not browser-reproduced at baseline.
+
+### BUG-25 — Screens render unhydrated default state
+
+- **Severity:** High
+- **Status:** CONFIRMED
+- **Affected:** `app/(tabs)/review.tsx:32-54`,
+  `app/(tabs)/practice.tsx:72-106`, `app/(tabs)/profile.tsx:51-70`,
+  `app/saved.tsx:12-24`, `app/achievements.tsx:39-51`
+- **Reproduction:** Cold-load those routes with stored progress. Before
+  hydration they show zero/none/default values; Review and Practice controls are
+  active. `practice` can start from the empty state.
+- **Expected:** render a loading state until learning hydration succeeds.
+- **Actual:** no `!loaded` guard in these routes; they compute from defaults.
+- **Root cause:** inconsistent route hydration guards.
+- **Implemented solution:** Phase One’s startup gate prevents the empty store
+  from reaching these routes; Phase Three will add route-level lifecycle tests.
+- **Regression test:** planned cold-load assertions for each route.
+- **Verification:** source evidence; skeleton tests cover Home only.
+- **Remaining limitation:** not independently fixed per route until tested.
+
+### BUG-26 — Incorrect install status
+
+- **Severity:** Medium
+- **Status:** CONDITIONAL
+- **Affected:** `services/install.ts:17-39`, `app/settings/offline.tsx:41-60`
+- **Condition:** a stale `pwaInstalled` flag exists while the app is opened in a
+  normal tab, or the installed app was removed.
+- **Reproduction:** Set `memory:settings.pwaInstalled = true` in a browser tab;
+  Settings reports Installed although `display-mode` is browser.
+- **Expected:** current install state, with truthful iOS/Safari guidance.
+- **Actual:** persisted past-install flag is treated as proof.
+- **Root cause:** install detection is initialized only at boot and never
+  cleared.
+- **Implemented solution:** Phase Seven.
+- **Regression test:** planned stale-flag test.
+- **Verification:** conditional source evidence.
+- **Remaining limitation:** real Safari install flow unavailable.
+
+### BUG-27 — Invalid settings JSON silently falls back to defaults
+
+- **Severity:** Medium
+- **Status:** CONFIRMED
+- **Affected:** `data/repository.ts:27-35`, `store/useSettingsStore.ts:36-45`
+- **Reproduction:** Write malformed JSON to `memory:settings`, reload, change a
+  setting. The app uses defaults and overwrites the malformed value with no
+  error.
+- **Expected:** corrupt settings are distinguished from missing settings and can
+  be recovered.
+- **Actual:** parse failure becomes `null`; defaults are installed and later
+  written.
+- **Root cause:** repository conflates absent and invalid data.
+- **Implemented solution:** Phase Two.
+- **Regression test:** planned corrupt-settings test.
+- **Verification:** no fix claimed at baseline.
+- **Remaining limitation:** valid JSON with wrong fields also lacks schema
+  validation.
+
+### BUG-28 — Corrupt or unsupported v4 root can trigger unsafe legacy migration
+
+- **Severity:** Critical
+- **Status:** CONFIRMED
+- **Affected:** `services/storage/migrate.ts:412-451`,
+  `services/storage/persistence.ts:475-482`
+- **Reproduction:** Put a version-5 or malformed `memory:v4:root` alongside a v3
+  install; boot. The invalid root falls through, v3 is read, a backup is made,
+  and a new v4 root replaces the invalid root.
+- **Expected:** newer/unsupported roots enter recovery and are never overwritten
+  by legacy migration.
+- **Actual:** the invalid/newer root is only preserved inside the v3 backup,
+  which is not the active source of truth.
+- **Root cause:** version recognition treats everything not exactly v4 as “no
+  usable root.”
+- **Implemented solution:** Phase Two.
+- **Regression test:** existing test asserts corrupt-root replacement; a new test
+  must assert unsupported-version recovery.
+- **Verification:** no fix claimed at baseline.
+- **Remaining limitation:** no v3 install means the save path later refuses the
+  corrupt root, leaving an empty UI.
+
+### BUG-29 — Concurrent tabs overwrite progress
+
+- **Severity:** Critical
+- **Status:** CONFIRMED
+- **Affected:** `services/storage/persistence.ts:554-562`,
+  `store/useLearningStore.ts:60-80`
+- **Reproduction:** Open two tabs, answer in each, let both save. Each tab holds a
+  full state and writes the full root; the last writer wins.
+- **Expected:** tabs detect external writes or serialize/merge safely.
+- **Actual:** no `storage` event, BroadcastChannel, lock, or revision check.
+- **Root cause:** write serialization is per JS context only.
+- **Implemented solution:** Phase Two.
+- **Regression test:** planned two-tab conflict test.
+- **Verification:** no fix claimed at baseline.
+- **Remaining limitation:** chunk generations also need reconciliation.
+
+### BUG-30 — Fixed 24-hour streaks fail across DST
+
+- **Severity:** Medium
+- **Status:** CONFIRMED
+- **Affected:** `services/engines/stats.ts:121-134`,
+  `services/engines/format.ts:42-46`
+- **Reproduction:** In `TZ=Europe/Berlin`, reviews on 2026-03-28, 2026-03-29 and
+  2026-03-30 produce streak 2, not 3, because midnights differ by 23 hours.
+- **Expected:** local calendar-day streak arithmetic.
+- **Actual:** subtracts fixed `86_400_000` milliseconds.
+- **Root cause:** streak code uses durations instead of date keys.
+- **Implemented solution:** Phase Five.
+- **Regression test:** planned Berlin spring/fall DST cases.
+- **Verification:** engine reproduction supplied by the engine audit; no browser
+  run.
+- **Remaining limitation:** other time zones need the same table-driven test.
+
+### BUG-31 — Scheduled-review achievements include lesson answers
+
+- **Severity:** Medium
+- **Status:** CONFIRMED
+- **Affected:** `services/engines/session.ts:405-417`,
+  `services/engines/stats.ts:244,298-331`
+- **Reproduction:** Seed one review event with `source: 'lesson'`; the
+  `first-review` achievement is earned even though no scheduled review occurred.
+- **Expected:** scheduled-review milestones count only `source === 'review'` or
+  are renamed.
+- **Actual:** `totalReviews` is the length of all review events.
+- **Root cause:** source is not separated in the achievement inputs.
+- **Implemented solution:** Phase Five.
+- **Regression test:** planned lesson-only achievement test.
+- **Verification:** no fix claimed at baseline.
+- **Remaining limitation:** lesson activity should remain available to lesson
+  metrics.
+
+### BUG-32 — Review forecasts omit overdue workload
+
+- **Severity:** High
+- **Status:** CONFIRMED
+- **Affected:** `services/engines/stats.ts:139-172,181`,
+  `app/statistics.tsx:147`
+- **Reproduction:** One introduced Review memory due yesterday. `overdue = 1`
+  but the seven-day forecast is `[0,0,0,0,0,0,0]` because the key is before
+  today.
+- **Expected:** forecast includes overdue work in the actionable first bucket or
+  exposes an overdue bucket.
+- **Actual:** only keys starting today are read.
+- **Root cause:** forecast buckets omit past-due memory.
+- **Implemented solution:** Phase Five.
+- **Regression test:** planned overdue forecast assertion.
+- **Verification:** no fix claimed at baseline.
+- **Remaining limitation:** UI copy must match the chosen correction.
+
+### BUG-33 — Startup screen shows diagnostic success via predetermined timers
+
+- **Severity:** Medium
+- **Status:** CONFIRMED
+- **Affected:** `public/index.html:703,720,858-864,904-922`
+- **Reproduction:** Load `/` and watch. At fixed 280/720/1120/1580/2600 ms the
+  screen changes to “Neural baseline locked,” “PASSED,” “Zero Telemetry,”
+  “21-Param Matrix,” and “On-device · 0ms”; none is measured.
+- **Expected:** neutral loading copy or real measured startup states.
+- **Actual:** predetermined diagnostic success claims and stale `SYSTEM v3.2.0`.
+- **Root cause:** the marketing-style boot animation was left in the document.
+- **Implemented solution:** Phase Nine; Phase One preserves the visual shell and
+  removes only the automation bypass.
+- **Regression test:** planned document copy/state test.
+- **Verification:** source and exported `dist/index.html`.
+- **Remaining limitation:** no real measured state model yet.
+
+### BUG-34 — Automated browser startup bypass
+
+- **Severity:** High
+- **Status:** CONFIRMED
+- **Affected:** `public/index.html:831-839`, `tests/boot/mount.spec.ts:52-80`
+- **Reproduction:** Open the production document in Playwright without
+  `?boot=1`. `navigator.webdriver` is true, so the launch layer is removed
+  immediately; only the one boot test with `?boot=1` sees the real hold. The
+  test assertion also expects removed v3 copy.
+- **Expected:** automation exercises the same startup sequence as a user, with
+  no bypass.
+- **Actual:** the document has a deliberate `navigator.webdriver` bypass.
+- **Root cause:** test-speed escape hatch placed in production HTML.
+- **Implemented solution:** Phase One removes the bypass and the query escape;
+  browser helpers wait for the real launch layer before interacting.
+- **Regression test:** boot suite runs the normal URL and asserts the real hold;
+  e2e helper waits for real startup.
+- **Verification:** boot suite 5/5 and full browser suite.
+- **Remaining limitation:** real iOS/PWA startup remains unverified.
+
+### BUG-35 — Outdated offline test route
+
+- **Severity:** Low
+- **Status:** CONFIRMED
+- **Affected:** `tests/boot/offline.spec.ts:31`
+- **Reproduction:** Navigate to `/offline`; the app has no such route, so the SPA
+  fallback/not-found is loaded. The test only checks generic body text.
+- **Expected:** `/settings/offline` and its real content.
+- **Actual:** the test passes against a route that does not exist.
+- **Root cause:** test was not updated when Settings moved under `/settings`.
+- **Implemented solution:** Phase One startup/offline verification; full offline
+  interaction is Phase Seven.
+- **Regression test:** offline spec targets `/settings/offline`.
+- **Verification:** boot suite.
+- **Remaining limitation:** service-worker interaction still needs BUG-36 work.
+
+### BUG-36 — Offline test bypasses real settings interaction
+
+- **Severity:** Medium
+- **Status:** CONFIRMED
+- **Affected:** `tests/boot/offline.spec.ts:36-53`,
+  `app/settings/offline.tsx`
+- **Reproduction:** Break `registerServiceWorker`; the boot test still registers
+  `/sw.js` itself and passes. It never toggles the setting or checks persisted
+  state.
+- **Expected:** drive the real Settings → Offline control, then assert worker,
+  cache, and preference.
+- **Actual:** direct `navigator.serviceWorker.register` bypasses the product
+  path.
+- **Root cause:** test predates the Settings interaction.
+- **Implemented solution:** Phase Seven.
+- **Regression test:** planned UI-driven offline test.
+- **Verification:** no fix claimed at baseline.
+- **Remaining limitation:** real offline install on iOS is unavailable.
+
+## Cross-cutting evidence notes
+
+- The engine was exercised with Node's TypeScript resolver for BUG-09/10 and
+  the statistics functions; no production browser was modified for these
+  investigations.
+- No bug is marked ALREADY FIXED at baseline.
+- The five conditional items are not downgraded to “not a bug”: they are real
+  under the stated conditions and need tests before any repair is accepted.
+- A green existing suite is not evidence that these entries are absent. The
+  existing tests miss every one of the critical data-loss paths above.

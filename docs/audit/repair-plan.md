@@ -1,0 +1,264 @@
+# Memora v4 repair plan
+
+Baseline: `2cca58c2d555d1f900392522d3a01cb380f9a2b6`
+Branch: `repair/v4-audit`
+Plan owner: audit/repair pass
+Production policy: **no production deployment or publish in this pass**. A local
+production export and, at most, an explicitly authorized preview are the limit.
+
+The register is the authority for individual bug evidence:
+[bug-register.md](./bug-register.md). This plan sequences the work, records
+dependencies, and states what will count as done.
+
+## Principles
+
+1. Preserve Nocturne Focus, English UI, Persian RTL content, word ids, user
+   progress, and local-first behavior.
+2. Do not remove functionality or weaken assertions to obtain green tests.
+3. Reproduce or establish control-flow evidence before changing behavior.
+4. Make the smallest reliable change; add a regression test where practical.
+5. Separate audit facts from inferred risks and from device/browser boundaries.
+6. Do not deploy to production. A preview is optional and requires explicit
+   authorization.
+
+## Priority model
+
+| Priority | Meaning | Examples |
+| --- | --- | --- |
+| P0 | Data loss, unsafe migration, or production startup cannot be trusted | BUG-01, 02, 06, 18, 28, 29, 34 |
+| P1 | Learning/session behavior or stated recovery behavior is wrong | BUG-03, 04, 08, 09, 12, 13, 15, 25, 32 |
+| P2 | Trust, settings, accessibility, or PWA correctness | BUG-05, 07, 10, 14, 16, 17, 19, 21, 22, 23, 26, 27, 30, 31, 33 |
+| P3 | Cleanup, documentation, low-risk test debt | BUG-11, 20, 24, 35, 36 |
+
+## Phase One — Deployment and production startup
+
+**Scope:** BUG-01, BUG-02, BUG-34. Remove the Phase One test-environment
+failure where it is a stale assertion (the boot spec), not an application
+defect.
+
+### Work
+
+1. **BUG-01 — explicit Vercel contract**
+   - Pin install (`npm ci`), build (`npm run build:web`), and output (`dist`) in
+     `vercel.json`.
+   - Keep extensionless SPA rewrites; do not rewrite asset paths.
+   - Declare the supported Node engine range in `package.json`.
+   - Validate the production export and deployed-bundle file set locally.
+2. **BUG-02 — centralized startup**
+   - Load Settings and Learning once from the root startup controller.
+   - Mount routes only after both are loaded; never expose the writable default
+     learning store as a recovery path.
+   - Expose Loading, Ready, Error, and Recovery. Add a bounded startup timeout.
+   - Retry both stores from the recovery action.
+   - Remove render-body hydration calls from course-detail routes while the gate
+     is introduced.
+   - Keep the existing launch skeleton visual and the real content hand-off.
+3. **BUG-34 — real automated startup**
+   - Remove the `navigator.webdriver` bypass and the `?boot=1` escape hatch from
+     `public/index.html`.
+   - Make the boot test exercise `/home` normally.
+   - Update browser helpers to wait for the real launch layer before interacting.
+   - Update the stale boot assertion to current v4 Home copy.
+   - Do not replace the production static boot with a test-only remove call.
+
+### Dependencies
+
+- BUG-01 is independent.
+- BUG-02 depends on understanding the existing Settings and Learning errors; it
+  must not claim to fix BUG-04 (cached migration retry).
+- BUG-34 must land with test-helper updates or the e2e suite will interact with
+  the launch layer.
+
+### Risks
+
+- Root hydration increases startup work on every route, including Settings. It
+  is the correct safety trade-off but must be measured.
+- The real launch hold will slow automation by roughly three seconds per load;
+  tests must wait on state, not hard-coded sleeps.
+- A failed migration remains retry-cached until Phase Two; the recovery screen
+  must not promise a retry that cannot work.
+- Removing the bypass exposes the fake boot claims (BUG-33); do not silently
+  reinterpret that fix as solving BUG-33.
+
+### Acceptance
+
+- `vercel.json` declares install, build, output, and SPA behavior; `package.json`
+  declares the supported Node engine.
+- Cold load waits for both Settings and Learning; no route renders default
+  learning state on a cold load.
+- Startup failure shows a visible error with actionable recovery and does not
+  mount the app.
+- Startup timeout ends in the error state rather than indefinite skeleton.
+- Boot suite passes against the production export without a webdriver/query
+  bypass.
+- Full Chromium e2e still passes; no test-only storage bypass was added.
+- Local production export and `deploy:prepare` pass.
+- No production deploy or publish.
+
+## Phase Two — Storage, migration, and data integrity
+
+**Scope:** BUG-04, 05, 06, 18, 19, 27, 28, 29.
+
+1. Make failed migration attempts retryable without racing a second migration.
+2. Serialize settings writes and merge concurrent partial updates.
+3. Add a versioned backup that includes every v4 learning field and migration
+   metadata; add validated restore with confirmation.
+4. Add a durable write/flush path for answer-triggered saves and test immediate
+   reload.
+5. Replace silent backup pruning with an explicit, safe quota policy; preserve
+   recovery data where possible.
+6. Distinguish missing, corrupt, unsupported, and valid settings/root data.
+7. Reject newer/unsupported roots with a recovery state; never migrate over
+   them.
+8. Add cross-tab coordination (`storage` event, lock, or revision token) and
+   test two tabs.
+
+**Dependencies:** Phase One startup gate; backup/restore design before changing
+migration behavior.
+
+**Risks:** any storage change can destroy user progress. Every migration/restore
+path needs a fixture and rollback test. Do not delete legacy keys.
+
+**Acceptance:** backup round-trip includes all required fields; corrupt and
+unsupported roots remain untouched; failed migration retry is bounded and
+recoverable; immediate reload test passes; two-tab conflict test fails the
+unsafe path and passes the chosen strategy; quota path is visible and tested.
+
+## Phase Three — Session lifecycle
+
+**Scope:** BUG-03, 09, 11, 12, 24, 25.
+
+- Implement explicit IDLE → INITIALIZING → ACTIVE → PAUSED → RESUMING →
+  COMPLETED states.
+- Protect active sessions from replacement; offer Resume/Start New/Discard/
+  Cancel.
+- Track active duration, not wall-clock duration.
+- Restore index, answers, feedback, matching state, and timers safely.
+- Cancel matching timers on step changes.
+- Add route-level loading guards and tests for cold-start routes.
+- Preserve the current centered full-height choice layout.
+
+**Acceptance:** replacement test, paused-duration test, fast matching round test,
+cold-load route tests, duplicate answer/rate tests, and reload/resume tests all
+pass.
+
+## Phase Four — Learning engine and FSRS
+
+**Scope:** BUG-08, 10, 22.
+
+- Make the daily review limit a day-level allowance.
+- Keep practice exposure separate from introduction and scheduled review.
+- Use one count for Review UI and session size.
+- Audit FSRS interval previews against actual outcomes, overdue handling, empty
+  pools, invalid ids, and Persian normalization.
+- Preserve all word ids and historical memory parameters.
+
+**Acceptance:** multi-session limit, practice-on-unseen-word, display/session
+size, FSRS interval, empty-pool, and malformed-session tests pass.
+
+## Phase Five — Statistics and intelligence
+
+**Scope:** BUG-30, 31, 32.
+
+- Replace fixed-millisecond streak arithmetic with calendar-day keys.
+- Separate scheduled-review accuracy/achievements from lesson answers.
+- Include overdue work in the actionable forecast.
+- Test Europe/Berlin DST transitions and other zones.
+- Preserve the existing stats UI except where copy must match corrected data.
+
+**Acceptance:** DST tests pass in both directions; lesson-only events do not earn
+scheduled-review achievements; overdue forecast test passes; existing stats e2e
+still passes.
+
+## Phase Six — Settings, TTS, audio, haptics
+
+**Scope:** BUG-07, 20, 21, 23.
+
+- Wire every TTS control through one settings-aware controller.
+- Respect rate, language, autoplay, mute, and whole-card preference.
+- Surface async audio failures without unhandled rejections.
+- Replace obsolete v3 Settings statistics with truthful v4 facts.
+- Keep haptics repair mode documented and disabled until platform verification.
+
+**Acceptance:** functional TTS settings test, async failure test, accurate
+Settings ledger test, and no regression to accessibility.
+
+## Phase Seven — PWA and offline
+
+**Scope:** BUG-13, 14, 15, 16, 17, 26, 35, 36.
+
+- Centralize service-worker lifecycle and expose registration/cache state.
+- Remove duplicate registration.
+- Restrict cache/registration deletion to Memora ownership.
+- Bound runtime cache with an eviction policy.
+- Derive cache identity from the build and test upgrade.
+- Correct install detection and Safari guidance.
+- Drive the real `/settings/offline` controls in tests.
+
+**Acceptance:** registration failure UI, foreign-cache preservation, bounded
+cache, shell upgrade/offline, install-status, and UI-driven offline tests pass.
+
+## Phase Eight — UI/UX and accessibility
+
+- Audit every route at 320/375/390/430/768/1024/1440/1920 and 100/150/200% text.
+- Verify navigation/history, deep links, sheets, focus, RTL, reduced motion,
+  safe areas, keyboard, and empty/error/recovery states.
+- Preserve the approved centered choice layout, typing layout, and matching grid.
+- Keep 44px targets and zero axe violations.
+
+**Acceptance:** route matrix, zoom/clipping checks, keyboard flow, and axe suite
+pass without weakened assertions.
+
+## Phase Nine — Performance and architecture cleanup
+
+**Scope:** BUG-33 plus the repository audit findings.
+
+- Replace predetermined boot success claims with neutral copy or measured state.
+- Reconcile `public/index.html` with `app/+html.tsx`.
+- Resolve the duplicate prototype engine tree and stale v3 audit scripts.
+- Remove the tracked generated zip only after dependency/history analysis.
+- Measure current startup, parsing, session responsiveness, and large-history
+  statistics before claiming a speedup.
+- Set budgets from measurements, not estimates.
+
+**Acceptance:** boot copy is truthful; one document source is documented; large
+history performance has current numbers; no generated archive remains in the
+source tree; no production behavior removed.
+
+## Phase Ten — Comprehensive regression
+
+Run, on the final tree:
+
+```bash
+npm ci
+npx tsc --noEmit
+npm test
+npm run test:surfaces
+npm run test:fixtures
+npm run check:design
+npm run build:web
+npm run test:e2e
+npm run test:boot
+```
+
+Browser tests should cover the exported production build. Chromium is available;
+Firefox/WebKit and real iOS Safari/PWA remain limitations unless a real device or
+browser is provided. Every confirmed bug needs a regression test or a documented
+reason why one is impractical.
+
+**Acceptance:** all runnable gates pass; failures are reported with their exact
+blocker; no test is skipped to hide a defect; no success is claimed for an
+unrun browser/device; no deploy.
+
+## Release boundary
+
+This pass does **not** authorize a production deployment. A local export plus
+the deploy-preparation check is the maximum without explicit approval. The
+release-readiness document will be written only after the phases above have
+evidence; green Phase One tests do not establish v4 release readiness.
+
+## Current next task
+
+Phase One only: implement BUG-01, BUG-02, and BUG-34, add their regression
+coverage, rerun every required command, and commit the audit docs and each fix
+separately on `repair/v4-audit`.
