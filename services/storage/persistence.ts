@@ -63,14 +63,29 @@ export type LearningSaveResult =
       rootBytes: number;
       payloadBytes: number;
       prunedBackup: boolean;
+      revision: number;
+      trimmed: StorageTrim;
     }
   | {
       ok: false;
       mode: 'root' | 'chunked';
       rootBytes: number;
       prunedBackup: boolean;
+      /** A newer tab wrote first; this save was not applied. */
+      conflict?: true;
+      currentRevision?: number;
+      trimmed: StorageTrim;
       error: SaveErrorDetail;
     };
+
+export type StorageTrim = {
+  /** Orphaned progress chunks from an older generation. */
+  progressKeys: number;
+  /** The v3 rollback backup, removed only after the chunk pass is insufficient. */
+  backup: boolean;
+};
+
+const EMPTY_TRIM: StorageTrim = { progressKeys: 0, backup: false };
 
 class StorageStepError extends Error {
   readonly cause: unknown;
@@ -89,6 +104,7 @@ class StorageStepError extends Error {
 }
 
 let writeChain: Promise<unknown> = Promise.resolve();
+let pendingWrites = 0;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -110,6 +126,27 @@ function parseRoot(raw: string | null): StorageV4 | null {
   } catch {
     return null;
   }
+}
+
+/** The revision is optional on roots written before cross-tab coordination. */
+export function rootRevision(root: StorageV4): number {
+  return typeof root.revision === 'number' && Number.isFinite(root.revision)
+    ? root.revision
+    : 0;
+}
+
+export async function readStoredV4Root(
+  storage: LearningStorage
+): Promise<StorageV4 | null> {
+  return parseRoot(await storage.getItem(V4_ROOT_KEY));
+}
+
+/** Atomic root write used by explicit restore; callers must validate the root. */
+export async function writeV4Root(
+  storage: LearningStorage,
+  root: StorageV4
+): Promise<number> {
+  return writeRootAtomically(storage, root);
 }
 
 function asNumber(value: unknown): number | undefined {
@@ -260,6 +297,32 @@ async function removeGeneration(
   await removeKeys(storage, [...keys]);
 }
 
+/**
+ * Quota policy: first remove only orphaned progress generations and a stale
+ * temp root. The live root's chunks are never candidates. The v3 backup is a
+ * separate, later step and is reported to the UI.
+ */
+export async function trimStaleProgress(
+  storage: LearningStorage,
+  root: StorageV4
+): Promise<number> {
+  let removed = 0;
+  const keys = await allKeys(storage);
+  if (keys && root.progress) {
+    const stale = keys.filter(
+      (key) => key.startsWith(V4_PROGRESS_PREFIX) && !key.startsWith(root.progress!.prefix)
+    );
+    await removeKeys(storage, stale);
+    removed = stale.length;
+  }
+  try {
+    await storage.removeItem(V4_ROOT_TEMP_KEY);
+  } catch {
+    // A stale temp is best-effort cleanup.
+  }
+  return removed;
+}
+
 async function writeRootAtomically(storage: LearningStorage, root: StorageV4): Promise<number> {
   const serialized = JSON.stringify(root);
   try {
@@ -352,11 +415,15 @@ async function writeMonolith(
   storage: LearningStorage,
   base: StorageV4,
   state: AppState,
+  trimmed: StorageTrim,
   prunedBackupAt?: string
 ): Promise<LearningSaveResult> {
+  const revision = rootRevision(base) + 1;
   const next: StorageV4 = {
     ...base,
     learning: state,
+    revision,
+    updatedAt: new Date().toISOString(),
     ...(prunedBackupAt ? { backupPrunedAt: prunedBackupAt } : {}),
   };
   delete next.progress;
@@ -367,6 +434,8 @@ async function writeMonolith(
     rootBytes: JSON.stringify(next).length,
     payloadBytes,
     prunedBackup: Boolean(prunedBackupAt),
+    revision,
+    trimmed,
   };
 }
 
@@ -375,8 +444,10 @@ async function writeChunked(
   base: StorageV4,
   state: AppState,
   rootBytes: number,
+  trimmed: StorageTrim,
   prunedBackupAt?: string
 ): Promise<LearningSaveResult> {
+  const revision = rootRevision(base) + 1;
   const generation = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
   const prefix = `${V4_PROGRESS_PREFIX}${generation}:`;
   const memoryPrefix = `${prefix}m:`;
@@ -431,6 +502,8 @@ async function writeChunked(
     ...base,
     learning: shell,
     progress: descriptor,
+    revision,
+    updatedAt: new Date().toISOString(),
     ...(prunedBackupAt ? { backupPrunedAt: prunedBackupAt } : {}),
   };
 
@@ -445,6 +518,8 @@ async function writeChunked(
       rootBytes,
       payloadBytes,
       prunedBackup: Boolean(prunedBackupAt),
+      revision,
+      trimmed,
     };
   } catch (error) {
     await removeKeys(storage, written);
@@ -458,15 +533,202 @@ async function writeOnce(
   state: AppState,
   mode: 'root' | 'chunked',
   rootBytes: number,
+  trimmed: StorageTrim,
   prunedBackupAt?: string
 ): Promise<LearningSaveResult> {
   if (mode === 'chunked') {
-    return writeChunked(storage, base, state, rootBytes, prunedBackupAt);
+    return writeChunked(storage, base, state, rootBytes, trimmed, prunedBackupAt);
   }
-  return writeMonolith(storage, base, state, prunedBackupAt);
+  return writeMonolith(storage, base, state, trimmed, prunedBackupAt);
 }
 
-async function persist(state: AppState, storage: LearningStorage): Promise<LearningSaveResult> {
+function conflictResult(
+  root: StorageV4,
+  mode: 'root' | 'chunked',
+  rootBytes: number
+): LearningSaveResult {
+  return {
+    ok: false,
+    conflict: true,
+    currentRevision: rootRevision(root),
+    mode,
+    rootBytes,
+    prunedBackup: false,
+    trimmed: EMPTY_TRIM,
+    error: {
+      name: 'VersionConflict',
+      message: 'A newer tab saved this library first.',
+      quotaExceeded: false,
+      stage: 'version-conflict',
+      rootBytes,
+    },
+  };
+}
+
+type SyncStorage = {
+  getItem: (key: string) => string | null;
+  setItem: (key: string, value: string) => void;
+  removeItem: (key: string) => void;
+};
+
+function browserStorage(): SyncStorage | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const storage = window.localStorage;
+    // Access can throw in private mode or when storage is blocked.
+    const probe = '__memora_probe__';
+    storage.setItem(probe, '1');
+    storage.removeItem(probe);
+    return storage;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The common answer save is a monolith well under the chunk limit. Writing it
+ * through localStorage synchronously closes the reload race in BUG-18 instead of
+ * waiting for the async write chain. Chunked or unavailable storage falls back
+ * to the normal path, which owns quota recovery and notices.
+ */
+function persistMonolithSynchronously(
+  state: AppState,
+  expectedRevision?: number
+): LearningSaveResult | null {
+  const storage = browserStorage();
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(V4_ROOT_KEY);
+    const root = raw === null ? freshRoot(new Date()) : parseRoot(raw);
+    if (!root) return null;
+    if (expectedRevision !== undefined && rootRevision(root) > expectedRevision) {
+      return conflictResult(root, root.progress ? 'chunked' : 'root', 0);
+    }
+    const fullRoot: StorageV4 = { ...baseRoot(root), learning: state };
+    const rootBytes = JSON.stringify(fullRoot).length;
+    if (root.progress || rootBytes > ROOT_MONOLITH_LIMIT_BYTES) {
+      return persistChunkedSynchronously(storage, root, state, rootBytes);
+    }
+    const revision = rootRevision(root) + 1;
+    const next: StorageV4 = {
+      ...fullRoot,
+      revision,
+      updatedAt: new Date().toISOString(),
+    };
+    const payload = JSON.stringify(next);
+    storage.setItem(V4_ROOT_TEMP_KEY, payload);
+    storage.setItem(V4_ROOT_KEY, payload);
+    try {
+      storage.removeItem(V4_ROOT_TEMP_KEY);
+    } catch {
+      // The root is already committed; the next save overwrites the temp.
+    }
+    return {
+      ok: true,
+      mode: 'root',
+      rootBytes,
+      payloadBytes: payload.length,
+      prunedBackup: false,
+      revision,
+      trimmed: EMPTY_TRIM,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Same generation-scoped chunk format as the async path, written in one turn. */
+function persistChunkedSynchronously(
+  storage: SyncStorage,
+  base: StorageV4,
+  state: AppState,
+  rootBytes: number
+): LearningSaveResult | null {
+  const revision = rootRevision(base) + 1;
+  const generation = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
+  const prefix = `${V4_PROGRESS_PREFIX}${generation}:`;
+  const memoryPrefix = `${prefix}m:`;
+  const reviewPrefix = `${prefix}r:`;
+  const memoryChunks = chunkItems(Object.entries(state.memory));
+  const reviewChunks = chunkItems(state.reviews);
+  const descriptor: V4ProgressDescriptor = {
+    version: 1,
+    generation,
+    prefix,
+    memory: {
+      prefix: memoryPrefix,
+      chunks: memoryChunks.length,
+      count: Object.keys(state.memory).length,
+    },
+    reviews: { prefix: reviewPrefix, chunks: reviewChunks.length, count: state.reviews.length },
+  };
+  const written: string[] = [];
+
+  try {
+    for (let index = 0; index < memoryChunks.length; index += 1) {
+      const key = `${memoryPrefix}${index}`;
+      storage.setItem(key, JSON.stringify({ items: memoryChunks[index] }));
+      written.push(key);
+    }
+    for (let index = 0; index < reviewChunks.length; index += 1) {
+      const key = `${reviewPrefix}${index}`;
+      storage.setItem(key, JSON.stringify({ items: reviewChunks[index] }));
+      written.push(key);
+    }
+
+    const { memory: _memory, reviews: _reviews, ...learningShell } = state;
+    const shell: AppState = { ...learningShell, memory: {}, reviews: [] };
+    const next: StorageV4 = {
+      ...base,
+      learning: shell,
+      progress: descriptor,
+      revision,
+      updatedAt: new Date().toISOString(),
+    };
+    const payload = JSON.stringify(next);
+    storage.setItem(V4_ROOT_TEMP_KEY, payload);
+    storage.setItem(V4_ROOT_KEY, payload);
+    try {
+      storage.removeItem(V4_ROOT_TEMP_KEY);
+      if (base.progress) {
+        for (let index = 0; index < base.progress.memory.chunks; index += 1) {
+          storage.removeItem(`${base.progress.memory.prefix}${index}`);
+        }
+        for (let index = 0; index < base.progress.reviews.chunks; index += 1) {
+          storage.removeItem(`${base.progress.reviews.prefix}${index}`);
+        }
+      }
+    } catch {
+      // The new root is committed; old chunks are harmless until the next prune.
+    }
+    return {
+      ok: true,
+      mode: 'chunked',
+      rootBytes,
+      payloadBytes: payload.length,
+      prunedBackup: false,
+      revision,
+      trimmed: EMPTY_TRIM,
+    };
+  } catch {
+    for (const key of written) {
+      try {
+        storage.removeItem(key);
+      } catch {
+        // Best-effort cleanup; the old root still points at its own generation.
+      }
+    }
+    return null;
+  }
+}
+
+async function persist(
+  state: AppState,
+  storage: LearningStorage,
+  expectedRevision?: number
+): Promise<LearningSaveResult> {
+  const synchronous = persistMonolithSynchronously(state, expectedRevision);
+  if (synchronous) return synchronous;
   let rootBytes = 0;
   let mode: 'root' | 'chunked' = 'root';
   let firstError: unknown = null;
@@ -488,8 +750,14 @@ async function persist(state: AppState, storage: LearningStorage): Promise<Learn
     // a monolithic key would repeat the failure that moved it to chunks.
     mode = root.progress || fullBytes > ROOT_MONOLITH_LIMIT_BYTES ? 'chunked' : 'root';
 
+    // A storage event may have delivered a newer root while this tab was
+    // editing. Never replace it with this stale full snapshot.
+    if (expectedRevision !== undefined && rootRevision(root) > expectedRevision) {
+      return conflictResult(root, mode, fullBytes);
+    }
+
     try {
-      return await writeOnce(storage, root, state, mode, fullBytes);
+      return await writeOnce(storage, root, state, mode, fullBytes, EMPTY_TRIM);
     } catch (error) {
       firstError = error;
     }
@@ -506,41 +774,55 @@ async function persist(state: AppState, storage: LearningStorage): Promise<Learn
   );
 
   if (!first.quotaExceeded) {
-    return { ok: false, mode, rootBytes, prunedBackup: false, error: first };
+    return {
+      ok: false,
+      mode,
+      rootBytes,
+      prunedBackup: false,
+      trimmed: EMPTY_TRIM,
+      error: first,
+    };
   }
 
-  // One controlled recovery: free the migration backup, then retry exactly once.
-  let pruned = false;
+  // Controlled recovery, in a stated order. First reclaim only stale progress
+  // generations and a temp root; the current root's data is never touched.
+  // If that is not enough, the v3 rollback backup is pruned and the UI is told.
+  let trimmed: StorageTrim = EMPTY_TRIM;
   try {
     const raw = await storage.getItem(V4_ROOT_KEY);
     const root = parseRoot(raw);
-    if (root) pruned = await pruneBackups(storage);
-  } catch {
-    // A read failure is handled by the retry's own error.
-  }
-
-  try {
-    const raw = await storage.getItem(V4_ROOT_KEY);
-    const root = parseRoot(raw);
-    if (!root) throw new Error('The v4 root disappeared before the retry.');
-    const prunedAt = pruned ? new Date().toISOString() : undefined;
-    const result = await writeOnce(storage, root, state, mode, rootBytes, prunedAt);
-    if (pruned) {
-      console.warn(
-        'Learning save recovered after pruning the v3 backup; rollback to v3 is no longer available.'
-      );
+    if (root) {
+      const progressKeys = await trimStaleProgress(storage, root);
+      trimmed = { progressKeys, backup: false };
+      try {
+        return await writeOnce(storage, root, state, mode, rootBytes, trimmed);
+      } catch {
+        // Continue to the migration-backup policy below.
+      }
+      const backup = await pruneBackups(storage);
+      trimmed = { ...trimmed, backup };
+      const prunedAt = backup ? new Date().toISOString() : undefined;
+      const result = await writeOnce(storage, root, state, mode, rootBytes, trimmed, prunedAt);
+      if (backup) {
+        console.warn(
+          'Learning save recovered after pruning the v3 backup; rollback to v3 is no longer available.'
+        );
+      }
+      return result;
     }
-    return result;
-  } catch (error) {
-    const retry = describeError(error, 'retry', rootBytes);
-    console.error(
-      retry.quotaExceeded
-        ? 'Failed to save learning state after pruning: browser storage quota exceeded.'
-        : 'Failed to save learning state after pruning: browser storage is unavailable.',
-      failureLog(retry, pruned)
-    );
-    return { ok: false, mode, rootBytes, prunedBackup: pruned, error: retry };
+  } catch {
+    // A read failure is handled by the retry below.
   }
+
+  const retry = describeError(firstError, 'retry', rootBytes);
+  return {
+    ok: false,
+    mode,
+    rootBytes,
+    prunedBackup: trimmed.backup,
+    trimmed,
+    error: retry,
+  };
 }
 
 /**
@@ -549,17 +831,31 @@ async function persist(state: AppState, storage: LearningStorage): Promise<Learn
  */
 export function saveLearningStateToStorage(
   state: AppState,
-  storage: LearningStorage
+  storage: LearningStorage,
+  expectedRevision?: number
 ): Promise<LearningSaveResult> {
-  const run = writeChain.then(
-    () => persist(state, storage),
-    () => persist(state, storage)
-  );
+  const task = () => persist(state, storage, expectedRevision);
+  pendingWrites += 1;
+  // Start the first save in this turn (the synchronous path writes immediately);
+  // later saves queue behind it.
+  const run = pendingWrites === 1 ? task() : writeChain.then(task, task);
   writeChain = run.then(
+    () => {
+      pendingWrites = Math.max(0, pendingWrites - 1);
+    },
+    () => {
+      pendingWrites = Math.max(0, pendingWrites - 1);
+    }
+  );
+  return run;
+}
+
+/** Wait for the current write chain; pagehide/lifecycle hooks call this. */
+export function flushLearningWrites(): Promise<void> {
+  return writeChain.then(
     () => undefined,
     () => undefined
   );
-  return run;
 }
 
 async function readChunk<T>(

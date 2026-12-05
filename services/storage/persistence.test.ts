@@ -8,6 +8,7 @@ import {
   V4_ROOT_TEMP_KEY,
   hydrateLearningState,
   saveLearningStateToStorage,
+  trimStaleProgress,
   type LearningStorage,
 } from './persistence';
 import {
@@ -227,6 +228,7 @@ test('a quota failure reports the real error and leaves the previous root intact
   assert.ok(result.rootBytes > 0);
   assert.ok(result.error.stage.length > 0);
   assert.equal(result.prunedBackup, false);
+  assert.deepEqual(result.trimmed, { progressKeys: 0, backup: false });
 
   assert.equal(storage.map.get(V4_ROOT_KEY), oldRoot);
   assert.equal(storage.map.has(V4_ROOT_TEMP_KEY), false);
@@ -256,6 +258,7 @@ test('a quota failure prunes the old backup and retries once successfully', asyn
   if (!result.ok) return;
 
   assert.equal(result.prunedBackup, true);
+  assert.equal(result.trimmed.backup, true);
   assert.equal(result.mode, 'root');
   assert.equal(storage.map.has(V4_BACKUP_KEY), false);
   assert.equal(storage.map.has(`${V4_BACKUP_CARDS_PREFIX}0`), false);
@@ -294,4 +297,110 @@ test('a missing chunk fails hydration instead of emptying memory', async () => {
 
   storage.map.delete(`${root.progress.memory.prefix}0`);
   await assert.rejects(() => hydrateLearningState(root, storage), /missing/);
+});
+
+test('quota cleanup removes only stale progress generations and keeps the backup', async () => {
+  const base = rootFor(stateWith(1, 0));
+  const root: StorageV4 = {
+    ...base,
+    progress: {
+      version: 1,
+      generation: 'current',
+      prefix: 'memory:v4:progress:current:',
+      memory: { prefix: 'memory:v4:progress:current:m:', chunks: 0, count: 0 },
+      reviews: { prefix: 'memory:v4:progress:current:r:', chunks: 0, count: 0 },
+    },
+  };
+  const storage = memoryStorage({
+    'memory:v4:progress:old:m:0': 'stale',
+    'memory:v4:progress:current:m:0': 'current',
+    [V4_BACKUP_KEY]: 'backup',
+  });
+
+  const removed = await trimStaleProgress(storage, root);
+  assert.equal(removed, 1);
+  assert.equal(storage.map.has('memory:v4:progress:old:m:0'), false);
+  assert.equal(storage.map.has('memory:v4:progress:current:m:0'), true);
+  assert.equal(storage.map.has(V4_BACKUP_KEY), true);
+});
+
+test('a stale tab is rejected instead of overwriting a newer root', async () => {
+  const storage = memoryStorage();
+  const first = stateWith(1, 0);
+  const base = await saveLearningStateToStorage(first, storage);
+  assert.equal(base.ok, true);
+  if (!base.ok) return;
+
+  const tabA = { ...first, bookmarks: ['en-a1-0001'] };
+  const tabB = { ...first, bookmarks: ['en-a1-0002'] };
+  const [a, b] = await Promise.all([
+    saveLearningStateToStorage(tabA, storage, base.revision),
+    saveLearningStateToStorage(tabB, storage, base.revision),
+  ]);
+
+  assert.equal(a.ok, true);
+  assert.equal(b.ok, false);
+  if (b.ok) return;
+  assert.equal(b.conflict, true);
+  const root = JSON.parse(storage.map.get(V4_ROOT_KEY) ?? '{}') as StorageV4;
+  assert.deepEqual(root.learning.bookmarks, ['en-a1-0001']);
+  assert.equal(root.revision, base.revision + 1);
+});
+
+test('the synchronous monolith save lands before the caller yields', async () => {
+  const storage = memoryStorage();
+  const map = new Map<string, string>();
+  const syncStorage = {
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      map.set(key, value);
+    },
+    removeItem: (key: string) => {
+      map.delete(key);
+    },
+  };
+  const previousWindow = (globalThis as { window?: unknown }).window;
+  (globalThis as { window?: unknown }).window = { localStorage: syncStorage };
+  try {
+    const state = { ...stateWith(1, 0), bookmarks: ['en-a1-0001'] };
+    const pending = saveLearningStateToStorage(state, storage);
+    // The answer is already readable before the promise settles, which is what
+    // makes a same-turn reload resume the answered step.
+    const written = JSON.parse(map.get(V4_ROOT_KEY) ?? '{}') as StorageV4;
+    assert.deepEqual(written.learning.bookmarks, ['en-a1-0001']);
+    assert.ok(written.revision);
+    assert.equal((await pending).ok, true);
+  } finally {
+    (globalThis as { window?: unknown }).window = previousWindow;
+  }
+});
+
+test('a chunked answer save is also durable before the next render', async () => {
+  const storage = memoryStorage();
+  const syncStorage = {
+    getItem: (key: string) => storage.map.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      storage.map.set(key, value);
+    },
+    removeItem: (key: string) => {
+      storage.map.delete(key);
+    },
+  };
+  const previousWindow = (globalThis as { window?: unknown }).window;
+  (globalThis as { window?: unknown }).window = { localStorage: syncStorage };
+  try {
+    const state = stateWith(2500, 2500);
+    const pending = saveLearningStateToStorage(state, storage);
+    const written = JSON.parse(storage.map.get(V4_ROOT_KEY) ?? '{}') as StorageV4;
+    assert.ok(written.progress);
+    assert.equal(written.learning.memory && Object.keys(written.learning.memory).length, 0);
+    const result = await pending;
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.mode, 'chunked');
+    const hydrated = await hydrateLearningState(written, storage);
+    assert.equal(Object.keys(hydrated.memory).length, 2500);
+  } finally {
+    (globalThis as { window?: unknown }).window = previousWindow;
+  }
 });

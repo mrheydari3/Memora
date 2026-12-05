@@ -450,11 +450,12 @@ test('practice answers survive a reload through the chunked v4 save path', async
   const first = await currentStep(page);
   await answer(page, first, true);
   await waitForIndex(page, 1);
-  await page.waitForTimeout(500);
 
   const beforeReload = await learning(page);
   expect(beforeReload.session?.index).toBe(1);
 
+  // No settle delay: the answer write must already be in localStorage when the
+  // runner shows the next step, otherwise a same-turn reload loses it (BUG-18).
   await page.reload();
   await waitForLaunch(page);
   await expect(page.getByText('Resumed', { exact: true })).toBeVisible();

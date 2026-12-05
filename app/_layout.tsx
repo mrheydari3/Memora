@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useLearningStore } from '../store/useLearningStore';
+import { flushLearningWrites } from '../services/storage/learning';
 import { initInstallPromptListener } from '../services/install';
 import { ensureWebFonts } from '../services/webFonts';
 import { noteActivePath } from '../services/navigation';
@@ -67,6 +68,26 @@ export default function RootLayout() {
 
   const [startupAttempt, setStartupAttempt] = useState(0);
   const [startupTimedOut, setStartupTimedOut] = useState(false);
+
+  // Best-effort durability for the chunked path when the page is hidden or
+  // unloaded. The common monolith answer save is already synchronous.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const flush = () => {
+      void flushLearningWrites();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    window.addEventListener('pagehide', flush);
+    window.addEventListener('beforeunload', flush);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('beforeunload', flush);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
 
   // One controller owns both stores and the PWA listener. Routes are mounted
   // only after this reaches Ready, so a failed hydration can never expose a
