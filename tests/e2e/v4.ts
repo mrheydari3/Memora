@@ -1,0 +1,222 @@
+import { expect, type Page } from '@playwright/test';
+
+/**
+ * Deterministic v4 learning seed for the rewritten Phase 4 e2e suite.
+ *
+ * Only bundled curriculum ids are used. The seed is installed once per browser
+ * context, before the first app read, so a reload resumes the session the app
+ * wrote rather than resetting the fixture.
+ */
+export const V4_KEY = 'memory:v4:root';
+export const DAY = 86_400_000;
+
+export type SeededResult = {
+  kind: 'lesson' | 'review' | 'practice';
+  label: string;
+  total: number;
+  correct: number;
+  durationMs: number;
+  newWords: number;
+  words: { wordId: string; correct: boolean }[];
+  finishedAt: string;
+};
+
+export type V4SeedOptions = {
+  /** Number of words already introduced. */
+  introduced?: number;
+  /** Number of introduced words due right now. */
+  due?: number;
+  /** How many of the due words are overdue (due before today). */
+  overdue?: number;
+  /** Recorded review events, spread across the last week. */
+  reviews?: number;
+  /** Put every review this many days ago (for the inactive state). */
+  reviewDaysAgo?: number;
+  /** Words counted as introduced today for the daily goal. */
+  newToday?: number;
+  /** Give this many words lapses/misses so practice is recommended. */
+  weak?: number;
+  offline?: boolean;
+  lastResult?: SeededResult | null;
+};
+
+function memoryRecord(now: number, due: number, weak: boolean) {
+  return {
+    due: new Date(due).toISOString(),
+    stability: 20,
+    difficulty: 5,
+    elapsedDays: 3,
+    scheduledDays: 10,
+    reps: 4,
+    lapses: weak ? 2 : 0,
+    state: 'Review',
+    lastReview: new Date(now - DAY).toISOString(),
+    learningSteps: 0,
+    exposures: 6,
+    correct: weak ? 3 : 5,
+    wrong: weak ? 2 : 0,
+    introducedAt: new Date(now - 10 * DAY).toISOString(),
+    lastRating: 3,
+  };
+}
+
+export function buildV4Root(options: V4SeedOptions = {}): string {
+  const now = Date.now();
+  const introduced = options.introduced ?? 40;
+  const due = options.due ?? 4;
+  const overdue = Math.min(options.overdue ?? due, due);
+  const reviews = options.reviews ?? 28;
+  const reviewDaysAgo = options.reviewDaysAgo ?? 0;
+  const weak = options.weak ?? 0;
+  const ids = Array.from({ length: introduced }, (_, index) => `en-a1-${String(index + 1).padStart(4, '0')}`);
+
+  const memory: Record<string, ReturnType<typeof memoryRecord>> = {};
+  ids.forEach((id, index) => {
+    let dueAt = now + (index + 2) * DAY;
+    if (index < overdue) dueAt = now - (index + 1) * DAY;
+    else if (index < due) dueAt = now - 5 * 60_000;
+    memory[id] = memoryRecord(now, dueAt, index < weak);
+  });
+
+  const reviewEvents =
+    reviews > 0
+      ? Array.from({ length: reviews }, (_, index) => ({
+          id: `seed-review-${index}`,
+          wordId: ids[index % ids.length],
+          at: new Date(now - (reviewDaysAgo + (index % 7)) * DAY).toISOString(),
+          rating: 3,
+          correct: index % 9 !== 0,
+          source: 'review',
+        }))
+      : [];
+
+  const lessons = Object.fromEntries(
+    Array.from({ length: 8 }, (_, index) => {
+      const number = String(index + 1).padStart(2, '0');
+      return [
+        `l-a1-${number}`,
+        {
+          lessonId: `l-a1-${number}`,
+          startedAt: new Date(now - (9 - index) * DAY).toISOString(),
+          completedAt: new Date(now - (8 - index) * DAY).toISOString(),
+          introduced: ids.slice(index * 12, (index + 1) * 12),
+        },
+      ];
+    })
+  );
+
+  const today = new Date(now);
+  const dayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(
+    today.getDate()
+  ).padStart(2, '0')}`;
+
+  return JSON.stringify({
+    version: 4,
+    migratedAt: new Date(now - DAY).toISOString(),
+    source: 'v3',
+    library: {
+      decks: [],
+      folders: [],
+      gameRecords: {},
+      cards: { key: 'memory:cards:all', count: 0, deckIds: [] },
+    },
+    learning: {
+      version: 1,
+      scenario: 'live',
+      prefs: {
+        level: 'A1',
+        dailyNewGoal: 20,
+        dailyReviewLimit: 80,
+        voice: 'en-US',
+        speechRate: 0.9,
+        autoPronounce: false,
+        sound: true,
+        haptics: true,
+        reducedMotion: false,
+        offlineCache: true,
+        onboardingComplete: true,
+      },
+      memory,
+      reviews: reviewEvents,
+      mistakes: [],
+      bookmarks: ids.slice(0, 9),
+      lessons,
+      practice:
+        reviewDaysAgo > 2
+          ? []
+          : ['quick', 'spelling', 'matching', 'mixed'].map((mode, index) => ({
+              id: `seed-practice-${index}`,
+              mode,
+              at: new Date(now - (index + 1) * DAY).toISOString(),
+              total: 12,
+              correct: 9 + (index % 3),
+              durationMs: 180_000 + index * 30_000,
+            })),
+      session: null,
+      newByDay: options.newToday ? { [dayKey]: options.newToday } : {},
+      simulatedOffline: options.offline ?? false,
+      studyLog: [],
+      lastResult:
+        options.lastResult === undefined
+          ? null
+          : options.lastResult,
+      createdAt: new Date(now - 20 * DAY).toISOString(),
+    },
+    legacy: { reviewLog: [], streakSkips: [] },
+    settings: null,
+    starterPacks: null,
+    initialized: true,
+  });
+}
+
+export async function seedV4(page: Page, options: V4SeedOptions = {}): Promise<void> {
+  const root = buildV4Root(options);
+  await page.addInitScript(
+    ({ key, value }) => {
+      if (!localStorage.getItem(key)) localStorage.setItem(key, value);
+    },
+    { key: V4_KEY, value: root }
+  );
+}
+
+export async function openV4(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await page.waitForSelector('[role="main"]', { timeout: 30_000 });
+  await page.waitForTimeout(500);
+}
+
+export async function readRoot<T = Record<string, unknown>>(page: Page): Promise<T> {
+  return page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}'), V4_KEY) as Promise<T>;
+}
+
+export function reviewResult(overrides: Partial<SeededResult> = {}): SeededResult {
+  return {
+    kind: 'review',
+    label: 'Scheduled review',
+    total: 4,
+    correct: 3,
+    durationMs: 241_000,
+    newWords: 0,
+    words: [
+      { wordId: 'en-a1-0001', correct: true },
+      { wordId: 'en-a1-0002', correct: true },
+      { wordId: 'en-a1-0003', correct: false },
+      { wordId: 'en-a1-0004', correct: true },
+    ],
+    finishedAt: new Date(Date.now() - 3_600_000).toISOString(),
+    ...overrides,
+  };
+}
+
+/** Finish a four-card scheduled review with the real rating buttons. */
+export async function finishReview(page: Page, rating = /^Good/): Promise<void> {
+  await expect(page.getByRole('button', { name: 'Show answer' })).toBeVisible();
+  await page.getByRole('button', { name: 'Show answer' }).click();
+  await page.getByRole('button', { name: rating }).click();
+  for (let index = 0; index < 3; index += 1) {
+    await expect(page.getByRole('button', { name: 'Show answer' })).toBeVisible();
+    await page.getByRole('button', { name: 'Show answer' }).click();
+    await page.getByRole('button', { name: rating }).click();
+  }
+  await expect(page).toHaveURL(/\/results$/, { timeout: 10_000 });
+}

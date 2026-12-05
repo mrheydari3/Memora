@@ -55,12 +55,20 @@ export default function SessionScreen() {
   const word = stepWord(step);
   const feedback = session?.feedback ?? null;
   const [typed, setTyped] = useState('');
-  const [initialIndex] = useState(() => state.session?.index ?? 0);
+  // The store hydrates after the first render, so read the starting index when
+  // the loaded session arrives; otherwise a reload always looks like index 0
+  // and the “Resumed” marker never appears.
+  const [startIndex, setStartIndex] = useState<number | null>(null);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
     if (!loaded) void load();
   }, [loaded, load]);
+
+  useEffect(() => {
+    if (!loaded || !session || startIndex !== null) return;
+    setStartIndex(session.index);
+  }, [loaded, session, startIndex]);
 
   useEffect(() => {
     if (!loaded || session) return;
@@ -137,7 +145,7 @@ export default function SessionScreen() {
   }
 
   const progress = sessionProgress(session);
-  const resumed = initialIndex > 0;
+  const resumed = (startIndex ?? 0) > 0;
   const title =
     session.kind === 'review' ? 'Review' : session.kind === 'practice' ? session.label : session.label;
   const memory = state.memory[word.id];

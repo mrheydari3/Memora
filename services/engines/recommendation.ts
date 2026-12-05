@@ -72,7 +72,7 @@ export function recommend(state: AppState, view: Overview): Recommendation {
       return {
         kind: 'offline-review',
         eyebrow: 'Offline · from cache',
-        title: `${view.due} words to review`,
+        title: `${view.due} ${view.due === 1 ? 'word' : 'words'} to review`,
         meta: 'The queue and your progress are stored on this device.',
         cta: 'Review offline',
         action: 'review',
@@ -97,7 +97,7 @@ export function recommend(state: AppState, view: Overview): Recommendation {
       eyebrow: "Today's focus",
       title: `${view.due} words due`,
       meta: `${view.overdue} overdue · start with the oldest`,
-      cta: `Review ${view.due} words`,
+      cta: `Review ${view.due} ${view.due === 1 ? 'word' : 'words'}`,
       action: 'review',
       reason: 'Overdue reviews are prioritised: memory decays fastest when reviews slip.',
     };
@@ -109,7 +109,7 @@ export function recommend(state: AppState, view: Overview): Recommendation {
       eyebrow: "Today's focus",
       title: `${view.due} words due`,
       meta: `About ${Math.max(1, Math.round((view.due * 8) / 60))} min · scheduled by FSRS`,
-      cta: `Review ${view.due} words`,
+      cta: `Review ${view.due} ${view.due === 1 ? 'word' : 'words'}`,
       action: 'review',
       reason: 'Reviews are due today; clearing them keeps intervals accurate.',
     };
