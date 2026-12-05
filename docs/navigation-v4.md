@@ -1,9 +1,9 @@
 # Navigation v4: five destinations, Settings inside Profile
 
-Stage Two, Phase 3. This is a **deliberate navigation spec change**, approved
-with the Stage Two plan, not a compatibility regression. The old shell had four
-tabs (Home, Review, Profile, Settings); that made configuration a peer of
-learning.
+Current navigation spec, approved in Stage Two Phase 3 and shipped in 4.0. This
+is a **deliberate navigation change**, not a compatibility regression. The old
+shell had four tabs (Home, Review, Profile, Settings); that made configuration a
+peer of learning.
 
 ## The approved shell
 
@@ -39,28 +39,31 @@ rail and is not repeated in the app bar. Below 900px the dock shows five cells
 - Statistics: `/statistics`; Saved: `/saved`; Difficult: `/difficult`;
   Achievements: `/achievements`.
 - Settings: `/settings`, opened from Profile.
-- `/library` remains a redirect to `/review` for pre-v4 links.
+- `/library` remains a redirect to **`/home`** for one release, so pre-v4 deep
+  links do not 404. It is not a destination and has no shelf content.
 
 Back from a refreshed `/settings` falls back to `/profile`, not Home, because
-Profile owns it.
+Profile owns it. The root `/` redirects to `/home`.
 
 ## Test policy
 
-The six affected specs are rewritten to the five-destination shell and address
-tabs/links **by role and name, and pages by route** — no tab-index assertions.
-A tab reorder must fail these tests rather than silently select a neighbour.
+The specs address tabs and links **by role and name, and pages by route** — no
+tab-index assertions. A tab reorder must fail these tests rather than silently
+select a neighbour.
 
-Verified on the Expo web build (`BASE_URL=http://127.0.0.1:8082`):
+Current navigation evidence on the Expo web build:
 
 | Spec | Result |
 | --- | --- |
-| `tests/e2e/shell.spec.ts` (new) | 7/7 — five tabs, Settings drill-down, dictionary from Home/Learn, level/lesson/word deep links, refresh on every route, browser back, 1440 rail |
-| `tests/e2e/flows.spec.ts -g navigation` | 10/10 — tabs, direct links, refresh, history, unknown route |
-| `tests/e2e/a11y.spec.ts -g five-destination` | 1/1 — names, selected state, no Settings tab |
+| `tests/e2e/shell.spec.ts` | 7/7 — five tabs, Settings drill-down, dictionary from Home/Learn, level/lesson/word deep links, refresh, browser back, 1440 rail |
+| `tests/e2e/flows.spec.ts` | 5/5 — Home → review → Results, reload resume, lesson denominator, practice, dictionary |
 | `tests/e2e/tab-bar-gestures.spec.ts` | 5/5 — drag, cancel, release outside, RTL origin |
-| `tests/e2e/keyboard.spec.ts` | 2/2 — Arrow/Home/End across five tabs |
+| `tests/e2e/a11y.spec.ts` | 24/24 — tab names/selected state, no Settings tab, axe on 18 routes, route keyboard pass, 44px targets, 200% text |
 
-`npx tsc --noEmit`: 0 errors. Unit suite: 317 passing.
+`npx tsc --noEmit`: 0 errors. Unit suite: **310/310**. Full Playwright suite:
+**64/64**. The standalone keyboard spec was folded into `a11y.spec.ts`; its
+keyboard assertion covers Home → review → Results → Home with a visible focus
+stop at every action.
 
 ## Phase 4 screens
 
@@ -98,8 +101,9 @@ the web build:
 
 They share `tests/e2e/v4.ts`, which seeds only bundled curriculum ids.
 
-## Still to do
+## Release boundary
 
-Android device migration proof and gloss licensing remain release blockers —
-see `docs/release-gate.md`. Rollback, axe/focus/200% and the asynchronous
-session-write window still need a device pass.
+Chromium web is verified. The only public-release blockers are the Android
+device migration proof and written permission for the b-amooz glosses — see
+[release-gate.md](release-gate.md). Firefox/WebKit and native-device rendering
+are unverified, not failed.
