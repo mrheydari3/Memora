@@ -44,14 +44,6 @@ export default function DictionaryScreen() {
     if (!loaded) void load();
   }, [loaded, load]);
 
-  if (!loaded) {
-    return (
-      <V4Screen title="Dictionary" back maxWidth={760}>
-        <DictionarySkeleton />
-      </V4Screen>
-    );
-  }
-
   const results = useMemo(() => {
     const base = query.trim()
       ? searchCurriculum(ALL_WORDS, query, 500).map((hit) => hit.word)
@@ -67,6 +59,14 @@ export default function DictionaryScreen() {
       })
       .slice(0, MAX_RESULTS);
   }, [query, filter, level, state.memory, state.bookmarks]);
+
+  if (!loaded) {
+    return (
+      <V4Screen title="Dictionary" back maxWidth={760}>
+        <DictionarySkeleton />
+      </V4Screen>
+    );
+  }
 
   return (
     <V4Screen title="Dictionary" back maxWidth={760}>
