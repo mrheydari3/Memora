@@ -351,7 +351,7 @@ function bumpNewDay(state: AppState, now: Date, by: number): Record<string, numb
 }
 
 function mistake(
-  state: AppState,
+  existing: AppState['mistakes'],
   wordId: string,
   step: Step,
   chosen: string,
@@ -359,7 +359,7 @@ function mistake(
   now: Date
 ): AppState['mistakes'] {
   return [
-    ...state.mistakes,
+    ...existing,
     {
       id: eventId('mistake', now),
       wordId,
@@ -419,7 +419,7 @@ export function submitAnswer(
 
   const mistakes = correct
     ? state.mistakes
-    : mistake(state, step.wordId, step, chosen, expected, now);
+    : mistake(state.mistakes, step.wordId, step, chosen, expected, now);
 
   const next: AppState = {
     ...state,
@@ -518,7 +518,9 @@ export function submitMatchRound(
       ];
     }
     if (!result.correct) {
-      mistakes = mistake(state, result.wordId, step, 'wrong pair', 'matched pair', now);
+      // Append to the in-progress list: a round can miss more than one pair,
+      // and using the original state would keep only the last mistake.
+      mistakes = mistake(mistakes, result.wordId, step, 'wrong pair', 'matched pair', now);
     }
   }
 
