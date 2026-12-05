@@ -101,9 +101,9 @@ Persian curriculum and five learning destinations.
 | Surfaces | 54 surfaces / 22 routes |
 | Playwright | 85 / 85 |
 | axe | 0 violations across 18 routes |
-| Build JS | 2,813,842 B (v3 baseline 3,331,427 B) |
+| Build JS | 2,813,857 B (v3 baseline 3,331,427 B) |
 | Build CSS | 12,205 B (baseline 14,091 B) |
-| Export | 87 files / 15,512,418 B (baseline 91 files / 16 MB) |
+| Export | 87 files / 15,512,433 B (baseline 91 files / 16 MB) |
 
 ### Release identity and limitations
 

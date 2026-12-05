@@ -262,13 +262,13 @@ Measured from the same export command, baseline at `fa20817`:
 
 | Artifact | v3 baseline | Memora 4.0 | Change |
 | --- | ---: | ---: | ---: |
-| JavaScript | 3,331,427 B | **2,813,842 B** | **−517,585 B (−15.54%)** |
+| JavaScript | 3,331,427 B | **2,813,857 B** | **−517,570 B (−15.54%)** |
 | CSS | 14,091 B | **12,205 B** | **−1,886 B (−13.38%)** |
-| JS + CSS | 3,345,518 B | **2,826,047 B** | **−519,471 B (−15.53%)** |
+| JS + CSS | 3,345,518 B | **2,826,062 B** | **−519,456 B (−15.53%)** |
 | Export files | 91 | **87** | −4 |
-| Export size | 16 MB (rounded) | **15,512,418 B (14.8 MiB)** | smaller |
+| Export size | 16 MB (rounded) | **15,512,433 B (14.8 MiB)** | smaller |
 
-`dist-deploy` after stripping Metro’s package assets is **5,197,721 B (4.96 MiB)
+`dist-deploy` after stripping Metro’s package assets is **5,197,736 B (4.96 MiB)
 in 32 files**, within the 10 MiB / 1,000-file upload limits.
 
 These are byte measurements, not runtime benchmarks. No device frame-rate,
