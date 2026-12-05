@@ -209,6 +209,10 @@ export function buildPracticeSession(
   const pool = practicePool(state, mode, scope);
   if (pool.length < 4) return null;
   const picked = shuffle(pool, rng);
+  // A weak-word pool can be too small for three distinct distractors (for
+  // example hi/hello share the same Persian gloss). Keep the questions weak,
+  // but draw their distractors from the whole mode scope.
+  const distractorPool = scopePool(scope);
 
   let steps: Step[] = [];
   switch (mode) {
@@ -232,12 +236,16 @@ export function buildPracticeSession(
       steps = steps.slice(0, PRACTICE_SIZE);
       break;
     case 'matching': {
-      let index = 0;
+      const remaining = [...picked];
       for (let round = 0; round < MATCH_ROUNDS; round += 1) {
-        const match = buildMatch(picked.slice(index, index + 4), rng);
-        if (match) {
-          steps.push(match);
-          index += 4;
+        // Draw from the whole remaining pool: a fixed four-word slice can
+        // contain duplicate glosses and produce no round at all.
+        const match = buildMatch(remaining, rng);
+        if (!match || match.kind !== 'match') break;
+        steps.push(match);
+        const used = new Set(match.pairs.map((pair) => pair.id));
+        for (let index = remaining.length - 1; index >= 0; index -= 1) {
+          if (used.has(remaining[index].id)) remaining.splice(index, 1);
         }
       }
       break;
@@ -246,7 +254,7 @@ export function buildPracticeSession(
       steps = choicesFor(picked.slice(0, SPEED_QUESTIONS), 'en-fa', pool, rng);
       break;
     case 'difficult':
-      steps = choicesFor(picked.slice(0, PRACTICE_SIZE), 'en-fa', pool, rng);
+      steps = choicesFor(picked.slice(0, PRACTICE_SIZE), 'en-fa', distractorPool, rng);
       break;
     case 'mixed': {
       const builders: ((word: VocabWord) => Step | null)[] = [
