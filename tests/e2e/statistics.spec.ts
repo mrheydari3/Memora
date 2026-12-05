@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { finishReview, openV4, seedV4 } from './v4';
+import { finishReview, openV4, seedV4, waitForLaunch } from './v4';
 
 /**
  * Statistics reads the v4 learning root.
@@ -67,7 +67,7 @@ test('the dashboard stays inside the viewport at phone and desktop widths', asyn
   ]) {
     await page.setViewportSize({ width, height });
     await page.reload();
-    await page.waitForSelector('[role="main"]');
+    await waitForLaunch(page);
     await expect(page.getByRole('heading', { name: 'Your record' })).toBeVisible();
     await expect(page.getByText('Forecast', { exact: true })).toBeVisible();
     expect(

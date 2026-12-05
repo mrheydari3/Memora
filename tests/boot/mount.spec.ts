@@ -47,10 +47,11 @@ test('the document ships the designed boot screen', async ({ request }) => {
   expect(html).toContain('data-boot-delay="2600"');
   expect(html).toContain('Pre-flight Verification');
   expect(html).toContain('aria-label="Loading Memora"');
+  expect(html).not.toContain('navigator.webdriver');
 });
 
 test('the launch screen holds long enough to read before leaving', async ({ page }) => {
-  await page.goto(`${base}/home?boot=1`, { waitUntil: 'commit' });
+  await page.goto(`${base}/home`, { waitUntil: 'commit' });
   const splash = page.locator('#boot-splash');
 
   await expect(splash).toBeVisible();
@@ -68,7 +69,7 @@ test('the first tab mounts under 4× CPU and the splash leaves', async ({ page, 
   // The route body is what never appeared: without it the splash has nothing
   // to hand over to, so this is the assertion that matters.
   await expect.poll(() => bodyText(page), { timeout: 30_000, intervals: [250] }).not.toBe('');
-  expect(await bodyText(page)).toMatch(/Your decks|cards due|No decks yet/i);
+  expect(await bodyText(page)).toContain('Search 6,080 words');
 
   await expect.poll(() => splashCount(page), { timeout: 20_000, intervals: [250] }).toBe(0);
 });

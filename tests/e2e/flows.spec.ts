@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { finishReview, openV4, readRoot, seedV4 } from './v4';
+import { finishReview, openV4, readRoot, seedV4, waitForLaunch } from './v4';
 
 /**
  * Phase 4 core learning flows.
@@ -36,7 +36,7 @@ test('review: rate, resume after reload with the same denominator, then Results'
   // the next card, not restart or grow the four-card denominator.
   await page.waitForTimeout(800);
   await page.reload();
-  await page.waitForSelector('[role="main"]');
+  await waitForLaunch(page);
   await expect(
     page.getByRole('progressbar', { name: 'Session progress: 1 of 4 steps' })
   ).toBeVisible();
@@ -126,7 +126,7 @@ test('lesson: introduction advances, recall keeps the fixed 12-recall denominato
 
   await page.waitForTimeout(800);
   await page.reload();
-  await page.waitForSelector('[role="main"]');
+  await waitForLaunch(page);
   await expect(
     page.getByRole('progressbar', { name: 'Session progress: 1 of 12 steps' })
   ).toBeVisible();
@@ -218,7 +218,7 @@ test('dictionary: search, open a word, save it, and keep the bookmark after relo
   await save.click();
   await page.waitForTimeout(600);
   await page.reload();
-  await page.waitForSelector('[role="main"]');
+  await waitForLaunch(page);
   const after = page.getByRole('button', { name: /Save word|Remove from saved/ }).first();
   if (wasSaved) await expect(after).toHaveAccessibleName(/Save word/);
   else await expect(after).toHaveAccessibleName(/Remove from saved/);

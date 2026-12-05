@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { waitForLaunch } from './v4';
 
 test.use({
   hasTouch: true,
@@ -8,7 +9,7 @@ test.use({
 
 async function openHome(page: Page) {
   await page.goto('/');
-  await page.waitForSelector('[role="main"]', { timeout: 30_000 });
+  await waitForLaunch(page);
   await page.waitForTimeout(900);
 }
 

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { waitForLaunch } from './v4';
 
 /**
  * Phase 3 shell contract.
@@ -13,8 +14,7 @@ test.use({ viewport: { width: 390, height: 844 } });
 
 async function open(page: import('@playwright/test').Page, path: string) {
   await page.goto(path);
-  await page.waitForSelector('[role="main"]', { timeout: 30_000 });
-  await page.waitForTimeout(500);
+  await waitForLaunch(page);
 }
 
 test('five destinations, in order, with Settings absent', async ({ page }) => {
@@ -51,7 +51,7 @@ test('Settings is reached from Profile and survives back and refresh', async ({ 
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
 
   await page.reload();
-  await page.waitForSelector('[role="main"]');
+  await waitForLaunch(page);
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Go back' }).click();
@@ -92,7 +92,7 @@ test('each destination and deep link survives refresh', async ({ page }) => {
   for (const path of ['/learn', '/practice', '/dictionary', '/level/A1', '/word/en-a1-0001']) {
     await open(page, path);
     await page.reload();
-    await page.waitForSelector('[role="main"]');
+    await waitForLaunch(page);
     await expect(page).toHaveURL(new RegExp(`${path.replace(/[/]/g, '\\/')}$`));
     await expect(page.locator('[role="main"]')).not.toBeEmpty();
   }

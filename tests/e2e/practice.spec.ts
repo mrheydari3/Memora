@@ -12,7 +12,7 @@ import type {
   StudyEntry,
   MistakeEvent,
 } from '../../services/engines/types';
-import { openV4, readRoot, seedV4 } from './v4';
+import { openV4, readRoot, seedV4, waitForLaunch } from './v4';
 
 /**
  * Practice modes, exercised through the real runner and real curriculum.
@@ -358,7 +358,7 @@ for (const mode of MODES) {
     // The answered step and its feedback survive a real browser reload.
     await page.waitForTimeout(500);
     await page.reload();
-    await page.waitForSelector('[role="main"]');
+    await waitForLaunch(page);
     await expect(page.getByText('Resumed', { exact: true })).toBeVisible();
     expect((await currentSession(page))?.index).toBe(1);
     expect((await currentSession(page))?.done).toBe(weight(first));
@@ -384,8 +384,10 @@ for (const mode of MODES) {
 
     // A manual Results visit before the final item must not finish or score it.
     await page.goto('/results');
+    await waitForLaunch(page);
     await expect(page.getByText('No result to show', { exact: true })).toBeVisible();
     await page.goto('/session');
+    await waitForLaunch(page);
     await expect(page.getByText('Practice session', { exact: true })).toBeVisible();
     expect((await currentSession(page))?.done).toBe(doneBeforeLast);
 
@@ -454,7 +456,7 @@ test('practice answers survive a reload through the chunked v4 save path', async
   expect(beforeReload.session?.index).toBe(1);
 
   await page.reload();
-  await page.waitForSelector('[role="main"]');
+  await waitForLaunch(page);
   await expect(page.getByText('Resumed', { exact: true })).toBeVisible();
   expect((await readRoot<Root>(page)).progress).toBeTruthy();
   expect((await currentSession(page))?.index).toBe(1);
@@ -472,6 +474,6 @@ test('practice answers survive a reload through the chunked v4 save path', async
   const after = await learning(page);
   expect(after.practice.at(-1)).toMatchObject({ mode: 'quick', total, correct: total });
   await page.reload();
-  await page.waitForSelector('[role="main"]');
+  await waitForLaunch(page);
   await assertSummary(page, TITLES.quick, total, total);
 });

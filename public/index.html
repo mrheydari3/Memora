@@ -828,15 +828,6 @@
         const fast = document.getElementById('boot-fast');
         const rerun = document.getElementById('boot-rerun');
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const forceBoot = new URLSearchParams(window.location.search).get('boot') === '1';
-
-        // The e2e suite exercises the app, not the launch hold. A forced boot
-        // query opens the screen anyway, so the boot test can measure the real
-        // 2.6s hold without slowing every other route flow.
-        if (navigator.webdriver && !forceBoot) {
-          splash.remove();
-          return;
-        }
 
         let dismissTimer = 0;
         let sequence = [];
