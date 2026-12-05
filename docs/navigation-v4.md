@@ -84,10 +84,22 @@ Achievements/Saved/Difficult rendering. `npx tsc --noEmit` is clean. Screenshots
 for 14 routes plus session states at 390/768/1440 are in
 `screenshots/phase4/` (ignored by git).
 
+## E2E coverage
+
+The four legacy specs were rewritten against the shipping screens and pass on
+the web build:
+
+| Spec | Result |
+| --- | --- |
+| `tests/e2e/flows.spec.ts` | 5/5 — Home → review → Results, reload resume, lesson denominator, practice, dictionary |
+| `tests/e2e/home-experience.spec.ts` | 10/10 — recommendation states and 320/1280 layout |
+| `tests/e2e/quiz-result.spec.ts` | 3/3 — Results route, direct reload, empty state |
+| `tests/e2e/statistics.spec.ts` | 4/4 — stored totals, post-session update, empty, responsive |
+
+They share `tests/e2e/v4.ts`, which seeds only bundled curriculum ids.
+
 ## Still to do
 
-The older e2e specs (`flows.spec.ts`, `home-experience.spec.ts`, quiz/statistics
-specs) still target the removed v3 Home and Review quiz. They must be rewritten
-to the v4 Home/session flow before release; Phase 4 itself is covered by the
-flow script above and the visual review, not by those specs. Device migration
-proof and gloss licensing remain release blockers — see `docs/release-gate.md`.
+Android device migration proof and gloss licensing remain release blockers —
+see `docs/release-gate.md`. Rollback, axe/focus/200% and the asynchronous
+session-write window still need a device pass.

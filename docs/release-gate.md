@@ -39,15 +39,24 @@ Public release and store submission are blocked until written permission or a
 replacement source exists. Development and internal builds are not blocked.
 See `docs/storage-v4-migration.md`.
 
+## Phase 4 e2e on web
+
+The four legacy specs now test the shipping v4 screens. On 2026-12-05, against
+`npm run web -- --port 8082`:
+
+| Spec | Result |
+| --- | --- |
+| `flows.spec.ts` | 5/5 — review resume → Results, lesson 1 of 12, tabs/deep links, practice start/resume, dictionary bookmark |
+| `home-experience.spec.ts` | 10/10 — overdue, singular, resume, offline, returning, next lesson, complete, 320/1280 |
+| `quiz-result.spec.ts` | 3/3 — direct Results, completion, empty state |
+| `statistics.spec.ts` | 4/4 — totals/activity/forecast, post-session update, empty, responsive |
+
+The shared `tests/e2e/v4.ts` seed uses bundled curriculum ids only. The old
+deck/folder/quiz assertions were removed because those flows no longer ship
+from Home or Review.
+
 ## Required before release
 
-- **Legacy e2e specs still target the removed v3 Home/Review quiz.**
-  `flows.spec.ts`, `home-experience.spec.ts`, `quiz-result.spec.ts` and
-  `statistics-visual.spec.ts` must be rewritten to the v4 Home → session →
-  Results flow. Phase 4 was verified on web with `node scripts/phase4-flow.mjs`
-  (review resume, lesson feedback, nine practice modes, dictionary persistence,
-  profile routes) and screenshots at 390/768/1440; that does not replace the
-  full e2e suite.
 - Rollback exercised on a device, not only in unit tests.
 - Accessibility (axe, focus order, 200% text) checks on the new
   Learn/Practice/Dictionary/word/lesson routes; responsive behaviour has been
