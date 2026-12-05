@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from './AppText';
 import { MaterialIcons } from './Icon';
 import { useLearningStore } from '../store/useLearningStore';
-import { colors, iconSize, radii, spacing } from '../theme/tokens';
+import { colors, heights, iconSize, radii, spacing } from '../theme/tokens';
 
 export function StorageNotice() {
   const notice = useLearningStore((store) => store.saveNotice);
@@ -22,7 +22,7 @@ export function StorageNotice() {
       pointerEvents="none"
       style={{
         position: 'absolute',
-        top: insets.top + spacing.row,
+        top: insets.top + heights.appbar + spacing.row,
         left: spacing.screen,
         right: spacing.screen,
         zIndex: 100,
