@@ -693,13 +693,21 @@ function MatchStep({
 }
 
 function SessionSkeleton({ viewportHeight }: { viewportHeight: number }) {
+  const { width } = useWindowDimensions();
   return (
     <Screen
-      scroll={false}
+      scroll
+      gutter
+      contentMaxWidth={760}
+      edges={['top', 'bottom']}
       header={
         <PageHeader
-          title=""
-          leading={<View style={{ width: 44, height: 44 }} />}
+          title="Session"
+          leading={
+            <SkeletonGroup label="Loading session header">
+              <SkeletonBlock width={44} height={44} radius={22} />
+            </SkeletonGroup>
+          }
           maxWidth={760}
         />
       }
@@ -719,7 +727,13 @@ function SessionSkeleton({ viewportHeight }: { viewportHeight: number }) {
             <SkeletonGroup label="Loading session controls">
               <View style={{ gap: 10 }}>
                 <SkeletonBlock height={56} radius={14} />
-                <SkeletonBlock width="76%" height={10} radius={5} style={{ alignSelf: 'center' }} />
+                <SkeletonText
+                  lines={width >= 700 ? 1 : 2}
+                  lineHeight={14}
+                  gap={5}
+                  lastLineWidth="70%"
+                  style={{ alignSelf: 'center', width: '76%' }}
+                />
               </View>
             </SkeletonGroup>
           </View>
@@ -727,11 +741,13 @@ function SessionSkeleton({ viewportHeight }: { viewportHeight: number }) {
       }
     >
       <View style={{ paddingTop: 12, gap: 14, paddingBottom: 20 }}>
-        <SkeletonGroup label="Loading session">
+        <SkeletonGroup label="Loading session" gap={14}>
           <View style={{ gap: 6 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-              <SkeletonBlock width={104} height={10} radius={5} />
-              <SkeletonBlock width={42} height={10} radius={5} />
+            <View
+              style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}
+            >
+              <SkeletonBlock width={104} height={18} radius={5} />
+              <SkeletonBlock width={42} height={18} radius={5} />
             </View>
             <SkeletonBlock height={8} radius={999} />
           </View>
@@ -747,21 +763,20 @@ function SessionSkeleton({ viewportHeight }: { viewportHeight: number }) {
               <SkeletonBlock width={36} height={24} radius={9} />
               <SkeletonBlock width={72} height={24} radius={999} />
             </View>
-            <Pane tone="scene" style={{ gap: 14 }}>
+            <Pane tone="scene" style={{ gap: 14, minHeight: 236 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                <SkeletonBlock width={78} height={10} radius={5} />
-                <View style={{ flexDirection: 'row', gap: 6 }}>
+                <SkeletonBlock width={78} height={14} radius={5} />
+                <View style={{ flexDirection: 'row', gap: 2 }}>
                   <SkeletonBlock width={32} height={32} radius={999} />
                   <SkeletonBlock width={32} height={32} radius={999} />
                 </View>
               </View>
-              <SkeletonBlock width="64%" height={40} radius={10} />
-              <SkeletonBlock width="42%" height={22} radius={7} />
-              <SkeletonText lines={2} lineHeight={10} />
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <SkeletonBlock width={64} height={22} radius={999} />
-                <SkeletonBlock width={52} height={22} radius={999} />
+              <SkeletonBlock width="64%" height={52} radius={10} />
+              <View style={{ gap: 8 }}>
+                <SkeletonBlock width="70%" height={10} radius={999} />
+                <SkeletonBlock width="44%" height={10} radius={999} />
               </View>
+              <SkeletonText lines={width >= 700 ? 1 : 2} lineHeight={12} gap={6} />
             </Pane>
           </View>
         </SkeletonGroup>
