@@ -5,6 +5,7 @@ import Constants from 'expo-constants';
 import { goBackOr, pushOnce } from '../../services/navigation';
 import { HAPTICS_REPAIR_MODE } from '../../services/haptics';
 import { useSettingsStore } from '../../store/useSettingsStore';
+import { useOfflineStore } from '../../store/useOfflineStore';
 import { useLearningStore } from '../../store/useLearningStore';
 import { useToday } from '../../hooks/useToday';
 import { overview } from '../../services/engines/stats';
@@ -44,6 +45,7 @@ export default function SettingsScreen() {
 
   const settings = useSettingsStore((s) => s.settings);
   const updateSettings = useSettingsStore((s) => s.update);
+  const offlinePhase = useOfflineStore((s) => s.phase);
   const settingsWarning = useSettingsStore((s) => s.loadWarning);
   const settingsSaveError = useSettingsStore((s) => s.saveError);
   const learning = useLearningStore((store) => store.state);
@@ -105,6 +107,27 @@ export default function SettingsScreen() {
   const header = (
     <PageHeader title="Settings" back onBack={() => goBackOr(router, '/profile')} />
   );
+
+  const offlineValue =
+    offlinePhase === 'ready'
+      ? 'Cached'
+      : offlinePhase === 'failed'
+        ? 'Failed'
+        : offlinePhase === 'checking'
+          ? 'Checking'
+          : offlinePhase === 'preview'
+            ? 'Preview'
+            : offlinePhase === 'unsupported'
+              ? 'Unavailable'
+              : settings.offlineCacheEnabled
+                ? 'On'
+                : 'Off';
+  const offlineSubtitle =
+    offlinePhase === 'ready'
+      ? 'App shell and recent pages are cached'
+      : offlinePhase === 'failed'
+        ? 'The offline cache needs attention'
+        : 'App shell and recent pages, when available';
 
   const ledger = [
     { label: 'Words', value: formatCount(view.introduced) },
@@ -193,8 +216,8 @@ export default function SettingsScreen() {
               <SettingsLine
                 icon="cloud-off"
                 title="Offline & install"
-                subtitle="Study without a connection"
-                value={settings.offlineCacheEnabled ? 'On' : 'Off'}
+                subtitle={offlineSubtitle}
+                value={offlineValue}
                 onPress={() => pushOnce(router, '/settings/offline')}
               />
               <SettingsLine

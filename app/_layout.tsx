@@ -10,6 +10,7 @@ import { useSettingsStore } from '../store/useSettingsStore';
 import { useLearningStore } from '../store/useLearningStore';
 import { flushLearningWrites } from '../services/storage/learning';
 import { initInstallPromptListener } from '../services/install';
+import { initOfflineLifecycle } from '../services/offline';
 import { ensureWebFonts } from '../services/webFonts';
 import { noteActivePath } from '../services/navigation';
 import { colors, motion } from '../theme/tokens';
@@ -99,6 +100,7 @@ export default function RootLayout() {
 
     if (Platform.OS === 'web') {
       initInstallPromptListener();
+      initOfflineLifecycle();
     }
 
     let active = true;

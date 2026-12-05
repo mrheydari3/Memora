@@ -1,11 +1,12 @@
-import { useEffect } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { goBackOr } from '../../services/navigation';
 import { MaterialIcons } from '../../components/Icon';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useInstallStore } from '../../store/useInstallStore';
-import { registerServiceWorker, unregisterServiceWorker } from '../../services/install';
+import { useOfflineStore } from '../../store/useOfflineStore';
+import { dismissIosInstallHint } from '../../services/install';
+import { cacheStatusLabel, installModeFor } from '../../services/offline-core';
 import { RevealItem, Screen, ToggleSwitch } from '../../components';
 import {
   PageHeader,
@@ -15,63 +16,130 @@ import {
   SettingsLine,
 } from '../../components/v3';
 import { colors, iconSize } from '../../theme/tokens';
-import { v3 } from '../../theme/v3';
 
 const installedMark = (
   <MaterialIcons name="check-circle" size={iconSize.md} color={colors.success} />
 );
 
+const CACHE_DESCRIPTION =
+  'Your course and review history already live on this device. The offline cache keeps the app shell and recent pages available when the network is gone.';
+
 /**
- * Offline & install — what stays on the device when the network is gone, in the
- * v3 "Nocturne Focus" language.
+ * Offline & install — what stays on the device when the network is gone.
  *
- * The hero answers cache, install and storage in one pane; the chapters then
- * hold the cache switch, how caching behaves and the install action as 64px
- * lines. The service worker is still registered only while the cache is on, so
- * opening this page never opts the user in behind their back.
+ * The switch only saves a preference. The lifecycle in `services/offline.ts`
+ * owns registration, activation and cleanup, and this screen reports what the
+ * worker and its cache actually prove. A saved "on" is never drawn as Cached
+ * until a shell cache exists.
  */
 export default function OfflineScreen() {
   const router = useRouter();
   const { settings, update } = useSettingsStore();
-  const { installed, promptInstall, deferredPrompt } = useInstallStore();
+  const { installed, promptInstall, deferredPrompt, iosSafari, hintDismissed } =
+    useInstallStore();
+  const offline = useOfflineStore();
 
-  // Read straight from the store: beforeinstallprompt can fire after this
-  // screen mounts, and a one-off check would never show the install button.
   const canPrompt = deferredPrompt !== null && !installed;
-  const isInstalled = Platform.OS === 'web' && (installed || settings.pwaInstalled);
-  const cached = settings.offlineCacheEnabled;
+  const mode = installModeFor({
+    web: Platform.OS === 'web',
+    installed,
+    canPrompt,
+    iosSafari,
+    hintDismissed,
+  });
 
-  // Lazy service-worker registration is an opt-in: opening this screen while
-  // the cache is off must not register a worker behind the user's back.
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    if (settings.offlineCacheEnabled) void registerServiceWorker();
-    else void unregisterServiceWorker();
-  }, [settings.offlineCacheEnabled]);
+  const enabled = settings.offlineCacheEnabled;
+  const checking = offline.phase === 'checking' || (enabled && offline.phase === 'idle');
+  const ready = offline.phase === 'ready';
+  const failed = offline.phase === 'failed';
+  const preview = offline.phase === 'preview' || offline.phase === 'unsupported';
 
-  const handleOfflineToggle = async (value: boolean) => {
-    await update({ offlineCacheEnabled: value });
-    if (value) await registerServiceWorker();
-    else await unregisterServiceWorker();
-  };
+  const lockSwitch = preview || offline.phase === 'unsupported';
+  const cacheValue = checking ? 'Checking' : cacheStatusLabel(offline.phase);
 
-  const handleInstall = async () => {
-    const accepted = await promptInstall();
-    if (accepted) await update({ pwaInstalled: true });
-  };
+  const hero = failed
+    ? {
+        status: { label: 'Failed', tone: 'muted' as const },
+        title: 'Offline cache unavailable',
+        description:
+          offline.detail ??
+          'The cache could not be prepared. Memora still stores your course on this device.',
+      }
+    : preview
+      ? {
+          status: { label: 'Unavailable', tone: 'muted' as const },
+          title: 'Only online in this preview',
+          description:
+            offline.detail ?? 'Offline caching is enabled in the production app.',
+        }
+      : checking
+        ? {
+            status: { label: 'Checking', tone: 'accent' as const },
+            title: 'Preparing the offline cache',
+            description:
+              'Memora is checking the service worker and its app-shell cache on this device.',
+          }
+        : ready
+          ? {
+              status: { label: 'Cached', tone: 'success' as const },
+              title: 'Cached on this device',
+              description: CACHE_DESCRIPTION,
+            }
+          : {
+              status: { label: 'Cache off', tone: 'muted' as const },
+              title: 'Only online for now',
+              description: CACHE_DESCRIPTION,
+            };
 
   const ledger = [
-    { label: 'Cache', value: cached ? 'On' : 'Off' },
+    { label: 'Cache', value: cacheValue },
     {
       label: 'Install',
-      value: isInstalled ? 'Installed' : Platform.OS === 'web' ? 'Not installed' : 'On device',
+      value:
+        mode === 'installed'
+          ? 'Installed'
+          : mode === 'prompt'
+            ? 'Available'
+            : mode === 'native'
+              ? 'On device'
+              : 'Browser tab',
     },
     { label: 'Storage', value: 'On this device' },
   ];
 
+  const handleOfflineToggle = async (value: boolean) => {
+    // The single lifecycle owner observes this preference. Registering here as
+    // well caused the duplicate work recorded in BUG-14.
+    await update({ offlineCacheEnabled: value });
+  };
+
+  const handleInstall = async () => {
+    const accepted = await promptInstall();
+    if (accepted && Platform.OS === 'web') {
+      await update({ pwaInstalled: true });
+    }
+  };
+
+  const dismissHint = (
+    <Pressable
+      onPress={dismissIosInstallHint}
+      accessibilityRole="button"
+      accessibilityLabel="Dismiss Add to Home Screen guidance"
+      style={({ pressed }) => ({
+        width: 44,
+        height: 44,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: pressed ? 0.65 : 1,
+      })}
+    >
+      <MaterialIcons name="close" size={iconSize.md} color={colors.onSurfaceVariant} />
+    </Pressable>
+  );
+
   const installSection = (
     <SettingsChapter label="Install app">
-      {Platform.OS !== 'web' ? (
+      {mode === 'native' ? (
         <SettingsLine
           icon="check-circle"
           tone={colors.success}
@@ -80,31 +148,48 @@ export default function OfflineScreen() {
           trailing={installedMark}
           last
         />
-      ) : isInstalled ? (
+      ) : mode === 'installed' ? (
         <SettingsLine
           icon="download-done"
           tone={colors.success}
           title="Installed"
-          subtitle="Memora opens from your home screen; cached pages stay available offline."
+          subtitle="Memora opens from your home screen. Cached pages stay available offline."
           trailing={installedMark}
           last
         />
-      ) : canPrompt ? (
+      ) : mode === 'prompt' ? (
         <SettingsLine
           icon="download"
           tone={colors.info}
           title="Install Memora"
-          subtitle="Open from your home screen; cached pages stay available offline."
+          subtitle="Open from your home screen. Cached pages stay available offline."
           value="Install"
           onPress={handleInstall}
           last
         />
-      ) : (
+      ) : mode === 'ios-hint' ? (
         <SettingsLine
           icon="ios-share"
           tone={colors.info}
-          title="Add to home screen"
-          subtitle="Open the browser menu and choose “Add to Home Screen”."
+          title="Add to Home Screen"
+          subtitle="In Safari, tap Share, then choose “Add to Home Screen”."
+          trailing={dismissHint}
+          last
+        />
+      ) : mode === 'ios-browser' ? (
+        <SettingsLine
+          icon="open-in-browser"
+          tone={colors.info}
+          title="Safari tab"
+          subtitle="Memora is open in a browser tab, not from your Home Screen."
+          last
+        />
+      ) : (
+        <SettingsLine
+          icon="open-in-browser"
+          tone={colors.info}
+          title="Browser tab"
+          subtitle="Memora is open in a tab. This browser has not offered an install prompt."
           last
         />
       )}
@@ -125,12 +210,9 @@ export default function OfflineScreen() {
             <SettingsHero
               testID="offline-hero"
               eyebrow="Storage"
-              status={{
-                label: cached ? 'Cached' : 'Cache off',
-                tone: cached ? 'success' : 'muted',
-              }}
-              title={cached ? 'Cached on this device' : 'Only online for now'}
-              description="Your course and review history already live on this device. The offline cache keeps the app shell available when the network is gone."
+              status={hero.status}
+              title={hero.title}
+              description={hero.description}
               ledger={ledger}
             />
           </RevealItem>
@@ -141,17 +223,30 @@ export default function OfflineScreen() {
                 icon="cloud-off"
                 tone={colors.info}
                 title="Offline cache"
-                subtitle="Keep the app shell and visited pages on this device."
+                subtitle="Keep the app shell and recent pages on this device."
                 trailing={
                   <ToggleSwitch
                     value={settings.offlineCacheEnabled}
                     onToggle={handleOfflineToggle}
+                    disabled={lockSwitch}
                     accessibilityLabel="Offline cache"
                   />
                 }
                 last
               />
             </SettingsChapter>
+            {failed && offline.detail ? (
+              <View style={{ marginTop: 10, paddingHorizontal: 4 }}>
+                <SettingsFootnote icon="error-outline">{offline.detail}</SettingsFootnote>
+              </View>
+            ) : null}
+            {offline.updateWaiting ? (
+              <View style={{ marginTop: 10, paddingHorizontal: 4 }}>
+                <SettingsFootnote icon="update">
+                  A newer offline version is ready. Reopen Memora to apply it.
+                </SettingsFootnote>
+              </View>
+            ) : null}
           </RevealItem>
 
           <RevealItem index={2}>
@@ -159,20 +254,20 @@ export default function OfflineScreen() {
               <SettingsLine
                 icon="touch-app"
                 tone={colors.info}
-                title="Open a page"
-                subtitle="The first load of a page needs a connection."
+                title="Open a page first"
+                subtitle="A page needs one connection before it can be cached."
               />
               <SettingsLine
                 icon="download-done"
                 tone={colors.info}
-                title="Cached as you browse"
-                subtitle="The app shell and pages you visit are stored."
+                title="Recent pages are cached"
+                subtitle="The app shell and the pages you open are stored."
               />
               <SettingsLine
                 icon="cloud-off"
                 tone={colors.info}
                 title="Reopen offline"
-                subtitle="Cached pages open without a connection."
+                subtitle="Cached pages open without a connection; older entries may ask for one."
                 last
               />
             </SettingsChapter>
@@ -181,8 +276,9 @@ export default function OfflineScreen() {
           <RevealItem index={3}>{installSection}</RevealItem>
 
           <SettingsFootnote icon="info-outline">
-            Offline caching covers the app shell and pages you have opened. Your course and review
-            history are stored locally, but the first load of a page still needs a connection.
+            Offline caching covers the app shell and recent pages. Older pages can age out of the
+            bounded cache, and fonts or pronunciation audio are stored only after a page uses them.
+            Your course and review history stay on this device; Memora sends no telemetry.
           </SettingsFootnote>
         </View>
       </View>

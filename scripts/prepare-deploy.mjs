@@ -11,6 +11,7 @@
  */
 import { cpSync, existsSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { assertStampedServiceWorker } from './service-worker-build.mjs';
 
 const ROOT = process.cwd();
 const SOURCE = join(ROOT, 'dist');
@@ -20,6 +21,13 @@ const LIMIT_FILES = 1000;
 
 if (!existsSync(join(SOURCE, 'index.html'))) {
   console.error('dist/index.html is missing. Run `npm run build:web` first.');
+  process.exit(2);
+}
+
+if (!assertStampedServiceWorker(SOURCE)) {
+  console.error(
+    'dist/sw.js is not stamped. Run `npm run build:web` (or `node scripts/stamp-service-worker.mjs`) before preparing the upload.'
+  );
   process.exit(2);
 }
 
