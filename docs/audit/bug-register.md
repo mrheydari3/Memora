@@ -366,23 +366,32 @@ Later phases record their resolution evidence and status in each entry.
 ### BUG-13 — Offline status ignores registration failures
 
 - **Severity:** High
-- **Status:** CONFIRMED
-- **Affected:** `services/install.ts:46-56`, `app/settings/offline.tsx:42-69`
+- **Status:** FIXED
+- **Affected:** `services/offline.ts`, `store/useOfflineStore.ts`,
+  `app/settings/offline.tsx`
 - **Reproduction:** Abort `/sw.js`, enable Offline cache, and open Settings →
   Offline. The screen reports Cached/On while registration failed.
 - **Expected:** UI distinguishes registered, cached, unsupported, and failed.
 - **Actual:** status is derived from the preference boolean; the failure is only
   logged.
 - **Root cause:** no registration result/state model.
-- **Implemented solution:** Phase Seven.
-- **Regression test:** planned failed-registration UI test.
-- **Verification:** no fix claimed at baseline.
-- **Remaining limitation:** no service-worker lifecycle test.
+- **Implemented solution:** `7ec02b3` adds one lifecycle owner. It reports
+  `checking`, `ready`, `failed`, `preview` or `unsupported` only after inspecting
+  the registration and asking the active worker for its shell/runtime entry
+  counts. The Settings switch stores the preference; it never draws "Cached"
+  from that boolean. A failed registration keeps the preference for a retry but
+  shows `Failed`, the reason, and no cached claim.
+- **Regression test:** `tests/boot/offline.spec.ts` rejects `register()` through
+  the product screen and requires "Offline cache unavailable", zero
+  registrations and no "Cached on this device".
+- **Verification:** `7ec02b3`; boot **15/15**; full gates listed in the plan.
+- **Remaining limitation:** a failed preference remains on and retries when the
+  browser comes online; until it succeeds the screen continues to say Failed.
 
 ### BUG-14 — Duplicate service-worker registration
 
 - **Severity:** Medium
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `app/settings/offline.tsx:46-56`, `services/install.ts:46-56`
 - **Reproduction:** Instrument `navigator.serviceWorker.register`; toggle Offline
   cache from off to on. The toggle handler and the setting effect both call
@@ -391,15 +400,22 @@ Later phases record their resolution evidence and status in each entry.
 - **Actual:** duplicate app-level registration work; the browser may deduplicate
   the underlying registration for the same scope.
 - **Root cause:** two effects own the same side effect.
-- **Implemented solution:** Phase Seven.
-- **Regression test:** planned registration-call count.
-- **Verification:** no fix claimed at baseline.
-- **Remaining limitation:** browser deduplication can hide the duplicate.
+- **Implemented solution:** `7ec02b3` moves registration, unregistration,
+  update checks and cleanup into `initOfflineLifecycle()`. The Settings screen
+  only calls `update({ offlineCacheEnabled })`; its old effect and toggle
+  handler calls are gone. Transitions are serialized and idempotent.
+- **Regression test:** `tests/boot/offline.spec.ts` instruments
+  `ServiceWorkerContainer.prototype.register`; the off→on transition makes one
+  product call, and one reload makes exactly one more.
+- **Verification:** `7ec02b3`; boot **15/15**.
+- **Remaining limitation:** the browser still deduplicates identical
+  registrations across tabs, so this test counts product-path calls rather than
+  claiming to observe an internal browser registration table.
 
 ### BUG-15 — Unsafe cache and registration deletion
 
 - **Severity:** High
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `services/install.ts:66-75`, `public/sw.js:36-49`
 - **Reproduction:** Register another worker/cache under the same origin; disable
   Memora offline cache. `unregisterServiceWorker()` unregisters every
@@ -408,30 +424,44 @@ Later phases record their resolution evidence and status in each entry.
 - **Expected:** only Memora-owned registrations and caches are removed.
 - **Actual:** cleanup is origin-wide and name-prefix based.
 - **Root cause:** no ownership manifest or scoped registration.
-- **Implemented solution:** Phase Seven.
-- **Regression test:** planned foreign-cache preservation test.
-- **Verification:** no fix claimed at baseline.
-- **Remaining limitation:** test requires a second worker/cache fixture.
+- **Implemented solution:** `7ec02b3` scopes unregistration to the `/sw.js`
+  registration at this app's root scope. A new `memora-offline-v4` IndexedDB
+  ownership record lists every cache the worker creates. Activation and
+  disabling delete only those recorded names, plus the two exact pre-v4 names
+  (`memory-v8`, `memory-runtime`). No prefix sweep remains.
+- **Regression test:** `tests/boot/offline.spec.ts` creates `foreign-app`,
+  `memora-v4-runtime--another-app`, exact legacy caches and a similar
+  `memory-runtime-foreign` cache. Activation removes only the exact legacy pair;
+  disabling removes only the owned current pair. All foreign names survive.
+- **Verification:** `7ec02b3`; boot **15/15**.
+- **Remaining limitation:** exact legacy names are treated as Memora's own
+  history. A different app that deliberately reused those exact pre-v4 names on
+  the same root would collide, but no prefix or unrelated cache is touched.
 
 ### BUG-16 — Unlimited runtime cache growth
 
 - **Severity:** Medium
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `public/sw.js:53-70`
 - **Reproduction:** Browse many routes/assets with the worker active; inspect
   `caches.open('memory-runtime').keys()`. Entry count grows with no cap/expiry.
 - **Expected:** bounded cache with eviction.
 - **Actual:** every successful same-origin GET is cached indefinitely.
 - **Root cause:** runtime caching has no budget.
-- **Implemented solution:** Phase Seven.
-- **Regression test:** planned cache-size/eviction test.
-- **Verification:** no fix claimed at baseline.
-- **Remaining limitation:** offline test only proves one shell reload.
+- **Implemented solution:** `7ec02b3` caps the versioned runtime cache at 80
+  entries and deletes oldest keys after each successful put. The worker reports
+  its actual entry count and the limit to the UI/test channel.
+- **Regression test:** `tests/boot/phase7-cache.spec.ts` fetches 120 unique
+  same-origin resources through the controlled page and requires exactly the
+  reported 80-entry budget.
+- **Verification:** `7ec02b3`; boot **15/15**.
+- **Remaining limitation:** the budget is an entry count, not a byte quota; one
+  large asset still occupies one slot.
 
 ### BUG-17 — Stale assets after a shell upgrade
 
 - **Severity:** Medium
-- **Status:** CONDITIONAL
+- **Status:** FIXED
 - **Affected:** `public/sw.js:10-25,53-56`, `docs/deployment.md`
 - **Condition:** a new shell is deployed without changing `memory-v8`, or an old
   runtime asset remains alongside a new HTML bundle.
@@ -440,10 +470,19 @@ Later phases record their resolution evidence and status in each entry.
 - **Expected:** a new build invalidates or replaces the old shell cache.
 - **Actual:** cache identity is a manually maintained constant.
 - **Root cause:** no build-derived cache version.
-- **Implemented solution:** Phase Seven.
-- **Regression test:** planned upgrade/offline test.
-- **Verification:** conditional source evidence; no two-deployment run.
-- **Remaining limitation:** network-first masks this while online.
+- **Implemented solution:** `7ec02b3` fingerprints every served build file and
+  stamps a build-specific shell/runtime pair into `dist/sw.js` and
+  `dist/sw-meta.json`. Install fills the complete new shell but never calls
+  `skipWaiting`; the next launch activates a waiting worker once and reloads
+  onto the new shell. Activation deletes the previous owned pair.
+- **Regression test:** `scripts/service-worker-build.test.mjs` proves the
+  version changes with any file and stamping is repeatable;
+  `tests/boot/phase7-upgrade.spec.ts` runs two real builds through the browser,
+  leaves B waiting while A is active, reloads once, and requires B's cache set
+  and A's removal plus an offline reopen.
+- **Verification:** `7ec02b3`; boot **15/15**; build 0.
+- **Remaining limitation:** a host must serve the stamped `dist/`;
+  `prepare-deploy` now rejects an unstamped export.
 
 ### BUG-18 — Immediate reload interrupts persistence
 
@@ -643,7 +682,7 @@ Later phases record their resolution evidence and status in each entry.
 ### BUG-26 — Incorrect install status
 
 - **Severity:** Medium
-- **Status:** CONDITIONAL
+- **Status:** FIXED
 - **Affected:** `services/install.ts:17-39`, `app/settings/offline.tsx:41-60`
 - **Condition:** a stale `pwaInstalled` flag exists while the app is opened in a
   normal tab, or the installed app was removed.
@@ -653,10 +692,21 @@ Later phases record their resolution evidence and status in each entry.
 - **Actual:** persisted past-install flag is treated as proof.
 - **Root cause:** install detection is initialized only at boot and never
   cleared.
-- **Implemented solution:** Phase Seven.
-- **Regression test:** planned stale-flag test.
-- **Verification:** conditional source evidence.
-- **Remaining limitation:** real Safari install flow unavailable.
+- **Implemented solution:** `7ec02b3` treats current display-mode, iOS
+  `navigator.standalone`, and `android-app://` as the only installed signals.
+  `pwaInstalled` remains for backup compatibility but is not proof. An in-page
+  install action appears only for a live `beforeinstallprompt`. Safari's
+  Share-sheet hint appears only on iOS Safari, is dismissible, and the dismissal
+  is remembered; Chrome/Firefox/Edge on iOS and desktop Chrome get no Safari
+  instructions.
+- **Regression test:** `tests/boot/phase7-install.spec.ts` covers a stale
+  `pwaInstalled:true` flag in a browser tab, a simulated standalone display, the
+  absence of Safari guidance on desktop, and dismiss-plus-reload on an iPhone
+  Safari user agent.
+- **Verification:** `7ec02b3`; boot **15/15**.
+- **Remaining limitation:** real iOS Safari installation was not performed;
+  the guidance path is exercised with an iPhone Safari UA and the standalone
+  display path with a matched media query.
 
 ### BUG-27 — Invalid settings JSON silently falls back to defaults
 
@@ -849,23 +899,27 @@ Later phases record their resolution evidence and status in each entry.
 ### BUG-35 — Outdated offline test route
 
 - **Severity:** Low
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `tests/boot/offline.spec.ts:31`
 - **Reproduction:** Navigate to `/offline`; the app has no such route, so the SPA
   fallback/not-found is loaded. The test only checks generic body text.
 - **Expected:** `/settings/offline` and its real content.
 - **Actual:** the test passes against a route that does not exist.
 - **Root cause:** test was not updated when Settings moved under `/settings`.
-- **Implemented solution:** Phase One startup/offline verification; full offline
-  interaction is Phase Seven.
-- **Regression test:** offline spec targets `/settings/offline`.
-- **Verification:** boot suite.
-- **Remaining limitation:** service-worker interaction still needs BUG-36 work.
+- **Implemented solution:** `7ec02b3` updates the offending test. The baseline
+  entry claimed Phase One had already changed this route; the file still loaded
+  `/offline`, so that claim was wrong. The suite now opens
+  `/settings/offline` and asserts its real heading and content.
+- **Regression test:** `tests/boot/offline.spec.ts` reaches the screen through
+  Settings and requires the `/settings/offline` URL.
+- **Verification:** `7ec02b3`; boot **15/15**.
+- **Remaining limitation:** the offline fallback is a web build concern; no
+  native offline route exists.
 
 ### BUG-36 — Offline test bypasses real settings interaction
 
 - **Severity:** Medium
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `tests/boot/offline.spec.ts:36-53`,
   `app/settings/offline.tsx`
 - **Reproduction:** Break `registerServiceWorker`; the boot test still registers
@@ -876,10 +930,16 @@ Later phases record their resolution evidence and status in each entry.
 - **Actual:** direct `navigator.serviceWorker.register` bypasses the product
   path.
 - **Root cause:** test predates the Settings interaction.
-- **Implemented solution:** Phase Seven.
-- **Regression test:** planned UI-driven offline test.
-- **Verification:** no fix claimed at baseline.
-- **Remaining limitation:** real offline install on iOS is unavailable.
+- **Implemented solution:** `7ec02b3` removes the test's direct
+  `navigator.serviceWorker.register('/sw.js')`. The test presses the real switch,
+  waits for the observed Cached state, reloads, cuts the browser context's
+  network, cold-reloads the shell, opens a never-visited route and finally turns
+  the switch off to assert unregister plus scoped cache deletion.
+- **Regression test:** `tests/boot/offline.spec.ts` (three UI-driven tests) and
+  `tests/e2e/phase7.spec.ts` for stale development-worker cleanup.
+- **Verification:** `7ec02b3`; boot **15/15**; e2e **103/103**.
+- **Remaining limitation:** Playwright's `setOffline` is a real browser network
+  cut, but genuine iOS Safari offline installation remains unavailable here.
 
 ## Cross-cutting evidence notes
 

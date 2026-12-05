@@ -1,7 +1,8 @@
 # Memora 4.0 final report
 
 **Release identity:** `4.0.0` in `package.json`, `package-lock.json` and
-`app.json`. PWA cache: **`memory-v8`** in `public/sw.js`.
+`app.json`. PWA caches: build-stamped **`memora-v4-shell-*`** and
+**`memora-v4-runtime-*`**, recorded in `dist/sw-meta.json`.
 
 **Date:** 5 December 2026. **Status:** build complete, web/PWA release-ready —
 **no unresolved blockers** (section 12).
@@ -37,8 +38,8 @@ Memora is now one English → Persian vocabulary course, entirely local-first.
   invented score.
 - **Local-first storage:** one versioned v4 root, a backup-first v3 migration
   and no account, API or cloud database.
-- **Install surface:** PWA manifest, opt-in service worker (`memory-v8`) and
-  optional offline cache.
+- **Install surface:** PWA manifest, opt-in service worker with build-stamped
+  caches and optional, bounded offline browsing.
 
 ## 2. What was removed
 
@@ -218,19 +219,21 @@ proves a four-card review still reaches Results with the notice visible.
 | Gate | Command | Result |
 | --- | --- | ---: |
 | TypeScript | `npx tsc --noEmit` | **0 errors** |
-| Domain/unit | `npm test -- --run` | **319/319** |
+| Domain/unit | `npm test` | **377/377** |
 | Surface manifest | `npm run test:surfaces` | **11/11** assertions; **54 surfaces / 22 routes** |
 | Fixture contract | `npm run test:fixtures` | **13/13** |
-| Browser | `npm run test:e2e` | **85/85** |
+| Browser | `npm run test:e2e` | **103/103** |
+| Production boot | `npm run test:boot` | **15/15** |
 | Web export | `npm run build:web` | **exit 0** |
-| Design tokens | `npm run check:design` | **clean (61 files)** |
-| Deploy bundle | `npm run deploy:prepare` | **4.96 MiB / 32 files** |
+| Design tokens | `npm run check:design` | **clean (62 files)** |
+| Deploy bundle | `npm run deploy:prepare` | **5.07 MiB / 35 files** |
 
-Playwright is Chromium-only, 4 workers, 390×844 dark, fully parallel. Specs:
-a11y 24, flows 6, home-experience 10, phase13 3, practice 20, quiz-result 3,
-shell 7, skeleton 3, statistics 4, tab-bar-gestures 5.
+Playwright is Chromium-only, 4 workers, 390×844 dark, fully parallel. The
+production boot suite adds genuine browser-offline reloads, scoped cache
+cleanup, bounded runtime caching, install-state checks and a two-build waiting
+update.
 
-`npm run check:design` is **clean: 0 violations across 61 files**. The former
+`npm run check:design` is **clean: 0 violations across 62 files**. The former
 45 route-level reports were fixed in the routes and v4 primitives, not
 allowlisted; the storage notice adds none. `worker.mjs` SPA routing and
 missing-asset behaviour are implemented and locally served, not deployed.
@@ -268,8 +271,8 @@ Measured from the same export command, baseline at `fa20817`:
 | Export files | 91 | **87** | −4 |
 | Export size | 16 MB (rounded) | **15,512,433 B (14.8 MiB)** | smaller |
 
-`dist-deploy` after stripping Metro’s package assets is **5,197,736 B (4.96 MiB)
-in 32 files**, within the 10 MiB / 1,000-file upload limits.
+`dist-deploy` after stripping Metro’s package assets is **5,313,461 B (5.07 MiB)
+in 35 files**, within the 10 MiB / 1,000-file upload limits.
 
 These are byte measurements, not runtime benchmarks. No device frame-rate,
 battery or time-to-interactive claim is made.
@@ -279,13 +282,24 @@ battery or time-to-interactive claim is made.
 Memora remains local-first: learning state is in browser storage and no network
 is required to study. The PWA manifest and opt-in service worker remain.
 
-Hadi asked for **no further offline work** in this phase. Therefore:
+The production boot suite now verifies, in Chromium:
 
-- The optional offline/install feature is shipped as-is and is **not** part of
-  the 85-test suite.
-- No verified “install, go offline, complete a session, reopen offline” claim is
-  made.
-- The release does not depend on service-worker behavior.
+- the real Settings switch registers one `/sw.js` worker and observed shell
+  cache, survives a reload and reopens the shell after the browser network is
+  genuinely cut;
+- a never-visited route returns a styled 503 rather than a stale shell;
+- turning the switch off unregisters and removes only Memora-owned caches;
+- the runtime cache stops at **80 entries**;
+- a second build waits, then activates on the next launch and replaces the
+  previous cache pair without leaving a mixed shell;
+- stale, browser-tab, standalone and iOS Safari install states are distinct,
+  with the Safari hint dismissible and remembered.
+
+This is not a blanket “full offline app” claim. Only the app shell and pages
+opened after caching are available; older entries can be evicted. Fonts and
+pronunciation audio enter the cache only after a page uses them. A real iOS
+Safari installation was not performed, and no Firefox/WebKit offline run is
+claimed.
 
 ## 12. Release status
 

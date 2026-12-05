@@ -319,9 +319,9 @@ preference intact; no Settings line claims it is active.
 Final Phase Six gates: `tsc` exit 0; unit **368/368** (was 358); surfaces
 **11/11**; fixtures **13/13**; design clean (**62 files**); e2e **102/102** (was
 95); boot **6/6**; `build:web` exit 0. New coverage is `phase6.spec.ts`, the
-TTS controller suite and the sound-effect safety suite. Phase Seven owns the
-service-worker lifecycle, cache policy, install detection and UI-driven offline
-controls.
+TTS controller suite and the sound-effect safety suite. Phase Seven subsequently
+delivered the service-worker lifecycle, cache policy, install detection and
+UI-driven offline controls.
 
 ## Phase Seven — PWA and offline
 
@@ -337,6 +337,29 @@ controls.
 
 **Acceptance:** registration failure UI, foreign-cache preservation, bounded
 cache, shell upgrade/offline, install-status, and UI-driven offline tests pass.
+
+**Outcome (7ec02b3):** all eight entries are fixed. One boot-level lifecycle
+owner observes the saved switch; the Offline screen reports only an observed
+worker and shell cache. Registration is scoped to `/sw.js`, cache ownership is
+recorded in IndexedDB, the runtime cache is capped at 80 entries, and only
+superseded owned names plus the two exact pre-v4 names are removed. The build
+stamps a content-derived cache version and full precache list; a new worker
+installs completely and waits until the next launch, then the app reloads once.
+Install state comes from the current display mode, a prompt appears only for a
+live `beforeinstallprompt`, and Safari’s Share-sheet hint appears only on iOS
+Safari and remembers dismissal. Offline navigation by exact URL means an
+unvisited route returns a styled 503 instead of an unrelated shell.
+
+The baseline BUG-35 entry was wrong to claim that Phase One had already moved
+the boot test off `/offline`; the file still used that nonexistent route. It was
+corrected here rather than inventing a separate defect.
+
+Final Phase Seven gates: `tsc` exit 0; unit **377/377** (was 368); surfaces
+**11/11**; fixtures **13/13**; design clean (**62 files**); e2e **103/103** (was
+102); boot **15/15** (was 6); `build:web` exit 0. New coverage includes
+`offline-core.test.ts`, the worker build tests, three boot specs and the
+development-preview e2e. Remaining limits are Chromium-only verification, no
+real iOS Safari install, and an entry-count rather than byte-count cache budget.
 
 ## Phase Eight — UI/UX and accessibility
 

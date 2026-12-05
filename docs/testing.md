@@ -21,10 +21,10 @@ Measured on the 4.0 tree:
 | Gate | Command | Result |
 | --- | --- | ---: |
 | Types | `npx tsc --noEmit` | 0 errors |
-| Unit/domain | `npm test` | 368 passing |
+| Unit/domain | `npm test` | 377 passing |
 | Surfaces | `npm run test:surfaces` | 54 surfaces / 22 routes |
-| Browser | `npm run test:e2e` | 102/102 |
-| Production boot | `npm run test:boot` | 6/6 |
+| Browser | `npm run test:e2e` | 103/103 |
+| Production boot | `npm run test:boot` | 15/15 |
 | Export | `npm run build:web` | exit 0 |
 | Design tokens | `npm run check:design` | clean (62 files) |
 
@@ -43,6 +43,7 @@ is the first gate; a type error is not waived to ship a UI change.
 
 ```bash
 node --import ./scripts/ts-resolve.mjs --test "data/**/*.test.ts" "services/**/*.test.ts"
+node --test scripts/service-worker-build.test.mjs
 ```
 
 The tree contains the shipping engine suites and retained data-contract suites.
@@ -58,6 +59,8 @@ The ones that protect this release:
 | `services/engines/stats.test.ts` | local calendar-day streaks across DST and time zones, protected-day bridging, review-only totals/activity/achievements, overdue-inclusive forecast |
 | `services/tts-core.test.ts` | mute gating, installed-voice matching, missing Persian voice, cancellation, async/sync speech failure, whole-card order |
 | `services/sfx.test.ts` | refused play/seek and released-player safety for answer cues |
+| `services/offline-core.test.ts` | build-namespaced cache names, iOS Safari detection, standalone display, honest install modes, preview/unsupported classification |
+| `scripts/service-worker-build.test.mjs` | worker stamping, placeholders removed, cache version changes with any build file, repeatable output and untouched template |
 | `data/englishPack.test.ts` | bundled word shape, level ranges and examples |
 | `data/session.test.ts` | progression/session data contracts still used by the course |
 | `data/library.test.ts` | migration/export collection shapes retained in the root |
@@ -125,12 +128,22 @@ Config:
 | `phase4.spec.ts` | 1 | day-level review allowance: 8 offered, 8 served, then the 20/20 limit panel |
 | `phase5.spec.ts` | 2 | 16 overdue plus 8 due today reads 24 on Home, Review and the Today forecast; lesson answers earn no scheduled-review figures |
 | `phase6.spec.ts` | 7 | v4 Settings ledger, persisted sound/TTS/whole-card/autoplay switches, Persian fallback, mute, autoplay-off silence, answer sounds and visible async failure |
-| **Total** | **102** | |
+| `phase7.spec.ts` | 1 | a Metro preview removes a stale service worker and leaves no owned cache behind |
+| **Total** | **103** | |
 
 `tests/e2e/v4.ts` is the only seeding helper. It writes a valid v4 root with
 reviewed/learning/due words so a test never depends on a previous test’s run.
 Its `lessonReviews` option seeds lesson-source events without inflating
 scheduled-review figures.
+
+### Production boot and offline
+
+`npm run test:boot` runs **15/15** against `dist/`. Besides the launch and deep
+link checks, it drives the real Settings → Offline switch, reloads while online,
+cold-loads under a browser offline context, opens a never-visited route (503),
+turns the cache off and checks registration/cache cleanup, bounds the runtime
+cache at 80 entries, checks stale/standalone/iOS install states, and runs a
+two-build waiting-update flow that removes the previous cache set.
 
 ### Practice modes
 
@@ -202,10 +215,12 @@ npm run deploy:prepare
 npm run serve:dist
 ```
 
-`build:web` writes `dist/`. `deploy:prepare` produces the deployable asset tree
-and injects the cache version. `serve:dist` serves it with the SPA fallback for a
-local production check. The release report’s JS/CSS/file counts come from `stat`
-and `find` on this output, not from a bundler estimate.
+`build:web` writes `dist/` and stamps `dist/sw.js` plus `dist/sw-meta.json` with
+a content-derived cache version and the exact precache list. `deploy:prepare`
+copies the tree and rejects an unstamped worker; it no longer injects a version.
+`serve:dist` serves it with the SPA fallback for a local production check. The
+release report’s JS/CSS/file counts come from `stat` and `find` on this output,
+not from a bundler estimate.
 
 ## 6. What is not covered
 
@@ -229,8 +244,10 @@ and `find` on this output, not from a bundler estimate.
 - **Speed Challenge** is a six-question fluency drill and its copy makes no
   clock claim. Time pressure is not implemented, so it is neither promised nor
   claimed as verified.
-- **Service-worker offline** is implemented but not part of the 102-test suite;
-  it is an optional cache and the release does not claim a verified offline
-  install path.
+- **Service-worker offline** is covered in Chromium production boot, including a
+  genuine browser network cut. Real iOS Safari installation was not performed;
+  its guidance is tested with an iPhone Safari user agent. The runtime cache is
+  bounded by entry count, and fonts or pronunciation audio are cached only
+  after a page uses them.
 - **Performance** is compared by exported bytes, not by device runtime. See
   [final-report.md](final-report.md).
