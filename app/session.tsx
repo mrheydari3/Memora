@@ -115,7 +115,9 @@ export default function SessionScreen() {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const typing = target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA';
-      if (typing && event.key !== 'Enter') return;
+      // A focused typing field owns Enter; it advances through its own
+      // onSubmitEditing handler, including after feedback.
+      if (typing) return;
       if (step?.kind === 'choice' && !feedback && /^[1-4]$/.test(event.key)) {
         const option = step.options[Number(event.key) - 1];
         if (option) choose(option.id, option.correct);
@@ -127,7 +129,10 @@ export default function SessionScreen() {
       }
       if (event.key === 'Enter') {
         event.preventDefault();
-        if (step?.kind === 'spell' || step?.kind === 'cloze') submitText();
+        // Enter after feedback advances every exercise kind, including a
+        // typed one whose input is now read-only.
+        if (feedback) next();
+        else if (step?.kind === 'spell' || step?.kind === 'cloze') submitText();
         else advance();
       }
     };
@@ -317,6 +322,7 @@ export default function SessionScreen() {
             onSave={() => toggleBookmark(word.id)}
             onChoose={choose}
             onSubmitText={submitText}
+            onContinue={advance}
             memory={memory}
             onMatch={match}
             tablet={tablet}
@@ -339,6 +345,7 @@ function StepView({
   onSave,
   onChoose,
   onSubmitText,
+  onContinue,
   memory,
   onMatch,
   tablet,
@@ -354,6 +361,7 @@ function StepView({
   onSave: () => void;
   onChoose: (id: string, correct: boolean) => void;
   onSubmitText: () => void;
+  onContinue: () => void;
   memory?: Memory;
   onMatch: (results: { wordId: string; correct: boolean }[]) => void;
   tablet: boolean;
@@ -549,7 +557,7 @@ function StepView({
           ref={inputRef}
           value={typed}
           onChangeText={setTyped}
-          onSubmitEditing={onSubmitText}
+          onSubmitEditing={() => (feedback ? onContinue() : onSubmitText())}
           editable={!feedback}
           placeholder={step.kind === 'spell' ? 'Type the word' : 'Missing word'}
           placeholderTextColor={colors.outline}
