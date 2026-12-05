@@ -1,47 +1,158 @@
-<h1 align="center">Memora 4.0</h1>
+<h1 align="center">Memora 4.0.0</h1>
 
 <p align="center">
-  <strong>English → Persian, learned on purpose.</strong><br />
-  A local-first vocabulary course built on a 6,080-word CEFR curriculum,
-  FSRS-6 review and one honest record of what you have actually learned.
+  <strong>A local-first flashcard and spaced-repetition app for learning Persian.</strong><br />
+  English UI, Persian RTL cards, a 6,080-word CEFR curriculum and FSRS-6 review.
 </p>
 
 <p align="center">
-  <a href="#run-locally">Quick start</a>
-  &nbsp;·&nbsp; <a href="#product">Product</a>
-  &nbsp;·&nbsp; <a href="#architecture">Architecture</a>
-  &nbsp;·&nbsp; <a href="docs/final-report.md">4.0 final report</a>
-  &nbsp;·&nbsp; <a href="CHANGELOG.md">Changelog</a>
+  <a href="https://memora-hazel-nine.vercel.app"><strong>Live app</strong></a>
+  &nbsp;·&nbsp; <a href="#getting-started">Getting started</a>
+  &nbsp;·&nbsp; <a href="#screenshots">Screenshots</a>
+  &nbsp;·&nbsp; <a href="#documentation">Documentation</a>
 </p>
 
-Memora is a **web-only, local-first** vocabulary app. It ships one course:
-English words with Persian meanings. There is no account, no cloud sync and no
-application server. Your learning state lives in browser storage and can be
-exported as a backup.
+Memora 4.0.0 is a web/PWA vocabulary course for English speakers learning
+Persian. It runs entirely in the browser: there is no account, no server and no
+cloud database. Your learning state lives in browser storage; clearing site data
+removes it.
 
-Version **4.0.0** replaces the old deck/folder/study/quiz library with five
-focused destinations:
+## What is in the app
 
-| Tab | What it is for |
+| Area | What it does |
 | --- | --- |
-| **Home** | One recommended action for today: review due words, continue a lesson, resume an unfinished session or practise. |
-| **Learn** | The A1–C1 path: five levels → 130 units → 508 lessons → 6,080 words, plus the offline dictionary. |
-| **Review** | A scheduled FSRS-6 review queue with reveal, Again/Hard/Good/Easy ratings and Results. |
+| **Home** | Recommends the next useful action: review due words, continue a lesson, resume a session or practise. |
+| **Learn** | The A1–C1 path: 5 levels → 130 units → 508 lessons → 6,080 words, plus an offline dictionary. |
+| **Review** | A scheduled FSRS-6 queue with reveal, Again/Hard/Good/Easy ratings and Results. |
 | **Practice** | Nine unscored exercise modes. Practice never changes a review date. |
-| **Profile** | Level progress, streak, statistics, achievements, saved and difficult words, and Settings. |
+| **Profile** | Level progress, streak, statistics, achievements, saved words, difficult words and Settings. |
 
-## Run locally
+## Curriculum
 
-Requires **Node.js 22.13+** and Chromium for browser verification.
+The course is **English → Persian**. The bundled curriculum has **6,080 words**
+across **A1–C1** and **508 lessons** in **130 units**:
+
+| Level | Words | Lessons | Units |
+| --- | ---: | ---: | ---: |
+| A1 | 586 | 49 | 13 |
+| A2 | 884 | 74 | 19 |
+| B1 | 1,452 | 121 | 31 |
+| B2 | 1,903 | 159 | 40 |
+| C1 | 1,255 | 105 | 27 |
+| **Total** | **6,080** | **508** | **130** |
+
+Word ids are stable and level-scoped (`en-a1-0001` … `en-c1-1255`). Lessons are
+sequential; a final lesson or unit may be shorter than 12 words or four lessons.
+See [Curriculum](docs/curriculum.md) for the id scheme, word shape and search
+normalisation.
+
+## Scheduling
+
+Lessons and scheduled reviews use **FSRS-6** through **`ts-fsrs` 5.4.1**.
+
+- Target retention: **0.90**
+- Maximum interval: **36,500 days**
+- Learning steps: **1m, 10m**; relearning: **10m**
+- Ratings: **Again / Hard / Good / Easy**
+
+Practice records exposure and mistakes but never calls FSRS. See
+[Learning engine](docs/learning-engine.md) for the memory model, session
+invariants, undo and Results.
+
+## Practice modes
+
+The nine modes are **Quick Recall**, **Reverse Recall**, **Spelling**,
+**Listening**, **Word Matching**, **Fill in the Blank**, **Speed Challenge**,
+**Difficult Words** and **Mixed Practice**. They are defined in
+`app/(tabs)/practice.tsx` and exercised through the real runner in
+`tests/e2e/practice.spec.ts`.
+
+## Storage
+
+Memora is local-first.
+
+- One versioned root: **`memory:v4:root`**.
+- Large learning state is written in **100-record memory/review chunks** with an
+  atomic temp-root swap.
+- Migration writes a **verified v3 backup** before creating the v4 root. Under
+  quota pressure the save path **prunes that backup and retries once**; if
+  storage is still unavailable, the session continues in memory behind a quiet
+  notice.
+- No account, network API or application server is required to learn.
+
+See [Storage and v4 migration](docs/storage-v4-migration.md).
+
+## Platform
+
+**Web / PWA only.** Android is out of scope.
+
+The production build is a static Expo web export. `worker.mjs` serves the assets
+and returns the SPA document for extensionless navigation; it runs no
+application code. PWA install and the optional service worker are available from
+Settings.
+
+## Screenshots
+
+Captured from the production export at **390×844** and **1440×900**, using the
+repository's seeded v4 fixture. The data shown is sample progress, not a
+personal account.
+
+<p align="center">
+  <img src="docs/readme/home-390.png" alt="Memora Home at 390 by 844, showing four words due for review" width="32%" />
+  <img src="docs/readme/practice-390.png" alt="Memora Practice centre at 390 by 844, showing the practice mode picker" width="32%" />
+  <img src="docs/readme/review-390.png" alt="Memora Review at 390 by 844, showing a revealed Persian card and FSRS ratings" width="32%" />
+</p>
+
+<details>
+<summary><strong>Desktop screenshots · 1440×900</strong></summary>
+
+<br />
+
+<p align="center">
+  <img src="docs/readme/home-1440.png" alt="Memora Home at 1440 by 900" width="100%" />
+</p>
+<p align="center">
+  <img src="docs/readme/practice-1440.png" alt="Memora Practice centre at 1440 by 900" width="100%" />
+</p>
+<p align="center">
+  <img src="docs/readme/review-1440.png" alt="Memora Review at 1440 by 900" width="100%" />
+</p>
+
+</details>
+
+## Verification
+
+Current checks on this tree. Exact command output is quoted where it is a single
+number; the browser and boot counts distinguish `main` from the in-progress
+repair branch.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Unit / domain | `npm test` | **319 / 319 passing** |
+| Surfaces | `npm run test:surfaces` | **54 surfaces / 22/22 routes mapped**; 11/11 assertions |
+| Browser | `npm run test:e2e` | **86 / 86 on `repair/v4-audit`** with the startup-gate spec; **85 / 85 on `main`** |
+| Production boot | `npm run test:boot` | **6 / 6 on `repair/v4-audit`** against the production export |
+| Design tokens | `npm run check:design` | **clean (61 files checked)** |
+| Accessibility | axe in the route sweep | **0 violations across 18 routes** |
+
+The 86th browser test and the boot deployment test are part of the Phase One
+startup work on `repair/v4-audit`, not merged into `main` yet. Chromium is the
+verified browser; Firefox and WebKit are unverified. No native device or
+screen-reader run is claimed.
+
+## Getting started
+
+Requires **Node.js >= 22.13.0** and npm with the committed lockfile. Chromium is
+needed for the Playwright suites.
 
 ```bash
 npm ci
 npm run web
 ```
 
-Open <http://localhost:8081>. Expo picks the next free port if 8081 is busy.
+Open <http://localhost:8081>. Expo chooses the next free port if 8081 is busy.
 
-Production-style static export:
+Build and inspect the production export:
 
 ```bash
 npm run build:web
@@ -51,162 +162,55 @@ npm run serve:dist
 `build:web` writes `dist/`; `serve:dist` serves it at
 <http://127.0.0.1:3107> with SPA fallback.
 
-### Seeded browser fixture
-
-The Playwright suite installs a deterministic v4 root before the first app read,
-so tests never depend on a personal browser. The fixture is
-`tests/e2e/v4.ts`; `seedV4()` writes `memory:v4:root` and exposes the entire
-learning state.
-
-For manual inspection, print a seeded root and paste it into DevTools:
+Run the checks:
 
 ```bash
-node --import ./scripts/ts-resolve.mjs --input-type=module -e \
-  "import { buildV4Root } from './tests/e2e/v4.ts'; console.log(buildV4Root({ due: 4, overdue: 4 }))"
+npx tsc --noEmit
+npm test
+npm run test:surfaces
+npm run test:fixtures
+npm run check:design
+npm run test:e2e
+npm run test:boot
 ```
 
-In the browser console:
-
-```js
-localStorage.setItem('memory:v4:root', '<paste the JSON here>');
-location.reload();
-```
-
-The fixture uses only bundled curriculum ids. It can seed due/overdue words,
-review history, an unfinished session, bookmarks, a last Result and an offline
-state.
-
-## Commands
+Prepare the upload bundle:
 
 ```bash
-npx tsc --noEmit          # TypeScript
-npm test                  # domain/unit tests (node:test)
-npm run test:surfaces     # route/surface parity manifest
-npm run test:fixtures     # fixture contract
-npm run check:design      # token guard
-npm run test:e2e          # full Playwright suite, 4 workers
-npm run build:web         # static web export
-npm run deploy:prepare    # clean dist-deploy upload bundle
+npm run deploy:prepare
 ```
-
-Against an already-running server:
-
-```bash
-BASE_URL=http://127.0.0.1:8082 npm run test:e2e
-```
-
-Playwright starts its own Expo server when `BASE_URL` is absent.
-
-## Product
-
-### The course
-
-- **6,080 words**, five CEFR levels: A1, A2, B1, B2, C1.
-- **508 lessons** of 12 words, grouped into **130 units** of four lessons.
--   Word ids are stable and level-scoped: `en-a1-0001` … `en-c1-1255`.
-- Each word carries English, Persian and, where the source provides one, a real
-  example sentence.
-- Lessons are sequential because the bundled pack has no verified topic labels.
-  A level's final lesson may hold fewer than 12 words.
-
-See [docs/curriculum.md](docs/curriculum.md).
-
-### Learning rules
-
-- Lessons and scheduled reviews use **FSRS-6**. Practice records exposure and
-  mistakes but never reschedules a word.
-- The session denominator is fixed when the session is built. Reloading resumes
-  the same step instead of restarting or growing the total.
-- One answer can be credited once. Undo restores the exact prior memory state.
-- Reviews are rated **Again / Hard / Good / Easy** only after the answer is
-  revealed.
-- The review log is the source of truth for streaks, accuracy and statistics.
-
-See [docs/learning-engine.md](docs/learning-engine.md).
-
-### Local-first and migration
-
-- One versioned root: `memory:v4:root`; large learning state is saved in
-  100-record progress chunks, with an atomic temp-root swap.
-- If Safari storage is full or unavailable, the session keeps running in memory
-  and a quiet notice says progress is not being saved.
-- A v3 install is backed up first, cards included in 100-card chunks, then
-  migrated without deleting the old keys.
-- If verification fails, no v4 root is written and the legacy library remains
-  untouched.
-- Backup-first and rollback are described in
-  [docs/storage-v4-migration.md](docs/storage-v4-migration.md).
-
-There is no cloud service. Export a backup before clearing site data.
-
-## Architecture
-
-```mermaid
-flowchart LR
-  R["Expo Router<br/>app/"] --> V["v4 UI<br/>components/v4"]
-  R --> S["Zustand<br/>useLearningStore<br/>useSettingsStore<br/>useInstallStore"]
-  S --> E["Pure engines<br/>curriculum · session · memory · stats"]
-  S --> ST["Storage adapter<br/>memory:v4:root"]
-  M["v3 backup / migration<br/>services/storage"] --> ST
-  WEB["Worker<br/>static assets + SPA fallback"] --> R
-```
-
-| Layer | Location | Responsibility |
-| --- | --- | --- |
-| Routes | `app/` | 22 routes: five tabs, level/unit/lesson/word, session/results, dictionary, profile drill-downs and settings. |
-| UI | `components/v4/` | `V4Screen`, `Pane`, `AppText`, `Button`, `Row`, `Tag`, `Meter`, progress, skeletons. |
-| State | `store/` | Hydration and writes; screens call store actions, not storage. |
-| Engines | `services/engines/` | Curriculum, exercises, session state machine, memory/FSRS, Persian search, stats. |
-| Storage | `services/storage/` | v4 root load/save; v3 snapshot, backup, migrate and rollback. |
-| Design | `theme/` | Palette, tokens, the surviving v3 aliases and Tailwind bridge. |
-| Delivery | `worker.mjs` | Serves static assets and the SPA document for extensionless navigations. |
-
-There is no server-side application runtime. `worker.mjs` is an asset host with
-SPA fallback only. See [docs/architecture.md](docs/architecture.md).
-
-## Design system
-
-**Nocturne Focus** is the one visual language: an ink canvas, one blue accent,
-surfaces separated by fill and depth instead of borders, and a single palette
-source. The v4 primitives are the shipping vocabulary; the small surviving v3
-set covers Settings and the launch shell. Skeletons reserve the loaded layout
-and shimmer on one shared clock.
-
-Start with [docs/design-system.md](docs/design-system.md).
-
-## Verification
-
-The 4.0 gate is documented in [docs/testing.md](docs/testing.md); headline
-results are recorded in [docs/final-report.md](docs/final-report.md).
-
-```text
-TypeScript          0 errors
-Unit                319 / 319
-Surfaces            54 surfaces / 22 routes
-Playwright          85 / 85
-Production export   exit 0
-Design tokens       clean (61 files)
-```
-
-Chromium is the verified browser. Firefox and WebKit are unverified. Memora 4.0
-ships as a web/PWA app; native devices are outside this release.
 
 ## Documentation
 
 - [Architecture](docs/architecture.md)
-- [Design system](docs/design-system.md)
 - [Curriculum](docs/curriculum.md)
 - [Learning engine](docs/learning-engine.md)
-- [Data migration](docs/storage-v4-migration.md)
 - [Testing](docs/testing.md)
 - [Deployment](docs/deployment.md)
+- [Design system — Nocturne Focus](docs/design-system.md)
+- [Storage and v4 migration](docs/storage-v4-migration.md)
 - [Navigation](docs/navigation-v4.md)
 - [Final report](docs/final-report.md)
 - [Release gate](docs/release-gate.md)
 
-## License
+### Audit and repair
 
-See [LICENSE](LICENSE). The current Persian glosses come from the bundled
-b-amooz pack; the curriculum content is provisional and will be rewritten and
-edited. This is a provenance note, not a release condition. See
-[docs/release-gate.md](docs/release-gate.md).
+An audit and repair effort is in progress on the `repair/v4-audit` branch. Its
+three documents are there, not on `main`:
+
+- [Repository audit](https://github.com/mrheydari3/Memora/blob/repair/v4-audit/docs/audit/repository-audit.md)
+- [Bug register](https://github.com/mrheydari3/Memora/blob/repair/v4-audit/docs/audit/bug-register.md)
+- [Repair plan](https://github.com/mrheydari3/Memora/blob/repair/v4-audit/docs/audit/repair-plan.md)
+
+## Design
+
+**Nocturne Focus** is the visual language: an ink canvas, one blue accent,
+surfaces separated by fill and depth rather than decorative borders, and a
+single palette source. The centred, full-height choice layout is part of the
+session design. See [Design system](docs/design-system.md).
+
+## License and content
+
+See [LICENSE](LICENSE). The current Persian glosses and example sentences come
+from the bundled b-amooz pack and are provisional; the curriculum content will be
+rewritten and edited. See [Release gate](docs/release-gate.md).
