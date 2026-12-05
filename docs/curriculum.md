@@ -104,11 +104,10 @@ Run it with:
 node --import ./scripts/ts-resolve.mjs --test services/engines/curriculum.test.ts
 ```
 
-## Source and licensing
+## Source and content status
 
 The data is generated from the b-amooz pack by
 `scripts/fetch-b-amooz-vocab.mjs` and committed under `data/englishVocab/`.
-Redistribution permission for the Persian glosses and examples is **not
-verified**. That is a public-release blocker, documented in
-[release-gate.md](release-gate.md) and [final-report.md](final-report.md); it
-does not block local development or the bundled build.
+Those current Persian glosses and examples are provisional: the curriculum
+content will be rewritten and edited. This is a provenance note about the
+present data, not a release condition.
