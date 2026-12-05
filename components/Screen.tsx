@@ -28,6 +28,8 @@ type ScreenProps = {
   gutter?: boolean;
   /** Reserve room for the floating tab capsule. */
   tabClearance?: boolean;
+  /** Let a single scroll child fill the viewport instead of packing at the top. */
+  fill?: boolean;
   contentClassName?: string;
   /**
    * Cap the scrolling body and centre it. Defaults to the one large-layout
@@ -88,6 +90,7 @@ export function Screen({
   scroll = false,
   gutter = false,
   tabClearance = false,
+  fill = false,
   contentClassName = '',
   contentMaxWidth = v3.layout.contentMaxWidth,
   animate = true,
@@ -195,6 +198,7 @@ export function Screen({
                 paddingTop: headerHeight + spacing.screen,
                 paddingBottom: tabClearance ? spacing.tabClearance : spacing.screenBottom,
                 ...(gutter ? { paddingHorizontal: spacing.screen } : {}),
+                ...(fill ? { flexGrow: 1 } : null),
                 width: '100%',
                 maxWidth: contentMaxWidth,
                 alignSelf: 'center',

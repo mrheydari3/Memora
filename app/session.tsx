@@ -33,14 +33,13 @@ import {
 } from '../components/v4';
 import { Screen } from '../components/Screen';
 import { PageHeader } from '../components/v3/PageHeader';
-import { spacing, typography } from '../theme/tokens';
+import { heights, spacing, typography } from '../theme/tokens';
 
 const RATING_LABELS: Record<Rating, string> = { 1: 'Again', 2: 'Hard', 3: 'Good', 4: 'Easy' };
 
 export default function SessionScreen() {
   const router = useRouter();
   const { tablet } = useResponsive();
-  const { height: viewportHeight } = useWindowDimensions();
   const state = useLearningStore((store) => store.state);
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
@@ -141,7 +140,7 @@ export default function SessionScreen() {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  if (!loaded) return <SessionSkeleton viewportHeight={viewportHeight} />;
+  if (!loaded) return <SessionSkeleton />;
 
   if (!session || !step || !word) {
     return (
@@ -181,6 +180,7 @@ export default function SessionScreen() {
 
   const footer = (
     <View
+      testID="session-footer"
       style={{
         paddingHorizontal: spacing.screen,
         paddingTop: 12,
@@ -273,9 +273,10 @@ export default function SessionScreen() {
   );
 
   return (
-    <Screen scroll gutter contentMaxWidth={760} header={header} footer={footer} edges={['top', 'bottom']}>
+    <Screen scroll fill gutter contentMaxWidth={760} header={header} footer={footer} edges={['top', 'bottom']}>
       <View
         style={{
+          flex: 1,
           paddingTop: 12,
           gap: 14,
           paddingBottom: 20,
@@ -295,7 +296,7 @@ export default function SessionScreen() {
 
         <View
           style={{
-            minHeight: Math.max(300, viewportHeight - 400),
+            flex: 1,
             justifyContent: 'center',
             gap: 14,
           }}
@@ -415,15 +416,17 @@ function StepView({
   if (step.kind === 'choice') {
     const promptPersian = step.direction === 'fa-en';
     return (
-      <View style={{ gap: 14 }}>
-        <Pane tone="scene" style={{ gap: 10 }}>
-          <Eyebrow>
-            {step.audio
-              ? 'Listen, then choose the meaning'
-              : promptPersian
-                ? 'Choose the English word'
-                : 'Choose the Persian meaning'}
-          </Eyebrow>
+      <View style={{ flex: 1, gap: spacing.gutter }}>
+        <Pane testID="choice-prompt" tone="scene" style={{ gap: spacing.gutter, alignItems: 'center' }}>
+          <View style={{ alignSelf: 'stretch', alignItems: 'center' }}>
+            <Eyebrow>
+              {step.audio
+                ? 'Listen, then choose the meaning'
+                : promptPersian
+                  ? 'Choose the English word'
+                  : 'Choose the Persian meaning'}
+            </Eyebrow>
+          </View>
           {step.audio ? (
             <View style={{ alignItems: 'center', gap: 8, paddingVertical: 8 }}>
               <AudioButton text={word.en} label="Play the word" auto />
@@ -432,19 +435,31 @@ function StepView({
               </AppText>
             </View>
           ) : promptPersian ? (
-            <AppText variant="title" language="fa" style={{ textAlign: 'left' }}>
+            <AppText variant="title" language="fa" align="center" style={{ alignSelf: 'stretch' }}>
               {step.prompt}
             </AppText>
           ) : (
-            <AppText variant="display" headingLevel={1} language="en" style={{ letterSpacing: -1 }}>
+            <AppText
+              variant="display"
+              headingLevel={1}
+              language="en"
+              align="center"
+              style={{ letterSpacing: -1, alignSelf: 'stretch' }}
+            >
               {step.prompt}
             </AppText>
           )}
         </Pane>
         <View
+          testID="choice-options"
           accessibilityRole="radiogroup"
           accessibilityLabel="Answer options"
-          style={{ flexDirection: tablet ? 'row' : 'column', flexWrap: 'wrap', gap: 8 }}
+          style={{
+            flex: 1,
+            flexDirection: tablet ? 'row' : 'column',
+            flexWrap: 'wrap',
+            gap: spacing.row,
+          }}
         >
           {step.options.map((option, index) => {
             const state =
@@ -475,40 +490,43 @@ function StepView({
                 accessibilityLabel={`${index + 1}. ${option.text}`}
                 style={({ pressed }) => ({
                   flexGrow: 1,
-                  flexBasis: tablet ? '47%' : 'auto',
-                  minHeight: 56,
+                  flexShrink: 1,
+                  flexBasis: tablet ? '47%' : 0,
+                  minHeight: heights.hit,
                   borderRadius: radii.control,
                   backgroundColor: bg,
-                  paddingHorizontal: 12,
-                  paddingVertical: 10,
-                  flexDirection: 'row',
+                  paddingHorizontal: spacing.row,
+                  paddingVertical: spacing.gutter,
                   alignItems: 'center',
-                  gap: 10,
+                  justifyContent: 'center',
                   opacity: state === 'dim' ? 0.55 : pressed ? 0.8 : 1,
                 })}
               >
-                <View
-                  style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: radii.pill,
-                    backgroundColor: fills.tile,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <AppText variant="caption" tone="tertiary">
-                    {index + 1}
+                <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                  <View
+                    style={{
+                      width: 24,
+                      height: 24,
+                      borderRadius: radii.pill,
+                      backgroundColor: fills.tile,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <AppText variant="caption" tone="tertiary">
+                      {index + 1}
+                    </AppText>
+                  </View>
+                  <AppText
+                    variant="body"
+                    weight="medium"
+                    align="center"
+                    style={{ alignSelf: 'stretch' }}
+                    language={step.direction === 'en-fa' ? 'fa' : 'en'}
+                  >
+                    {option.text}
                   </AppText>
                 </View>
-                <AppText
-                  variant="body"
-                  weight="medium"
-                  style={{ flex: 1 }}
-                  language={step.direction === 'en-fa' ? 'fa' : 'en'}
-                >
-                  {option.text}
-                </AppText>
               </Pressable>
             );
           })}
@@ -697,11 +715,12 @@ function MatchStep({
   );
 }
 
-function SessionSkeleton({ viewportHeight }: { viewportHeight: number }) {
+function SessionSkeleton() {
   const { width } = useWindowDimensions();
   return (
     <Screen
       scroll
+      fill
       gutter
       contentMaxWidth={760}
       edges={['top', 'bottom']}
@@ -743,7 +762,7 @@ function SessionSkeleton({ viewportHeight }: { viewportHeight: number }) {
         </View>
       }
     >
-      <View style={{ paddingTop: 12, gap: 14, paddingBottom: 20 }}>
+      <View style={{ flex: 1, paddingTop: 12, gap: 14, paddingBottom: 20 }}>
         <SkeletonGroup label="Loading session" gap={14}>
           <View style={{ gap: 6 }}>
             <View
@@ -757,7 +776,7 @@ function SessionSkeleton({ viewportHeight }: { viewportHeight: number }) {
 
           <View
             style={{
-              minHeight: Math.max(300, viewportHeight - 400),
+              flex: 1,
               justifyContent: 'center',
               gap: 14,
             }}
