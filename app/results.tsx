@@ -22,6 +22,7 @@ import {
   V4Screen,
   useWide,
 } from '../components/v4';
+import { typography } from '../theme/tokens';
 
 export default function ResultsScreen() {
   const router = useRouter();
@@ -75,7 +76,7 @@ export default function ResultsScreen() {
             {result.label}
           </AppText>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
-            <AppText variant="display" style={{ fontSize: 56, lineHeight: 58, letterSpacing: -2 }}>
+            <AppText variant="display" style={typography.metric}>
               {result.correct}
             </AppText>
             <AppText variant="title" tone="muted" style={{ paddingBottom: 8 }}>

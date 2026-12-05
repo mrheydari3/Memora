@@ -49,6 +49,9 @@ type Palette = {
     | 'onErrorContainer'
     | 'success'
     | 'warning'
+    | 'successSoft'
+    | 'warningSoft'
+    | 'errorSoft'
     | 'info'
     | 'surfaceVariant'
     | 'surfaceControl'
@@ -116,11 +119,11 @@ type Palette = {
   >;
   iconSize: Record<'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'nav' | 'display', number>;
   typography: Record<
-    'display' | 'title' | 'headline' | 'bodyLg' | 'body' | 'bodySm' | 'label' | 'caption',
+    'display' | 'metric' | 'title' | 'headline' | 'bodyLg' | 'body' | 'bodySm' | 'label' | 'caption',
     { fontSize: number; lineHeight: number; letterSpacing: number }
   >;
   weights: Record<
-    'display' | 'title' | 'headline' | 'bodyLg' | 'body' | 'bodySm' | 'label' | 'caption',
+    'display' | 'metric' | 'title' | 'headline' | 'bodyLg' | 'body' | 'bodySm' | 'label' | 'caption',
     string
   >;
   shadows: Record<'pane' | 'action' | 'floating' | 'card', string>;

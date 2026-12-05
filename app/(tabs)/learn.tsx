@@ -31,6 +31,7 @@ import {
   V4Screen,
   colors,
   fills,
+  radii,
   useWide,
 } from '../../components/v4';
 
@@ -160,6 +161,7 @@ export default function LearnScreen() {
                     flexShrink: 0,
                     maxWidth: wide ? '48%' : '48%',
                     minWidth: 0,
+                    minHeight: 44,
                     opacity: pressed ? 0.8 : 1,
                   })}
                 >
@@ -168,8 +170,6 @@ export default function LearnScreen() {
                       gap: 10,
                       minHeight: 176,
                       height: '100%',
-                      borderWidth: isCurrent ? 1 : 0,
-                      borderColor: colors.primary,
                     }}
                   >
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
@@ -205,7 +205,11 @@ export default function LearnScreen() {
         <View style={{ gap: 10 }}>
           <SectionTitle
             meta={
-              <Pressable onPress={() => pushOnce(router, `/level/${current.code}`)}>
+              <Pressable
+                onPress={() => pushOnce(router, `/level/${current.code}`)}
+                accessibilityRole="button"
+                style={{ minHeight: 44, justifyContent: 'center' }}
+              >
                 <AppText variant="bodySm" tone="accent">
                   Open level
                 </AppText>
@@ -275,8 +279,8 @@ function LessonRow({ lessonId }: { lessonId: string }) {
         style={{
           width: 28,
           height: 28,
-          borderRadius: 14,
-          backgroundColor: done ? 'rgba(95, 211, 154, 0.14)' : fills.tile,
+          borderRadius: radii.pill,
+          backgroundColor: done ? colors.successSoft : fills.tile,
           alignItems: 'center',
           justifyContent: 'center',
         }}

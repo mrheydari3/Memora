@@ -46,6 +46,7 @@ import {
   WordRow,
   colors,
   fills,
+  iconSize,
   radii,
   useWide,
 } from '../../components/v4';
@@ -171,7 +172,7 @@ export default function HomeScreen() {
         </>
       }
     >
-      <View style={{ paddingTop: 10, gap: 20 }}>
+      <View style={{ paddingTop: 8, gap: 20 }}>
         {state.simulatedOffline ? (
           <View
             accessibilityRole="alert"
@@ -181,7 +182,7 @@ export default function HomeScreen() {
               gap: 10,
               padding: 12,
               borderRadius: radii.control,
-              backgroundColor: 'rgba(241, 199, 91, 0.12)',
+              backgroundColor: colors.warningSoft,
             }}
           >
             <HeaderIcon icon="wifi-off" label="Offline" onPress={() => {}} />
@@ -274,7 +275,7 @@ export default function HomeScreen() {
                   [tokenColors.outlineSoft, `${count(Math.max(0, level.words.length - view.introduced))} not started`],
                 ].map(([color, label]) => (
                   <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
+                    <View style={{ width: 8, height: 8, borderRadius: radii.pill, backgroundColor: color }} />
                     <AppText variant="caption" tone="tertiary">
                       {label}
                     </AppText>
@@ -370,13 +371,13 @@ export default function HomeScreen() {
                     style={{
                       width: 38,
                       height: 38,
-                      borderRadius: 12,
-                      backgroundColor: 'rgba(241, 199, 91, 0.14)',
+                      borderRadius: radii.control,
+                      backgroundColor: colors.warningSoft,
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}
                   >
-                    <MaterialIcons name="error-outline" size={20} color={colors.warning} />
+                    <MaterialIcons name="error-outline" size={iconSize.lg} color={colors.warning} />
                   </View>
                   <View style={{ flex: 1, gap: 2 }}>
                     <AppText variant="body" weight="semibold">
@@ -412,7 +413,7 @@ export default function HomeScreen() {
                   onPress={() => pushOnce(router, `/word/${wordOfDay.id}`)}
                   accessibilityRole="button"
                   accessibilityLabel={`Open ${wordOfDay.en} in the dictionary`}
-                  style={{ gap: 4 }}
+                  style={{ minHeight: 44, justifyContent: 'center', gap: 4 }}
                 >
                   <AppText variant="title" weight="bold" style={{ letterSpacing: -0.6 }}>
                     {wordOfDay.en}
@@ -504,7 +505,7 @@ function HomeSkeleton() {
   const stackLegend = width < 360;
   const stackToday = width < 360;
   return (
-    <View style={{ paddingTop: 10, gap: 20 }}>
+    <View style={{ paddingTop: 8, gap: 20 }}>
       <SkeletonGroup label="Loading Home" gap={20}>
         <SkeletonBlock width={168} height={20} radius={6} />
 

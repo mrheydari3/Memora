@@ -18,6 +18,7 @@ import {
   WordRow,
   colors,
   fills,
+  radii,
 } from '../components/v4';
 import { SearchBar } from '../components/SearchBar';
 
@@ -176,7 +177,7 @@ function FilterChip({
         minHeight: 44,
         minWidth: 44,
         paddingHorizontal: 13,
-        borderRadius: 999,
+        borderRadius: radii.pill,
         justifyContent: 'center',
         backgroundColor: active ? colors.primary : fills.tile,
         opacity: pressed ? 0.8 : 1,

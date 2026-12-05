@@ -23,6 +23,8 @@ import {
   V4Screen,
   colors,
   fills,
+  iconSize,
+  radii,
   useWide,
 } from '../../components/v4';
 
@@ -147,11 +149,9 @@ export default function PracticeScreen() {
           <View
             accessibilityRole="alert"
             style={{
-              borderRadius: 12,
+              borderRadius: radii.control,
               padding: 12,
-              backgroundColor: 'rgba(241, 199, 91, 0.12)',
-              borderLeftWidth: 3,
-              borderLeftColor: colors.warning,
+              backgroundColor: colors.warningSoft,
             }}
           >
             <AppText variant="bodySm" tone="warning">
@@ -178,6 +178,7 @@ export default function PracticeScreen() {
                     flexShrink: 0,
                     maxWidth: wide ? '48%' : '100%',
                     minWidth: 0,
+                    minHeight: 44,
                     opacity: pressed ? 0.8 : 1,
                   })}
                 >
@@ -187,24 +188,24 @@ export default function PracticeScreen() {
                         style={{
                           width: 36,
                           height: 36,
-                          borderRadius: 10,
+                          borderRadius: radii.control,
                           alignItems: 'center',
                           justifyContent: 'center',
                           backgroundColor: isWeak
-                            ? 'rgba(241, 199, 91, 0.14)'
+                            ? colors.warningSoft
                             : colors.accentSoft,
                         }}
                       >
                         <MaterialIcons
                           name={MODE_ICONS[mode]}
-                          size={20}
+                          size={iconSize.lg}
                           color={isWeak ? colors.warning : colors.primary}
                         />
                       </View>
                       {isWeak && weakTotal > 0 ? (
                         <Tag tone="warning">{weakTotal}</Tag>
                       ) : (
-                        <MaterialIcons name="arrow-forward" size={18} color={colors.outline} />
+                        <MaterialIcons name="arrow-forward" size={iconSize.md} color={colors.outline} />
                       )}
                     </View>
                     <View style={{ gap: 3 }}>
@@ -271,7 +272,7 @@ function ScopeChip({
         minHeight: 44,
         minWidth: 56,
         paddingHorizontal: 14,
-        borderRadius: 999,
+        borderRadius: radii.pill,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: active ? colors.primary : fills.tile,

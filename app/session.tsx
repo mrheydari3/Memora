@@ -29,10 +29,11 @@ import {
   Tag,
   colors,
   fills,
+  radii,
 } from '../components/v4';
 import { Screen } from '../components/Screen';
 import { PageHeader } from '../components/v3/PageHeader';
-import { spacing } from '../theme/tokens';
+import { spacing, typography } from '../theme/tokens';
 
 const RATING_LABELS: Record<Rating, string> = { 1: 'Again', 2: 'Hard', 3: 'Good', 4: 'Easy' };
 
@@ -184,8 +185,6 @@ export default function SessionScreen() {
         paddingHorizontal: spacing.screen,
         paddingTop: 12,
         paddingBottom: 24,
-        borderTopWidth: 1,
-        borderTopColor: colors.hairlineRule,
         backgroundColor: colors.surface,
         alignItems: 'center',
       }}
@@ -195,10 +194,8 @@ export default function SessionScreen() {
           <View
             accessibilityRole="alert"
             style={{
-              borderLeftWidth: 3,
-              borderLeftColor: feedback.correct ? colors.success : colors.warning,
-              backgroundColor: feedback.correct ? 'rgba(95, 211, 154, 0.10)' : 'rgba(241, 199, 91, 0.10)',
-              borderRadius: 10,
+              backgroundColor: feedback.correct ? colors.successSoft : colors.warningSoft,
+              borderRadius: radii.control,
               padding: 12,
               gap: 2,
             }}
@@ -227,7 +224,7 @@ export default function SessionScreen() {
                     style={({ pressed }) => ({
                       flex: 1,
                       minHeight: 56,
-                      borderRadius: 12,
+                      borderRadius: radii.control,
                       backgroundColor: pressed ? colors.accentActive : fills.tile,
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -402,8 +399,8 @@ function StepView({
           </View>
         ) : (
           <View style={{ gap: 8 }}>
-            <View style={{ height: 10, width: '70%', borderRadius: 999, backgroundColor: fills.tile }} />
-            <View style={{ height: 10, width: '44%', borderRadius: 999, backgroundColor: fills.tile }} />
+            <View style={{ height: 10, width: '70%', borderRadius: radii.pill, backgroundColor: fills.tile }} />
+            <View style={{ height: 10, width: '44%', borderRadius: radii.pill, backgroundColor: fills.tile }} />
             <AppText variant="bodySm" tone="tertiary" style={{ marginTop: 6 }}>
               {step.kind === 'intro'
                 ? 'Meaning hidden — read the word, then reveal.'
@@ -458,13 +455,11 @@ function StepView({
                   : option.id === feedback.chosen || option.text === feedback.chosen
                     ? 'wrong'
                     : 'dim';
-            const border =
-              state === 'correct' ? colors.success : state === 'wrong' ? colors.error : fills.track;
             const bg =
               state === 'correct'
-                ? 'rgba(95, 211, 154, 0.12)'
+                ? colors.successSoft
                 : state === 'wrong'
-                  ? 'rgba(240, 140, 140, 0.12)'
+                  ? colors.errorSoft
                   : fills.control;
             return (
               <Pressable
@@ -482,9 +477,7 @@ function StepView({
                   flexGrow: 1,
                   flexBasis: tablet ? '47%' : 'auto',
                   minHeight: 56,
-                  borderRadius: 12,
-                  borderWidth: 1,
-                  borderColor: border,
+                  borderRadius: radii.control,
                   backgroundColor: bg,
                   paddingHorizontal: 12,
                   paddingVertical: 10,
@@ -498,7 +491,7 @@ function StepView({
                   style={{
                     width: 24,
                     height: 24,
-                    borderRadius: 12,
+                    borderRadius: radii.pill,
                     backgroundColor: fills.tile,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -540,7 +533,7 @@ function StepView({
             </>
           ) : (
             <>
-              <AppText variant="bodyLg" language="en" style={{ lineHeight: 27 }}>
+              <AppText variant="bodyLg" language="en" style={{ lineHeight: typography.headline.lineHeight }}>
                 {step.before}
                 <AppText variant="bodyLg" tone="accent">
                   {' ________ '}
@@ -566,13 +559,15 @@ function StepView({
           accessibilityLabel="Your answer in English"
           style={{
             minHeight: 52,
-            borderRadius: 12,
-            borderWidth: 1,
-            borderColor: feedback ? (feedback.correct ? colors.success : colors.error) : colors.hairlineStrong,
-            backgroundColor: fills.control,
+            borderRadius: radii.control,
+            backgroundColor: feedback
+              ? feedback.correct
+                ? colors.successSoft
+                : colors.errorSoft
+              : fills.control,
             color: colors.onSurface,
             paddingHorizontal: 14,
-            fontSize: 17,
+            fontSize: typography.bodyLg.fontSize,
           }}
         />
         {feedback ? (
@@ -664,20 +659,18 @@ function MatchStep({
         style={({ pressed }) => ({
           flex: 1,
           minHeight: 48,
-          borderRadius: 10,
+          borderRadius: radii.control,
           paddingHorizontal: 8,
           paddingVertical: 8,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: isMatched
-            ? 'rgba(95, 211, 154, 0.12)'
+            ? colors.successSoft
             : isWrong
-              ? 'rgba(240, 140, 140, 0.12)'
+              ? colors.errorSoft
               : selected
                 ? colors.accentActive
                 : fills.control,
-          borderWidth: 1,
-          borderColor: selected ? colors.primary : fills.track,
           opacity: pressed ? 0.75 : 1,
         })}
       >
@@ -729,8 +722,6 @@ function SessionSkeleton({ viewportHeight }: { viewportHeight: number }) {
             paddingHorizontal: spacing.screen,
             paddingTop: 12,
             paddingBottom: 24,
-            borderTopWidth: 1,
-            borderTopColor: colors.hairlineRule,
             backgroundColor: colors.surface,
             alignItems: 'center',
           }}

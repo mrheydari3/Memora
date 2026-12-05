@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { MaterialIcons } from '../Icon';
 import { Menu } from './Menu';
 import type { AnchorRect, IconName, MenuAction } from './types';
-import { alpha, colors, iconSize } from '../../theme/tokens';
+import { alpha, colors, iconSize, radii } from '../../theme/tokens';
 
 type ActionMenuProps = {
   /** The trigger's accessible name, e.g. "Options for deck German A2". */
@@ -102,7 +102,7 @@ export function ActionMenu({
           style={{
             width: 40,
             height: 40,
-            borderRadius: 8,
+            borderRadius: radii.control,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: hovered && !disabled ? alpha(colors.surfaceControl, 0.9) : 'transparent',

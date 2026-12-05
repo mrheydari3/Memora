@@ -21,7 +21,9 @@ import {
   V4Screen,
   WordRow,
   colors,
+  radii,
 } from '../../components/v4';
+import { typography } from '../../theme/tokens';
 
 export default function ReviewScreen() {
   const router = useRouter();
@@ -55,7 +57,7 @@ export default function ReviewScreen() {
       tabClearance
       actions={<Tag tone={overdue > 0 ? 'warning' : 'quiet'}>{overdue > 0 ? `${overdue} overdue` : 'On schedule'}</Tag>}
     >
-      <View style={{ paddingTop: 10, gap: 18 }}>
+      <View style={{ paddingTop: 8, gap: 18 }}>
         <Pane tone="scene" style={{ gap: 14 }}>
           <Eyebrow>Scheduled by FSRS</Eyebrow>
           {due > 0 ? (
@@ -65,7 +67,7 @@ export default function ReviewScreen() {
                   <AppText
                     variant="display"
                     headingLevel={1}
-                    style={{ fontSize: 56, lineHeight: 58, letterSpacing: -2 }}
+                    style={typography.metric}
                   >
                     {count(due)}
                   </AppText>
@@ -138,7 +140,7 @@ export default function ReviewScreen() {
                 key={day.key}
                 style={{
                   minWidth: 54,
-                  borderRadius: 12,
+                  borderRadius: radii.control,
                   backgroundColor: colors.surfaceInset,
                   paddingVertical: 8,
                   alignItems: 'center',

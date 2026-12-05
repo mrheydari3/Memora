@@ -89,7 +89,7 @@ export function SettingsHero({
               style={{
                 width: 6,
                 height: 6,
-                borderRadius: 3,
+                borderRadius: radii.pill,
                 backgroundColor: statusColour,
               }}
             />

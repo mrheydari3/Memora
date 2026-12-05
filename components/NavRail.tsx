@@ -3,7 +3,7 @@ import type { Href } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { MaterialIcons } from './Icon';
 import { AppText } from './AppText';
-import { colors, fills, iconSize, radii, rims, spacing } from '../theme/tokens';
+import { colors, fills, iconSize, radii, spacing } from '../theme/tokens';
 import { HapticsEngine } from '../services/haptics';
 
 type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
@@ -37,9 +37,7 @@ export function NavRail() {
         paddingHorizontal: 10,
         paddingVertical: 14,
         gap: 4,
-        borderRightWidth: 1,
-        borderRightColor: rims.soft,
-        backgroundColor: colors.background,
+        backgroundColor: colors.surface,
       }}
     >
       <View
@@ -55,7 +53,7 @@ export function NavRail() {
           style={{
             width: 32,
             height: 32,
-            borderRadius: 9,
+            borderRadius: radii.micro,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: fills.control,

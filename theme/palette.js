@@ -52,6 +52,10 @@ const colors = {
   onErrorContainer: '#FFD9D9',
   success: '#5FD39A',
   warning: '#F1C75B',
+  /** State washes: one value for every success, warning and error fill. */
+  successSoft: 'rgba(95, 211, 154, 0.12)',
+  warningSoft: 'rgba(241, 199, 91, 0.12)',
+  errorSoft: 'rgba(240, 140, 140, 0.12)',
   /** Informational accent for data and storage states. */
   info: '#6FD6E5',
   surfaceVariant: '#202A38',
@@ -214,6 +218,8 @@ const iconSize = {
 /** size / line-height / tracking. Weight lives in the Inter family class. */
 const typography = {
   display: { fontSize: 34, lineHeight: 40, letterSpacing: -1 },
+  /** A measured score or due count, not a heading step. */
+  metric: { fontSize: 56, lineHeight: 58, letterSpacing: -2 },
   title: { fontSize: 26, lineHeight: 32, letterSpacing: -0.5 },
   headline: { fontSize: 20, lineHeight: 27, letterSpacing: -0.2 },
   bodyLg: { fontSize: 17, lineHeight: 25, letterSpacing: 0 },
@@ -227,6 +233,7 @@ const typography = {
 
 const weights = {
   display: '700',
+  metric: '700',
   title: '700',
   headline: '600',
   bodyLg: '400',

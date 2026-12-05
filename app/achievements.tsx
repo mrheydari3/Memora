@@ -17,6 +17,8 @@ import {
   V4Screen,
   colors,
   fills,
+  iconSize,
+  radii,
 } from '../components/v4';
 
 const ICONS: Record<string, React.ComponentProps<typeof MaterialIcons>['name']> = {
@@ -85,7 +87,7 @@ export default function AchievementsScreen() {
                     style={{
                       width: 40,
                       height: 40,
-                      borderRadius: 12,
+                      borderRadius: radii.control,
                       alignItems: 'center',
                       justifyContent: 'center',
                       backgroundColor: entry.earned ? colors.accentActive : fills.tile,
@@ -93,7 +95,7 @@ export default function AchievementsScreen() {
                   >
                     <MaterialIcons
                       name={ICONS[entry.icon] ?? 'star'}
-                      size={22}
+                      size={iconSize.xl}
                       color={entry.earned ? colors.primary : colors.outline}
                     />
                   </View>

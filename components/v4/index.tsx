@@ -266,7 +266,7 @@ export function Meter({
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped * 100) }}
-      style={{ height, borderRadius: 999, backgroundColor: fills.track, overflow: 'hidden' }}
+      style={{ height, borderRadius: radii.pill, backgroundColor: fills.track, overflow: 'hidden' }}
     >
       <View style={{ width: `${clamped * 100}%`, height: '100%', backgroundColor: color }} />
     </View>
@@ -294,7 +294,7 @@ export function ProgressRail({
           style={{
             flex: Math.max(0.0001, segment.value / total),
             height: '100%',
-            borderRadius: 999,
+            borderRadius: radii.pill,
             backgroundColor: segment.color,
           }}
         />
@@ -315,9 +315,9 @@ export function Tag({
   const map = {
     quiet: { bg: fills.tile, fg: colors.onSurfaceVariant },
     accent: { bg: colors.accentActive, fg: colors.primary },
-    success: { bg: 'rgba(95, 211, 154, 0.14)', fg: colors.success },
-    warning: { bg: 'rgba(241, 199, 91, 0.14)', fg: colors.warning },
-    error: { bg: 'rgba(240, 140, 140, 0.14)', fg: colors.error },
+    success: { bg: colors.successSoft, fg: colors.success },
+    warning: { bg: colors.warningSoft, fg: colors.warning },
+    error: { bg: colors.errorSoft, fg: colors.error },
   }[tone];
   return (
     <View
@@ -326,7 +326,7 @@ export function Tag({
         alignItems: 'center',
         gap: 5,
         backgroundColor: map.bg,
-        borderRadius: 999,
+        borderRadius: radii.pill,
         paddingHorizontal: 10,
         paddingVertical: 5,
         alignSelf: 'flex-start',
@@ -352,9 +352,7 @@ export function LevelBadge({ code }: { code: LevelCode }) {
     <View
       style={{
         backgroundColor: fills.tile,
-        borderRadius: 10,
-        borderWidth: 1,
-        borderColor: tone,
+        borderRadius: radii.micro,
         paddingHorizontal: 9,
         paddingVertical: 3,
         alignSelf: 'flex-start',
@@ -427,7 +425,7 @@ export function Row({
           style={{
             width: 34,
             height: 34,
-            borderRadius: 10,
+            borderRadius: radii.micro,
             backgroundColor: fills.tile,
             alignItems: 'center',
             justifyContent: 'center',

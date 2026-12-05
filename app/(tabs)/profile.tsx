@@ -27,6 +27,8 @@ import {
   V4Screen,
   colors,
   fills,
+  iconSize,
+  radii,
 } from '../../components/v4';
 import type { LevelCode } from '../../services/engines/types';
 
@@ -230,7 +232,7 @@ export default function ProfileScreen() {
                     style={{
                       width: 32,
                       height: 32,
-                      borderRadius: 10,
+                      borderRadius: radii.micro,
                       backgroundColor: entry.earned ? colors.accentActive : fills.tile,
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -238,7 +240,7 @@ export default function ProfileScreen() {
                   >
                     <MaterialIcons
                       name={ACHIEVEMENT_ICONS[entry.icon] ?? 'star'}
-                      size={18}
+                      size={iconSize.md}
                       color={entry.earned ? colors.primary : colors.outline}
                     />
                   </View>

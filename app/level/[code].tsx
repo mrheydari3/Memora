@@ -20,6 +20,7 @@ import {
   V4Screen,
   colors,
   fills,
+  radii,
 } from '../../components/v4';
 
 export default function LevelScreen() {
@@ -125,8 +126,8 @@ export default function LevelScreen() {
                           style={{
                             width: 28,
                             height: 28,
-                            borderRadius: 14,
-                            backgroundColor: completed ? 'rgba(95, 211, 154, 0.14)' : fills.tile,
+                            borderRadius: radii.pill,
+                            backgroundColor: completed ? colors.successSoft : fills.tile,
                             alignItems: 'center',
                             justifyContent: 'center',
                           }}

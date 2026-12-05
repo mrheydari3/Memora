@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 import { AppText } from './AppText';
 import { MaterialIcons } from './Icon';
-import { colors, fills, heights, iconSize } from '../theme/tokens';
+import { colors, fills, heights, iconSize, radii } from '../theme/tokens';
 import { springTo, usePressFeedback } from '../motion';
 import { HapticsEngine } from '../services/haptics';
 
@@ -116,7 +116,7 @@ export function Chip({
             style={{
               width: 7,
               height: 7,
-              borderRadius: 4,
+              borderRadius: radii.pill,
               marginRight: 6,
               backgroundColor: dot,
             }}

@@ -16,7 +16,9 @@ import {
   SectionTitle,
   Tag,
   V4Screen,
+  colors,
   fills,
+  radii,
 } from '../../components/v4';
 
 export default function UnitScreen() {
@@ -102,8 +104,8 @@ export default function UnitScreen() {
                     style={{
                       width: 30,
                       height: 30,
-                      borderRadius: 15,
-                      backgroundColor: done ? 'rgba(95, 211, 154, 0.14)' : fills.tile,
+                      borderRadius: radii.pill,
+                      backgroundColor: done ? colors.successSoft : fills.tile,
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}

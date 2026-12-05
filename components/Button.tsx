@@ -9,7 +9,7 @@ import {
 import type { ViewStyle } from 'react-native';
 import { MaterialIcons } from './Icon';
 import { AppText } from './AppText';
-import { alpha, colors, fills, heights, iconSize, shadow, veil } from '../theme/tokens';
+import { colors, fills, heights, iconSize, shadow, veil } from '../theme/tokens';
 import { usePressFeedback } from '../motion';
 import { HapticsEngine } from '../services/haptics';
 
@@ -109,12 +109,10 @@ export function Button({
 
   const depth: ViewStyle | undefined = disabled
     ? undefined
-    : isQuiet
-      ? styles.quiet
-      : isPrimary
-        ? // The primary action is separated by its lift, not by a halo or a rim.
-          { boxShadow: shadow.action }
-        : undefined;
+    : isPrimary || isQuiet
+      ? // The primary action is separated by its lift, not by a halo or a rim.
+        { boxShadow: shadow.action }
+      : undefined;
 
   return (
     <View className={className} style={{ maxWidth: '100%', minWidth: 0 }}>
@@ -183,14 +181,6 @@ export function Button({
 }
 
 const styles = StyleSheet.create({
-  quiet: {
-    // The rating tiles' depth, plus a whisper of the accent so the CTA still
-    // reads as the primary action without a halo.
-    boxShadow: `0 8px 18px ${alpha(veil, 0.3)}, 0 4px 14px ${alpha(
-      colors.primaryContainer,
-      0.14
-    )}`,
-  },
   pressVeil: {
     position: 'absolute',
     top: 0,

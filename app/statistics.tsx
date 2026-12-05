@@ -23,6 +23,7 @@ import {
   Tag,
   V4Screen,
   colors,
+  radii,
 } from '../components/v4';
 import { MiniBarChart } from '../components/MiniBarChart';
 
@@ -126,7 +127,7 @@ export default function StatisticsScreen() {
                   flexGrow: 1,
                   flexBasis: 72,
                   minWidth: 64,
-                  borderRadius: 12,
+                  borderRadius: radii.control,
                   backgroundColor: colors.surfaceInset,
                   paddingVertical: 10,
                   alignItems: 'center',
@@ -294,7 +295,7 @@ function StatisticsSkeleton() {
                   flexBasis: 72,
                   minWidth: 64,
                   minHeight: 69,
-                  borderRadius: 12,
+                  borderRadius: radii.control,
                   backgroundColor: colors.surfaceInset,
                   paddingVertical: 10,
                   alignItems: 'center',

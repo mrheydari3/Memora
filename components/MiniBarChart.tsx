@@ -104,9 +104,6 @@ export function MiniBarChart({
                     height: barHeight,
                     backgroundColor: d.highlight ? colors.primary : (d.color ?? colors.accentSoft),
                     transform: [{ scaleY }],
-                    ...(d.highlight
-                      ? { boxShadow: `0 0 10px ${colors.accentLine}` }
-                      : {}),
                   }}
                 />
               </Animated.View>
