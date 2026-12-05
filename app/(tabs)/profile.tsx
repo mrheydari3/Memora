@@ -67,6 +67,16 @@ export default function ProfileScreen() {
   const difficult = weakWordIds(state, 60).length;
   const isNew = view.introduced === 0 && view.totalReviews === 0;
 
+  if (!loaded) {
+    return (
+      <V4Screen title="Profile" tabClearance>
+        <AppText variant="body" tone="muted">
+          Reading your profile…
+        </AppText>
+      </V4Screen>
+    );
+  }
+
   return (
     <V4Screen
       title="Profile"

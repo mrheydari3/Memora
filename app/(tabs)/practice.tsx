@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { useToday } from '../../hooks/useToday';
 import { pushOnce } from '../../services/navigation';
+import { SessionConflict, type SessionConflictAction } from '../../components/SessionConflict';
 import { LEVELS } from '../../services/engines/curriculum';
 import { PRACTICE_LABELS } from '../../services/engines/exercises';
 import { count, durationLabel, percent } from '../../services/engines/format';
@@ -73,7 +74,9 @@ export default function PracticeScreen() {
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
   const startPractice = useLearningStore((store) => store.startPractice);
-  const [scope, setScope] = useState<LevelCode | 'ALL'>('A1');
+  const discard = useLearningStore((store) => store.discard);
+  const [scope, setScope] = useState<LevelCode | 'ALL' | null>(null);
+  const [conflict, setConflict] = useState<PracticeMode | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -84,15 +87,13 @@ export default function PracticeScreen() {
   const weakTotal = useMemo(() => weakWordIds(state, 60).length, [state]);
   const recent = state.practice.slice(-4).reverse();
 
-  useEffect(() => {
-    if (state.prefs.level !== scope) setScope(state.prefs.level);
-    // The scope follows the learner's level on first render only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // Read the hydrated preference directly until the learner picks a scope.
+  // A default `A1` state would win the first render and build the wrong pool.
+  const activeScope = scope ?? state.prefs.level;
 
-  const begin = (mode: PracticeMode) => {
+  const launch = (mode: PracticeMode) => {
     setNotice(null);
-    if (startPractice(mode, scope)) {
+    if (startPractice(mode, activeScope)) {
       pushOnce(router, '/session');
       return;
     }
@@ -102,6 +103,37 @@ export default function PracticeScreen() {
         : 'No exercises can be built for this mode and scope yet. Try another scope.'
     );
   };
+
+  const begin = (mode: PracticeMode) => {
+    if (state.session) {
+      setConflict(mode);
+      return;
+    }
+    launch(mode);
+  };
+
+  const resolveConflict = (action: SessionConflictAction) => {
+    const mode = conflict;
+    setConflict(null);
+    if (!mode) return;
+    if (action === 'resume') {
+      pushOnce(router, '/session');
+      return;
+    }
+    if (action === 'cancel') return;
+    discard();
+    if (action === 'start') launch(mode);
+  };
+
+  if (!loaded) {
+    return (
+      <V4Screen title="Practice" tabClearance>
+        <AppText variant="body" tone="muted">
+          Reading your practice history…
+        </AppText>
+      </V4Screen>
+    );
+  }
 
   return (
     <V4Screen
@@ -133,17 +165,21 @@ export default function PracticeScreen() {
         <View style={{ gap: 8 }}>
           <SectionTitle meta="Applies to the mode you choose">Scope</SectionTitle>
           <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-            <ScopeChip label="All levels" active={scope === 'ALL'} onPress={() => setScope('ALL')} />
+            <ScopeChip label="All levels" active={activeScope === 'ALL'} onPress={() => setScope('ALL')} />
             {LEVELS.map((level) => (
               <ScopeChip
                 key={level.code}
                 label={level.code}
-                active={scope === level.code}
+                active={activeScope === level.code}
                 onPress={() => setScope(level.code)}
               />
             ))}
           </View>
         </View>
+
+        {conflict && state.session ? (
+          <SessionConflict session={state.session} onAction={resolveConflict} startLabel={`Start ${PRACTICE_LABELS[conflict].title}`} />
+        ) : null}
 
         {notice ? (
           <View
@@ -217,7 +253,7 @@ export default function PracticeScreen() {
                       </AppText>
                     </View>
                     <AppText variant="caption" tone="tertiary">
-                      {scope === 'ALL' ? 'All levels' : scope} · {INSTRUCTIONS[mode][0]}
+                      {activeScope === 'ALL' ? 'All levels' : activeScope} · {INSTRUCTIONS[mode][0]}
                     </AppText>
                   </Pane>
                 </Pressable>

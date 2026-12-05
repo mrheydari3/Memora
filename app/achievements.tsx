@@ -48,6 +48,16 @@ export default function AchievementsScreen() {
   const all = useMemo(() => achievements(state, view), [state, view]);
   const earned = all.filter((entry) => entry.earned).length;
 
+  if (!loaded) {
+    return (
+      <V4Screen title="Achievements" back maxWidth={760}>
+        <AppText variant="body" tone="muted">
+          Reading your milestones…
+        </AppText>
+      </V4Screen>
+    );
+  }
+
   return (
     <V4Screen title="Achievements" back maxWidth={760}>
       <View style={{ paddingTop: 8, gap: 18 }}>

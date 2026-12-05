@@ -500,6 +500,50 @@ test('reverse choice feedback states the answer once', async ({ page }) => {
   expect(feedback.split(word!.en).length - 1).toBe(1);
 });
 
+test('matching: a stale wrong-pair timer cannot clear the next round selection', async ({
+  page,
+}) => {
+  await start(page, 'matching');
+  const first = await currentStep(page);
+  expect(first.kind).toBe('match');
+  if (first.kind !== 'match') return;
+
+  const [wrongEn, wrongFa] = first.pairs;
+  await page.getByRole('button', { name: wrongEn.en, exact: true }).click();
+  await page.getByRole('button', { name: wrongFa.fa, exact: true }).click();
+
+  // Complete the round without waiting out the 520 ms error state. The second
+  // pair clears the wrong selection; then finish the remaining pairs.
+  await page.evaluate(async ({ secondId, pairs }) => {
+    const find = (name: string) =>
+      [...document.querySelectorAll<HTMLElement>('button')].find(
+        (button) => (button.getAttribute('aria-label') ?? button.textContent ?? '').trim() === name
+      );
+    const second = pairs.find((pair) => pair.id === secondId);
+    const order = second
+      ? [second, ...pairs.filter((pair) => pair.id !== secondId)]
+      : pairs;
+    for (const pair of order) {
+      find(pair.en)?.click();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      find(pair.fa)?.click();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+  }, { secondId: first.pairs[1].id, pairs: first.pairs });
+  await waitForIndex(page, 1);
+
+  const next = await currentStep(page);
+  expect(next.kind).toBe('match');
+  if (next.kind !== 'match') return;
+  const target = next.pairs[0];
+  await page.getByRole('button', { name: target.en, exact: true }).click();
+  await page.waitForTimeout(650);
+  await expect(page.getByRole('button', { name: target.en, exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+});
+
 test('practice answers survive a reload through the chunked v4 save path', async ({ page }) => {
   await seedV4(page, { introduced: 2600 });
   await openV4(page, '/practice');

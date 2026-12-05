@@ -8,9 +8,11 @@ import {
   evaluateText,
   expectedAnswer,
   currentStep,
+  noteSessionActivity,
   pauseSession,
   rateReview,
   revealAnswer,
+  resumeSession,
   submitAnswer,
   submitMatchRound,
   undoLastReview,
@@ -55,6 +57,7 @@ type LearningStore = {
   undo: () => void;
   match: (results: { wordId: string; correct: boolean }[]) => void;
   pause: () => void;
+  resume: () => void;
   discard: () => void;
   toggleBookmark: (wordId: string) => void;
   setLevel: (level: LevelCode) => void;
@@ -66,16 +69,25 @@ type LearningStore = {
 let loadedOnce = false;
 let pendingSaves = 0;
 
+/** A restored session starts paused; its screen opens the clock explicitly. */
+function restoredState(state: AppState): AppState {
+  if (!state.session?.activeSince) return state;
+  return { ...state, session: { ...state.session, activeSince: null } };
+}
+
 export const useLearningStore = create<LearningStore>((set, get) => {
   let stopExternal: (() => void) | null = null;
 
   const adopt = (snapshot: { state: AppState; revision: number }) => {
     if (snapshot.revision <= get().storageRevision) return;
-    set({ state: snapshot.state, storageRevision: snapshot.revision, loaded: true });
+    set({ state: restoredState(snapshot.state), storageRevision: snapshot.revision, loaded: true });
   };
 
-  const commit = (next: AppState) => {
-    if (next === get().state) return;
+  const commit = (nextState: AppState) => {
+    if (nextState === get().state) return;
+    // Persist active study time with every session change. Hidden-tab and
+    // pagehide handlers close the interval before this runs.
+    const next = noteSessionActivity(nextState, new Date());
     // Commit to memory first. A failed storage write must never roll back the
     // answer the learner just gave or interrupt the session.
     set({ state: next });
@@ -154,7 +166,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
         }
         const snapshot = await loadLearningSnapshot();
         loadedOnce = true;
-        set({ state: snapshot.state, storageRevision: snapshot.revision, loaded: true });
+        set({ state: restoredState(snapshot.state), storageRevision: snapshot.revision, loaded: true });
         if (!stopExternal) {
           stopExternal = subscribeToLearningRoot((external) => {
             // While this tab has saves queued, let those finish; a stale write
@@ -178,6 +190,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     },
 
     startLesson: (lessonId) => {
+      if (get().state.session) return false;
       const session = buildLessonSession(lessonId);
       if (!session) return false;
       commit({ ...get().state, session, lastResult: null });
@@ -185,6 +198,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     },
 
     startReview: () => {
+      if (get().state.session) return false;
       const session = buildReviewSession(get().state);
       if (!session) return false;
       commit({ ...get().state, session, lastResult: null });
@@ -192,6 +206,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     },
 
     startPractice: (mode, scope = 'ALL') => {
+      if (get().state.session) return false;
       const session = buildPracticeSession(get().state, mode, new Date(), scope);
       if (!session) return false;
       commit({ ...get().state, session, lastResult: null });
@@ -229,6 +244,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     undo: () => run((state) => (state.session ? undoLastReview(state) : state)),
     match: (results) => run((state) => (state.session ? submitMatchRound(state, results) : state)),
     pause: () => run((state) => (state.session ? pauseSession(state) : state)),
+    resume: () => run((state) => (state.session ? resumeSession(state) : state)),
     discard: () => run((state) => discardSession(state)),
 
     toggleBookmark: (wordId) => {

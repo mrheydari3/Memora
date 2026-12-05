@@ -22,6 +22,8 @@ export type SeededResult = {
 };
 
 export type V4SeedOptions = {
+  /** Stored CEFR level preference. */
+  level?: 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
   /** Number of words already introduced. */
   introduced?: number;
   /** Number of introduced words due right now. */
@@ -124,7 +126,7 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
       version: 1,
       scenario: 'live',
       prefs: {
-        level: 'A1',
+        level: options.level ?? 'A1',
         dailyNewGoal: 20,
         dailyReviewLimit: 80,
         voice: 'en-US',

@@ -71,6 +71,7 @@ export default function SessionScreen() {
   const undo = useLearningStore((store) => store.undo);
   const match = useLearningStore((store) => store.match);
   const pause = useLearningStore((store) => store.pause);
+  const resume = useLearningStore((store) => store.resume);
   const toggleBookmark = useLearningStore((store) => store.toggleBookmark);
 
   const session = state.session;
@@ -98,6 +99,31 @@ export default function SessionScreen() {
     if (state.lastResult) router.replace('/results');
     else router.replace('/home');
   }, [loaded, session, state.lastResult, router]);
+
+  // The persisted session starts paused after a reload. Opening its screen
+  // starts a fresh active interval, so time spent away is never counted.
+  useEffect(() => {
+    if (!loaded || !session) return;
+    resume();
+    return () => pause();
+  }, [loaded, session?.id, resume, pause]);
+
+  // Backgrounding the tab or sleeping the phone stops the active clock; the
+  // same session resumes when the page becomes visible again.
+  useEffect(() => {
+    if (!session || typeof document === 'undefined') return;
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') pause();
+      else resume();
+    };
+    const onPageHide = () => pause();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, [session?.id, resume, pause]);
 
   useEffect(() => {
     setTyped('');
@@ -647,14 +673,24 @@ function MatchStep({
   const [matched, setMatched] = useState<string[]>([]);
   const [wrong, setWrong] = useState<string[]>([]);
   const [missed, setMissed] = useState<string[]>([]);
+  const wrongTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearWrongTimer = () => {
+    if (wrongTimer.current !== null) {
+      clearTimeout(wrongTimer.current);
+      wrongTimer.current = null;
+    }
+  };
 
   useEffect(() => {
+    clearWrongTimer();
     setSelectedEn(null);
     setSelectedFa(null);
     setMatched([]);
     setWrong([]);
     setMissed([]);
-  }, [step.wordId]);
+    return clearWrongTimer;
+  }, [step]);
 
   const english = useMemo(() => [...step.pairs].sort((a, b) => a.en.localeCompare(b.en)), [step.pairs]);
   const persian = useMemo(() => [...step.pairs].sort((a, b) => a.id.localeCompare(b.id)), [step.pairs]);
@@ -672,14 +708,17 @@ function MatchStep({
         setSelectedEn(null);
         setSelectedFa(null);
         if (nextMatched.length === step.pairs.length) {
+          clearWrongTimer();
           onSubmit(
             step.pairs.map((pair) => ({ wordId: pair.id, correct: !missed.includes(pair.id) }))
           );
         }
       } else {
+        clearWrongTimer();
         setWrong([nextEn, nextFa]);
         setMissed((current) => [...new Set([...current, nextEn, nextFa])]);
-        setTimeout(() => {
+        wrongTimer.current = setTimeout(() => {
+          wrongTimer.current = null;
           setWrong([]);
           setSelectedEn(null);
           setSelectedFa(null);

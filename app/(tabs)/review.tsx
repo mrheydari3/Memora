@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
@@ -24,6 +24,7 @@ import {
   radii,
 } from '../../components/v4';
 import { typography } from '../../theme/tokens';
+import { SessionConflict, type SessionConflictAction } from '../../components/SessionConflict';
 
 export default function ReviewScreen() {
   const router = useRouter();
@@ -33,6 +34,8 @@ export default function ReviewScreen() {
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
   const startReview = useLearningStore((store) => store.startReview);
+  const discard = useLearningStore((store) => store.discard);
+  const [conflict, setConflict] = useState(false);
 
   useEffect(() => {
     if (!loaded) void load();
@@ -47,9 +50,33 @@ export default function ReviewScreen() {
     .map((id) => getWord(id))
     .filter((word): word is NonNullable<typeof word> => Boolean(word));
 
-  const begin = () => {
+  const launch = () => {
     if (startReview()) pushOnce(router, '/session');
   };
+
+  const begin = () => {
+    if (state.session) setConflict(true);
+    else launch();
+  };
+
+  const resolveConflict = (action: SessionConflictAction) => {
+    setConflict(false);
+    if (action === 'resume') pushOnce(router, '/session');
+    else if (action === 'start') {
+      discard();
+      launch();
+    } else if (action === 'discard') discard();
+  };
+
+  if (!loaded) {
+    return (
+      <V4Screen title="Review" tabClearance>
+        <AppText variant="body" tone="muted">
+          Reading your review queue…
+        </AppText>
+      </V4Screen>
+    );
+  }
 
   return (
     <V4Screen
@@ -58,6 +85,9 @@ export default function ReviewScreen() {
       actions={<Tag tone={overdue > 0 ? 'warning' : 'quiet'}>{overdue > 0 ? `${overdue} overdue` : 'On schedule'}</Tag>}
     >
       <View style={{ paddingTop: 8, gap: 18 }}>
+        {conflict && state.session ? (
+          <SessionConflict session={state.session} onAction={resolveConflict} startLabel="Start review" />
+        ) : null}
         <Pane tone="scene" style={{ gap: 14 }}>
           <Eyebrow>Scheduled by FSRS</Eyebrow>
           {due > 0 ? (

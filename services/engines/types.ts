@@ -150,6 +150,8 @@ export type ActiveSession = {
   kind: 'lesson' | 'review' | 'practice';
   mode?: PracticeMode;
   lessonId?: string;
+  /** Practice source: the chosen level, or every level. */
+  scope?: LevelCode | 'ALL';
   label: string;
   steps: Step[];
   index: number;
@@ -157,6 +159,12 @@ export type ActiveSession = {
   /** Stable denominator: set when the session is created and never recomputed. */
   total: number;
   startedAt: string;
+  /** Active study time already closed into intervals. */
+  activeMs?: number;
+  /** Start of the open interval, or null while the session is paused. */
+  activeSince?: string | null;
+  /** Closed active intervals, for per-day study attribution. */
+  activeIntervals?: { start: string; end: string }[];
   revealed: boolean;
   /** Set while the current step shows corrective feedback, before continuing. */
   feedback: { correct: boolean; chosen: string; expected: string } | null;
