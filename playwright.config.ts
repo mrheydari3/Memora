@@ -22,8 +22,11 @@ export default defineConfig({
   testDir: './tests/e2e',
   timeout: 90_000,
   expect: { timeout: 10_000, toHaveScreenshot: { maxDiffPixelRatio: 0.02, animations: 'disabled' } },
-  fullyParallel: false,
-  workers: 1,
+  // Specs are independent: each test owns its browser context and seeds its
+  // own localStorage. Run files and tests side by side so the full 61-test
+  // suite completes inside one `npm run test:e2e` call instead of timing out.
+  fullyParallel: true,
+  workers: Number(process.env.PLAYWRIGHT_WORKERS ?? 4),
   reporter: [['list']],
   use: {
     baseURL: externalBaseURL ?? 'http://localhost:8081',
