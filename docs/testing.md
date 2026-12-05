@@ -21,7 +21,7 @@ Measured on the 4.0 tree:
 | Types | `npx tsc --noEmit` | 0 errors |
 | Unit/domain | `npm test -- --run` | 316 passing |
 | Surfaces | `npm run test:surfaces` | 54 surfaces / 22 routes |
-| Browser | `npm run test:e2e` | 65/65 in 1.0 min |
+| Browser | `npm run test:e2e` | 65/65 |
 | Export | `npm run build:web` | exit 0 |
 
 `test:e2e` starts Expo on `http://localhost:8081` when `BASE_URL` is unset and

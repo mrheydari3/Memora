@@ -221,7 +221,7 @@ proves a four-card review still reaches Results with the notice visible.
 | Domain/unit | `npm test -- --run` | **316/316** |
 | Surface manifest | `npm run test:surfaces` | **11/11** assertions; **54 surfaces / 22 routes** |
 | Fixture contract | `npm run test:fixtures` | **13/13** |
-| Browser | `npm run test:e2e` | **65/65**, **1.0 min** |
+| Browser | `npm run test:e2e` | **65/65** |
 | Web export | `npm run build:web` | **exit 0** |
 | Deploy bundle | `npm run deploy:prepare` | **4.96 MiB / 32 files** |
 
