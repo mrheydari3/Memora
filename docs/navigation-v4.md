@@ -17,8 +17,8 @@ learning.
 
 Settings is a **Profile drill-down**: `/settings` still exists as its own
 addressable route (deep links and bookmarks keep working) but has no tab. The
-Profile hub carries an "Open Settings" row. Statistics and Streaks remain
-Profile drill-downs.
+Profile hub carries an "Open Settings" row. Statistics, Saved words, Difficult
+words and Achievements are Profile drill-downs.
 
 At **900px and wider** the floating dock is replaced by a leading 248px rail
 with the same five destinations in the same order; the wordmark lives in the
@@ -31,6 +31,13 @@ rail and is not repeated in the app bar. Below 900px the dock shows five cells
 - Levels: `/level/A1` … `/level/C1`, opened from Learn.
 - Lessons: `/lesson/l-a1-01`, opened from a level.
 - Words: `/word/en-a1-0001`, opened from the dictionary, a lesson or a level.
+- Session: `/session`, the one runner for review, lesson and practice. Home
+  resumes an unfinished session after a reload; closing it pauses rather than
+  discarding it.
+- Results: `/results`, written when a session finishes and readable on a direct
+  visit from `lastResult`.
+- Statistics: `/statistics`; Saved: `/saved`; Difficult: `/difficult`;
+  Achievements: `/achievements`.
 - Settings: `/settings`, opened from Profile.
 - `/library` remains a redirect to `/review` for pre-v4 links.
 
@@ -55,8 +62,32 @@ Verified on the Expo web build (`BASE_URL=http://127.0.0.1:8082`):
 
 `npx tsc --noEmit`: 0 errors. Unit suite: 317 passing.
 
-## Not yet in this phase
+## Phase 4 screens
 
-Practice modes are listed in the Practice destination but their sessions land
-with the Phase 4 session screen; Learn opens real level/lesson pages while the
-lesson runner, results and dictionary saved/difficult filters follow in Phase 4.
+All Phase 4 destinations now read the v4 root and write through
+`store/useLearningStore.ts`:
+
+- Home recommendation rules and every documented state, including resume,
+  offline, due/overdue, goal complete and inactive.
+- Learn → level → unit → lesson, with the progress rail and next-lesson CTA.
+- The unified session runner: 12 lesson introductions and 12 recalls, corrective
+  feedback, a denominator fixed when the session is created, and resume after a
+  reload. Review rates FSRS and practice modes build their own sessions.
+- Results, all nine Practice modes, Dictionary filters and word details, Saved,
+  Difficult, Profile, Statistics and Achievements.
+
+Verified on the Expo web build with `node scripts/phase4-flow.mjs`: a review
+(reveal → rate → reload/resume → finish → Results), a lesson (intro → recall
+feedback at 1 of 12), all nine Practice modes starting a session, dictionary
+search/filter/bookmark persistence after reload, and Profile/Statistics/
+Achievements/Saved/Difficult rendering. `npx tsc --noEmit` is clean. Screenshots
+for 14 routes plus session states at 390/768/1440 are in
+`screenshots/phase4/` (ignored by git).
+
+## Still to do
+
+The older e2e specs (`flows.spec.ts`, `home-experience.spec.ts`, quiz/statistics
+specs) still target the removed v3 Home and Review quiz. They must be rewritten
+to the v4 Home/session flow before release; Phase 4 itself is covered by the
+flow script above and the visual review, not by those specs. Device migration
+proof and gloss licensing remain release blockers — see `docs/release-gate.md`.

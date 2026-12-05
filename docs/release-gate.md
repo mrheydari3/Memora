@@ -41,8 +41,18 @@ See `docs/storage-v4-migration.md`.
 
 ## Required before release
 
-- Full e2e parity run on the five-destination shell, including the session and
-  results screens from Phase 4.
+- **Legacy e2e specs still target the removed v3 Home/Review quiz.**
+  `flows.spec.ts`, `home-experience.spec.ts`, `quiz-result.spec.ts` and
+  `statistics-visual.spec.ts` must be rewritten to the v4 Home → session →
+  Results flow. Phase 4 was verified on web with `node scripts/phase4-flow.mjs`
+  (review resume, lesson feedback, nine practice modes, dictionary persistence,
+  profile routes) and screenshots at 390/768/1440; that does not replace the
+  full e2e suite.
 - Rollback exercised on a device, not only in unit tests.
-- Accessibility (axe, focus order, 200% text) and responsive checks on the new
-  Learn/Practice/Dictionary/word/lesson routes.
+- Accessibility (axe, focus order, 200% text) checks on the new
+  Learn/Practice/Dictionary/word/lesson routes; responsive behaviour has been
+  reviewed visually at 390/768/1440 but not audited with axe.
+- A session write is asynchronous. A reload in the first moment after a rating
+  can beat the storage write; the web flow uses a short settle before reload.
+  Confirm the write window on a slow device and tighten it if resume ever loses
+  the last answer in normal use.
