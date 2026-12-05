@@ -187,8 +187,8 @@ Playwright          65 / 65
 Production export   exit 0
 ```
 
-Chromium is the verified browser. Firefox/WebKit and native devices are not
-claimed.
+Chromium is the verified browser. Firefox and WebKit are unverified. Memora 4.0
+ships as a web/PWA app; native devices are outside this release.
 
 ## Documentation
 
@@ -205,6 +205,7 @@ claimed.
 
 ## License
 
-See [LICENSE](LICENSE). The bundled Persian glosses have an unresolved
-redistribution question; public release is blocked until it is answered. See
-[docs/final-report.md](docs/final-report.md).
+See [LICENSE](LICENSE). The current Persian glosses come from the bundled
+b-amooz pack; the curriculum content is provisional and will be rewritten and
+edited. This is a provenance note, not a release condition. See
+[docs/release-gate.md](docs/release-gate.md).

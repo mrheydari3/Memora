@@ -145,9 +145,9 @@ and `find` on this output, not from a bundler estimate.
 
 - **Firefox and WebKit** are not in the Playwright projects. Chromium web is the
   verified browser.
-- **Native Android/iOS** are not run in this repository. The migration test uses
-  a Node storage double; it cannot prove Android AsyncStorage’s database/entry
-  limits. That remains a release blocker.
+- **Native Android/iOS** apps are not part of the web/PWA release and are not
+  run in this repository. The migration test uses a Node storage double and
+  validates the web path.
 - **A real screen reader** (VoiceOver/TalkBack/NVDA) was not driven. Axe,
   accessible-name checks and keyboard navigation are the automated evidence.
 - **Browser pinch zoom** is not simulated; 200% is CSS text scaling.

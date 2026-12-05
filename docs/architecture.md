@@ -168,6 +168,6 @@ visit shows the last result or an honest empty state.
 
 ## Verification boundaries
 
-Chromium is the verified browser. Native AsyncStorage limits are covered by the
-Node migration test and remain a device-proof release blocker. See
-[testing.md](testing.md) and [release-gate.md](release-gate.md).
+Chromium is the verified browser. Firefox and WebKit are unverified. Memora 4.0
+ships as web/PWA; no native build is required. See [testing.md](testing.md) and
+[release-gate.md](release-gate.md).

@@ -109,9 +109,10 @@ Persian curriculum and five learning destinations.
 
 - `package.json`, `package-lock.json` and `app.json` are **4.0.0**; the PWA cache
   is **`memory-v8`**.
-- Chromium is verified; Firefox/WebKit, native devices and browser pinch-zoom are
-  not. The two public-release blockers remain the Android device migration proof
-  and written permission for the b-amooz Persian glosses.
+- Chromium is verified; Firefox/WebKit and browser pinch-zoom are not. Memora
+  4.0 ships as a web/PWA app; no Android device proof or native package is
+  required. The current b-amooz glosses are provisional and will be rewritten and
+  edited.
 
 ## v3.2.0 — Phone-first UI
 

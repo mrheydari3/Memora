@@ -27,9 +27,8 @@ npm run test:e2e
 npm run build:web
 ```
 
-The measured 4.0 results are in [testing.md](testing.md). The public-release
-blockers are in [release-gate.md](release-gate.md); a green build does not clear
-them.
+The measured 4.0 results are in [testing.md](testing.md). Release status,
+including what remains unverified, is in [release-gate.md](release-gate.md).
 
 ## 2. Build the export
 
@@ -150,12 +149,9 @@ See [storage-v4-migration.md](storage-v4-migration.md).
 
 ## 8. Release boundary
 
-Do **not** publish publicly until both blockers are cleared:
+There are **no unresolved blockers**; see [release-gate.md](release-gate.md).
+Memora 4.0 deploys as a web/PWA build. No Android device proof, native package or
+store submission is required.
 
-- Android device proof that the v3 → v4 migration stays within AsyncStorage’s
-  database/entry limits.
-- Written permission to redistribute the b-amooz Persian glosses/examples, or a
-  replacement dataset.
-
-Firefox/WebKit and native packages are unverified. The repository’s configured
-Expo platform is web; store packaging is a separate release step.
+Firefox/WebKit and real screen-reader runs remain unverified, not blocked. The
+current b-amooz glosses are provisional and will be rewritten and edited.

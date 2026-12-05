@@ -103,7 +103,6 @@ They share `tests/e2e/v4.ts`, which seeds only bundled curriculum ids.
 
 ## Release boundary
 
-Chromium web is verified. The only public-release blockers are the Android
-device migration proof and written permission for the b-amooz glosses — see
-[release-gate.md](release-gate.md). Firefox/WebKit and native-device rendering
-are unverified, not failed.
+Chromium web is verified. There are no public-release blockers; see
+[release-gate.md](release-gate.md). Firefox/WebKit are unverified, not failed.
+Memora 4.0 ships as web/PWA, so no native-device rendering is required.

@@ -22,8 +22,8 @@ is retained for migration, export and rollback.
 
 The root’s `library.cards` is a manifest (`key`, `count`, `deckIds`) that points
 at `memory:cards:all`; card bodies are not duplicated into the root. This keeps
-the root small enough for Android AsyncStorage’s ~6 MB database / ~2 MB entry
-limits. The root stores the engine state, raw review log and streak skips for
+the root small enough for a browser storage budget. The root stores the engine
+state, raw review log and streak skips for
 audit, and the settings/starter/initialised snapshot.
 
 The Settings screen still persists its own toggles through `memory:settings`
@@ -96,8 +96,8 @@ The recorded end-to-end web run seeded 5 decks / 6,080 cards, migrated one
 reviewed card, and produced a **4.9 KB root**, 6,080-card manifest, 61 chunks,
 one introduced word and one review event with the original due date intact.
 
-These are web/Node results. The Android database/entry-limit proof still requires
-a device; see [release-gate.md](release-gate.md).
+These are web/Node results. The web migration is the release evidence for the
+web/PWA build.
 
 ## Progress writes after migration
 
@@ -186,14 +186,13 @@ that case rollback returns `no-backup`; it must not be presented as available.
 
 ## Why the backup is chunked
 
-Android AsyncStorage has a ~2 MB per-entry budget. A 6,080-card JSON body can
-exceed it in one write, so cards are written 100 at a time and the manifest
-records the chunk prefix/count. The restore path refuses an incomplete chunk set
-instead of silently restoring a partial library.
+A single storage entry has a finite budget. A 6,080-card JSON body can exceed it
+in one write, so cards are written 100 at a time and the manifest records the
+chunk prefix/count. The restore path refuses an incomplete chunk set instead of
+silently restoring a partial library.
 
-## Licensing
+## Content status
 
-The Persian glosses and examples came from the bundled b-amooz dataset. Their
-redistribution permission is unverified and blocks public release; it does not
-block local migration or internal builds. See
-[release-gate.md](release-gate.md).
+The current Persian glosses and examples came from the bundled b-amooz dataset.
+They are provisional and will be rewritten and edited; this is a content task,
+not a migration or release condition.
