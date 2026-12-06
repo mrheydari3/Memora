@@ -7,7 +7,7 @@ variable in the shipped app.
 
 ## Prerequisites
 
-- Node.js **22.13+**
+- Node.js **24+** (`ts-fsrs` 6.0.1 declares `node >= 24.0.0`; the legacy 5.4.1 alias runs on it unchanged)
 - npm with the committed `package-lock.json`
 - Chromium for the Playwright gate
 
