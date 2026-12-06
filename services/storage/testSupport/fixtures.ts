@@ -10,6 +10,7 @@
 import { ALL_WORDS } from '../../engines/curriculum';
 import type { AppState, Memory, ReviewEvent } from '../../engines/types';
 import { PROGRESS_CHUNK_SIZE, V4_PROGRESS_PREFIX } from '../persistence';
+import { V4_CHUNK_PREFIX } from '../migrate';
 import { V4_ROOT_KEY, type StorageV4, type V4ProgressDescriptor } from '../migrate';
 
 export const NOW = new Date('2026-12-05T12:00:00.000Z');
@@ -206,8 +207,15 @@ export function foreignChunkedSave(
   storage.map.set(V4_ROOT_KEY, JSON.stringify(root));
 
   if (previous?.progress) {
+    // The generation this save replaced is garbage once its root is gone.
+    const live = new Set(
+      root.progress?.version === 2 ? [...root.progress.memory.keys, ...root.progress.reviews.keys] : []
+    );
+    const previousPrefix = previous.progress.version === 1 ? previous.progress.prefix : null;
     for (const key of [...storage.map.keys()]) {
-      if (key.startsWith(previous.progress.prefix)) storage.map.delete(key);
+      if (live.has(key)) continue;
+      if (key.startsWith(V4_CHUNK_PREFIX)) storage.map.delete(key);
+      else if (previousPrefix && key.startsWith(previousPrefix)) storage.map.delete(key);
     }
   }
   return root;

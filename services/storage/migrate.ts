@@ -74,17 +74,46 @@ export type CardsDescriptor = {
 };
 
 /**
- * A root whose learning state has moved into bounded, generation-scoped chunks.
- * The root keeps a lightweight `learning` shell so older readers still see an
- * AppState, while `hydrateLearningState` repairs memory and reviews from chunks.
+ * Where a chunked root keeps its records: one immutable key per 100 records.
+ * `hashes` is aligned with `keys`, so a save can tell which chunks its change
+ * touched without reading a single chunk back.
  */
-export type V4ProgressDescriptor = {
+export type V4ChunkRefs = {
+  keys: string[];
+  hashes: string[];
+  count: number;
+};
+
+/** Batch 7 layout: one prefix per save, every chunk rewritten together. */
+export type V4ProgressDescriptorV1 = {
   version: 1;
   generation: string;
   prefix: string;
   memory: { prefix: string; chunks: number; count: number };
   reviews: { prefix: string; chunks: number; count: number };
 };
+
+/**
+ * Batch 9 layout: immutable content-addressed chunks named by the root, so an
+ * answer rewrites only the chunks it touched. Hydration and the record shapes
+ * are identical to v1; only the addressing changed.
+ */
+export type V4ProgressDescriptorV2 = {
+  version: 2;
+  id: string;
+  memory: V4ChunkRefs;
+  reviews: V4ChunkRefs;
+};
+
+/**
+ * A root whose learning state lives in bounded chunks.
+ * The root keeps a lightweight `learning` shell so older readers still see an
+ * AppState, while `hydrateLearningState` repairs memory and reviews from chunks.
+ */
+export type V4ProgressDescriptor = V4ProgressDescriptorV1 | V4ProgressDescriptorV2;
+
+/** Content-addressed chunk keys: written once, never edited, never rewritten. */
+export const V4_CHUNK_PREFIX = 'memory:v4:c:';
 
 export type StorageV4 = {
   version: typeof V4_STORAGE_VERSION;

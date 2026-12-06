@@ -1020,3 +1020,30 @@ Recorded after the first reproduction run; the defect entries above are unchange
 3. **`trimStaleProgress` also removes `memory:v4:root:tmp`.** During a swap that temp is the only
    on-disk copy of the incoming root, so a foreign trim deletes the crash-recovery copy — part of
    D-1.2's blast radius.
+
+## Batch 9 addendum — an answer could not be saved at full curriculum size
+
+Found by the batch 7 measurement, fixed and verified in batch 9. Recorded here
+because it was data loss, not a performance cost, and the register is where a
+data-loss entry belongs.
+
+**Symptom.** At 6,080 words and 18,250 reviews (4,033,739 bytes of records), an
+answer never reached storage: the root's `revision` stayed where it was and
+localStorage kept exactly the bytes it already held. The session stayed usable
+in memory, so nothing on screen said the history had stopped growing.
+
+**Cause.** A chunked save wrote a whole new generation — all 61 memory chunks,
+all 61 review chunks, then the root — so one answer wrote 4,050,511 bytes and
+peaked at two full generations (~8.1 MB) inside a 5 MiB area. The quota refused
+the write, the save failed, and the answer lived only in the tab.
+
+**Fix.** Chunks are content-addressed and immutable (`memory:v4:c:<digest>`), the
+root names each chunk key and digest, and a save writes only the chunks its
+change touched plus the root. One answer now writes 61,337 bytes and commits
+inside the same 5 MiB area; batch 7 generation roots migrate once at boot by
+adopting their existing chunk keys, so the migration writes no chunk data.
+
+**Verified by.** `services/storage/incremental.test.ts` (9 tests), including a
+save at full curriculum size inside a 5 MiB cap, an interrupted write, quota on
+the last chunk, a pinned snapshot while chunks are rewritten, and both migration
+paths. Numbers and failure paths: [`performance-batch-9.md`](./performance-batch-9.md).

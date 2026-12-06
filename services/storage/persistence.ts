@@ -21,10 +21,17 @@
  * chunks untouched.
  */
 
-import type { StorageKV, StorageV4, V4ProgressDescriptor } from './migrate';
+import type {
+  StorageKV,
+  StorageV4,
+  V4ChunkRefs,
+  V4ProgressDescriptor,
+  V4ProgressDescriptorV2,
+} from './migrate';
 import {
   V4_BACKUP_CARDS_PREFIX,
   V4_BACKUP_KEY,
+  V4_CHUNK_PREFIX,
   V4_ROOT_KEY,
   V4_STORAGE_VERSION,
 } from './migrate';
@@ -82,6 +89,10 @@ export type LearningSaveResult =
       mode: 'root' | 'chunked';
       rootBytes: number;
       payloadBytes: number;
+      /** Bytes of chunk data written by this save; zero when nothing changed. */
+      chunkBytes?: number;
+      /** Number of chunk values this save wrote. */
+      chunksWritten?: number;
       prunedBackup: boolean;
       revision: number;
       token: RootToken;
@@ -294,6 +305,217 @@ function chunkItems<T>(items: T[], size = PROGRESS_CHUNK_SIZE): T[][] {
   return chunks;
 }
 
+/**
+ * Chunk addressing, and the reason an answer no longer rewrites a history.
+ *
+ * A chunk's key is the digest of its own records, so identical content always
+ * has the same key: writing a save that touches one word produces one new
+ * memory chunk, one new review chunk, and the root that names them. A chunk
+ * written once is never edited, which is what lets a trim treat "not named by
+ * the live root and not pinned by a snapshot" as garbage.
+ *
+ * FNV-1a twice with different offsets: a single 32-bit pass collides often
+ * enough over thousands of chunks to be worth the second pass, and Math.imul
+ * keeps both in the integer fast path.
+ */
+function fnv(text: string, offset: number): string {
+  let hash = offset;
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+function digestText(text: string): string {
+  return `${fnv(text, 0x811c9dc5)}.${fnv(text, 0x050c5d1f)}`;
+}
+
+/**
+ * Records are immutable: the store replaces an object rather than mutating it,
+ * so a record's digest never changes once computed. Caching by identity is what
+ * keeps a save's hashing cost proportional to the chunks it touches instead of
+ * the size of the history.
+ */
+const recordDigests = new WeakMap<object, string>();
+
+function digestRecord(value: unknown): string {
+  if (value === null || typeof value !== 'object') {
+    return digestText(`${typeof value}:${String(value)}`);
+  }
+  const object = value as object;
+  const cached = recordDigests.get(object);
+  if (cached) return cached;
+  let digest: string;
+  try {
+    digest = digestText(JSON.stringify(value));
+  } catch {
+    // A cycle cannot be stored either; give it a digest that never matches.
+    digest = digestText(`unserialisable:${Math.random()}`);
+  }
+  recordDigests.set(object, digest);
+  return digest;
+}
+
+function digestMemoryChunk(chunk: readonly (readonly [string, unknown])[]): string {
+  return digestText(chunk.map(([id, memory]) => `${id}\u0000${digestRecord(memory)}`).join('\u0001'));
+}
+
+function digestReviewChunk(chunk: readonly unknown[]): string {
+  return digestText(chunk.map((review) => digestRecord(review)).join('\u0001'));
+}
+
+type ChunkWrite = { part: 'memory' | 'reviews'; key: string; value: string };
+
+type ChunkPlan = { refs: V4ChunkRefs; writes: ChunkWrite[]; reused: number };
+
+/**
+ * Decide, per chunk, whether it has to be written at all.
+ *
+ * Three outcomes, in order: the chunk at this index has the digest the live
+ * root already records, so its key is reused; the digest exists at another
+ * index (a record reverted, two saves racing to the same content), so that key
+ * is reused; otherwise it is new work and gets a content key.
+ */
+function planChunks<T>(
+  part: ChunkWrite['part'],
+  previous: V4ChunkRefs | null,
+  chunks: readonly T[][],
+  digest: (chunk: readonly T[]) => string
+): ChunkPlan {
+  const keys: string[] = [];
+  const hashes: string[] = [];
+  const writes: ChunkWrite[] = [];
+  const pending = new Set<string>();
+  const known = new Map<string, string>();
+  let reused = 0;
+
+  if (previous) {
+    for (let index = 0; index < previous.hashes.length; index += 1) {
+      const key = previous.keys[index];
+      const hash = previous.hashes[index];
+      if (key && hash && !known.has(hash)) known.set(hash, key);
+    }
+  }
+
+  for (let index = 0; index < chunks.length; index += 1) {
+    const hash = digest(chunks[index]);
+    const sameIndex = previous?.hashes[index] === hash ? previous.keys[index] : undefined;
+    const existing = sameIndex ?? known.get(hash);
+    if (existing) {
+      keys.push(existing);
+      hashes.push(hash);
+      reused += 1;
+      continue;
+    }
+    const key = `${V4_CHUNK_PREFIX}${hash}`;
+    keys.push(key);
+    hashes.push(hash);
+    known.set(hash, key);
+    if (!pending.has(key)) {
+      pending.add(key);
+      writes.push({ part, key, value: JSON.stringify({ items: chunks[index] }) });
+    }
+  }
+
+  return {
+    refs: { keys, hashes, count: chunks.reduce((sum, chunk) => sum + chunk.length, 0) },
+    writes,
+    reused,
+  };
+}
+
+/**
+ * The chunk references a migration reads out of a legacy (v1) root.
+ *
+ * The digests are taken from the chunks that are actually stored, not from the
+ * state, so adopting a key can only happen when the stored chunk really holds
+ * what this save is about to name. A v1 chunk at index i holds the same 100
+ * records a v2 chunk at index i would, which is why the key can be adopted at
+ * all: at full curriculum that is a migration with zero chunk writes, where
+ * copying the history into a second set of chunks would need twice the quota.
+ */
+export function legacyChunkRefs(
+  legacy: V4ProgressDescriptor,
+  memoryItems: readonly (readonly (readonly [string, unknown])[])[],
+  reviewItems: readonly (readonly unknown[])[]
+): { memory: V4ChunkRefs; reviews: V4ChunkRefs } {
+  if (legacy.version === 2) return { memory: legacy.memory, reviews: legacy.reviews };
+  return {
+    memory: {
+      keys: Array.from({ length: legacy.memory.chunks }, (_, index) => `${legacy.memory.prefix}${index}`),
+      hashes: memoryItems.map((chunk) => digestMemoryChunk(chunk)),
+      count: legacy.memory.count,
+    },
+    reviews: {
+      keys: Array.from({ length: legacy.reviews.chunks }, (_, index) => `${legacy.reviews.prefix}${index}`),
+      hashes: reviewItems.map((chunk) => digestReviewChunk(chunk)),
+      count: legacy.reviews.count,
+    },
+  };
+}
+
+/** Build the descriptor and the exact set of chunk writes a save needs. */
+export function planChunkSaveFromRefs(
+  state: AppState,
+  previous: { memory: V4ChunkRefs | null; reviews: V4ChunkRefs | null }
+): { descriptor: V4ProgressDescriptorV2; writes: ChunkWrite[]; reused: number; chunkBytes: number } {
+  const memoryChunks = chunkItems(Object.entries(state.memory));
+  const reviewChunks = chunkItems(state.reviews);
+  const memory = planChunks('memory', previous.memory, memoryChunks, digestMemoryChunk);
+  const reviews = planChunks('reviews', previous.reviews, reviewChunks, digestReviewChunk);
+  const writes = [...memory.writes, ...reviews.writes];
+  return {
+    descriptor: {
+      version: 2,
+      id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
+      memory: memory.refs,
+      reviews: reviews.refs,
+    },
+    writes,
+    reused: memory.reused + reviews.reused,
+    chunkBytes: writes.reduce((sum, write) => sum + write.value.length, 0),
+  };
+}
+
+/**
+ * The plan for a save against whatever root is live.
+ *
+ * Only a v2 descriptor carries per-chunk digests, so a v1 root is planned as a
+ * fresh layout: the boot migration is what turns a v1 root into v2 without
+ * rewriting it, and a save that somehow meets a v1 root still writes correctly,
+ * just not incrementally.
+ */
+export function planChunkSave(
+  state: AppState,
+  previous: V4ProgressDescriptor | undefined
+): { descriptor: V4ProgressDescriptorV2; writes: ChunkWrite[]; reused: number; chunkBytes: number } {
+  return planChunkSaveFromRefs(state, {
+    memory: previous?.version === 2 ? previous.memory : null,
+    reviews: previous?.version === 2 ? previous.reviews : null,
+  });
+}
+
+/** Every chunk key a descriptor names: what a trim keeps and a snapshot pins. */
+export function progressChunkKeys(progress: V4ProgressDescriptor | undefined): string[] {
+  if (!progress) return [];
+  if (progress.version === 2) return [...progress.memory.keys, ...progress.reviews.keys];
+  const keys: string[] = [];
+  for (let index = 0; index < progress.memory.chunks; index += 1) {
+    keys.push(`${progress.memory.prefix}${index}`);
+  }
+  for (let index = 0; index < progress.reviews.chunks; index += 1) {
+    keys.push(`${progress.reviews.prefix}${index}`);
+  }
+  return keys;
+}
+
+/** Lease identity of a descriptor: `generation` for v1, `id` for v2. */
+export function progressId(progress: V4ProgressDescriptor | undefined): string | null {
+  if (!progress) return null;
+  return progress.version === 2 ? progress.id : progress.generation;
+}
+
 async function removeKeys(storage: LearningStorage, keys: readonly string[]): Promise<void> {
   try {
     if (storage.multiRemove && keys.length > 0) {
@@ -363,38 +585,40 @@ async function pruneBackups(storage: LearningStorage): Promise<boolean> {
   return candidates.size > 0;
 }
 
-async function removeGeneration(
-  storage: LearningStorage,
-  progress: V4ProgressDescriptor | undefined
-): Promise<void> {
-  if (!progress) return;
-  // A generation a recovery snapshot points at is data the user may still need;
-  // it is collected when a newer snapshot replaces this one.
-  if (await isSnapshotPinned(storage, progress.generation)) return;
-  const keys = new Set<string>();
-  keys.add(`${V4_PROGRESS_LEASE_PREFIX}${progress.generation}`);
-  for (let index = 0; index < progress.memory.chunks; index += 1) {
-    keys.add(`${progress.memory.prefix}${index}`);
-  }
-  for (let index = 0; index < progress.reviews.chunks; index += 1) {
-    keys.add(`${progress.reviews.prefix}${index}`);
-  }
-
-  const all = await allKeys(storage);
-  if (all) {
-    for (const key of all) {
-      if (key.startsWith(progress.prefix)) keys.add(key);
-    }
-  }
-  await removeKeys(storage, [...keys]);
-}
-
 /**
- * Quota policy: first remove only orphaned progress generations and a stale
- * temp root. The live root's chunks are never candidates. The v3 backup is a
- * separate, later step and is reported to the UI.
+ * Quota policy: first remove only chunks no live root and no live lease names,
+ * plus stale leases and a stale temp root. The live root's chunks are never
+ * candidates. The v3 backup is a separate, later step and is reported to the UI.
  */
-type GenerationLease = { writerId: string; at: number; snapshot?: boolean };
+type GenerationLease = {
+  writerId: string;
+  at: number;
+  snapshot?: boolean;
+  /** Chunks a save has written and will name once its root swap lands. */
+  keys?: string[];
+  /** v1 snapshots pin a whole generation; v2 snapshots pin keys instead. */
+  generation?: string;
+};
+
+function leaseOf(raw: string | null): GenerationLease | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!isRecord(parsed)) return null;
+    const keys = Array.isArray(parsed.keys)
+      ? parsed.keys.filter((key): key is string => typeof key === 'string')
+      : undefined;
+    return {
+      writerId: typeof parsed.writerId === 'string' ? parsed.writerId : '',
+      at: asNumber(parsed.at) ?? 0,
+      snapshot: parsed.snapshot === true,
+      keys,
+      generation: typeof parsed.generation === 'string' ? parsed.generation : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
 
 /** True when a recovery snapshot still needs this generation's chunks. */
 export async function isSnapshotPinned(
@@ -403,23 +627,101 @@ export async function isSnapshotPinned(
 ): Promise<boolean> {
   try {
     const raw = await storage.getItem(`${V4_SNAPSHOT_LEASE_PREFIX}${generation}`);
-    if (!raw) return false;
-    const parsed = JSON.parse(raw) as unknown;
-    return isRecord(parsed) && parsed.snapshot === true;
+    const lease = leaseOf(raw);
+    return lease?.snapshot === true;
   } catch {
     return false;
   }
 }
 
 /**
+ * One pass over every lease: the chunk keys that must survive, and the lease
+ * keys that have expired.
+ *
+ * A save lease names the chunks it wrote, which are unreferenced until its root
+ * swap lands. A tab closed mid-write stops refreshing its lease; after the TTL
+ * its chunks are garbage no root names, which is exactly what a trim collects.
+ * A snapshot lease never expires and pins every chunk of the root it captured.
+ */
+async function readLeases(
+  storage: LearningStorage,
+  keys: readonly string[],
+  now: number
+): Promise<{ pinned: Set<string>; liveLeases: number; expired: string[] }> {
+  const pinned = new Set<string>();
+  const expired: string[] = [];
+  let liveLeases = 0;
+
+  for (const key of keys) {
+    if (!key.startsWith(V4_PROGRESS_LEASE_PREFIX)) continue;
+    const lease = leaseOf(await storage.getItem(key));
+    if (lease?.snapshot) {
+      liveLeases += 1;
+      for (const chunkKey of lease.keys ?? []) pinned.add(chunkKey);
+      if (lease.generation) {
+        // A batch 7 snapshot pins a generation prefix instead of a key list.
+        const prefix = `${V4_PROGRESS_PREFIX}${lease.generation}:`;
+        for (const candidate of keys) {
+          if (candidate.startsWith(prefix)) pinned.add(candidate);
+        }
+      }
+      continue;
+    }
+    if (lease && now - lease.at <= PROGRESS_LEASE_TTL_MS) {
+      liveLeases += 1;
+      for (const chunkKey of lease.keys ?? []) pinned.add(chunkKey);
+      continue;
+    }
+    expired.push(key);
+  }
+
+  return { pinned, liveLeases, expired };
+}
+
+function isChunkKey(key: string): boolean {
+  return key.startsWith(V4_CHUNK_PREFIX) || key.startsWith(V4_PROGRESS_PREFIX);
+}
+
+/**
+ * Collect every chunk key the live root does not name and no lease pins.
+ *
+ * This is the only deletion path for chunk data and it is deliberately unable to
+ * see a chunk as garbage while it is still referenced: a save's own new chunks
+ * are named by its lease until the swap lands, and a snapshot's chunks are named
+ * by the snapshot's lease forever. Cleanup is best effort; it never fails a save.
+ */
+export async function collectUnreferencedChunks(
+  storage: LearningStorage,
+  root: StorageV4,
+  options: { now?: number } = {}
+): Promise<number> {
+  const keys = await allKeys(storage);
+  if (!keys) return 0;
+  const now = options.now ?? Date.now();
+  const { pinned, expired } = await readLeases(storage, keys, now);
+  const live = new Set(progressChunkKeys(root.progress));
+  const legacyPrefix = root.progress?.version === 1 ? root.progress.prefix : null;
+  const stale = keys.filter(
+    (key) =>
+      isChunkKey(key) &&
+      !live.has(key) &&
+      !(legacyPrefix !== null && key.startsWith(legacyPrefix)) &&
+      !pinned.has(key)
+  );
+  await removeKeys(storage, stale);
+  await removeKeys(storage, expired);
+  return stale.length;
+}
+
+/**
  * Reclaim only what no live writer can still be using.
  *
- * A generation is collectable when the current root does not reference it and no
- * live lease claims it. A lease is live for `PROGRESS_LEASE_TTL_MS` after it was
+ * A chunk is collectable when the current root does not name it and no lease
+ * pins it. A save lease is live for `PROGRESS_LEASE_TTL_MS` after it was
  * written; a tab that is closed mid-write stops refreshing it, so its
- * uncommitted generation becomes collectable after the TTL. That cannot lose
- * committed data: a root only points at a generation after the swap, and the TTL
- * is far longer than any save this app performs.
+ * uncommitted chunks become collectable after the TTL. That cannot lose
+ * committed data: a root only names a chunk after the swap, and the TTL is far
+ * longer than any save this app performs.
  *
  * The temp key is the recovery copy of a root being swapped. While any lease is
  * live a writer may be between "temp written" and "root swapped", so a foreign
@@ -431,55 +733,28 @@ export async function trimStaleProgress(
   options: { now?: number } = {}
 ): Promise<number> {
   const now = options.now ?? Date.now();
-  let removed = 0;
   const keys = await allKeys(storage);
-  const live = new Set<string>();
-  const expired: string[] = [];
+  if (!keys) return 0;
+  const { pinned, liveLeases, expired } = await readLeases(storage, keys, now);
+  const live = new Set(progressChunkKeys(root.progress));
+  const legacyPrefix = root.progress?.version === 1 ? root.progress.prefix : null;
+  const stale = keys.filter(
+    (key) =>
+      isChunkKey(key) &&
+      !live.has(key) &&
+      !(legacyPrefix !== null && key.startsWith(legacyPrefix)) &&
+      !pinned.has(key)
+  );
+  await removeKeys(storage, [...stale, ...expired]);
 
-  if (keys) {
-    for (const key of keys) {
-      if (!key.startsWith(V4_PROGRESS_LEASE_PREFIX)) continue;
-      const generation = key.slice(V4_PROGRESS_LEASE_PREFIX.length);
-      let lease: GenerationLease | null = null;
-      try {
-        const parsed = JSON.parse((await storage.getItem(key)) ?? 'null') as unknown;
-        if (isRecord(parsed)) {
-          lease = {
-            writerId: typeof parsed.writerId === 'string' ? parsed.writerId : '',
-            at: asNumber(parsed.at) ?? 0,
-            snapshot: parsed.snapshot === true,
-          };
-        }
-      } catch {
-        lease = null;
-      }
-      if (lease?.snapshot) {
-        // A recovery snapshot is pinned until something releases it explicitly.
-        live.add(generation.startsWith('snap:') ? generation.slice('snap:'.length) : generation);
-        continue;
-      }
-      if (lease && now - lease.at <= PROGRESS_LEASE_TTL_MS) live.add(generation);
-      else expired.push(key);
-    }
-
-    const stale = keys.filter((key) => {
-      if (!key.startsWith(V4_PROGRESS_PREFIX)) return false;
-      if (root.progress && key.startsWith(root.progress.prefix)) return false;
-      const generation = key.slice(V4_PROGRESS_PREFIX.length).split(':')[0] ?? '';
-      return !live.has(generation);
-    });
-    await removeKeys(storage, [...stale, ...expired]);
-    removed = stale.length;
-  }
-
-  if (live.size === 0) {
+  if (liveLeases === 0) {
     try {
       await storage.removeItem(V4_ROOT_TEMP_KEY);
     } catch {
       // A stale temp is best-effort cleanup.
     }
   }
-  return removed;
+  return stale.length;
 }
 
 /**
@@ -691,61 +966,39 @@ async function writeChunked(
   stillBase: () => Promise<boolean>
 ): Promise<LearningSaveResult> {
   const revision = rootRevision(base) + 1;
-  const generation = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
-  const prefix = `${V4_PROGRESS_PREFIX}${generation}:`;
-  const memoryPrefix = `${prefix}m:`;
-  const reviewPrefix = `${prefix}r:`;
-  const leaseKey = `${V4_PROGRESS_LEASE_PREFIX}${generation}`;
-  const memoryChunks = chunkItems(Object.entries(state.memory));
-  const reviewChunks = chunkItems(state.reviews);
-  const descriptor: V4ProgressDescriptor = {
-    version: 1,
-    generation,
-    prefix,
-    memory: { prefix: memoryPrefix, chunks: memoryChunks.length, count: Object.keys(state.memory).length },
-    reviews: { prefix: reviewPrefix, chunks: reviewChunks.length, count: state.reviews.length },
-  };
-  // Claim the generation before its first chunk exists, so a trim in another tab
-  // can tell this half-written generation from garbage. Seeding `written` with
-  // the lease means every failure path below removes it too.
-  const written: string[] = [leaseKey];
+  const plan = planChunkSave(state, base.progress);
+  const { descriptor, writes } = plan;
+  const leaseKey = `${V4_PROGRESS_LEASE_PREFIX}${descriptor.id}`;
+  // Claim the chunks before the first write, so a trim in another tab can tell
+  // work in progress from garbage. The lease names them: content keys are not
+  // scoped to a generation, so a prefix cannot describe "these, not those".
   try {
-    await storage.setItem(leaseKey, JSON.stringify({ writerId: self, at: Date.now() }));
+    await storage.setItem(
+      leaseKey,
+      JSON.stringify({ writerId: self, at: Date.now(), keys: writes.map((write) => write.key) })
+    );
   } catch {
-    // Without a lease a foreign trim could collect this generation. The chunk
-    // writes below fail on the same storage, so continuing is not new risk.
+    // Without a lease a foreign trim could collect these chunks before the swap.
+    // The writes below fail on the same storage, so continuing is not new risk.
   }
 
   try {
-    for (let index = 0; index < memoryChunks.length; index += 1) {
-      const key = `${memoryPrefix}${index}`;
-      const value = JSON.stringify({ items: memoryChunks[index] });
+    for (const write of writes) {
       try {
-        await storage.setItem(key, value);
+        await storage.setItem(write.key, write.value);
       } catch (error) {
         throw new StorageStepError(
-          { stage: 'write-memory-chunk', key, payloadBytes: value.length },
+          {
+            stage: write.part === 'memory' ? 'write-memory-chunk' : 'write-review-chunk',
+            key: write.key,
+            payloadBytes: write.value.length,
+          },
           error
         );
       }
-      written.push(key);
-    }
-
-    for (let index = 0; index < reviewChunks.length; index += 1) {
-      const key = `${reviewPrefix}${index}`;
-      const value = JSON.stringify({ items: reviewChunks[index] });
-      try {
-        await storage.setItem(key, value);
-      } catch (error) {
-        throw new StorageStepError(
-          { stage: 'write-review-chunk', key, payloadBytes: value.length },
-          error
-        );
-      }
-      written.push(key);
     }
   } catch (error) {
-    await removeKeys(storage, written);
+    await abandonChunks(storage, base, leaseKey);
     throw error;
   }
 
@@ -764,25 +1017,57 @@ async function writeChunked(
   try {
     payloadBytes = await writeRootAtomically(storage, next, stillBase, self);
   } catch (error) {
-    await removeKeys(storage, written);
+    await abandonChunks(storage, base, leaseKey);
     throw error;
   }
 
-  // The root now points at this generation, so cleanup must not be able to fail
-  // the save: deleting the chunks a committed root references is data loss.
-  // The lease and the superseded generation are best effort from here.
-  await removeKeys(storage, [leaseKey]);
-  await removeGeneration(storage, base.progress);
+  // The root names these chunks now, so cleanup must not be able to fail the
+  // save: deleting the chunks a committed root references is data loss. The
+  // lease and every chunk the new root does not name are best effort from here.
+  try {
+    await storage.removeItem(leaseKey);
+  } catch {
+    // An expired lease is collectable by the next trim.
+  }
+  try {
+    await collectUnreferencedChunks(storage, next);
+  } catch {
+    // Left for the next trim; the root is committed and complete.
+  }
   return {
     ok: true,
     mode: 'chunked',
     rootBytes,
     payloadBytes,
+    chunkBytes: plan.chunkBytes,
+    chunksWritten: writes.length,
     prunedBackup: Boolean(prunedBackupAt),
     revision,
     token: { revision, writerId: self },
     trimmed,
   };
+}
+
+/**
+ * A save that did not commit leaves its chunks unreferenced. Removing them is
+ * cleanup, not part of the failure: a chunk the live root or a snapshot names
+ * must survive, so the only safe removal is the collector's.
+ */
+async function abandonChunks(
+  storage: LearningStorage,
+  base: StorageV4,
+  leaseKey: string
+): Promise<void> {
+  try {
+    await storage.removeItem(leaseKey);
+  } catch {
+    // It expires on its own.
+  }
+  try {
+    await collectUnreferencedChunks(storage, base);
+  } catch {
+    // The next trim collects them.
+  }
 }
 
 async function writeOnce(
@@ -895,6 +1180,8 @@ type SyncStorage = {
   getItem: (key: string) => string | null;
   setItem: (key: string, value: string) => void;
   removeItem: (key: string) => void;
+  /** Enumerate keys where the engine offers it; collection needs a scan. */
+  keys?: () => string[];
 };
 
 function browserStorage(): SyncStorage | null {
@@ -905,9 +1192,60 @@ function browserStorage(): SyncStorage | null {
     const probe = '__memora_probe__';
     storage.setItem(probe, '1');
     storage.removeItem(probe);
-    return storage;
+    return {
+      getItem: (key) => storage.getItem(key),
+      setItem: (key, value) => storage.setItem(key, value),
+      removeItem: (key) => storage.removeItem(key),
+      keys: () => {
+        const keys: string[] = [];
+        for (let index = 0; index < storage.length; index += 1) {
+          const key = storage.key(index);
+          if (key !== null) keys.push(key);
+        }
+        return keys;
+      },
+    };
   } catch {
     return null;
+  }
+}
+
+/**
+ * Synchronous twin of `collectUnreferencedChunks`, for the answer path that
+ * writes in one turn. It deletes only what no live root and no lease names, so
+ * it cannot remove a chunk a reader is about to ask for.
+ */
+function collectSync(storage: SyncStorage, root: StorageV4): void {
+  const keys = storage.keys?.();
+  if (!keys) return;
+  const live = new Set(progressChunkKeys(root.progress));
+  const legacyPrefix = root.progress?.version === 1 ? root.progress.prefix : null;
+  const pinned = new Set<string>();
+  const now = Date.now();
+  for (const key of keys) {
+    if (!key.startsWith(V4_PROGRESS_LEASE_PREFIX)) continue;
+    const lease = leaseOf(storage.getItem(key));
+    if (!lease) continue;
+    if (lease.snapshot) {
+      for (const chunkKey of lease.keys ?? []) pinned.add(chunkKey);
+      if (lease.generation) {
+        const prefix = `${V4_PROGRESS_PREFIX}${lease.generation}:`;
+        for (const candidate of keys) if (candidate.startsWith(prefix)) pinned.add(candidate);
+      }
+      continue;
+    }
+    if (now - lease.at <= PROGRESS_LEASE_TTL_MS) {
+      for (const chunkKey of lease.keys ?? []) pinned.add(chunkKey);
+    }
+  }
+  for (const key of keys) {
+    if (!isChunkKey(key) || live.has(key) || pinned.has(key)) continue;
+    if (legacyPrefix !== null && key.startsWith(legacyPrefix)) continue;
+    try {
+      storage.removeItem(key);
+    } catch {
+      // A key that cannot be removed is collected by the next save or trim.
+    }
   }
 }
 
@@ -979,7 +1317,14 @@ function persistMonolithSynchronously(
   }
 }
 
-/** Same generation-scoped chunk format as the async path, written in one turn. */
+/**
+ * The answer path with a chunked root, written in one turn.
+ *
+ * Only the chunks this save's change touched are written: the memory chunk that
+ * holds the reviewed word and the review chunk the new event landed in. The
+ * root that names them is swapped temp-then-root exactly as the monolithic path
+ * does, so a quota failure leaves the previous root live.
+ */
 function persistChunkedSynchronously(
   storage: SyncStorage,
   base: StorageV4,
@@ -988,35 +1333,17 @@ function persistChunkedSynchronously(
   self: string
 ): LearningSaveResult | null {
   const revision = rootRevision(base) + 1;
-  const generation = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
-  const prefix = `${V4_PROGRESS_PREFIX}${generation}:`;
-  const memoryPrefix = `${prefix}m:`;
-  const reviewPrefix = `${prefix}r:`;
-  const memoryChunks = chunkItems(Object.entries(state.memory));
-  const reviewChunks = chunkItems(state.reviews);
-  const descriptor: V4ProgressDescriptor = {
-    version: 1,
-    generation,
-    prefix,
-    memory: {
-      prefix: memoryPrefix,
-      chunks: memoryChunks.length,
-      count: Object.keys(state.memory).length,
-    },
-    reviews: { prefix: reviewPrefix, chunks: reviewChunks.length, count: state.reviews.length },
-  };
-  const written: string[] = [];
+  const plan = planChunkSave(state, base.progress);
+  const { descriptor, writes } = plan;
+  const leaseKey = `${V4_PROGRESS_LEASE_PREFIX}${descriptor.id}`;
 
   try {
-    for (let index = 0; index < memoryChunks.length; index += 1) {
-      const key = `${memoryPrefix}${index}`;
-      storage.setItem(key, JSON.stringify({ items: memoryChunks[index] }));
-      written.push(key);
-    }
-    for (let index = 0; index < reviewChunks.length; index += 1) {
-      const key = `${reviewPrefix}${index}`;
-      storage.setItem(key, JSON.stringify({ items: reviewChunks[index] }));
-      written.push(key);
+    storage.setItem(
+      leaseKey,
+      JSON.stringify({ writerId: self, at: Date.now(), keys: writes.map((write) => write.key) })
+    );
+    for (const write of writes) {
+      storage.setItem(write.key, write.value);
     }
 
     const { memory: _memory, reviews: _reviews, ...learningShell } = state;
@@ -1034,34 +1361,42 @@ function persistChunkedSynchronously(
     storage.setItem(V4_ROOT_KEY, payload);
     try {
       storage.removeItem(V4_ROOT_TEMP_KEY);
-      if (base.progress) {
-        for (let index = 0; index < base.progress.memory.chunks; index += 1) {
-          storage.removeItem(`${base.progress.memory.prefix}${index}`);
-        }
-        for (let index = 0; index < base.progress.reviews.chunks; index += 1) {
-          storage.removeItem(`${base.progress.reviews.prefix}${index}`);
-        }
-      }
+      storage.removeItem(leaseKey);
     } catch {
-      // The new root is committed; old chunks are harmless until the next prune.
+      // The new root is committed; leftover keys are collected by the next save.
+    }
+    // Best effort: a chunk the new root does not name is garbage, but nothing
+    // about the committed save depends on collecting it now.
+    try {
+      collectSync(storage, next);
+    } catch {
+      // The next save or trim collects it.
     }
     return {
       ok: true,
       mode: 'chunked',
       rootBytes,
       payloadBytes: payload.length,
+      chunkBytes: plan.chunkBytes,
+      chunksWritten: writes.length,
       prunedBackup: false,
       revision,
       token: { revision, writerId: self },
       trimmed: EMPTY_TRIM,
     };
   } catch {
-    for (const key of written) {
-      try {
-        storage.removeItem(key);
-      } catch {
-        // Best-effort cleanup; the old root still points at its own generation.
-      }
+    // The live root still names the old chunks, so everything written above is
+    // unreferenced once the lease is gone. The async path retries with its own
+    // quota recovery and reports the failure.
+    try {
+      storage.removeItem(leaseKey);
+    } catch {
+      // It expires on its own.
+    }
+    try {
+      collectSync(storage, base);
+    } catch {
+      // Best effort; the old root is untouched and fully readable.
     }
     return null;
   }
@@ -1327,7 +1662,7 @@ export function flushLearningWrites(): Promise<void> {
   );
 }
 
-async function readChunk<T>(
+export async function readChunkItems<T>(
   storage: LearningStorage,
   key: string,
   kind: 'memory' | 'reviews'
@@ -1365,14 +1700,22 @@ export async function hydrateLearningState(
   };
   if (!root.progress) return withLegacySkips(root.learning);
 
+  // v1 names a prefix and a count; v2 names the exact keys, because a chunk
+  // written by an earlier save is reused under its own key.
+  const progress = root.progress;
+  const memoryKeys =
+    progress.version === 2
+      ? progress.memory.keys
+      : Array.from({ length: progress.memory.chunks }, (_, index) => `${progress.memory.prefix}${index}`);
+  const reviewKeys =
+    progress.version === 2
+      ? progress.reviews.keys
+      : Array.from({ length: progress.reviews.chunks }, (_, index) => `${progress.reviews.prefix}${index}`);
+
   const memory: Record<string, Memory> = {};
   let memoryCount = 0;
-  for (let index = 0; index < root.progress.memory.chunks; index += 1) {
-    const items = await readChunk<[string, Memory]>(
-      storage,
-      `${root.progress.memory.prefix}${index}`,
-      'memory'
-    );
+  for (let index = 0; index < memoryKeys.length; index += 1) {
+    const items = await readChunkItems<[string, Memory]>(storage, memoryKeys[index], 'memory');
     for (const item of items) {
       if (!Array.isArray(item) || item.length !== 2 || typeof item[0] !== 'string') {
         throw new Error(`Saved memory chunk ${index} has an invalid entry.`);
@@ -1383,18 +1726,14 @@ export async function hydrateLearningState(
   }
 
   const reviews: ReviewEvent[] = [];
-  for (let index = 0; index < root.progress.reviews.chunks; index += 1) {
-    const items = await readChunk<ReviewEvent>(
-      storage,
-      `${root.progress.reviews.prefix}${index}`,
-      'reviews'
-    );
+  for (let index = 0; index < reviewKeys.length; index += 1) {
+    const items = await readChunkItems<ReviewEvent>(storage, reviewKeys[index], 'reviews');
     reviews.push(...items);
   }
 
   if (
-    memoryCount !== root.progress.memory.count ||
-    reviews.length !== root.progress.reviews.count
+    memoryCount !== progress.memory.count ||
+    reviews.length !== progress.reviews.count
   ) {
     throw new Error('Saved progress is incomplete; the chunk counts do not match the root.');
   }

@@ -19,6 +19,8 @@ import {
   V4_SNAPSHOT_LEASE_PREFIX,
   flushLearningWrites,
   hydrateLearningState,
+  progressChunkKeys,
+  progressId,
   readStoredV4Root,
   replaceRootAtomically,
   rootRevision,
@@ -92,7 +94,8 @@ function infoOf(record: SnapshotRecord): RecoveryInfo {
 }
 
 function leaseKeyFor(root: StorageV4): string | null {
-  return root.progress ? `${V4_SNAPSHOT_LEASE_PREFIX}${root.progress.generation}` : null;
+  const id = progressId(root.progress);
+  return id ? `${V4_SNAPSHOT_LEASE_PREFIX}${id}` : null;
 }
 
 /** Metadata for the Settings row, without hydrating anything. */
@@ -142,6 +145,9 @@ export async function takeRecoverySnapshot(
 
   if (leaseKey) {
     try {
+      // The lease names every chunk the snapshot's root holds. A batch 9 trim
+      // works from these keys rather than from a generation prefix, because a
+      // root may share chunks with the save that replaced it.
       await storage.setItem(
         leaseKey,
         JSON.stringify({
@@ -149,6 +155,8 @@ export async function takeRecoverySnapshot(
           writerId: options.writerId ?? 'memora-recovery',
           at: now.getTime(),
           takenAt: record.takenAt,
+          keys: progressChunkKeys(root.progress),
+          ...(root.progress?.version === 1 ? { generation: root.progress.generation } : {}),
         })
       );
     } catch {
@@ -185,7 +193,7 @@ export async function takeRecoverySnapshot(
 
   // The newer snapshot replaces the older one: its lease goes, and its chunks
   // become collectable unless the live root still references them.
-  if (previous && previous.root.progress?.generation !== root.progress?.generation) {
+  if (previous && progressId(previous.root.progress) !== progressId(root.progress)) {
     await releaseLease(storage, leaseKeyFor(previous.root));
   }
 
