@@ -30,14 +30,15 @@ export type WebHapticProbe = {
 /**
  * How far the switch layer is allowed to reach.
  *
- * `lab` — only inside the Haptic Lab, so a physical device can validate the
- * implementation against the real primitives before every iPhone user gets it.
- * This is the value the code ships with.
+ * `all` — every button on every iOS browser and installed web app. This is what
+ * ships: the owner confirmed the ticks on his iPhone in Safari and from the
+ * installed icon, on the real primitives, before this flip.
  *
- * `all` — every button on every iOS browser and installed web app. Flip this to
- * `all` once the owner has confirmed the lab on hardware; nothing else changes.
+ * `lab` — only inside the Haptic Lab. Kept as a value because the lab route and
+ * its tests still pin that state; narrowing the rollout back to it is a one-word
+ * edit here, and nothing else changes.
  */
-export const HAPTIC_SWITCH_ROLLOUT: 'lab' | 'all' = 'lab';
+export const HAPTIC_SWITCH_ROLLOUT: 'lab' | 'all' = 'all';
 
 /** Why the layer is (or is not) mounted. The lab prints this verbatim. */
 export type SwitchLayerReason =

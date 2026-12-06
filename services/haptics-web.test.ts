@@ -44,13 +44,21 @@ test('iPhone and iPad are iOS web; a Mac and an Android phone are not', () => {
   assert.equal(isIosWeb({}), false, 'no navigator at all is not iOS');
 });
 
-test('shipped rollout mounts the layer inside the lab only', () => {
-  assert.equal(HAPTIC_SWITCH_ROLLOUT, 'lab');
+test('the shipped rollout reaches every iOS web press, lab or not', () => {
+  // Flipped from 'lab' after the owner confirmed the ticks on his iPhone in
+  // Safari and from the installed icon, so the shipped value now serves real
+  // buttons. The lab-only state is still pinned below, because narrowing the
+  // rollout back to it must remain a one-word edit.
+  assert.equal(HAPTIC_SWITCH_ROLLOUT, 'all');
   assert.deepEqual(decideSwitchLayer({ ...base, inLab: true }), {
     active: true,
     reason: 'active',
   });
   assert.deepEqual(decideSwitchLayer({ ...base, inLab: false }), {
+    active: true,
+    reason: 'active',
+  });
+  assert.deepEqual(decideSwitchLayer({ ...base, inLab: false, rollout: 'lab' }), {
     active: false,
     reason: 'awaiting-validation',
   });

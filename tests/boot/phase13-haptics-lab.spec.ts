@@ -1,10 +1,10 @@
 /**
- * The production export must not carry the lab, and must not mount the layer
- * outside it while the rollout is still `lab`.
+ * The production export must not carry the lab — while the switch layer itself
+ * is now a shipped feature, because the owner confirmed it on hardware.
  *
- * Both are promises to the owner rather than features: the bench is a
- * development tool, and an experiment that is visible to every iPhone user
- * before it has been confirmed on hardware is not an experiment.
+ * The bench is a development tool and stays out of the export; the layer under
+ * real buttons is the part that was validated, so a production build is
+ * expected to mount it for iOS web and is asserted to do so here.
  *
  * Run against `dist/`, like the rest of this suite.
  */
@@ -46,9 +46,10 @@ test("the export redirects the lab route away, even with an iPhone user agent", 
   await expect(page.getByTestId('haptic-lab')).toHaveCount(0);
   expect(new URL(page.url()).pathname).not.toBe('/haptics-lab');
 
-  // And no production button carries a switch island while the rollout is
-  // limited to the lab: an iPhone user still gets today's behaviour.
-  await expect(page.getByTestId('haptic-switch-overlay')).toHaveCount(0);
+  // The rollout is `all`, so the redirect lands on a Home whose buttons do
+  // carry the island: that is the feature the phone confirmed, not a leak.
+  await expect(page.getByTestId('haptic-switch-overlay').first()).toBeVisible();
+  expect(await page.getByTestId('haptic-switch-overlay').count()).toBeGreaterThan(0);
 
   await context.close();
 });
