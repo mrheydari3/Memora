@@ -293,7 +293,7 @@ export default function SettingsScreen() {
                 subtitle="Cues for correct and wrong answers"
                 trailing={
                   <ToggleSwitch
-                    value={settings.soundEnabled !== false}
+                    value={settings.soundEnabled === true}
                     onToggle={(value) => updateSettings({ soundEnabled: value })}
                     accessibilityLabel="Quiz sound effects"
                   />
