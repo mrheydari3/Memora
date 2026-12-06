@@ -197,6 +197,14 @@ one place and every reader is listed in the phase report.
 `components/v4/index.tsx:501`) resolve to the new definition; the fixture counts
 change only where the report says they should; no surface invents a percentage.
 
+**Done** ([phase-9.md](phase-9.md)). Mastered = three successful recalls, the
+last one after at least 21 days, with no failure since, read from the ledger and
+falling back to the stored record only when a word has no ledger rows at all.
+`masteryOf` in the Phase 8 projection layer; every reader listed in the report
+resolves to it, and `WordRow` takes the verdict as a prop so a row cannot
+disagree with its filter. Counts: F4 without a ledger 909 → 909 (unchanged),
+F4 backfilled 909 → 6,080, F3 with one recall per word 909 → 0. Entry +2,230 B.
+
 ## 10 — Difficulty intelligence
 
 Per-word difficulty from the model plus demonstrated failures, with an explicit
@@ -258,6 +266,14 @@ default weights stay the shipped ones.
 **Exit criteria:** optimizer runs in a bounded time on the worst-case fixture and
 is cancellable; output is reproducible; a store without optimiser output behaves
 exactly as before; no data leaves the device (asserted, not promised).
+
+**Decided not to build** ([decision-local-optimizer.md](decision-local-optimizer.md)).
+No network means the reference Rust/WASM optimiser must ship in the bundle, and a
+worker moves execution off boot but not bytes off the download; that is material,
+permanent cost for a feature most learners never use, to gain a personal fit that
+can be worse than the published weights on a small history. Eligibility and
+evidence rules (1,000 graded rows, 200 words, 90 days, one row per word per day)
+and the conditions that would reopen it are recorded. Entry delta: 0 B.
 
 ## 16 — Release: integrity audit and 7.0.0 stamp
 
