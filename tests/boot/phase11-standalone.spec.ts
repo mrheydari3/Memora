@@ -427,6 +427,48 @@ test.describe('a standalone app window', () => {
     }
   });
 
+  /**
+   * The window the 19:42 screenshot measures, now that the status bar is the
+   * platform's own region: 793pt of page on an 852pt screen, with 59 reported
+   * at the top and nothing at the bottom. The band is exactly the top inset the
+   * same window honours, so the two numbers are one measurement, not two
+   * defects: the bar starts at 59 and the dock keeps its 12px float off the
+   * page's edge instead of paying that 59 again. No element can end lower —
+   * the document root is the layout viewport — so this is the whole of what the
+   * shell controls in this shape.
+   */
+  test('the installed window’s own box keeps the bar under the status bar and the dock on the page edge', async () => {
+    const shaped = await openShapedWindow(base, {
+      viewportHeight: 793,
+      screenHeight: 852,
+      insets: { top: 59, bottom: 0 },
+    });
+    try {
+      await expect
+        .poll(async () => (await shaped.page.evaluate(measureInsetGeometry)).barTop, {
+          timeout: 15_000,
+        })
+        .toBe(59);
+      const box = await shaped.page.evaluate(() => ({
+        layout: window.innerHeight,
+        screen: window.screen.height,
+        root: document.documentElement.clientHeight,
+      }));
+      expect(box.screen - box.layout, 'the band is the status bar’s own height').toBe(59);
+      expect(box.root, 'the document root is the short layout viewport').toBe(box.layout);
+
+      const measured = await shaped.page.evaluate(measureInsetGeometry);
+      expect(
+        measured.dockGap,
+        'the band already holds the dock off the screen edge, so only the design float is paid'
+      ).toBe(12);
+      expect(measured.paddingBottom).toBe('112px');
+    } finally {
+      await shaped.context.close();
+      rmSync(shaped.dir, { recursive: true, force: true });
+    }
+  });
+
   test('a browser tab keeps the approved geometry at zero insets', async () => {
     const tab = await openWithInsets(base, null);
     try {
