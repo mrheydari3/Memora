@@ -209,6 +209,12 @@ Severity meaning used here:
 - **Planned fix:** after a verified restore, delete every key under the progress prefix (and the temp
   key), then verify.
 - **Proving test:** `backup.test.ts` — restore over a chunked root asserts no progress keys remain.
+- **Outcome (Batch 5).** The restore now runs `trimStaleProgress` against the restored root before it
+  returns, which collects every unreferenced generation and expired lease plus the temp key. One
+  generation is deliberately kept: the one the recovery snapshot pins (D-1.5), because deleting it
+  would make the way back worthless. When that snapshot is replaced by a newer restore, the older
+  generation is released and the next trim collects it. Proof: `backup.test.ts` — restore over a
+  chunked root with an extra orphan generation keeps the pinned one and removes the orphan.
 
 ### D-1.7 — Simultaneous settings changes lose one edit
 
@@ -225,6 +231,16 @@ Severity meaning used here:
   revision; adopt external changes on the `storage` event.
 - **Proving test:** `services/storage/settings-concurrency.test.ts` with two store instances and an
   interleaving storage double.
+- **Outcome (Batch 5).** Field-level merge on write, in `services/storage/settingsMerge.ts`. The
+  settings store keeps the object it last knew storage to hold as its baseline; a field is this tab's
+  to write only when it differs from that baseline, so a stale tab cannot revert a switch it never
+  touched. `writeSettingsMerged` re-reads and writes inside `withStorageLock('memora-v4-settings')`,
+  the same `navigator.locks` discipline the root swap uses, and the store adopts the merged result.
+  The same field resolves to the last writer. No settings revision was added: a revision would only
+  tell the tab that it lost, which the merge already prevents, and it would change the stored shape
+  every existing read depends on. Not adopted: live `storage`-event subscription, which would rewrite
+  the page under the learner mid-toggle; the read-merge-write closes the data loss the defect names.
+  Proof: `services/storage/settingsMerge.test.ts`, 7 cases.
 
 ### D-1.8 — Writes keep retrying the full root after persistence has failed
 
@@ -242,6 +258,14 @@ Severity meaning used here:
   saves to the latest state.
 - **Proving test:** unit test counting `setItem` attempts after N failures; assert the attempt count
   stops growing.
+- **Outcome (Batch 5).** After three consecutive non-conflict failures, `saveLearningStateToStorage`
+  returns a `failed` result with `stage: 'backoff'` without touching storage. The pause lifts by itself
+  when the incoming state holds fewer records than the state that failed (data removed, or a smaller
+  backup restored), and immediately for a caller that passes `force` (explicit retry). Record count is
+  the cheap proxy for payload size on purpose: serialising to measure bytes would repeat the cost the
+  pause exists to avoid. A successful save resets the counter. A conflict is not a storage failure and
+  does not count. Proof: `persistence.test.ts` — six saves over a failing double stop growing attempts
+  after the third, the paused results name the backoff stage, and a smaller state resumes trying.
 
 ### D-1.9 — A lower revision is treated as current
 
@@ -271,6 +295,9 @@ Severity meaning used here:
 - **Planned fix:** remove the temp key in the catch (best effort), then fall through to the async path.
 - **Proving test:** `persistence.test.ts` — storage double that throws on the root key only; assert the
   temp key is gone.
+- **Outcome (Batch 5).** The synchronous catch removes the temp key best-effort before returning null,
+  so the async path takes over with no full-size orphan behind it. Proof: `persistence.test.ts` — a
+  sync double that fails the root swap, with the async path also failing; the temp key is absent.
 
 ### D-1.11 — Restore's compensating write can itself throw
 
@@ -285,6 +312,12 @@ Severity meaning used here:
   rewritten; reload before continuing" when it also fails.
 - **Proving test:** `backup.test.ts` — storage double that throws after the first write; assert a
   `failed` result with that reason.
+- **Outcome (Batch 5).** The compensating write is gone: Batch 4 replaced it with the single atomic
+  swap, which leaves the previous root in place instead of rewriting it. What remained was a read that
+  could still throw before the swap, in `restoreV4Backup` and in `replaceRootAtomically`; both now
+  become a `failed` result with a reason. `recoverSnapshot` guards its snapshot and root reads the same
+  way. Proof: `backup.test.ts` — a storage double that throws on every read makes the restore return
+  `failed` rather than reject.
 
 ---
 
@@ -387,6 +420,16 @@ Severity meaning used here:
      at goal 1 and goal 200.
   Documented as intentional in `docs/learning-engine.md` §2 and `docs/phase4-screen-specs.md` §1.
   Proof: `services/engines/goal.test.ts`, 5 cases, red on the pre-fix recommendation (2 failures).
+- **Remainder closed (Batch 5).** The goal is rendered in one place in the shipped app: Home. Profile
+  and Statistics never read `dailyNewGoal`, `goalRemaining` or a "words left" string (verified by grep
+  across `app/`, `components/`, `hooks/` and `services/engines/`; the only "left today" in the app is
+  the review allowance in `app/(tabs)/review.tsx`, which is an enforced limit and correctly reads as
+  one). The strings "New words left today" and `newToday / dailyNewGoal` exist only under
+  `prototype/`, which is not built or shipped. The Home copy is now generated by `goalCopy()` in
+  `services/engines/stats.ts`: below the target it reads "3 of 20 new words" with "17 words to the
+  goal"; at or past it, "20 new words today" (or the real 25) with "Goal met" and "The goal is a
+  target, not a limit — keep going if you have time." It never says left, remaining or quota.
+  Proof: `services/engines/goalCopy.test.ts`, 4 cases, red before `goalCopy` existed.
 
 ### D-2.5 — One unknown word id discards a whole restored session
 
