@@ -2,6 +2,12 @@
 
 For Hadi. No code, no phase numbers.
 
+> **Update (Phase 9):** you chose route **A** and it is built — see
+> [phase-9-storage-and-fsrs7.md](phase-9-storage-and-fsrs7.md). The ceiling is gone:
+> the chunks (the bytes) live in IndexedDB and the root (the commit) stays in
+> localStorage. The "B now, A only if a device fills" recommendation below is kept as
+> the record of the reasoning; that page supersedes it.
+
 ## The short version
 
 - Nothing is broken, and nothing is switched on. Your phone still schedules exactly
