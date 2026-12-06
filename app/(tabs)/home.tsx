@@ -76,6 +76,20 @@ export default function HomeScreen() {
   const goal = useMemo(() => goalCopy(view), [view]);
   const rec = recommend(state, view);
   const level = LEVELS.find((entry) => entry.code === state.prefs.level) ?? LEVELS[0];
+  // The greeting states where the learner actually is, not the level they
+  // picked in Settings: an unfinished A1 lesson means A1, whatever `prefs.level`
+  // says. The session they are in wins, then the lesson they started last, and
+  // only a learner with no history is described by their chosen level.
+  const positionLevelCode = (() => {
+    const sessionLesson = state.session?.lessonId ? getLesson(state.session.lessonId) : null;
+    if (sessionLesson) return sessionLesson.level;
+    const latest = Object.values(state.lessons)
+      .filter((entry) => entry.startedAt)
+      .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())[0];
+    return (latest ? getLesson(latest.lessonId)?.level : undefined) ?? state.prefs.level;
+  })();
+  const positionLevel =
+    LEVELS.find((entry) => entry.code === positionLevelCode) ?? level;
   const progress = levelProgress(state, level.code);
   const lessonId = nextLessonId(state) ?? pickNextLesson(state, state.prefs.level);
   const lesson = lessonId ? getLesson(lessonId) : null;
@@ -195,7 +209,7 @@ export default function HomeScreen() {
         ) : null}
 
         <AppText variant="bodySm" tone="tertiary">
-          {greeting(now)} · {level.code} {level.name}
+          {greeting(now)} · {positionLevel.code} {positionLevel.name}
         </AppText>
 
         <TwoColumn>

@@ -8,7 +8,7 @@ import type {
   ScrollViewInstance,
 } from 'react-native';
 import { useIsFocused } from 'expo-router';
-import { heights, motion, spacing } from '../theme/tokens';
+import { heights, motion, spacing, tabBar } from '../theme/tokens';
 import { v3 } from '../theme/v3';
 import { useReveal } from '../motion';
 import { useLaunchReveal } from '../motion/LaunchReveal';
@@ -131,6 +131,17 @@ export function Screen({
   });
   const screenRef = useRef<React.ComponentRef<typeof SafeAreaView>>(null);
   const insets = useSafeAreaInsets();
+  // The floating dock is `tabBar.height` tall and sits max(inset, floatGap) off
+  // the bottom edge (LiquidTabBar), so the body has to clear the bar, its offset
+  // and the home indicator before the last row can scroll out from under it.
+  // A constant could not follow the inset: 112px was tuned on a browser tab and
+  // left the last row only ~10px above the dock on a phone.
+  // Never less than the pad a browser tab already had, so the approved desktop
+  // layout is untouched; on a phone the formula wins by the home-indicator inset.
+  const dockClearance = Math.max(
+    spacing.tabClearance,
+    tabBar.height + Math.max(insets.bottom, v3.appBar.floatGap) + spacing.screen
+  );
 
   // The attribute, not just aria-hidden, is what removes the shell from the web
   // tab order. Cleanup restores it when the dialog closes or the route changes.
@@ -197,7 +208,7 @@ export function Screen({
               focusable
               contentContainerStyle={{
                 paddingTop: headerHeight + spacing.screen,
-                paddingBottom: tabClearance ? spacing.tabClearance : spacing.screenBottom,
+                paddingBottom: tabClearance ? dockClearance : spacing.screenBottom,
                 ...(gutter ? { paddingHorizontal: spacing.screen } : {}),
                 ...(fill ? { flexGrow: 1 } : null),
                 width: '100%',
