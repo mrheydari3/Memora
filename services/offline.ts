@@ -37,6 +37,10 @@ type WorkerStatus = {
   runtimeCache: string;
   shellEntries: number;
   runtimeEntries: number;
+  /** Integrity verdict from the worker: every critical URL, present and usable. */
+  ready: boolean;
+  missing: number;
+  critical: number;
 };
 
 let initialized = false;
@@ -74,29 +78,64 @@ function openOwnershipDatabase(): Promise<IDBDatabase | null> {
   });
 }
 
-async function readOwnedNames(): Promise<string[]> {
-  const database = await openOwnershipDatabase();
-  if (!database) return [];
-  return new Promise((resolve) => {
-    try {
-      const request = database
-        .transaction(OWNERSHIP_STORE, 'readonly')
-        .objectStore(OWNERSHIP_STORE)
-        .getAllKeys();
-      request.onsuccess = () => {
-        resolve(
-          (request.result as IDBValidKey[]).filter(
-            (value): value is string => typeof value === 'string' && value.length > 0
-          )
-        );
-      };
-      request.onerror = () => resolve([]);
-    } catch {
-      resolve([]);
-    } finally {
-      database.close();
+/**
+ * Names under this app's own cache root, proven by the owner marker the worker
+ * writes into each shell cache. A name that only looks like ours (another app
+ * on this origin) has no marker and is never touched.
+ */
+const OWNER_MARKER_PATH = '/__memora-cache-owner__';
+
+async function ownCacheNamesFromCaches(): Promise<string[]> {
+  if (typeof caches === 'undefined') return [];
+  const shellPrefix = `${OFFLINE_CACHE_ROOT}-shell-`;
+  const runtimePrefix = `${OFFLINE_CACHE_ROOT}-runtime-`;
+  try {
+    const names = await caches.keys();
+    const marked = new Set<string>();
+    for (const name of names) {
+      if (!name.startsWith(shellPrefix)) continue;
+      const cache = await caches.open(name);
+      if (await cache.match(OWNER_MARKER_PATH)) marked.add(name.slice(shellPrefix.length));
     }
-  });
+    return names.filter((name) => {
+      if (name.startsWith(runtimePrefix)) return marked.has(name.slice(runtimePrefix.length));
+      if (name.startsWith(shellPrefix)) return marked.has(name.slice(shellPrefix.length));
+      return false;
+    });
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Owned caches, from the index and from the caches themselves. The index fails
+ * closed on purpose: with IndexedDB blocked or cleared, the names under this
+ * app's root are still ours, and turning offline off must remove them.
+ */
+async function readOwnedNames(): Promise<string[]> {
+  const names = new Set(await ownCacheNamesFromCaches());
+  const database = await openOwnershipDatabase();
+  if (database) {
+    await new Promise<void>((resolve) => {
+      try {
+        const request = database
+          .transaction(OWNERSHIP_STORE, 'readonly')
+          .objectStore(OWNERSHIP_STORE)
+          .getAllKeys();
+        request.onsuccess = () => {
+          for (const value of request.result as IDBValidKey[]) {
+            if (typeof value === 'string' && value.length > 0) names.add(value);
+          }
+          resolve();
+        };
+        request.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+    database.close();
+  }
+  return Array.from(names);
 }
 
 async function clearOwnershipIndex(deleteDatabase: boolean): Promise<void> {
@@ -203,7 +242,8 @@ function readWorkerStatus(worker: ServiceWorker): Promise<WorkerStatus> {
       if (
         !data ||
         typeof data.shellEntries !== 'number' ||
-        typeof data.runtimeEntries !== 'number'
+        typeof data.runtimeEntries !== 'number' ||
+        typeof data.ready !== 'boolean'
       ) {
         reject(new Error('The service worker returned no cache status.'));
         return;
@@ -214,6 +254,9 @@ function readWorkerStatus(worker: ServiceWorker): Promise<WorkerStatus> {
         runtimeCache: typeof data.runtimeCache === 'string' ? data.runtimeCache : '',
         shellEntries: data.shellEntries,
         runtimeEntries: data.runtimeEntries,
+        ready: data.ready,
+        missing: typeof data.missing === 'number' ? data.missing : 0,
+        critical: typeof data.critical === 'number' ? data.critical : 0,
       });
     };
     worker.postMessage({ type: 'MEMORA_STATUS' }, [channel.port2]);
@@ -241,11 +284,12 @@ async function refreshObservedStatus(): Promise<void> {
     const status = await readWorkerStatus(worker);
     if (desiredEnabled !== true) return;
     useOfflineStore.getState().setStatus({
-      phase: status.shellEntries > 0 ? 'ready' : 'failed',
-      detail:
-        status.shellEntries > 0
-          ? null
-          : 'The worker is registered, but its app-shell cache is incomplete.',
+      // Readiness is the worker's integrity verdict over the critical manifest,
+      // never a cache entry count.
+      phase: status.ready ? 'ready' : 'failed',
+      detail: status.ready
+        ? null
+        : `The worker is registered, but its app shell is incomplete: ${status.missing} of ${status.critical} required files are missing.`,
       registered: true,
       shellEntries: status.shellEntries,
       runtimeEntries: status.runtimeEntries,

@@ -118,6 +118,8 @@ test('a waiting update activates on the next launch and replaces only its own ca
   // The page reload is the next launch. Somewhere in it the waiting worker
   // activates and the app reloads once onto the new shell.
   await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => undefined);
+  // The previous build is kept for tabs that are still on it, and this build is
+  // installed; the old pair is removed by the next activation.
   await expect
     .poll(
       async () => {
@@ -132,12 +134,34 @@ test('a waiting update activates on the next launch and replaces only its own ca
       },
       { timeout: 45_000 }
     )
-    .not.toContain(firstMeta.shellCache);
+    .toEqual(
+      expect.arrayContaining([
+        firstMeta.shellCache,
+        `memora-v4-shell-${NEXT_VERSION}`,
+        `memora-v4-runtime-${NEXT_VERSION}`,
+      ])
+    );
   await waitForLaunch(page);
 
-  const afterActivation = await page.evaluate(() => caches.keys());
-  expect(afterActivation).toContain(`memora-v4-shell-${NEXT_VERSION}`);
-  expect(afterActivation).toContain(`memora-v4-runtime-${NEXT_VERSION}`);
+  // Activation reloads the page once more; keep reading until the document is
+  // settled rather than mid-navigation.
+  await expect
+    .poll(
+      async () => {
+        try {
+          return await page.evaluate(() => caches.keys());
+        } catch {
+          return [];
+        }
+      },
+      { timeout: 30_000 }
+    )
+    .toEqual(
+      expect.arrayContaining([
+        `memora-v4-shell-${NEXT_VERSION}`,
+        `memora-v4-runtime-${NEXT_VERSION}`,
+      ])
+    );
 
   await context.setOffline(true);
   try {

@@ -44,14 +44,21 @@ export function buildCacheVersion(distDirectory) {
   return hash.digest('hex').slice(0, 12);
 }
 
+function servedPath(dist, pathname) {
+  if (!pathname || !pathname.startsWith('/')) return null;
+  if (pathname === '/sw.js' || pathname === '/sw-meta.json') return null;
+  const file = join(dist, pathname.replace(/^\//, ''));
+  if (!existsSync(file) || !statSync(file).isFile()) return null;
+  return pathname;
+}
+
 function localAssetUrls(indexHtml, dist) {
   const urls = new Set(['/', '/index.html']);
   const pattern = /(?:src|href)="(\/[^"#?]+)"/g;
   for (const match of indexHtml.matchAll(pattern)) {
     const pathname = decodeURIComponent(match[1]);
-    if (pathname === '/sw.js' || pathname === '/sw-meta.json') continue;
-    const file = join(dist, pathname.replace(/^\//, ''));
-    if (existsSync(file) && statSync(file).isFile()) urls.add(pathname);
+    const served = servedPath(dist, pathname);
+    if (served) urls.add(served);
   }
 
   const fonts = join(dist, 'fonts');
@@ -61,6 +68,59 @@ function localAssetUrls(indexHtml, dist) {
     }
   }
   return Array.from(urls).sort();
+}
+
+function manifestIconUrls(dist) {
+  const file = join(dist, 'manifest.json');
+  if (!existsSync(file)) return [];
+  try {
+    const manifest = JSON.parse(readFileSync(file, 'utf8'));
+    const icons = Array.isArray(manifest.icons) ? manifest.icons : [];
+    return icons
+      .map((icon) => (icon && typeof icon.src === 'string' ? icon.src : null))
+      .filter((src) => typeof src === 'string')
+      .map((src) => new URL(src, 'https://memora.invalid').pathname)
+      .map((pathname) => servedPath(dist, pathname))
+      .filter((pathname) => typeof pathname === 'string');
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The assets a build cannot boot without: the document, the manifest, the icons
+ * it declares (and links), and every script the document loads. Everything else
+ * in the precache is best effort.
+ */
+export function criticalAssetUrls(indexHtml, dist) {
+  const critical = new Set(['/', '/index.html']);
+  const tags = indexHtml.match(/<(?:script|link)[^>]*>/g) ?? [];
+  for (const tag of tags) {
+    const url = /\ssrc="([^"]+)"/.exec(tag)?.[1] ?? /\shref="([^"]+)"/.exec(tag)?.[1];
+    if (!url || !url.startsWith('/')) continue;
+    const pathname = decodeURIComponent(url.split(/[?#]/)[0]);
+    if (tag.startsWith('<script')) {
+      if (!servedPath(dist, pathname)) {
+        throw new Error(`index.html loads a script that the export does not serve: ${pathname}`);
+      }
+      critical.add(pathname);
+      continue;
+    }
+    if (pathname === '/manifest.json') {
+      critical.add(pathname);
+      for (const icon of manifestIconUrls(dist)) critical.add(icon);
+      continue;
+    }
+    if (/rel="(?:icon|shortcut icon|apple-touch-icon|maskable icon)"/i.test(tag)) {
+      const served = servedPath(dist, pathname);
+      if (served) critical.add(served);
+    }
+  }
+  if (indexHtml.includes('/manifest.json')) {
+    if (servedPath(dist, '/manifest.json')) critical.add('/manifest.json');
+    for (const icon of manifestIconUrls(dist)) critical.add(icon);
+  }
+  return Array.from(critical).sort();
 }
 
 /**
@@ -78,15 +138,22 @@ export function stampServiceWorker({
   if (!existsSync(templatePath)) throw new Error(`missing service-worker template ${templatePath}`);
 
   const template = readFileSync(templatePath, 'utf8');
-  if (!template.includes("'__MEMORA_BUILD__'") || !template.includes("['__MEMORA_PRECACHE__']")) {
+  if (
+    !template.includes("'__MEMORA_BUILD__'") ||
+    !template.includes("['__MEMORA_PRECACHE__']") ||
+    !template.includes("['__MEMORA_CRITICAL__']")
+  ) {
     throw new Error('public/sw.js is missing its build placeholders');
   }
 
   const version = buildCacheVersion(dist);
-  const precache = localAssetUrls(readFileSync(index, 'utf8'), dist);
+  const indexHtml = readFileSync(index, 'utf8');
+  const critical = criticalAssetUrls(indexHtml, dist);
+  const precache = Array.from(new Set([...localAssetUrls(indexHtml, dist), ...critical])).sort();
   const worker = template
     .replace("'__MEMORA_BUILD__'", JSON.stringify(version))
-    .replace("['__MEMORA_PRECACHE__']", JSON.stringify(precache));
+    .replace("['__MEMORA_PRECACHE__']", JSON.stringify(precache))
+    .replace("['__MEMORA_CRITICAL__']", JSON.stringify(critical));
   const shellCache = `${CACHE_ROOT}-shell-${version}`;
   const runtimeCache = `${CACHE_ROOT}-runtime-${version}`;
   const meta = {
@@ -95,6 +162,7 @@ export function stampServiceWorker({
     runtimeCache,
     runtimeLimit: RUNTIME_LIMIT,
     precache,
+    critical,
   };
 
   writeFileSync(join(dist, 'sw.js'), worker);
@@ -108,7 +176,11 @@ export function assertStampedServiceWorker(distDirectory = 'dist') {
   const meta = join(dist, 'sw-meta.json');
   if (!existsSync(worker) || !existsSync(meta)) return false;
   const source = readFileSync(worker, 'utf8');
-  return !source.includes('__MEMORA_BUILD__') && !source.includes('__MEMORA_PRECACHE__');
+  return (
+    !source.includes('__MEMORA_BUILD__') &&
+    !source.includes('__MEMORA_PRECACHE__') &&
+    !source.includes('__MEMORA_CRITICAL__')
+  );
 }
 
 export { CACHE_ROOT, RUNTIME_LIMIT };

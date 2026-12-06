@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useLearningStore } from '../store/useLearningStore';
+import { engineMessage, useLearningStore } from '../store/useLearningStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useAnswerSounds } from '../hooks/useAnswerSounds';
 import {
@@ -75,6 +75,8 @@ export default function SessionScreen() {
   const pause = useLearningStore((store) => store.pause);
   const resume = useLearningStore((store) => store.resume);
   const toggleBookmark = useLearningStore((store) => store.toggleBookmark);
+  const actionError = useLearningStore((store) => store.actionError);
+  const clearActionError = useLearningStore((store) => store.clearActionError);
 
   const session = state.session;
   const step = session ? currentStep(session) : null;
@@ -134,7 +136,9 @@ export default function SessionScreen() {
 
   useEffect(() => {
     setTyped('');
-  }, [session?.index]);
+    // A refusal belongs to the card it was made on; moving on clears it.
+    clearActionError();
+  }, [session?.index, clearActionError]);
 
   useEffect(() => {
     const previous = lastFeedback.current;
@@ -269,6 +273,12 @@ export default function SessionScreen() {
               {feedbackDetail(step, word, feedback)}
             </AppText>
           </View>
+        ) : null}
+
+        {actionError ? (
+          <AppText variant="caption" tone="tertiary" align="center">
+            {engineMessage(actionError)}
+          </AppText>
         ) : null}
 
         {step.kind === 'rate' ? (
@@ -427,7 +437,7 @@ function StepView({
   inputRef: React.RefObject<React.ComponentRef<typeof TextInput> | null>;
   saved: boolean;
   onSave: () => void;
-  onChoose: (id: string, correct: boolean) => void;
+  onChoose: (id: string) => void;
   onSubmitText: () => void;
   onContinue: () => void;
   memory?: Memory;
@@ -594,7 +604,7 @@ function StepView({
             return (
               <Pressable
                 key={option.id}
-                onPress={() => onChoose(option.id, option.correct)}
+                onPress={() => onChoose(option.id)}
                 disabled={feedback !== null}
                 accessibilityRole="radio"
                 accessibilityState={{ disabled: feedback !== null }}

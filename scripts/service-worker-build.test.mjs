@@ -34,6 +34,12 @@ test('stamping writes a versioned worker without the template placeholders', () 
     assert.equal(written.shellCache, `memora-v4-shell-${meta.version}`);
     assert.equal(written.runtimeCache, `memora-v4-runtime-${meta.version}`);
     assert.deepEqual(meta.precache, ['/', '/assets/app.js', '/index.html', '/manifest.json']);
+    assert.deepEqual(
+      meta.critical,
+      ['/', '/assets/app.js', '/index.html', '/manifest.json'],
+      'the manifest is the document, the manifest and every script it loads'
+    );
+    assert.ok(worker.includes('/__memora-shell-complete__'));
     assert.ok(worker.includes(meta.version));
     assert.ok(worker.includes('memora-v4-shell-'));
     assert.ok(!worker.includes('__MEMORA_BUILD__'));
