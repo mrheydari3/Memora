@@ -37,6 +37,15 @@ class MemoryStorage implements LearningStorage {
   }
 }
 
+/** Chunks the cold partition names: a migration reuses them, never writes them. */
+function recordsChunks(storage: MemoryStorage): number {
+  const root = JSON.parse(storage.map.get('memory:v4:root')!) as {
+    progress?: { records?: Record<string, { keys: string[] }> };
+  };
+  const records = root.progress?.records;
+  return records ? Object.values(records).reduce((sum, refs) => sum + refs.keys.length, 0) : 0;
+}
+
 async function load(id: FixtureId) {
   const spec = await buildFixture(id, NOW);
   const storage = new MemoryStorage();
@@ -263,7 +272,9 @@ test('a chunked store migrates for real, reusing unchanged review chunks', async
   assert.ok(result.chunks.memoryChunks > 0);
   assert.ok(result.chunks.reviewChunks > 0);
   assert.equal(result.chunks.chunksWritten, result.chunks.memoryChunks);
-  assert.equal(result.chunks.chunksReused, result.chunks.reviewChunks);
+  // The review chunks are untouched by a migration, and so is the cold partition
+  // (Phase 7): both are reused, never rewritten.
+  assert.equal(result.chunks.chunksReused, result.chunks.reviewChunks + recordsChunks(storage));
 
   const after = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
   assert.equal(after.engine?.id, 'FSRS-7');
@@ -292,7 +303,10 @@ test('the 6,080-word store is refused at the 5 MiB floor before writing', async 
   const result = await migrateStoredEngine({ storage, engine, now: NOW });
   assert.equal(result.status, 'insufficient-capacity', JSON.stringify(result));
   if (result.status !== 'insufficient-capacity') return;
-  assert.ok(result.requiredBytes > 3 * 1024 * 1024, `required ${result.requiredBytes}`);
+  // Phase 7 moved the collections out of the root, so the one-pass requirement
+  // drops by the ~0.5 MB root it no longer has to rewrite around. It is still
+  // several times the floor's free space, which is the point of the refusal.
+  assert.ok(result.requiredBytes > 2_800_000, `required ${result.requiredBytes}`);
   assert.ok(result.requiredBytes < STORAGE_BUDGET_BYTES);
   assert.equal(storage.digest(), digest);
   assert.equal(storage.map.has(V4_SNAPSHOT_KEY), false);
@@ -307,7 +321,7 @@ test('the 6,080-word store migrates when the device has the room', async () => {
   assert.equal(result.diagnostics.migrated, 6080);
   assert.equal(result.diagnostics.legacy, 0);
   assert.equal(result.chunks.reviewChunks, 183);
-  assert.equal(result.chunks.chunksReused, 183);
+  assert.equal(result.chunks.chunksReused, 183 + recordsChunks(storage));
   const after = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
   assert.deepEqual(after.reviews, before.reviews);
   for (const [wordId, memory] of Object.entries(before.memory)) {

@@ -37,6 +37,7 @@ import {
   replaceRootAtomically,
   rootRevision,
   rootToken,
+  shellStateOf,
   type LearningStorage,
 } from './persistence';
 import { takeRecoverySnapshot } from './recovery';
@@ -189,10 +190,9 @@ export async function migrateProgressLayout(
     };
   }
 
-  const { memory: _memory, reviews: _reviews, ...learningShell } = state;
   const next: StorageV4 = {
     ...root,
-    learning: { ...learningShell, memory: {}, reviews: [] },
+    learning: shellStateOf(state),
     progress: plan.descriptor,
     revision: rootRevision(root) + 1,
     writerId: CHUNK_MIGRATION_WRITER_ID,

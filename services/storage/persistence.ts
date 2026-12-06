@@ -27,6 +27,7 @@ import type {
   V4ChunkRefs,
   V4ProgressDescriptor,
   V4ProgressDescriptorV2,
+  V4RecordsRefs,
 } from './migrate';
 import {
   V4_BACKUP_CARDS_PREFIX,
@@ -365,7 +366,56 @@ function digestReviewChunk(chunk: readonly unknown[]): string {
   return digestText(chunk.map((review) => digestRecord(review)).join('\u0001'));
 }
 
-type ChunkWrite = { part: 'memory' | 'reviews' | 'ledger'; key: string; value: string };
+type ChunkWrite = { part: 'memory' | 'reviews' | 'ledger' | 'records'; key: string; value: string };
+
+/**
+ * The collections that live in the records part, in a fixed order. Fixed so a
+ * chunk index always means the same collection, and so a save plans exactly the
+ * parts it changed.
+ */
+export const RECORD_PART_FIELDS = [
+  'lessons',
+  'practice',
+  'studyLog',
+  'newByDay',
+  'mistakes',
+  'bookmarks',
+  'streakSkips',
+] as const;
+
+export type RecordPartField = (typeof RECORD_PART_FIELDS)[number];
+
+type RecordFields = Pick<AppState, RecordPartField>;
+
+/** What one collection contributes to a records chunk. */
+export function recordItemsOf(state: AppState, field: RecordPartField): unknown[] {
+  if (field === 'lessons') return Object.entries(state.lessons);
+  if (field === 'newByDay') return Object.entries(state.newByDay);
+  if (field === 'streakSkips') return state.streakSkips ?? [];
+  return [...state[field]] as unknown[];
+}
+
+/**
+ * The root's share of a state: counts, preferences, the open session, the
+ * engine marker — and none of the collections. Used by every chunked writer and
+ * by every capacity estimate, so a shell can never be built two ways.
+ */
+export function shellStateOf(state: AppState): AppState {
+  const shell: AppState = {
+    ...state,
+    memory: {},
+    reviews: [],
+    lessons: {},
+    practice: [],
+    studyLog: [],
+    newByDay: {},
+    mistakes: [],
+    bookmarks: [],
+  };
+  delete shell.ledger;
+  delete shell.streakSkips;
+  return shell;
+}
 
 type ChunkPlan = { refs: V4ChunkRefs; writes: ChunkWrite[]; reused: number };
 
@@ -460,12 +510,36 @@ export function legacyChunkRefs(
 }
 
 /** Build the descriptor and the exact set of chunk writes a save needs. */
+export function planRecordChunks(
+  state: AppState,
+  previous: V4RecordsRefs | null
+): { refs: V4RecordsRefs; writes: ChunkWrite[]; reused: number } {
+  const refs = {} as V4RecordsRefs;
+  const writes: ChunkWrite[] = [];
+  let reused = 0;
+  for (const field of RECORD_PART_FIELDS) {
+    const planned = planChunks(
+      'records',
+      previous ? previous[field] : null,
+      chunkItems(recordItemsOf(state, field)),
+      // A records chunk is an array of records, exactly like a review chunk, so
+      // it shares the digest: the same identity cache, the same collision story.
+      digestReviewChunk
+    );
+    refs[field] = planned.refs;
+    writes.push(...planned.writes);
+    reused += planned.reused;
+  }
+  return { refs, writes, reused };
+}
+
 export function planChunkSaveFromRefs(
   state: AppState,
   previous: {
     memory: V4ChunkRefs | null;
     reviews: V4ChunkRefs | null;
     ledger: V4ChunkRefs | null;
+    records?: V4RecordsRefs | null;
   }
 ): { descriptor: V4ProgressDescriptorV2; writes: ChunkWrite[]; reused: number; chunkBytes: number } {
   const memoryChunks = chunkItems(Object.entries(state.memory));
@@ -479,7 +553,13 @@ export function planChunkSaveFromRefs(
     state.ledger === undefined
       ? null
       : planChunks('ledger', previous.ledger, chunkItems(state.ledger), digestReviewChunk);
-  const writes = [...memory.writes, ...reviews.writes, ...(ledger?.writes ?? [])];
+  const records = planRecordChunks(state, previous.records ?? null);
+  const writes = [
+    ...memory.writes,
+    ...reviews.writes,
+    ...(ledger?.writes ?? []),
+    ...records.writes,
+  ];
   return {
     descriptor: {
       version: 2,
@@ -487,9 +567,10 @@ export function planChunkSaveFromRefs(
       memory: memory.refs,
       reviews: reviews.refs,
       ...(ledger ? { ledger: ledger.refs } : {}),
+      records: records.refs,
     },
     writes,
-    reused: memory.reused + reviews.reused + (ledger?.reused ?? 0),
+    reused: memory.reused + reviews.reused + (ledger?.reused ?? 0) + records.reused,
     chunkBytes: writes.reduce((sum, write) => sum + write.value.length, 0),
   };
 }
@@ -510,6 +591,7 @@ export function planChunkSave(
     memory: previous?.version === 2 ? previous.memory : null,
     reviews: previous?.version === 2 ? previous.reviews : null,
     ledger: (previous?.version === 2 ? previous.ledger : null) ?? null,
+    records: (previous?.version === 2 ? previous.records : null) ?? null,
   });
 }
 
@@ -517,7 +599,15 @@ export function planChunkSave(
 export function progressChunkKeys(progress: V4ProgressDescriptor | undefined): string[] {
   if (!progress) return [];
   if (progress.version === 2) {
-    return [...progress.memory.keys, ...progress.reviews.keys, ...(progress.ledger?.keys ?? [])];
+    const records = progress.records
+      ? RECORD_PART_FIELDS.flatMap((field) => progress.records![field].keys)
+      : [];
+    return [
+      ...progress.memory.keys,
+      ...progress.reviews.keys,
+      ...(progress.ledger?.keys ?? []),
+      ...records,
+    ];
   }
   const keys: string[] = [];
   for (let index = 0; index < progress.memory.chunks; index += 1) {
@@ -1013,7 +1103,9 @@ async function writeChunked(
                 ? 'write-memory-chunk'
                 : write.part === 'reviews'
                   ? 'write-review-chunk'
-                  : 'write-ledger-chunk',
+                  : write.part === 'ledger'
+                    ? 'write-ledger-chunk'
+                    : 'write-records-chunk',
             key: write.key,
             payloadBytes: write.value.length,
           },
@@ -1026,8 +1118,7 @@ async function writeChunked(
     throw error;
   }
 
-  const { memory: _memory, reviews: _reviews, ledger: _ledger, ...learningShell } = state;
-  const shell: AppState = { ...learningShell, memory: {}, reviews: [] };
+  const shell = shellStateOf(state);
   const next: StorageV4 = {
     ...base,
     learning: shell,
@@ -1375,8 +1466,7 @@ function persistChunkedSynchronously(
       storage.setItem(write.key, write.value);
     }
 
-    const { memory: _memory, reviews: _reviews, ledger: _ledger, ...learningShell } = state;
-    const shell: AppState = { ...learningShell, memory: {}, reviews: [] };
+    const shell = shellStateOf(state);
     const next: StorageV4 = {
       ...base,
       learning: shell,
@@ -1694,7 +1784,7 @@ export function flushLearningWrites(): Promise<void> {
 export async function readChunkItems<T>(
   storage: LearningStorage,
   key: string,
-  kind: 'memory' | 'reviews' | 'ledger'
+  kind: 'memory' | 'reviews' | 'ledger' | RecordPartField
 ): Promise<T[]> {
   const raw = await storage.getItem(key);
   if (!raw) throw new Error(`Saved ${kind} chunk ${key} is missing.`);
@@ -1777,6 +1867,34 @@ export async function hydrateLearningState(
     throw new Error('Saved progress is incomplete; the chunk counts do not match the root.');
   }
 
-  const hydrated: AppState = { ...root.learning, memory, reviews };
+  // The cold collections (Phase 7). An absent part means the root predates the
+  // partition and still carries them in its shell; a present one is authoritative
+  // and the shell's copies are ignored, so a stale shell can never win.
+  const recordsPart = progress.version === 2 ? progress.records : undefined;
+  const cold: Partial<RecordFields> = {};
+  if (recordsPart) {
+    for (const field of RECORD_PART_FIELDS) {
+      const refs = recordsPart[field];
+      if (!refs) throw new Error(`Saved progress is missing the ${field} part.`);
+      const items: unknown[] = [];
+      for (const key of refs.keys) {
+        items.push(...(await readChunkItems<unknown>(storage, key, field)));
+      }
+      if (items.length !== refs.count) {
+        throw new Error(`Saved ${field} is incomplete; its chunk count does not match the root.`);
+      }
+      if (field === 'lessons' || field === 'newByDay') {
+        cold[field] = Object.fromEntries(items as [string, never][]) as never;
+      } else if (field === 'streakSkips') {
+        // An empty set must leave the field absent, or the legacy skips the root
+        // still carries would be treated as superseded and dropped.
+        if (items.length > 0) cold.streakSkips = items as never;
+      } else {
+        cold[field] = items as never;
+      }
+    }
+  }
+
+  const hydrated: AppState = { ...root.learning, memory, reviews, ...cold };
   return withLegacySkips(ledgerPart ? { ...hydrated, ledger } : hydrated);
 }

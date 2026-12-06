@@ -476,14 +476,21 @@ export function countsFromEntries(entries: Record<string, string>): FixtureCount
     reviews = Number(asRecord(progress.reviews).count ?? 0);
   }
 
+  // The cold collections live in their own part once the store is saved under
+  // Phase 7; before that they are in the root's shell. Read whichever is there,
+  // so the count is the store's, not a layout's.
+  const records = asRecord(progress.records);
+  const coldCount = (field: string, fallback: number): number =>
+    records[field] ? Number(asRecord(records[field]).count ?? 0) : fallback;
+
   return {
     words,
     reviews,
-    lessons: Object.keys(asRecord(learning.lessons)).length,
-    practiceResults: asArray(learning.practice).length,
-    studyLog: asArray(learning.studyLog).length,
-    mistakes: asArray(learning.mistakes).length,
-    bookmarks: asArray(learning.bookmarks).length,
+    lessons: coldCount('lessons', Object.keys(asRecord(learning.lessons)).length),
+    practiceResults: coldCount('practice', asArray(learning.practice).length),
+    studyLog: coldCount('studyLog', asArray(learning.studyLog).length),
+    mistakes: coldCount('mistakes', asArray(learning.mistakes).length),
+    bookmarks: coldCount('bookmarks', asArray(learning.bookmarks).length),
     keys: keys.length,
     chunkKeys: keys.filter((key) => key.startsWith('memory:v4:c:')).length,
     rootBytes: rootRaw === undefined ? 0 : byteLength(rootRaw),

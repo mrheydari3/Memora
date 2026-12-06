@@ -40,6 +40,7 @@ import {
   rootRevision,
   rootToken,
   saveLearningStateToStorage,
+  shellStateOf,
   type LearningStorage,
 } from './persistence';
 import { readRecoveryInfo, recoverSnapshot, takeRecoverySnapshot } from './recovery';
@@ -246,7 +247,7 @@ export async function migrateStoredEngine(input: {
   const nextRootBytes = chunkPlan
     ? JSON.stringify({
         ...root,
-        learning: { ...plan.state, memory: {}, reviews: [], ledger: [] },
+        learning: shellStateOf(plan.state),
         progress: chunkPlan.descriptor,
       }).length
     : JSON.stringify({ ...root, learning: plan.state }).length;

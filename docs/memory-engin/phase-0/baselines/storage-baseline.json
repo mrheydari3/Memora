@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-06T18:43:26.123Z",
+  "measuredAt": "2026-12-06T19:55:50.495Z",
   "clock": "2026-12-06T12:00:00.000Z",
   "machine": {
     "node": "v26.7.0",
@@ -20,18 +20,18 @@
     "stateJsonBytes": 4580143,
     "seed": {
       "mode": "chunked",
-      "operations": 248,
-      "bytesWritten": 5137851,
-      "chunkBytes": 4082700,
-      "chunksWritten": 244,
-      "rootPayloadBytes": 523992
+      "operations": 299,
+      "bytesWritten": 4635210,
+      "chunkBytes": 4596919,
+      "chunksWritten": 295,
+      "rootPayloadBytes": 14824
     },
     "stored": {
-      "totalBytes": 4613166,
-      "rootBytes": 523998,
-      "maxValueBytes": 523998,
-      "keys": 245,
-      "chunkKeys": 244,
+      "totalBytes": 4619540,
+      "rootBytes": 14830,
+      "maxValueBytes": 31283,
+      "keys": 296,
+      "chunkKeys": 295,
       "memoryChunks": 61,
       "reviewChunks": 183,
       "rootKeys": 1
@@ -44,10 +44,10 @@
       "studyLog": 1825
     },
     "answer": {
-      "bytesWritten": 1085391,
+      "bytesWritten": 67055,
       "chunkBytes": 37395,
       "chunksWritten": 2,
-      "rootPayloadBytes": 523998,
+      "rootPayloadBytes": 14830,
       "keysWritten": [
         {
           "key": "memory:v4:c:<hash>",
@@ -57,12 +57,12 @@
         {
           "key": "memory:v4:root:tmp",
           "writes": 1,
-          "bytes": 523998
+          "bytes": 14830
         },
         {
           "key": "memory:v4:root",
           "writes": 1,
-          "bytes": 523998
+          "bytes": 14830
         }
       ],
       "revisionsAdvanced": 1
@@ -85,18 +85,18 @@
       "stateJsonBytes": 749781,
       "seed": {
         "mode": "chunked",
-        "operations": 28,
-        "bytesWritten": 1133429,
-        "chunkBytes": 372674,
-        "chunksWritten": 24,
-        "rootPayloadBytes": 379978
+        "operations": 74,
+        "bytesWritten": 763137,
+        "chunkBytes": 751992,
+        "chunksWritten": 70,
+        "rootPayloadBytes": 4505
       },
       "stored": {
-        "totalBytes": 753418,
-        "rootBytes": 379984,
-        "maxValueBytes": 379984,
-        "keys": 25,
-        "chunkKeys": 24,
+        "totalBytes": 758461,
+        "rootBytes": 4511,
+        "maxValueBytes": 31277,
+        "keys": 71,
+        "chunkKeys": 70,
         "memoryChunks": 5,
         "reviewChunks": 19,
         "rootKeys": 1
@@ -109,10 +109,10 @@
         "studyLog": 1825
       },
       "answer": {
-        "bytesWritten": 794335,
+        "bytesWritten": 43389,
         "chunkBytes": 34367,
         "chunksWritten": 2,
-        "rootPayloadBytes": 379984,
+        "rootPayloadBytes": 4511,
         "keysWritten": [
           {
             "key": "memory:v4:c:<hash>",
@@ -122,12 +122,12 @@
           {
             "key": "memory:v4:root:tmp",
             "writes": 1,
-            "bytes": 379984
+            "bytes": 4511
           },
           {
             "key": "memory:v4:root",
             "writes": 1,
-            "bytes": 379984
+            "bytes": 4511
           }
         ],
         "revisionsAdvanced": 1
@@ -149,18 +149,18 @@
       "stateJsonBytes": 1134274,
       "seed": {
         "mode": "chunked",
-        "operations": 51,
-        "bytesWritten": 1533887,
-        "chunkBytes": 746518,
-        "chunksWritten": 47,
-        "rootPayloadBytes": 392949
+        "operations": 97,
+        "bytesWritten": 1151767,
+        "chunkBytes": 1137822,
+        "chunksWritten": 93,
+        "rootPayloadBytes": 5570
       },
       "stored": {
-        "totalBytes": 1140842,
-        "rootBytes": 392959,
-        "maxValueBytes": 392959,
-        "keys": 48,
-        "chunkKeys": 47,
+        "totalBytes": 1145963,
+        "rootBytes": 5580,
+        "maxValueBytes": 31281,
+        "keys": 94,
+        "chunkKeys": 93,
         "memoryChunks": 10,
         "reviewChunks": 37,
         "rootKeys": 1
@@ -173,10 +173,10 @@
         "studyLog": 1825
       },
       "answer": {
-        "bytesWritten": 823262,
+        "bytesWritten": 48504,
         "chunkBytes": 37344,
         "chunksWritten": 2,
-        "rootPayloadBytes": 392959,
+        "rootPayloadBytes": 5580,
         "keysWritten": [
           {
             "key": "memory:v4:c:<hash>",
@@ -186,12 +186,12 @@
           {
             "key": "memory:v4:root:tmp",
             "writes": 1,
-            "bytes": 392959
+            "bytes": 5580
           },
           {
             "key": "memory:v4:root",
             "writes": 1,
-            "bytes": 392959
+            "bytes": 5580
           }
         ],
         "revisionsAdvanced": 1
@@ -213,18 +213,18 @@
       "stateJsonBytes": 1685513,
       "seed": {
         "mode": "chunked",
-        "operations": 79,
-        "bytesWritten": 2114327,
-        "chunkBytes": 1276545,
-        "chunksWritten": 75,
-        "rootPayloadBytes": 417751
+        "operations": 126,
+        "bytesWritten": 1708962,
+        "chunkBytes": 1691546,
+        "chunksWritten": 122,
+        "rootPayloadBytes": 6889
       },
       "stored": {
-        "totalBytes": 1696390,
-        "rootBytes": 417757,
-        "maxValueBytes": 417757,
-        "keys": 76,
-        "chunkKeys": 75,
+        "totalBytes": 1701746,
+        "rootBytes": 6895,
+        "maxValueBytes": 31283,
+        "keys": 123,
+        "chunkKeys": 122,
         "memoryChunks": 20,
         "reviewChunks": 55,
         "rootKeys": 1
@@ -237,10 +237,10 @@
         "studyLog": 1825
       },
       "answer": {
-        "bytesWritten": 875836,
+        "bytesWritten": 54112,
         "chunkBytes": 40322,
         "chunksWritten": 2,
-        "rootPayloadBytes": 417757,
+        "rootPayloadBytes": 6895,
         "keysWritten": [
           {
             "key": "memory:v4:c:<hash>",
@@ -250,12 +250,12 @@
           {
             "key": "memory:v4:root:tmp",
             "writes": 1,
-            "bytes": 417757
+            "bytes": 6895
           },
           {
             "key": "memory:v4:root",
             "writes": 1,
-            "bytes": 417757
+            "bytes": 6895
           }
         ],
         "revisionsAdvanced": 1
@@ -277,18 +277,18 @@
       "stateJsonBytes": 3226009,
       "seed": {
         "mode": "chunked",
-        "operations": 172,
-        "bytesWritten": 3718558,
-        "chunkBytes": 2774592,
-        "chunksWritten": 168,
-        "rootPayloadBytes": 469496
+        "operations": 221,
+        "bytesWritten": 3266339,
+        "chunkBytes": 3237421,
+        "chunksWritten": 217,
+        "rootPayloadBytes": 11262
       },
       "stored": {
-        "totalBytes": 3248594,
-        "rootBytes": 469500,
-        "maxValueBytes": 469500,
-        "keys": 169,
-        "chunkKeys": 168,
+        "totalBytes": 3254462,
+        "rootBytes": 11266,
+        "maxValueBytes": 31283,
+        "keys": 218,
+        "chunkKeys": 217,
         "memoryChunks": 40,
         "reviewChunks": 128,
         "rootKeys": 1
@@ -301,10 +301,10 @@
         "studyLog": 1825
       },
       "answer": {
-        "bytesWritten": 979397,
+        "bytesWritten": 62929,
         "chunkBytes": 40397,
         "chunksWritten": 2,
-        "rootPayloadBytes": 469500,
+        "rootPayloadBytes": 11266,
         "keysWritten": [
           {
             "key": "memory:v4:c:<hash>",
@@ -314,12 +314,12 @@
           {
             "key": "memory:v4:root:tmp",
             "writes": 1,
-            "bytes": 469500
+            "bytes": 11266
           },
           {
             "key": "memory:v4:root",
             "writes": 1,
-            "bytes": 469500
+            "bytes": 11266
           }
         ],
         "revisionsAdvanced": 1
@@ -341,18 +341,18 @@
       "stateJsonBytes": 4580143,
       "seed": {
         "mode": "chunked",
-        "operations": 248,
-        "bytesWritten": 5137851,
-        "chunkBytes": 4082700,
-        "chunksWritten": 244,
-        "rootPayloadBytes": 523992
+        "operations": 299,
+        "bytesWritten": 4635210,
+        "chunkBytes": 4596919,
+        "chunksWritten": 295,
+        "rootPayloadBytes": 14824
       },
       "stored": {
-        "totalBytes": 4613166,
-        "rootBytes": 523998,
-        "maxValueBytes": 523998,
-        "keys": 245,
-        "chunkKeys": 244,
+        "totalBytes": 4619540,
+        "rootBytes": 14830,
+        "maxValueBytes": 31283,
+        "keys": 296,
+        "chunkKeys": 295,
         "memoryChunks": 61,
         "reviewChunks": 183,
         "rootKeys": 1
@@ -365,10 +365,10 @@
         "studyLog": 1825
       },
       "answer": {
-        "bytesWritten": 1085391,
+        "bytesWritten": 67055,
         "chunkBytes": 37395,
         "chunksWritten": 2,
-        "rootPayloadBytes": 523998,
+        "rootPayloadBytes": 14830,
         "keysWritten": [
           {
             "key": "memory:v4:c:<hash>",
@@ -378,12 +378,12 @@
           {
             "key": "memory:v4:root:tmp",
             "writes": 1,
-            "bytes": 523998
+            "bytes": 14830
           },
           {
             "key": "memory:v4:root",
             "writes": 1,
-            "bytes": 523998
+            "bytes": 14830
           }
         ],
         "revisionsAdvanced": 1

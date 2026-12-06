@@ -42,6 +42,7 @@ import {
   readStoredV4Root,
   rootToken,
   saveLearningStateToStorage,
+  shellStateOf,
   type LearningStorage,
 } from './persistence';
 import { V4_ROOT_KEY } from './migrate';
@@ -150,8 +151,7 @@ async function restoreEntries(
 
 /** The learning shell a chunked root carries: records live in chunks. */
 function shellOf(state: AppState): AppState {
-  const { memory: _memory, reviews: _reviews, ledger: _ledger, ...rest } = state;
-  return { ...rest, memory: {}, reviews: [] };
+  return shellStateOf(state);
 }
 
 export async function backfillLedger(input: {

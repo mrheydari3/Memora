@@ -21,7 +21,12 @@ import {
   activateStoredEngineInBatches,
   deactivateStoredEngine,
 } from '../../services/storage/engineActivation';
-import { hydrateLearningState, saveLearningStateToStorage, rootToken } from '../../services/storage/persistence';
+import {
+  hydrateLearningState,
+  readStoredV4Root,
+  saveLearningStateToStorage,
+  rootToken,
+} from '../../services/storage/persistence';
 import type { LearningStorage } from '../../services/storage/persistence';
 import { V4_ROOT_KEY } from '../../services/storage/migrate';
 import { intervalPreviews as legacyPreviews, rateMemory, emptyMemory } from '../../services/engines/memory';
@@ -126,10 +131,9 @@ test('F3 cannot activate in one pass at the floor, and does it in batches', asyn
   }
 });
 
-test('F4 at the floor refuses even one batch, with the numbers, changing nothing', async (t) => {
+test('F4 at the floor starts batching, then stops with the numbers', async (t) => {
   const { storage } = await load('F4');
   const boot = await engine();
-  const before = storage.digest();
 
   const outcome = await activateStoredEngineInBatches({
     storage,
@@ -143,13 +147,23 @@ test('F4 at the floor refuses even one batch, with the numbers, changing nothing
 
   t.diagnostic(
     `F4 batched at the floor: smallest batch ${outcome.smallestBatchWords} words needs ` +
-      `${outcome.requiredBytes} B, free ${outcome.freeBytes} B · ${outcome.wordsDone}/${outcome.wordsTotal} words done`
+      `${outcome.requiredBytes} B, free ${outcome.freeBytes} B · ${outcome.wordsDone}/${outcome.wordsTotal} words done ` +
+      `in ${outcome.batch - 1} batches`
   );
   assert.equal(outcome.smallestBatchWords, 50);
-  assert.equal(outcome.wordsDone, 0);
+  // Phase 7 shrank the root, so the first batches now fit where before they did
+  // not. The floor is still the floor: the run stops before the end, and every
+  // word it did switch keeps working.
+  assert.ok(outcome.wordsDone > 0, 'the run is no longer refused before it starts');
+  assert.ok(outcome.wordsDone < outcome.wordsTotal, 'it does not finish');
   assert.ok(outcome.requiredBytes > outcome.freeBytes);
   assert.match(outcome.message, /MB/);
-  assert.equal(storage.digest(), before, 'a refusal writes nothing');
+  const after = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
+  assert.equal(
+    Object.values(after.memory).filter((memory) => memory.model?.model === 'FSRS-7').length,
+    outcome.wordsDone,
+    'exactly the words the report counts are switched'
+  );
 
   const lines = spaceRefusalLines(outcome);
   assert.match(lines.join(' '), /not have enough free space/);
