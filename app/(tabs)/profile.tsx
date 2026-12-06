@@ -91,8 +91,16 @@ export default function ProfileScreen() {
     >
       <View style={{ paddingTop: 8, gap: 18 }}>
         <Pane tone="scene" style={{ gap: 14 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 12,
+            }}
+          >
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, flexShrink: 1 }}>
               <LevelBadge code={level.code} />
               <Tag icon="local-fire-department">{view.streak} day streak</Tag>
             </View>
@@ -214,7 +222,7 @@ export default function ProfileScreen() {
               <Pressable
                 onPress={() => pushOnce(router, '/achievements' as never)}
                 accessibilityRole="button"
-                accessibilityLabel="Open all achievements"
+                accessibilityLabel="See all achievements"
                 style={{
                   minHeight: 44,
                   minWidth: 44,

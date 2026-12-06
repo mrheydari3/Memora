@@ -24,6 +24,8 @@ export default function NotFoundScreen() {
   // 20px page gutter and the vertical centring.
   return (
     <Screen
+      scroll
+      fill
       edges={['top', 'bottom']}
       header={
         <PageHeader

@@ -425,16 +425,46 @@ function StepView({
   memory?: Memory;
   onMatch: (results: { wordId: string; correct: boolean }[]) => void;
 }) {
+  // The failure is drawn below the action row instead of floating over the
+  // word: automatic playback fails often enough that obscuring the card would
+  // make the exercise unreadable.
+  const [speechError, setSpeechError] = useState<string | null>(null);
+  useEffect(() => {
+    setSpeechError(null);
+  }, [word.id, step.kind]);
+
   if (step.kind === 'intro' || step.kind === 'rate') {
     return (
       <Pane tone="scene" style={{ gap: 14 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
           <Eyebrow>{step.kind === 'intro' ? 'New word' : 'Due now'}</Eyebrow>
           <View style={{ flexDirection: 'row', gap: 2 }}>
-            <AudioButton text={word.en} backText={word.fa} small auto />
+            <AudioButton
+              text={word.en}
+              backText={word.fa}
+              small
+              auto
+              onError={setSpeechError}
+            />
             <SavedButton saved={saved} onPress={onSave} />
           </View>
         </View>
+        {speechError ? (
+          <View
+            accessibilityRole="alert"
+            style={{
+              width: '100%',
+              paddingHorizontal: 10,
+              paddingVertical: 8,
+              borderRadius: radii.control,
+              backgroundColor: colors.warningSoft,
+            }}
+          >
+            <AppText variant="caption" tone="warning">
+              {speechError}
+            </AppText>
+          </View>
+        ) : null}
         <AppText variant="display" headingLevel={1} language="en" style={{ letterSpacing: -1 }}>
           {word.en}
         </AppText>
@@ -489,11 +519,27 @@ function StepView({
             </Eyebrow>
           </View>
           {step.audio ? (
-            <View style={{ alignItems: 'center', gap: 8, paddingVertical: 8 }}>
-              <AudioButton text={word.en} label="Play the word" auto />
+            <View style={{ alignItems: 'center', gap: 8, paddingVertical: 8, alignSelf: 'stretch' }}>
+              <AudioButton text={word.en} label="Play the word" auto onError={setSpeechError} />
               <AppText variant="bodySm" tone="tertiary">
                 Audio only — the word is hidden.
               </AppText>
+              {speechError ? (
+                <View
+                  accessibilityRole="alert"
+                  style={{
+                    width: '100%',
+                    paddingHorizontal: 10,
+                    paddingVertical: 8,
+                    borderRadius: radii.control,
+                    backgroundColor: colors.warningSoft,
+                  }}
+                >
+                  <AppText variant="caption" tone="warning">
+                    {speechError}
+                  </AppText>
+                </View>
+              ) : null}
             </View>
           ) : promptPersian ? (
             <AppText variant="title" language="fa" align="center" style={{ alignSelf: 'stretch' }}>

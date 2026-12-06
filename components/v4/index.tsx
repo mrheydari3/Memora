@@ -21,6 +21,7 @@ import { HeaderIcon } from '../v3/HeaderIcon';
 import { colors, fills, iconSize, radii, spacing } from '../../theme/tokens';
 import { useReducedMotion, useSharedShimmer } from '../../motion';
 import { v3 } from '../../theme/v3';
+import { useTextScale } from '../../hooks/useTextScale';
 import { speak, speakCard, stopSpeaking } from '../../services/tts';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import type { LevelCode, Memory, VocabWord } from '../../services/engines/types';
@@ -241,7 +242,9 @@ export function SectionTitle({
         {children}
       </AppText>
       {meta ? (
-        <AppText variant="caption" tone="tertiary" style={{ flexShrink: 0 }}>
+        // At 200% a long qualifier can be wider than the column. Let it wrap on
+        // its own line instead of running past the page edge.
+        <AppText variant="caption" tone="tertiary" style={{ flexShrink: 1, minWidth: 0 }}>
           {meta}
         </AppText>
       ) : null}
@@ -331,10 +334,11 @@ export function Tag({
         paddingHorizontal: 10,
         paddingVertical: 5,
         alignSelf: 'flex-start',
+        maxWidth: '100%',
       }}
     >
       {icon ? <MaterialIcons name={icon} size={iconSize.sm} color={map.fg} /> : null}
-      <AppText variant="caption" weight="semibold" style={{ color: map.fg }}>
+      <AppText variant="caption" weight="semibold" style={{ color: map.fg, flexShrink: 1 }}>
         {children}
       </AppText>
     </View>
@@ -368,7 +372,8 @@ export function LevelBadge({ code }: { code: LevelCode }) {
 
 export function StatStrip({ items }: { items: { value: string | number; label: string }[] }) {
   const { width } = useWindowDimensions();
-  const fourAcross = items.length >= 4 && width >= 700;
+  const { largeText } = useTextScale();
+  const fourAcross = items.length >= 4 && width >= 700 && !largeText;
   return (
     <View style={{ flexDirection: 'row', gap: 20, flexWrap: 'wrap' }}>
       {items.map((item) => (
@@ -378,7 +383,9 @@ export function StatStrip({ items }: { items: { value: string | number; label: s
             minWidth: 72,
             gap: 1,
             flexGrow: items.length >= 4 ? 1 : 0,
-            flexBasis: fourAcross ? '20%' : items.length >= 4 ? '40%' : 'auto',
+            // A two-across label has no room for words like “Scheduled” at
+            // 200%; one full-width row per statistic keeps every word whole.
+            flexBasis: largeText ? '100%' : fourAcross ? '20%' : items.length >= 4 ? '40%' : 'auto',
           }}
         >
           <AppText variant="title" weight="bold" style={{ ...v3.type.stat }}>
@@ -547,6 +554,7 @@ export function AudioButton({
   label = 'Play pronunciation',
   small = false,
   auto = false,
+  onError,
 }: {
   text: string;
   /** When whole-card reading is on, speak this side after the front. */
@@ -555,6 +563,11 @@ export function AudioButton({
   label?: string;
   small?: boolean;
   auto?: boolean;
+  /**
+   * Lift the failure to the screen when the action row has no room to grow.
+   * The caller then owns placement; this button draws no floating notice.
+   */
+  onError?: (message: string | null) => void;
 }) {
   const settings = useSettingsStore((store) => store.settings);
   const [failed, setFailed] = useState<string | null>(null);
@@ -584,6 +597,10 @@ export function AudioButton({
       setFailed(message);
     });
   };
+
+  useEffect(() => {
+    onError?.(failed);
+  }, [failed, onError]);
 
   useEffect(() => {
     let active = true;
@@ -617,7 +634,7 @@ export function AudioButton({
   ]);
 
   return (
-    <View style={{ alignItems: 'center', gap: 4 }}>
+    <View style={{ alignItems: 'center', gap: 4, position: 'relative', zIndex: 60 }}>
       <IconButton
         icon={settings.ttsEnabled ? 'volume-up' : 'volume-off'}
         size={small ? 'sm' : 'md'}
@@ -625,10 +642,33 @@ export function AudioButton({
         disabled={!settings.ttsEnabled}
         onPress={play}
       />
-      {failed ? (
-        <AppText variant="caption" tone="warning">
-          {failed}
-        </AppText>
+      {failed && !onError ? (
+        // Manual playback in a header has no room for an in-flow sentence. This
+        // notice belongs to the icon, so the 44px action row keeps its width.
+        // Screens with room lift the message through `onError` and draw it
+        // below the row, where it cannot cover the card.
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: '100%',
+            right: 0,
+            width: 220,
+            paddingHorizontal: 10,
+            paddingVertical: 8,
+            borderRadius: radii.micro,
+            backgroundColor: colors.surfaceContainerHighest,
+          }}
+        >
+          <AppText
+            variant="caption"
+            tone="warning"
+            accessibilityLiveRegion="polite"
+            accessibilityRole="alert"
+          >
+            {failed}
+          </AppText>
+        </View>
       ) : null}
     </View>
   );
