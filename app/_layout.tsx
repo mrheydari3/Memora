@@ -150,6 +150,15 @@ export default function RootLayout() {
     if (loadFailed) setSplashDone(true);
   }, [loadFailed]);
 
+  // The static document owns the first paint. It must leave only when this
+  // root can take over — after the app's launch layer has handed over, or when
+  // it has a real error to show. The boot document polls this attribute; it
+  // has no timer sequence or success claim of its own.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    document.documentElement.dataset.memoraReady = splashDone || loadFailed ? 'true' : 'false';
+  }, [splashDone, loadFailed]);
+
   // Stable identities: the splash watcher keys its timers off these callbacks,
   // so a new function per render would restart its countdown on every update.
   const handleContentReady = useCallback(() => setContentReady(true), []);
