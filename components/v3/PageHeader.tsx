@@ -121,37 +121,41 @@ export function PageHeader({
               <>
                 {/* The light-on-dark rendition: same geometry as the supplied
                     mark, fills lifted so it holds on the ink canvas with no plate. */}
-                <Image
-                  source={require('../../assets/brand-mark-dark.png')}
-                  style={{
-                    width: v3.appBar.brandTile,
-                    height: v3.appBar.brandTile,
-                    flexShrink: 0,
-                  }}
-                  resizeMode="contain"
-                  accessible={false}
-                  alt=""
-                  testID="brand-mark"
-                />
-                {largeText ? (
-                  // The wordmark cannot share the 320px bar with a 200% streak chip
-                  // and two actions. The mark stays as the visual identity; this
-                  // hidden h1 keeps the page outline intact for assistive tech.
-                  <AppText
-                    variant="headline"
-                    weight="semibold"
-                    headingLevel={1}
+                <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 0 }}>
+                  <Image
+                    source={require('../../assets/brand-mark-dark.png')}
                     style={{
-                      position: 'absolute',
-                      width: 1,
-                      height: 1,
-                      overflow: 'hidden',
-                      opacity: 0,
+                      width: v3.appBar.brandTile,
+                      height: v3.appBar.brandTile,
+                      flexShrink: 0,
                     }}
-                  >
-                    Memora
-                  </AppText>
-                ) : (
+                    resizeMode="contain"
+                    accessible={false}
+                    alt=""
+                    testID="brand-mark"
+                  />
+                  {largeText ? (
+                    // The wordmark cannot share the 320px bar with a 200% streak chip
+                    // and two actions. The mark stays as the visual identity; this
+                    // hidden h1 keeps the page outline intact for assistive tech.
+                    // It sits in flow at zero size rather than absolutely over the
+                    // row: nothing in this bar is positioned, by construction.
+                    <AppText
+                      variant="headline"
+                      weight="semibold"
+                      headingLevel={1}
+                      style={{
+                        width: 0,
+                        height: 0,
+                        overflow: 'hidden',
+                        opacity: 0,
+                      }}
+                    >
+                      Memora
+                    </AppText>
+                  ) : null}
+                </View>
+                {largeText ? null : (
                   <AppText
                     variant="headline"
                     weight="semibold"
