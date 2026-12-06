@@ -501,6 +501,19 @@ export type GlobalActivationOutcome =
       freeBytes: number;
       message: string;
     }
+  /**
+   * The pass ran, but some words could not be rebuilt from their history. A
+   * store that is partly on FSRS-7 is exactly what this function exists to
+   * prevent, so it restores the copy taken before the switch and says how many
+   * words were at fault. `restored` is whether that copy came back.
+   */
+  | {
+      status: 'rolled-back';
+      words: number;
+      legacyWords: number;
+      restored: boolean;
+      message: string;
+    }
   | { status: 'failed'; reason: string }
   | { status: 'aborted' }
   | { status: 'conflict'; reason: string };
@@ -511,9 +524,16 @@ export async function activateStoredEngineAllOrNothing(input: {
   now?: Date;
   budgetBytes?: number;
   signal?: AbortSignal;
+  /**
+   * Called before each step of the switch, so a screen can say what it is doing
+   * instead of showing an unexplained spinner. The steps are whole-library
+   * operations, so this is a phase, not a percentage.
+   */
+  onPhase?: (phase: 'reading' | 'replaying' | 'verifying') => void;
 }): Promise<GlobalActivationOutcome> {
   const now = input.now ?? new Date();
   const started = Date.now();
+  input.onPhase?.('reading');
   // Read the library first so "due dates did not move" is a comparison rather
   // than an assertion. A store that cannot be read is not activated.
   const beforeRoot = await readStoredV4Root(input.storage);
@@ -525,6 +545,7 @@ export async function activateStoredEngineAllOrNothing(input: {
       return { status: 'failed', reason: 'The stored library could not be read, so nothing was activated.' };
     }
   }
+  input.onPhase?.('replaying');
   const outcome = await activateStoredEngineInBatches({
     storage: input.storage,
     engine: input.engine,
@@ -553,6 +574,7 @@ export async function activateStoredEngineAllOrNothing(input: {
     return { status: 'activated', words: 0, wordsWithEngineState: 0, legacyWords: 0, movedDueDates: 0, bytes: 0, ms: 0 };
   }
 
+  input.onPhase?.('verifying');
   const root = await readStoredV4Root(input.storage);
   if (!root) return { status: 'failed', reason: 'The store did not read back after activation.' };
   let after: AppState;
@@ -568,15 +590,22 @@ export async function activateStoredEngineAllOrNothing(input: {
   const words = Object.keys(after.memory).length;
 
   if (outcome.status === 'already-active') {
-    // A store whose marker is set but which still holds words without FSRS-7
-    // state is the exact split the plan forbids; say so instead of calling it
-    // active.
+    // A store whose marker is set but which still holds legacy records is the
+    // exact split the plan forbids; restore the copy from before the switch
+    // rather than calling it active.
     if (counts.legacy > 0) {
+      const undo = await deactivateStoredEngine({ storage: input.storage });
+      const restored = undo.status === 'deactivated';
       return {
-        status: 'failed',
-        reason:
-          `${counts.legacy} of ${words} words still have no FSRS-7 state while the store claims ` +
-          `to be active. The store was not changed.`,
+        status: 'rolled-back',
+        words,
+        legacyWords: counts.legacy,
+        restored,
+        message:
+          `${counts.legacy} of ${words} words were left on the old record by an earlier switch. ` +
+          (restored
+            ? 'Memora put the library back exactly as it was before it.'
+            : 'The copy from before that switch is no longer on this device, so the library still holds them.'),
       };
     }
     return {
@@ -589,9 +618,21 @@ export async function activateStoredEngineAllOrNothing(input: {
   }
 
   if (counts.legacy > 0) {
+    // Roll back rather than leave a split library. The migration snapshotted the
+    // pre-switch library before writing, so this is the same way back Settings
+    // offers, taken without the learner having to ask for it.
+    const undo = await deactivateStoredEngine({ storage: input.storage });
+    const restored = undo.status === 'deactivated';
     return {
-      status: 'failed',
-      reason: `${counts.legacy} of ${words} words were not switched; the store is not fully on FSRS-7.`,
+      status: 'rolled-back',
+      words,
+      legacyWords: counts.legacy,
+      restored,
+      message:
+        `${counts.legacy} of ${words} words could not be rebuilt from their answers. ` +
+        (restored
+          ? 'Nothing is half switched: Memora put the library back exactly as it was before the switch.'
+          : 'The library could not be put back automatically; the copy saved before the switch is in Settings.'),
     };
   }
 

@@ -16,7 +16,13 @@ import test from 'node:test';
 import { bootEngine } from '../../services/memory-engin/bootstrap';
 import { moveLibrary, BACKEND_MARKER_KEY, MOVE_BATCH_KEYS } from '../../services/storage/backend';
 import { activateStoredEngineAllOrNothing } from '../../services/storage/engineActivation';
-import { hydrateLearningState, type LearningStorage } from '../../services/storage/persistence';
+import {
+  hydrateLearningState,
+  readStoredV4Root,
+  rootToken,
+  saveLearningStateToStorage,
+  type LearningStorage,
+} from '../../services/storage/persistence';
 import { V4_ROOT_KEY } from '../../services/storage/migrate';
 import { buildFixture, type FixtureId } from '../memory-engin/fixtures';
 import type { AppState } from '../../services/engines/types';
@@ -223,4 +229,51 @@ test('the switch is idempotent and never claims a split store is active', async 
   t.diagnostic(`re-run: ${again.wordsWithEngineState}/${again.words} words, ${again.legacyWords} legacy`);
   assert.equal(again.legacyWords, 0);
   assert.equal(storage.digest(), digest, 'a second run writes nothing');
+});
+
+// ---- The switch never leaves a split library ---------------------------------
+
+test('a word whose history cannot rebuild rolls the whole switch back', async (t) => {
+  const storage = await load('F3');
+  const boot = await engine();
+  const state = await hydrate(storage);
+  // A record with a model but no answers is a real shape (progress imported
+  // without its review log). One such word is enough to make a full switch
+  // impossible, and a full switch is the only kind this device allows.
+  const wordId = Object.keys(state.memory).find(
+    (id) => (state.memory[id].reps ?? 0) > 0 || state.memory[id].state !== 'New'
+  );
+  assert.ok(wordId, 'the fixture has a studied word');
+  const stripped = {
+    ...state,
+    reviews: state.reviews.filter((row) => row.wordId !== wordId),
+    ledger: (state.ledger ?? []).filter(
+      (row) => !(row.kind === 'answer' && (row as { wordId?: string }).wordId === wordId)
+    ),
+  };
+  const root = await readStoredV4Root(storage);
+  assert.ok(root);
+  const saved = await saveLearningStateToStorage(stripped, storage, rootToken(root));
+  assert.equal(saved.ok, true, JSON.stringify(saved));
+
+  const before = await hydrate(storage);
+  const outcome = await activateStoredEngineAllOrNothing({
+    storage,
+    engine: boot,
+    now: NOW,
+    budgetBytes: IDB_BUDGET,
+  });
+  assert.equal(outcome.status, 'rolled-back', JSON.stringify(outcome).slice(0, 400));
+  if (outcome.status !== 'rolled-back') return;
+  t.diagnostic(`rolled back: ${outcome.legacyWords} of ${outcome.words} words, restored=${outcome.restored}`);
+  assert.ok(outcome.legacyWords > 0);
+  assert.equal(outcome.restored, true);
+
+  const after = await hydrate(storage);
+  assert.equal(after.engine?.id, undefined, 'the marker is not left behind');
+  assert.equal(Object.values(after.memory).filter((r) => typeof r.stabilityFast === 'number').length, 0);
+  for (const [id, record] of Object.entries(before.memory)) {
+    assert.equal(after.memory[id].due, record.due, `due date for ${id}`);
+    assert.equal(after.memory[id].stability, record.stability, `stability for ${id}`);
+  }
 });
