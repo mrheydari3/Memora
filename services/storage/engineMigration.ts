@@ -4,17 +4,20 @@
  * Order, and why it is this order:
  *
  *   1. read the live root and stop if it is already FSRS-7 (`already-migrated`);
- *   2. replay every word in memory — no storage has been written yet;
- *   3. estimate capacity from the bytes that would change, and refuse before
- *      writing if the device cannot hold them;
- *   4. take the recovery snapshot and prove it hydrates — the way back exists
+ *   2. hydrate it — a chunked root carries only counts, so the words are read
+ *      from their chunks before anything is decided;
+ *   3. replay every word in memory — no storage has been written yet;
+ *   4. estimate capacity from the exact chunk plan the save will write, and
+ *      refuse before writing if the device cannot hold it;
+ *   5. take the recovery snapshot and prove it hydrates — the way back exists
  *      before the change does;
- *   5. commit one atomic root swap, reusing every unchanged chunk (reviews are
- *      not rewritten at all);
- *   6. re-read, hydrate and verify: due dates, counters and every non-memory
+ *   6. commit through the library's own save path (`saveLearningStateToStorage`,
+ *      which plans chunks, reuses unchanged ones and swaps one root atomically);
+ *   7. re-read, hydrate and verify: due dates, counters and every non-memory
  *      field must still equal the pre-migration values;
- *   7. on any failure, the old root is live (the swap is temp-then-root) and the
- *      snapshot is removed so the store is exactly as it was.
+ *   8. on any failure the old root is live. A chunked attempt that got as far as
+ *      writing chunks is rolled back to the exact key/value set captured before
+ *      it started, so no half-written store and no orphan chunk survives.
  *
  * Undo is the recovery snapshot: Settings → Restore recovery snapshot puts the
  * pre-migration root back. That is lossless for everything that existed at
@@ -23,34 +26,46 @@
  * one, so a restore never drops a learner into a half-finished session).
  */
 
-import type { AppState, Memory } from '../engines/types';
+import type { AppState } from '../engines/types';
 import type { BootedEngine } from '../memory-engin/bootstrap';
 import { planEngineMigration, type EngineMigrationDiagnostics } from '../memory-engin/engine-migration';
+import { V4_ROOT_KEY } from './migrate';
 import { V4_SNAPSHOT_KEY } from './recovery';
 import {
   V4_PROGRESS_LEASE_PREFIX,
   hydrateLearningState,
+  planChunkSave,
   progressId,
   readStoredV4Root,
-  replaceRootAtomically,
   rootRevision,
   rootToken,
+  saveLearningStateToStorage,
   type LearningStorage,
 } from './persistence';
 import { readRecoveryInfo, recoverSnapshot, takeRecoverySnapshot } from './recovery';
 
 export const ENGINE_WRITER_ID = 'memora-engine';
-/** Conservative localStorage budget; browsers differ, so this is a floor. */
+/** Conservative localStorage floor; a caller may pass a measured budget. */
 export const STORAGE_BUDGET_BYTES = 5 * 1024 * 1024;
 
+export type MigrationChunkCounts = {
+  memoryChunks: number;
+  reviewChunks: number;
+  chunksWritten: number;
+  chunksReused: number;
+};
+
 export type StoredMigrationOutcome =
-  | { status: 'already-migrated'; diagnostics: EngineMigrationDiagnostics }
-  | { status: 'nothing-to-do'; diagnostics: EngineMigrationDiagnostics }
+  | { status: 'already-migrated'; diagnostics: EngineMigrationDiagnostics; chunks: MigrationChunkCounts }
+  | { status: 'nothing-to-do'; diagnostics: EngineMigrationDiagnostics; chunks: MigrationChunkCounts }
   | {
       status: 'migrated';
       diagnostics: EngineMigrationDiagnostics;
       bytes: number;
+      rootBytes: number;
+      chunkBytes: number;
       ms: number;
+      chunks: MigrationChunkCounts;
     }
   | {
       status: 'insufficient-capacity';
@@ -61,12 +76,6 @@ export type StoredMigrationOutcome =
   | { status: 'failed'; reason: string; diagnostics?: EngineMigrationDiagnostics }
   | { status: 'aborted'; diagnostics: EngineMigrationDiagnostics }
   | { status: 'conflict'; reason: string };
-
-function memorySubset(state: AppState, keys: readonly string[]): Record<string, Memory> {
-  const out: Record<string, Memory> = {};
-  for (const key of keys) if (state.memory[key]) out[key] = state.memory[key];
-  return out;
-}
 
 const PRESERVED_FIELDS = [
   'due',
@@ -117,6 +126,40 @@ async function usedBytes(storage: LearningStorage): Promise<number> {
   }
 }
 
+/**
+ * The whole key/value set, used only for a chunked attempt: rolling back to it
+ * is what makes a failed chunked migration byte-identical instead of leaving
+ * orphan chunks behind.
+ */
+async function captureEntries(storage: LearningStorage): Promise<Map<string, string> | null> {
+  if (!storage.getAllKeys) return null;
+  try {
+    const entries = new Map<string, string>();
+    for (const key of await storage.getAllKeys()) {
+      const value = await storage.getItem(key);
+      if (value !== null) entries.set(key, value);
+    }
+    return entries;
+  } catch {
+    return null;
+  }
+}
+
+async function restoreEntries(storage: LearningStorage, entries: Map<string, string>): Promise<boolean> {
+  if (!storage.getAllKeys) return false;
+  try {
+    for (const key of await storage.getAllKeys()) {
+      if (!entries.has(key)) await storage.removeItem(key);
+    }
+    for (const [key, value] of entries) {
+      if ((await storage.getItem(key)) !== value) await storage.setItem(key, value);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function discardSnapshot(storage: LearningStorage, root: { progress?: unknown }): Promise<void> {
   try {
     await storage.removeItem(V4_SNAPSHOT_KEY);
@@ -137,151 +180,157 @@ export async function migrateStoredEngine(input: {
   engine: BootedEngine;
   now?: Date;
   signal?: AbortSignal;
+  /** Measured free space, for tests and for reporting on a known device. */
+  budgetBytes?: number;
 }): Promise<StoredMigrationOutcome> {
   const now = input.now ?? new Date();
   const started = Date.now();
-  // No flush is needed: the root swap is token-checked and atomic, so a save
-  // that lands mid-migration wins the token and the migration reports conflict.
-  return (async (): Promise<StoredMigrationOutcome> => {
-    const root = await readStoredV4Root(input.storage);
-    if (!root) {
-      return {
-        status: 'nothing-to-do',
-        diagnostics: planEngineMigration(emptyState(now), {
-          reschedule: (history) => input.engine.reschedule({ history }),
-          identity: input.engine.identity,
-          now,
-        }).diagnostics,
-      };
-    }
-    if (root.learning.engine?.id === 'FSRS-7') {
-      return {
-        status: 'already-migrated',
-        diagnostics: planEngineMigration(root.learning, {
-          reschedule: (history) => input.engine.reschedule({ history }),
-          identity: input.engine.identity,
-          now,
-        }).diagnostics,
-      };
-    }
 
-    // The root of a chunked library carries only counts; its records live in
-    // chunks. Reporting `nothing-to-do` for it would be a false all-clear, so
-    // this path is refused explicitly until chunk-aware planning lands.
-    if (root.progress && Object.keys(root.learning.memory ?? {}).length === 0) {
-      return {
-        status: 'failed',
-        reason: 'This library is stored in chunks; the chunk-aware migration write is not implemented yet.',
-      };
-    }
-
-    const before = root.learning;
-    const plan = planEngineMigration(before, {
-      reschedule: (history) => input.engine.reschedule({ history }),
-      identity: input.engine.identity,
-      now,
-    });
-    if (!plan.changed) return { status: 'nothing-to-do', diagnostics: plan.diagnostics };
-    if (input.signal?.aborted) return { status: 'aborted', diagnostics: plan.diagnostics };
-
-    const beforeBytes = JSON.stringify(memorySubset(before, plan.migratedWordIds)).length;
-    const afterBytes = JSON.stringify(memorySubset(plan.state, plan.migratedWordIds)).length;
-    const delta = Math.max(0, afterBytes - beforeBytes) + 2048;
-    const used = await usedBytes(input.storage);
-    const free = STORAGE_BUDGET_BYTES - used;
-    if (used > 0 && delta > free) {
-      return {
-        status: 'insufficient-capacity',
-        diagnostics: plan.diagnostics,
-        requiredBytes: delta,
-        freeBytes: Math.max(0, free),
-      };
-    }
-
-    try {
-      await takeRecoverySnapshot(input.storage, root, {
-        now,
-        writerId: ENGINE_WRITER_ID,
-        reason: 'engine-migration',
-      });
-    } catch (error) {
-      return {
-        status: 'failed',
-        reason: error instanceof Error ? error.message : 'The recovery snapshot could not be taken.',
-        diagnostics: plan.diagnostics,
-      };
-    }
-
-    if (input.signal?.aborted) {
-      await discardSnapshot(input.storage, root);
-      return { status: 'aborted', diagnostics: plan.diagnostics };
-    }
-
-    const nextRoot = {
-      ...root,
-      learning: plan.state,
-      revision: rootRevision(root) + 1,
-      writerId: ENGINE_WRITER_ID,
-      updatedAt: now.toISOString(),
-    };
-    const applied = await replaceRootAtomically(input.storage, nextRoot, rootToken(root), {
-      writerId: ENGINE_WRITER_ID,
-    });
-    if (applied.status === 'conflict') {
-      await discardSnapshot(input.storage, root);
-      return { status: 'conflict', reason: 'Another tab saved this library while the migration was starting.' };
-    }
-    if (applied.status === 'failed') {
-      await discardSnapshot(input.storage, root);
-      return {
-        status: 'failed',
-        reason:
-          applied.error.quotaExceeded
-            ? 'This device is out of storage. The library is unchanged.'
-            : `The migration could not be written (${applied.error.stage}). The library is unchanged.`,
-        diagnostics: plan.diagnostics,
-      };
-    }
-
-    let verified: AppState;
-    try {
-      verified = await hydrateLearningState(applied.root, input.storage);
-    } catch {
-      await restoreRoot(input.storage, root);
-      await discardSnapshot(input.storage, root);
-      return {
-        status: 'failed',
-        reason: 'The migrated library did not read back. The previous library was restored.',
-        diagnostics: { ...plan.diagnostics, failed: 1, recovered: 1 },
-      };
-    }
-    if (!preservedFieldsEqual(before, verified)) {
-      await restoreRoot(input.storage, root);
-      await discardSnapshot(input.storage, root);
-      return {
-        status: 'failed',
-        reason: 'The migration changed a due date, a counter or another preserved value. The previous library was restored.',
-        diagnostics: { ...plan.diagnostics, failed: 1, recovered: 1 },
-      };
-    }
-
+  const root = await readStoredV4Root(input.storage);
+  if (!root) {
     return {
-      status: 'migrated',
-      diagnostics: plan.diagnostics,
-      bytes: afterBytes - beforeBytes,
-      ms: Date.now() - started,
+      status: 'nothing-to-do',
+      diagnostics: planEngineMigration(emptyState(now), {
+        reschedule: (history) => input.engine.reschedule({ history }),
+        identity: input.engine.identity,
+        now,
+      }).diagnostics,
+      chunks: { memoryChunks: 0, reviewChunks: 0, chunksWritten: 0, chunksReused: 0 },
     };
-  })();
-}
+  }
 
-async function restoreRoot(storage: LearningStorage, root: Parameters<typeof replaceRootAtomically>[1]) {
-  const current = await readStoredV4Root(storage);
-  await replaceRootAtomically(
-    storage,
-    { ...root, revision: rootRevision(current ?? root) + 1, writerId: ENGINE_WRITER_ID },
-    current ? rootToken(current) : rootToken(root),
-    { writerId: ENGINE_WRITER_ID },
-  );
+  // A chunked root carries counts, not records: hydrate before deciding
+  // anything. A missing chunk throws and is reported as a failed read.
+  let before: AppState;
+  try {
+    before = await hydrateLearningState(root, input.storage);
+  } catch {
+    return { status: 'failed', reason: 'The stored library could not be read, so nothing was migrated.' };
+  }
+
+  const plan = planEngineMigration(before, {
+    reschedule: (history) => input.engine.reschedule({ history }),
+    identity: input.engine.identity,
+    now,
+  });
+
+  const chunkPlan = root.progress ? planChunkSave(plan.state, root.progress) : null;
+  const chunks: MigrationChunkCounts = chunkPlan
+    ? {
+        memoryChunks: chunkPlan.descriptor.memory.keys.length,
+        reviewChunks: chunkPlan.descriptor.reviews.keys.length,
+        chunksWritten: chunkPlan.writes.length,
+        chunksReused: chunkPlan.reused,
+      }
+    : { memoryChunks: 0, reviewChunks: 0, chunksWritten: 0, chunksReused: 0 };
+
+  if (root.learning.engine?.id === 'FSRS-7') {
+    return { status: 'already-migrated', diagnostics: plan.diagnostics, chunks };
+  }
+  if (!plan.changed) return { status: 'nothing-to-do', diagnostics: plan.diagnostics, chunks };
+  if (input.signal?.aborted) return { status: 'aborted', diagnostics: plan.diagnostics };
+
+  // Capacity: the exact bytes this save will write, before it writes any.
+  const beforeBytes = JSON.stringify(before.memory).length;
+  const afterBytes = JSON.stringify(plan.state.memory).length;
+  // A chunked root stores counts and a descriptor, not the records, so the
+  // estimate mirrors what the save will actually write rather than the size of
+  // the in-memory state.
+  const nextRootBytes = chunkPlan
+    ? JSON.stringify({
+        ...root,
+        learning: { ...plan.state, memory: {}, reviews: [] },
+        progress: chunkPlan.descriptor,
+      }).length
+    : JSON.stringify({ ...root, learning: plan.state }).length;
+  const requiredBytes = (chunkPlan ? chunkPlan.chunkBytes : 0) + nextRootBytes;
+  const used = await usedBytes(input.storage);
+  const budget = input.budgetBytes ?? STORAGE_BUDGET_BYTES;
+  const free = budget - used;
+  if (used > 0 && requiredBytes > free) {
+    return {
+      status: 'insufficient-capacity',
+      diagnostics: plan.diagnostics,
+      requiredBytes,
+      freeBytes: Math.max(0, free),
+    };
+  }
+
+  try {
+    await takeRecoverySnapshot(input.storage, root, {
+      now,
+      writerId: ENGINE_WRITER_ID,
+      reason: 'engine-migration',
+    });
+  } catch (error) {
+    return {
+      status: 'failed',
+      reason: error instanceof Error ? error.message : 'The recovery snapshot could not be taken.',
+      diagnostics: plan.diagnostics,
+    };
+  }
+
+  if (input.signal?.aborted) {
+    await discardSnapshot(input.storage, root);
+    return { status: 'aborted', diagnostics: plan.diagnostics };
+  }
+
+  const captured = chunkPlan ? await captureEntries(input.storage) : null;
+  const saved = await saveLearningStateToStorage(plan.state, input.storage, rootToken(root), {
+    writerId: ENGINE_WRITER_ID,
+    force: true,
+  });
+  if (!saved.ok && saved.conflict) {
+    if (captured) await restoreEntries(input.storage, captured);
+    await discardSnapshot(input.storage, root);
+    return { status: 'conflict', reason: 'Another tab saved this library while the migration was starting.' };
+  }
+  if (!saved.ok) {
+    if (captured) await restoreEntries(input.storage, captured);
+    await discardSnapshot(input.storage, root);
+    return {
+      status: 'failed',
+      reason: saved.error.quotaExceeded
+        ? 'This device is out of storage. The library is unchanged.'
+        : `The migration could not be written (${saved.error.stage}). The library is unchanged.`,
+      diagnostics: plan.diagnostics,
+    };
+  }
+
+  let verified: AppState;
+  try {
+    const written = await readStoredV4Root(input.storage);
+    if (!written) throw new Error('missing root');
+    verified = await hydrateLearningState(written, input.storage);
+  } catch {
+    await recoverSnapshot(input.storage, { now });
+    await discardSnapshot(input.storage, root);
+    return {
+      status: 'failed',
+      reason: 'The migrated library did not read back. The previous library was restored.',
+      diagnostics: { ...plan.diagnostics, failed: 1, recovered: 1 },
+    };
+  }
+  if (!preservedFieldsEqual(before, verified)) {
+    await recoverSnapshot(input.storage, { now });
+    await discardSnapshot(input.storage, root);
+    return {
+      status: 'failed',
+      reason: 'The migration changed a due date, a counter or another preserved value. The previous library was restored.',
+      diagnostics: { ...plan.diagnostics, failed: 1, recovered: 1 },
+    };
+  }
+
+  const storedRoot = (await input.storage.getItem(V4_ROOT_KEY))?.length ?? nextRootBytes;
+  return {
+    status: 'migrated',
+    diagnostics: plan.diagnostics,
+    bytes: afterBytes - beforeBytes,
+    rootBytes: storedRoot,
+    chunkBytes: chunkPlan?.chunkBytes ?? 0,
+    ms: Date.now() - started,
+    chunks,
+  };
 }
 
 function emptyState(now: Date): AppState {

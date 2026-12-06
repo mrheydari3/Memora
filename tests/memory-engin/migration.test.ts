@@ -253,3 +253,74 @@ test('a v3-origin store migrates its rated words and labels the reviewless ones'
     assert.equal(after.memory[wordId]!.due, memory.due, `due changed for ${wordId}`);
   }
 });
+
+test('a chunked store migrates for real, reusing unchanged review chunks', async () => {
+  const { storage, engine } = await load('F3');
+  const before = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
+  const result = await migrateStoredEngine({ storage, engine, now: NOW, budgetBytes: 64 * 1024 * 1024 });
+  assert.equal(result.status, 'migrated', JSON.stringify(result));
+  if (result.status !== 'migrated') return;
+  assert.ok(result.chunks.memoryChunks > 0);
+  assert.ok(result.chunks.reviewChunks > 0);
+  assert.equal(result.chunks.chunksWritten, result.chunks.memoryChunks);
+  assert.equal(result.chunks.chunksReused, result.chunks.reviewChunks);
+
+  const after = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
+  assert.equal(after.engine?.id, 'FSRS-7');
+  assert.deepEqual(after.reviews, before.reviews);
+  for (const [wordId, memory] of Object.entries(before.memory)) {
+    assert.equal(after.memory[wordId]!.due, memory.due, `due changed for ${wordId}`);
+    assert.equal(after.memory[wordId]!.reps, memory.reps);
+    assert.equal(typeof after.memory[wordId]!.stabilityFast, 'number');
+  }
+
+  const second = await migrateStoredEngine({ storage, engine, now: NOW, budgetBytes: 64 * 1024 * 1024 });
+  assert.equal(second.status, 'already-migrated');
+
+  assert.equal((await undoEngineMigration({ storage, now: NOW })).status, 'undone');
+  const restored = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
+  assert.equal(restored.engine, undefined);
+  for (const [wordId, memory] of Object.entries(before.memory)) {
+    assert.equal(restored.memory[wordId]!.due, memory.due);
+    assert.equal(restored.memory[wordId]!.stabilityFast, undefined);
+  }
+});
+
+test('the 6,080-word store is refused at the 5 MiB floor before writing', async () => {
+  const { storage, engine } = await load('F4');
+  const digest = storage.digest();
+  const result = await migrateStoredEngine({ storage, engine, now: NOW });
+  assert.equal(result.status, 'insufficient-capacity', JSON.stringify(result));
+  if (result.status !== 'insufficient-capacity') return;
+  assert.ok(result.requiredBytes > 3 * 1024 * 1024, `required ${result.requiredBytes}`);
+  assert.ok(result.requiredBytes < STORAGE_BUDGET_BYTES);
+  assert.equal(storage.digest(), digest);
+  assert.equal(storage.map.has(V4_SNAPSHOT_KEY), false);
+});
+
+test('the 6,080-word store migrates when the device has the room', async () => {
+  const { storage, engine } = await load('F4');
+  const before = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
+  const result = await migrateStoredEngine({ storage, engine, now: NOW, budgetBytes: 64 * 1024 * 1024 });
+  assert.equal(result.status, 'migrated', JSON.stringify(result));
+  if (result.status !== 'migrated') return;
+  assert.equal(result.diagnostics.migrated, 6080);
+  assert.equal(result.diagnostics.legacy, 0);
+  assert.equal(result.chunks.reviewChunks, 183);
+  assert.equal(result.chunks.chunksReused, 183);
+  const after = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
+  assert.deepEqual(after.reviews, before.reviews);
+  for (const [wordId, memory] of Object.entries(before.memory)) {
+    assert.equal(after.memory[wordId]!.due, memory.due, `due changed for ${wordId}`);
+  }
+});
+
+test('a chunk write failure leaves the chunked store byte-identical', async () => {
+  const { storage, engine } = await load('F3');
+  const digest = storage.digest();
+  storage.failOn = (key) => key.includes(':c:');
+  const result = await migrateStoredEngine({ storage, engine, now: NOW, budgetBytes: 64 * 1024 * 1024 });
+  assert.equal(result.status, 'failed', JSON.stringify(result));
+  storage.failOn = null;
+  assert.equal(storage.digest(), digest);
+});
