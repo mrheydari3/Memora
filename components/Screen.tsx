@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Edge } from 'react-native-safe-area-context';
 import type {
   NativeScrollEvent,
@@ -83,7 +83,7 @@ type ScreenProps = {
  */
 export function Screen({
   children,
-  edges = ['top'],
+  edges = ['top', 'left', 'right'],
   className = '',
   header,
   footer,
@@ -130,6 +130,7 @@ export function Screen({
     opacityFloor: 1,
   });
   const screenRef = useRef<React.ComponentRef<typeof SafeAreaView>>(null);
+  const insets = useSafeAreaInsets();
 
   // The attribute, not just aria-hidden, is what removes the shell from the web
   // tab order. Cleanup restores it when the dialog closes or the route changes.
@@ -213,7 +214,10 @@ export function Screen({
             children
           )}
         </Animated.View>
-        {footer}
+        {/* A fixed footer carries the home-indicator inset itself: the screen's
+            safe-area edges cover the notch and the side cuts, while a route with
+            no floating tab bar still keeps its last control above the indicator. */}
+        {footer ? <View style={{ paddingBottom: insets.bottom }}>{footer}</View> : null}
       </View>
     </SafeAreaView>
   );
