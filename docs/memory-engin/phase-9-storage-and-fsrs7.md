@@ -167,7 +167,10 @@ Both were run at all three sizes; no extrapolation is used.
 
 ## What is not done, and why
 
-- **No visible switch.** Activation is a verified storage operation with no screen.
+- **No visible switch.** *(Done after this page: see
+  [phase-9-activation-ui.md](phase-9-activation-ui.md) — Settings → Memory engine,
+  with the copy and the device test script.)* Activation was a verified storage
+  operation with no screen.
   Adding a learner-facing one-time switch is a surface change (and a new user-visible
   decision) that this phase did not include; until it exists, his library stays on
   FSRS-6 and nothing is silently migrated.
