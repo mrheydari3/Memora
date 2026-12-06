@@ -281,15 +281,16 @@ Severity meaning used here:
 
 ## Area 2 — Learning engine integrity
 
-| ID | Severity | Title | Confirmed by |
-| --- | --- | --- | --- |
-| D-2.1 | High | Matching rounds accept arbitrary ids and inflate completion | code |
-| D-2.2 | High | Answer correctness is supplied by the caller | code |
-| D-2.3 | Medium | Undo after a finished session duplicates study time | code |
-| D-2.4 | Medium | The daily new-word goal gates nothing | code |
-| D-2.5 | Medium | One unknown word id discards a whole restored session | code |
-| D-2.6 | Low | The review allowance reopens at local midnight mid-session | code |
-| D-2.7 | Low | A choice step can be answered by typing a shared gloss | code |
+| ID | Severity | Title | Confirmed by | Batch 2 |
+| --- | --- | --- | --- | --- |
+| D-2.1 | High | Matching rounds accept arbitrary ids and inflate completion | code | Fixed |
+| D-2.2 | High | Answer correctness is supplied by the caller | code | Fixed |
+| D-2.3 | Medium | Undo after a finished session duplicates study time | code | Corrected: not reproducible |
+| D-2.4 | Medium | The daily new-word goal gates nothing | code | Blocked on product decision |
+| D-2.5 | Medium | One unknown word id discards a whole restored session | code | Fixed |
+| D-2.6 | Low | The review allowance reopens at local midnight mid-session | code | Clarified: by design |
+| D-2.7 | Low | A choice step can be answered by typing a shared gloss | code | Fixed |
+| D-2.8 | Medium | Every scored answer double-counts its per-word counters | test | Fixed (found in Batch 2) |
 
 ### D-2.1 — Matching rounds accept arbitrary ids and inflate completion
 
@@ -407,6 +408,63 @@ Severity meaning used here:
   match.
 - **Why it matters:** low frequency, but it silently attributes a correct answer to the wrong word's
   option text in the ledger.
+
+## Batch 2 outcome
+
+Fixed: `D-2.1`, `D-2.2`, `D-2.5`, `D-2.7`, and the newly found `D-2.8`. Two register claims did not
+survive their own reproduction and are corrected here rather than "fixed" to look resolved.
+
+### D-2.1, D-2.2, D-2.7 — one boundary
+
+- `attemptMatch(state, results)` accepts a round only when the ids are a permutation of
+  `step.pairs`: every id present, each once, nothing foreign, exactly `pairs.length` results. It
+  credits `done` by the number of accepted pairs, not the size of the step.
+- `attemptAnswer(state, submission)` resolves the answer inside the engine. A choice takes an option
+  id and derives `correct` from that option; a typed answer goes through `evaluateText`. A
+  submission that resolves to no option is rejected with `invalid-option`; the state object is
+  returned untouched.
+- `D-2.7` follows from the same boundary: the UI path submits ids only, so a shared gloss can no
+  longer be typed into a choice and attributed to the first matching option. Text lookup survives
+  only on the legacy shim, which no production caller uses.
+- Rejection is typed, not thrown: `EngineResult` is `{ ok: true, state }` or
+  `{ ok: false, reason, state }` with a closed reason union (`no-session`, `session-finished`,
+  `wrong-step`, `unknown-word`, `invalid-option`, `invalid-answer`, `duplicate-answer`,
+  `round-incomplete`, `round-invalid`, `not-revealed`, `nothing-to-undo`).
+
+### D-2.5 — recovery, not the answering path
+
+`prepareSession(state)` drops steps whose word id is no longer bundled, recomputes `total` from the
+surviving steps, and discards the session only when nothing usable remains. It runs on load and on
+adoption of a foreign root. The typed entry points reject an unanswerable card instead of discarding
+the session. The legacy shims (`submitAnswer`, `submitMatchRound`, `rateReview`) keep their historical
+discard so existing call sites and their tests are unchanged; no app code calls them.
+
+### D-2.3 — corrected, not fixed
+
+The register claimed that undoing after a finished session duplicates `studyLog`. It cannot:
+`advance()` calls `finishSession()`, which sets `session: null`, so `undoLastReview` has no session to
+reopen and returns the state unchanged. There is no duplication path, and the planned "finished
+guard" would be dead code. What was worth hardening is done: the undo entry now records the exact
+answer key and ledger row id, so undo removes the row this step wrote and restores that memory record
+only, and a second undo targets the previous step rather than re-applying the same one. Tests:
+three-step undo (red before the keying, green after) and a finish-then-undo control asserting one
+`studyLog` row.
+
+### D-2.6 — by design, documented
+
+The allowance is a calendar-day cap, recomputed at build time from the ledger. A review built at 23:55
+runs to completion; a new session started after midnight draws on the new day's allowance, which is
+what "N reviews a day" means. The register's "same continuous sitting exceeds the cap" is a new day,
+not a bypass. Changing it (rolling 24h, or a session-level cap) alters a product rule and needs Hadi,
+so it is recorded as clarified rather than silently changed.
+
+### D-2.8 — found while proving D-2.1
+
+`recordAnswer` built the next memory with `exposures + 1`, `correct + 1`, `wrong + 1` and then passed
+it to `rateMemory`, which applies the same three increments itself. Every scored answer counted twice:
+a single correct choice left `exposures: 2, correct: 2`. Practice was unaffected (it returns early).
+Fixed by passing the sanitized current record to `rateMemory` and deleting the duplicate increments.
+Weakness scoring, the per-word counters and the "words seen" figures were all inflated by it.
 - **Planned fix:** accept only option ids at the boundary (pairs with D-2.2), which removes the
   ambiguity entirely.
 - **Proving test:** `session.test.ts` — duplicate gloss options; assert text input cannot resolve to
