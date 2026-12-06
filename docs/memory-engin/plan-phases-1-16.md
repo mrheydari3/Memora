@@ -85,7 +85,8 @@ Switch live scheduling to FSRS-7 through the adapter. Store the full model state
 including `stabilityFast`. No conversion of FSRS-6 state
 ([ADR 0002](adr/0002-fsrs-7-adoption.md)). Interval previews, retrievability and
 rollback are re-derived from the new model and their labels keep their current
-format.
+format. The policy is FSRS-7 as published, including a 57-day first Easy: no
+clamp and no FSRS-6 branch ([ADR 0007](adr/0007-easy-interval-policy.md)).
 
 **Exit criteria:** golden-number tests for FSRS-7 replace the FSRS-6 goldens with
 values generated from the pinned package and reviewed; every surface that reads
@@ -106,7 +107,11 @@ no-op; the learner-visible report exists and is honest about moved numbers.
 
 Move every growing collection out of the root; segment the ledger by sequence;
 keep the per-answer write budget ([ADR 0004](adr/0004-storage-and-ledger-growth.md)).
-Cross-tab merge works on ledger heads.
+Cross-tab merge works on ledger heads. This is the gate for sustained web use
+at the worst case, not tidying: Phase 3 measured one answer adding 576 B net at
+6,080 words and 18,250 reviews, which leaves ≈1,166 answers under the 5 MiB
+floor, and the root collections (lessons, practice results, study log) are what
+have to move to buy it back.
 
 **Exit criteria:** one answer at worst case writes ≤ touched chunks + a root
 under 64 KB, measured by `npm run baseline:engine`; total bytes at 6,080 words

@@ -81,12 +81,47 @@ the start of the last batch, not to the pre-migration store — the honest cost 
 not holding 3.4 MB transiently. No cap is applied silently: the refusal always
 reports `requiredBytes` and `freeBytes`.
 
-## Easy on a new card
+## Easy on a new card — decided
 
-See `decision-easy-new-card.md`: 9 days today versus 57 on FSRS-7, what the first
-two weeks feel like, the three options and the recommendation (clamp the first
-Easy to 21 days). Migration keeps due dates; the change bites only future
+See `decision-easy-new-card.md` for the numbers (9 days today versus 57 on
+FSRS-7), what the first two weeks feel like, and the three options that were on
+the table.
+
+**Decided: accept FSRS-7 as published.** No clamp, no FSRS-6 branch for a
+first-time card, no dual path ([ADR 0007](adr/0007-easy-interval-policy.md)). The
+21-day clamp this phase recommended was withdrawn, not deferred, when the owner
+took the decision — his reason being that this is a new app with no users, so
+there is no existing learner behaviour to protect and the engine should be the
+model as designed. Migration keeps due dates; the change bites only future
 ratings.
+
+## After the decision: what stays switched off, and why
+
+Nothing in this phase is activated, and the decision does not change that. The
+order is deliberate:
+
+- Wiring `migrateStoredEngine` into load now would put FSRS-7 fields on records
+  that `rateMemory` still advances with FSRS-6. That is precisely the ambiguous
+  evidence [ADR 0002](adr/0002-fsrs-7-adoption.md) forbids: two models writing
+  one ledger, with the stored model stamp claiming the newer one. It would also
+  make Phase 5's replay start from a mixed origin.
+- The migration's trigger belongs in the same change as the per-record routing
+  through the adapter — Phase 5 — so a record is never migrated without the
+  engine that will rate it next.
+- The owner's own store is the only store in existence, so there is nothing to
+  lose by waiting one phase. Running the migration against it today is a single
+  call and reversible through its `engine-migration` recovery snapshot, but it
+  is his data and his call; nothing here does it automatically.
+
+One part of the migration can be left unimplemented for good rather than for
+now: the **web batch-split** (4 × ~1,520 words, one plan → snapshot → swap per
+batch). It exists only for a 5 MiB `localStorage` store, its undo would cover
+only the last batch, and its real remedy — re-creatable data, an export/import,
+blast the root — is simpler than four half-migrations. The capacity refusal
+stays, because it is three lines and it reports `requiredBytes` against
+`freeBytes` instead of pretending. Phase 3's measurements also move the real web
+constraint: it is no longer the migration's transient double, it is per-answer
+growth, which Phase 7 owns.
 
 ## Checks for this head
 
@@ -125,5 +160,7 @@ ratings.
   switch, and boot the FSRS-7 adapter when `learning.engine` is present.
 - Per-record engine routing in `services/engines/memory.ts`, so migrated records
   rate on FSRS-7 and labelled legacy records stay on FSRS-6.
-- Apply the Easy decision once Hadi chooses; it is a scheduling policy change,
-  not part of the migration.
+- The Easy decision is taken — FSRS-7 as published, no clamp
+  ([ADR 0007](adr/0007-easy-interval-policy.md)) — so there is nothing to apply
+  here. The two bullets above are Phase 5's work, and they are why the migration
+  stays switched off until then.
