@@ -103,6 +103,12 @@ unreplayed cards keep their queue position and earn state on the next answer.
 failure mid-migration (F8 shape) leaves the old root live; a second run is a
 no-op; the learner-visible report exists and is honest about moved numbers.
 
+The backfill half is built ([phase-4.md](phase-4.md)): call `backfillLedger` with
+a measured budget and the booted engine, and `replay.verified` is the acceptance
+proof. Its honest answer on a device at the 5 MiB floor is a refusal — F4 needs
+4,439,580 B with 672,587 B free — so this phase has to decide what a full store
+does about history (keep it, or wait for Phase 7). It may not truncate it.
+
 ## 7 — Storage integrity: segmented ledger, bounded root
 
 Move every growing collection out of the root; segment the ledger by sequence;
@@ -111,7 +117,9 @@ Cross-tab merge works on ledger heads. This is the gate for sustained web use
 at the worst case, not tidying: Phase 3 measured one answer adding 576 B net at
 6,080 words and 18,250 reviews, which leaves ≈1,166 answers under the 5 MiB
 floor, and the root collections (lessons, practice results, study log) are what
-have to move to buy it back.
+have to move to buy it back. Phase 4 added the two numbers a segmented ledger
+has to be measured against: a backfilled row costs 214 B of store, and the chunk
+index costs ≈45 B of root per 100 rows (8.3 KB of root for F4's 183 chunks).
 
 **Exit criteria:** one answer at worst case writes ≤ touched chunks + a root
 under 64 KB, measured by `npm run baseline:engine`; total bytes at 6,080 words
