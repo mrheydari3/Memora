@@ -1,31 +1,27 @@
 # Memora v4 bug register
 
 Baseline: `2cca58c2d555d1f900392522d3a01cb380f9a2b6`
-Status in this document is the **Phase Zero baseline classification**. Phase One
-entries are updated in place only when the implementation and regression evidence
-exist.
+Final tree: `27c0dec93328ac810d5201a6ba3f8d5ff840ff48` plus the Phase Ten
+regression commits. Status in this document is the **final Phase Ten
+classification**, not the Phase Zero baseline.
 
 Status vocabulary:
 
-- **CONFIRMED** — source/control-flow evidence establishes the defect; not
-  necessarily reproduced in a browser.
-- **REPRODUCED** — a concrete run produced the stated wrong result.
-- **CONDITIONAL** — real only under a stated environmental or data condition.
+- **FIXED** — implementation and regression evidence exist on this branch.
 - **INTENTIONAL** — deliberate product/engineering behavior, disclosed in the UI.
-- **ALREADY FIXED** — present in the brief but no longer present at baseline.
 - **NOT REPRODUCIBLE** — inspection or an attempted reproduction did not find the
   claimed behavior.
+- **CONDITIONAL-OPEN** — reproducible only under a stated condition, with the
+  condition still open. There are none at Phase Ten.
 
-## Classification summary
+## Final classification summary
 
 | Status | Count | Bug IDs |
 | --- | ---: | --- |
-| CONFIRMED | 28 | 01–08, 12–16, 18, 21–23, 25, 27–36 |
-| REPRODUCED | 1 | 09 |
-| CONDITIONAL | 5 | 10, 17, 19, 24, 26 |
+| FIXED | 34 | 01–10, 12–19, 21–36 |
 | INTENTIONAL | 1 | 20 |
-| ALREADY FIXED | 0 | — |
 | NOT REPRODUCIBLE | 1 | 11 |
+| CONDITIONAL-OPEN | 0 | — |
 | **Total** | **36** | |
 
 Severity is a delivery priority, not a claim about exploitability: **Critical**
@@ -34,20 +30,29 @@ recovery, or safety behavior is wrong; **Medium** means a functional or trust
 defect with a workaround; **Low** means documented cleanup or a deliberate
 limitation.
 
-## Phase One result
+## Phase Ten result
 
-Phase One implemented BUG-01, BUG-02, and BUG-34 on `repair/v4-audit`. Their
-status remains the baseline classification above; resolution evidence is
-recorded in each entry and in
-[repository-audit.md](./repository-audit.md#10-phase-one-result-on-the-repair-branch).
-Later phases record their resolution evidence and status in each entry.
+All 36 entries were reconciled against the current code and the final gates on
+2026-12-06. There are **34 fixed, one intentional, one not reproducible, zero
+conditional-open**. Phase Ten re-ran the implementation and regression evidence
+for BUG-01, BUG-02 and BUG-34, which the baseline had left `CONFIRMED` even
+though Phase One had implemented them; that stale classification is corrected
+here. Every fixed entry names the commit that closed it. BUG-11 was not
+reproduced by inspecting every `void load()` call site, and BUG-20 remains a
+disclosed product choice, not a defect.
+
+Verification counts quoted inside an entry are the counts at that entry's
+commit, not the Phase Ten totals. The current totals are unit 377, surfaces 11,
+fixtures 13, design 61 files, e2e 119, boot/production flow 18, and Firefox/
+WebKit smoke 22. They are recorded in
+[regression-report.md](regression-report.md).
 
 ## Register
 
 ### BUG-01 — Incomplete Vercel build configuration
 
 - **Severity:** High
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `vercel.json:1-9`, `package.json`, `docs/deployment.md`
 - **Reproduction:** Inspect `vercel.json`; it contains only a rewrite. Run a
   Vercel build with no project-level build command and observe that the
@@ -61,19 +66,20 @@ Later phases record their resolution evidence and status in each entry.
   not pinned.
 - **Root cause:** deployment configuration was treated as a hosting detail
   rather than a checked source file.
-- **Implemented solution:** Phase One adds an explicit Vercel contract and a
+- **Implemented solution:** `f9c844e` adds an explicit Vercel contract and a
   Node engine constraint.
-- **Regression test:** deployment configuration assertions plus the production
-  export and deep-link checks.
-- **Verification:** deployment spec passes; `npm run build:web` and
-  `npm run deploy:prepare` pass. No production Vercel deployment is authorized.
+- **Regression test:** `tests/boot/deployment.spec.ts` plus the production export
+  and deep-link checks.
+- **Verification:** Phase Ten clean install and boot **18/18** pass, including the
+  deployment assertions; `npm run build:web` and `npm run deploy:prepare` pass
+  on the final tree. No production Vercel deployment is authorized.
 - **Remaining limitation:** Vercel's hosted build was not run without project
   credentials.
 
 ### BUG-02 — Fragmented application initialization
 
 - **Severity:** High
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `app/_layout.tsx:55-84`, `app/(tabs)/home.tsx:62-72`,
   `app/(tabs)/review.tsx:32-39`, `app/(tabs)/practice.tsx:73-81`,
   `app/session.tsx:43-69`, `app/level/[code].tsx:31-35`,
@@ -89,15 +95,18 @@ Later phases record their resolution evidence and status in each entry.
   coordinated error or recovery state and no startup timeout.
 - **Root cause:** incremental route migration left each screen responsible for
   its own store lifecycle.
-- **Implemented solution:** Phase One moves both store loads into the root
+- **Implemented solution:** `9600f18` moves both store loads into the root
   startup gate, prevents route mounting until both succeed, and adds a timed
   error/retry state.
-- **Regression test:** startup gate test plus the full browser suite; each route
-  now starts from hydrated state.
-- **Verification:** `tests/e2e/startup.spec.ts` passes; full e2e is **86/86** and
-  the production boot suite is **6/6**; `npx tsc --noEmit` and `npm test` pass.
-- **Remaining limitation:** migration failures still reuse the cached migration
-  promise until BUG-04 is repaired in Phase Two.
+- **Regression test:** `tests/e2e/startup.spec.ts` holds hydration open in the dev
+  harness and checks that no route body exists before the gate opens; the boot
+  suite exercises real cold tabs and deep links under 4× CPU.
+- **Verification:** Phase Ten clean install: `tests/e2e/startup.spec.ts` passes;
+  full e2e **119/119**; production boot **18/18**; `npx tsc --noEmit` and
+  `npm test` pass.
+- **Remaining limitation:** the dev-only hydration seam is what makes the
+  mid-hydration paint observable; production is verified by the boot deep-link
+  tests and the production-flow spec.
 
 ### BUG-03 — Active sessions can be overwritten
 
@@ -237,7 +246,8 @@ Later phases record their resolution evidence and status in each entry.
 - **Actual:** the builder only slices the queue by `dailyReviewLimit`; it never
   subtracts today's scheduled reviews.
 - **Root cause:** the limit is read as a session-size setting.
-- **Implemented solution:** `reviewPlan()` in `services/engines/session.ts` now
+- **Implemented solution:** `9306e8a`; `reviewPlan()` in
+  `services/engines/session.ts` now
   derives one plan from the due queue and the scheduled `review` events whose
   local day is today. It exposes `due`, `used`, `allowance`, `sessionSize` and
   the exact ids. `buildReviewSession()`, the Review screen and `overview()` all
@@ -295,7 +305,7 @@ Later phases record their resolution evidence and status in each entry.
 - **Actual:** the scheduled queue is not changed, but introduction progress and
   new-word metrics are changed.
 - **Root cause:** practice and lesson paths share the introduction update.
-- **Implemented solution:** `recordAnswer()` now splits scored and unscored
+- **Implemented solution:** `9306e8a`; `recordAnswer()` now splits scored and unscored
   paths. Practice increments only `exposures`, `correct` and `wrong`; it never
   assigns `introducedAt`, never reports a first introduction, and never calls
   the scheduler. A practice-only record therefore stays `New` with zero reps,
@@ -586,8 +596,9 @@ Later phases record their resolution evidence and status in each entry.
 - **Expected:** display and button use the actual session size.
 - **Actual:** `dueCount` is uncapped; `buildReviewSession` caps.
 - **Root cause:** two different count derivations.
-- **Implemented solution:** the Review screen, primary button, due-queue meta
-  and `buildReviewSession()` now all read `reviewPlan().sessionSize` and the
+- **Implemented solution:** `9306e8a`; the Review screen, primary button,
+  due-queue meta and `buildReviewSession()` now all read
+  `reviewPlan().sessionSize` and the
   same `ids`; `overview()` exposes the same allowance for Home. The FSRS
   scheduling path was separately hardened: previews and actual grades are
   tested at one instant, overdue cards retain history, New cards get the
@@ -860,7 +871,7 @@ Later phases record their resolution evidence and status in each entry.
 ### BUG-33 — Startup screen shows diagnostic success via predetermined timers
 
 - **Severity:** Medium
-- **Status:** FIXED in Phase Nine
+- **Status:** FIXED
 - **Affected:** `public/index.html` (former boot CSS, markup and inline timers)
 - **Reproduction:** Load `/` and watch. At fixed 280/720/1120/1580/2600 ms the
   screen changed to “Neural baseline locked,” “PASSED,” “Zero Telemetry,”
@@ -868,8 +879,8 @@ Later phases record their resolution evidence and status in each entry.
 - **Expected:** neutral loading copy or real measured startup states.
 - **Actual:** predetermined diagnostic success claims and stale `SYSTEM v3.2.0`.
 - **Root cause:** the marketing-style boot animation was left in the document.
-- **Implemented solution:** neutral copy, no percentage or success claim, and a
-  readiness hand-off. `RootLayout` writes
+- **Implemented solution:** `2dfdde5`; neutral copy, no percentage or success
+  claim, and a readiness hand-off. `RootLayout` writes
   `documentElement.dataset.memoraReady="true"` after `AppSplash` hands over (or
   an error is shown); the document polls that attribute and leaves. The fixed
   2.6 s timer, Fast Boot and Re-run Pre-flight controls are gone. There is no
@@ -877,15 +888,15 @@ Later phases record their resolution evidence and status in each entry.
 - **Regression test:** `tests/boot/mount.spec.ts` rejects the old diagnostics and
   timer attributes and proves the layer leaves after the readiness attribute;
   `tests/e2e/phase9.spec.ts` keeps the large-history fixture.
-- **Verification:** boot suite 15/15; e2e 119/119; measured startup
+- **Verification:** Phase Ten boot suite **18/18**; e2e 119/119; measured startup
   3,476 → 1,656.5 ms on the exported build. See
-  `docs/audit/phase9-performance.md`.
+  `docs/audit/performance-report.md`.
 - **Remaining limitation:** no phone or throttled-network startup measurement.
 
 ### BUG-34 — Automated browser startup bypass
 
 - **Severity:** High
-- **Status:** CONFIRMED
+- **Status:** FIXED
 - **Affected:** `public/index.html:831-839`, `tests/boot/mount.spec.ts:52-80`
 - **Reproduction:** Open the production document in Playwright without
   `?boot=1`. `navigator.webdriver` is true, so the launch layer is removed
@@ -895,13 +906,13 @@ Later phases record their resolution evidence and status in each entry.
   no bypass.
 - **Actual:** the document has a deliberate `navigator.webdriver` bypass.
 - **Root cause:** test-speed escape hatch placed in production HTML.
-- **Implemented solution:** Phase One removes the bypass and the query escape;
+- **Implemented solution:** `dbef49f` removes the bypass and the query escape;
   browser helpers wait for the real launch layer before interacting.
-- **Regression test:** boot suite runs the normal URL and asserts the real hold;
-  e2e helper waits for real startup.
-- **Verification:** boot suite **6/6** and full browser suite **86/86** at the
-  Phase One tree; the production document no longer contains
-  `navigator.webdriver`.
+- **Regression test:** boot suite runs the normal URL and asserts the real hold
+  and removal; the e2e helper waits for real startup.
+- **Verification:** Phase Ten boot **18/18** and full browser suite **119/119**;
+  the production document contains neither `navigator.webdriver` nor
+  `?boot=1`.
 - **Remaining limitation:** real iOS/PWA startup remains unverified.
 
 ### BUG-35 — Outdated offline test route
@@ -955,7 +966,9 @@ Later phases record their resolution evidence and status in each entry.
   the statistics functions; no production browser was modified for these
   investigations.
 - No bug is marked ALREADY FIXED at baseline.
-- The five conditional items are not downgraded to “not a bug”: they are real
-  under the stated conditions and need tests before any repair is accepted.
-- A green existing suite is not evidence that these entries are absent. The
-  existing tests miss every one of the critical data-loss paths above.
+- The five baseline conditional items (10, 17, 19, 24, 26) were each made
+  unconditional and repaired; their entries record the condition and the
+  regression that now runs without it.
+- A green existing suite at baseline was not evidence that these entries were
+  absent. The final tally is backed by the Phase Ten gates and the per-entry
+  regressions, not by the original green suite.

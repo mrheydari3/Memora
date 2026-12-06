@@ -29,7 +29,8 @@ npm run build:web
 ```
 
 The measured 4.0 results are in [testing.md](testing.md). Release status,
-including what remains unverified, is in [release-gate.md](release-gate.md).
+including what remains unverified, is in
+[audit/release-readiness.md](audit/release-readiness.md).
 
 ## 2. Build the export
 
@@ -165,9 +166,12 @@ See [storage-v4-migration.md](storage-v4-migration.md).
 
 ## 8. Release boundary
 
-There are **no unresolved blockers**; see [release-gate.md](release-gate.md).
-Memora 4.0 deploys as a web/PWA build. No Android device, native package or
-store submission is required.
+The branch is **GO for merge review** and **NO-GO for immediate deploy**
+until the owner decides and a real iPhone/Safari/PWA check is run; see
+[audit/release-readiness.md](audit/release-readiness.md). Memora 4.0 deploys as
+a web/PWA build. No Android device, native package or store submission is
+required.
 
-Firefox/WebKit and real screen-reader runs remain unverified, not blocked. The
+Firefox and WebKit passed a navigation/statistics smoke against the export;
+their full suite, a real screen reader and a physical iPhone were not run. The
 current b-amooz glosses are provisional and will be rewritten and edited.

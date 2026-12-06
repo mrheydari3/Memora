@@ -56,12 +56,12 @@ Current navigation evidence on the Expo web build:
 | Spec | Result |
 | --- | --- |
 | `tests/e2e/shell.spec.ts` | 7/7 — five tabs, Settings drill-down, dictionary from Home/Learn, level/lesson/word deep links, refresh, browser back, 1440 rail |
-| `tests/e2e/flows.spec.ts` | 5/5 — Home → review → Results, reload resume, lesson denominator, practice, dictionary |
+| `tests/e2e/flows.spec.ts` | 6/6 — Home → review → Results, reload resume, lesson denominator, practice, dictionary, quota failure |
 | `tests/e2e/tab-bar-gestures.spec.ts` | 5/5 — drag, cancel, release outside, RTL origin |
 | `tests/e2e/a11y.spec.ts` | 24/24 — tab names/selected state, no Settings tab, axe on 18 routes, route keyboard pass, 44px targets, 200% text |
 
-`npx tsc --noEmit`: 0 errors. Unit suite: **319/319**. Full Playwright suite:
-**85/85**. The standalone keyboard spec was folded into `a11y.spec.ts`; its
+`npx tsc --noEmit`: 0 errors. Unit suite: **377/377**. Full Playwright suite:
+**119/119**. The standalone keyboard spec was folded into `a11y.spec.ts`; its
 keyboard assertion covers Home → review → Results → Home with a visible focus
 stop at every action.
 
@@ -94,7 +94,7 @@ the web build:
 
 | Spec | Result |
 | --- | --- |
-| `tests/e2e/flows.spec.ts` | 5/5 — Home → review → Results, reload resume, lesson denominator, practice, dictionary |
+| `tests/e2e/flows.spec.ts` | 6/6 — Home → review → Results, reload resume, lesson denominator, practice, dictionary, quota failure |
 | `tests/e2e/home-experience.spec.ts` | 10/10 — recommendation states and 320/1280 layout |
 | `tests/e2e/quiz-result.spec.ts` | 3/3 — Results route, direct reload, empty state |
 | `tests/e2e/statistics.spec.ts` | 4/4 — stored totals, post-session update, empty, responsive |
@@ -104,5 +104,6 @@ They share `tests/e2e/v4.ts`, which seeds only bundled curriculum ids.
 ## Release boundary
 
 Chromium web is verified. There are no public-release blockers; see
-[release-gate.md](release-gate.md). Firefox/WebKit are unverified, not failed.
+[release-gate.md](release-gate.md). Firefox/WebKit passed a navigation smoke;
+real iOS Safari remains unverified, not failed.
 Memora 4.0 ships as web/PWA, so no native-device rendering is required.

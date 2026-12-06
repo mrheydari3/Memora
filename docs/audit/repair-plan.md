@@ -8,7 +8,9 @@ production export and, at most, an explicitly authorized preview are the limit.
 
 The register is the authority for individual bug evidence:
 [bug-register.md](./bug-register.md). This plan sequences the work, records
-dependencies, and states what will count as done.
+dependencies, and states what will count as done. Gate counts inside a phase
+outcome are historical at that phase's commit; the final Phase Ten table is the
+current result.
 
 ## Principles
 
@@ -440,7 +442,7 @@ startup measured 3,476 → 1,656.5 ms and the large 1,000-word/2,000-review
 fixture stayed at 33–83 ms for Statistics/session/answer; `Memora-design-fix.zip`
 is removed and ignored. The prototype is quarantined rather than deleted. Full
 method, bundle numbers and per-file deadness evidence are in
-[`phase9-performance.md`](phase9-performance.md).
+[`performance-report.md`](performance-report.md).
 
 ## Phase Ten — Comprehensive regression
 
@@ -458,24 +460,57 @@ npm run test:e2e
 npm run test:boot
 ```
 
-Browser tests should cover the exported production build. Chromium is available;
-Firefox/WebKit and real iOS Safari/PWA remain limitations unless a real device or
-browser is provided. Every confirmed bug needs a regression test or a documented
-reason why one is impractical.
+Browser tests should cover the exported production build. The normal e2e gate
+drives the dev server (two specs require its hydration seam);
+`tests/boot/production-flow.spec.ts` drives the export through the real flows.
+Firefox and WebKit are installed locally and run a navigation/statistics smoke.
+A real iOS Safari/PWA run is still unavailable. Every confirmed bug needs a
+regression test or a documented reason why one is impractical.
 
 **Acceptance:** all runnable gates pass; failures are reported with their exact
 blocker; no test is skipped to hide a defect; no success is claimed for an
 unrun browser/device; no deploy.
 
+### Outcome (2026-12-06)
+
+`npm ci` was run from the committed lockfile on the pushed tree, then every gate
+was run on that install. Playwright's browser binaries are not npm dependencies;
+they were installed into the config's local path before the boot suite. The
+first boot attempt failed only because those binaries were absent; after the
+install it passed 18/18.
+
+| Gate | Result |
+| --- | --- |
+| `npm ci` | exit 0; 643 packages |
+| `npx tsc --noEmit` | exit 0 |
+| `npm test` | 374 core + 3 service-worker = **377/377** |
+| `npm run test:surfaces` | **11/11** |
+| `npm run test:fixtures` | **13/13** |
+| `npm run check:design` | clean, **61 files** |
+| `npm run test:e2e` | **119/119** on Chromium |
+| `npm run test:boot` | **18/18** on the exported build |
+| `npm run build:web` | exit 0; 90 files, 15,744 KiB |
+| `npm run deploy:prepare` | exit 0; 35 files, 5,248 KiB |
+| Firefox/WebKit smoke | **22/22** (11 each) |
+| Production flow spec | **3/3** |
+
+The full production e2e run was also attempted for evidence: 112/119 passed.
+Four failures were 4-worker contention against the static server and passed
+individually; three were specs that assert development-only behavior (two use
+the `memora:test:hydrate-delay` seam, one asserts that a Metro preview removes a
+service worker). Those are recorded in
+[`regression-report.md`](regression-report.md), not treated as product passes or
+product defects. No test was skipped, weakened or deleted in the gate.
+
 ## Release boundary
 
 This pass does **not** authorize a production deployment. A local export plus
 the deploy-preparation check is the maximum without explicit approval. The
-release-readiness document will be written only after the phases above have
-evidence; green Phase One tests do not establish v4 release readiness.
+decision is in [`release-readiness.md`](release-readiness.md): the branch is a
+**go for merge review**, not a deploy authorization. A real iPhone/Safari/PWA
+run and an explicit owner merge/deploy decision remain outside this branch.
 
 ## Current next task
 
-Phase Nine: BUG-33 plus the repository audit findings listed above on
-`repair/v4-audit`, with a separate commit for each coherent group and no merge
-or deploy.
+None in the audit. The owner decides whether to merge `repair/v4-audit` into
+`main` and, separately, whether to deploy. Do not tag or publish automatically.

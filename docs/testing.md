@@ -23,10 +23,11 @@ Measured on the 4.0 tree:
 | Types | `npx tsc --noEmit` | 0 errors |
 | Unit/domain | `npm test` | 377 passing |
 | Surfaces | `npm run test:surfaces` | 54 surfaces / 22 routes |
-| Browser | `npm run test:e2e` | 118/118 |
-| Production boot | `npm run test:boot` | 15/15 |
+| Browser | `npm run test:e2e` | 119/119 |
+| Production boot + flow | `npm run test:boot` | 18/18 |
 | Export | `npm run build:web` | exit 0 |
-| Design tokens | `npm run check:design` | clean (62 files) |
+| Design tokens | `npm run check:design` | clean (61 files) |
+| Firefox / WebKit smoke | cross-browser config | 22/22 |
 
 `test:e2e` starts Expo on `http://localhost:8081` when `BASE_URL` is unset and
 reuses an already-running server. In CI, set `BASE_URL` to the reserved preview
@@ -102,7 +103,9 @@ npm run test:flows
 
 Config:
 
-- Chromium only, viewport 390×844, dark scheme.
+- Chromium for the full gate, viewport 390×844, dark scheme.
+- `playwright.cross-browser.config.ts` adds Firefox and WebKit for the
+  navigation/statistics smoke; it is separate so the full gate stays one browser.
 - `fullyParallel`, 4 workers by default (`PLAYWRIGHT_WORKERS`).
 - 90s per test, 10s expect timeout.
 - Screenshot diff threshold 2% for the committed statistics baselines.
@@ -130,7 +133,8 @@ Config:
 | `phase6.spec.ts` | 7 | v4 Settings ledger, persisted sound/TTS/whole-card/autoplay switches, Persian fallback, mute, autoplay-off silence, answer sounds and visible async failure |
 | `phase7.spec.ts` | 1 | a Metro preview removes a stale service worker and leaves no owned cache behind |
 | `phase8.spec.ts` | 15 | 22-route axe/44px at 390 and 1440, 320/200% first-paint text, history and cold deep links, sheet focus/Escape/restore, RTL isolation, reduced motion, safe-area meta and landscape, corrupt root, empty states and keyboard rings |
-| **Total** | **118** | |
+| `phase9.spec.ts` | 1 | 1,000-word / 2,000-review history renders without rewriting it |
+| **Total** | **119** | |
 
 `tests/e2e/v4.ts` is the only seeding helper. It writes a valid v4 root with
 reviewed/learning/due words so a test never depends on a previous test’s run.
@@ -139,12 +143,16 @@ scheduled-review figures.
 
 ### Production boot and offline
 
-`npm run test:boot` runs **15/15** against `dist/`. Besides the launch and deep
+`npm run test:boot` runs **18/18** against `dist/`. Besides the launch and deep
 link checks, it drives the real Settings → Offline switch, reloads while online,
 cold-loads under a browser offline context, opens a never-visited route (503),
 turns the cache off and checks registration/cache cleanup, bounds the runtime
 cache at 80 entries, checks stale/standalone/iOS install states, and runs a
-two-build waiting-update flow that removes the previous cache set.
+two-build waiting-update flow that removes the previous cache set. Its
+`production-flow.spec.ts` adds three tests against the export: fresh install,
+lesson/review/reload/Results/Statistics/Settings, a cold deep link and an offline
+cold load. The full 119-test suite remains the dev-server gate because two specs
+use the development-only hydration seam.
 
 ### Practice modes
 
@@ -229,7 +237,7 @@ documented shared focus/rim/sheet primitives; no route exception list exists.
 seeds a 1,000-word / 2,000-review history before the bundle runs, and records
 startup, session, answer and statistics medians in
 `audit/phase9-performance.json` (gitignored). The method, before/after table and
-bundle numbers are in [`audit/phase9-performance.md`](audit/phase9-performance.md).
+bundle numbers are in [`audit/performance-report.md`](audit/performance-report.md).
 
 ## 5. Build verification
 
@@ -248,8 +256,8 @@ not from a bundler estimate.
 
 ## 6. What is not covered
 
-- **Firefox and WebKit** are not in the Playwright projects. Chromium web is the
-  verified browser.
+- **Firefox and WebKit** ran an 11-test navigation/statistics smoke against the
+  export (22/22), not the full 119-test suite. WebKit desktop is not iOS Safari.
 - **Native Android/iOS** apps are not part of the web/PWA release and are not
   run in this repository. The migration test uses a Node storage double and
   validates the web path.
@@ -274,4 +282,4 @@ not from a bundler estimate.
   bounded by entry count, and fonts or pronunciation audio are cached only
   after a page uses them.
 - **Performance** is compared by exported bytes, not by device runtime. See
-  [final-report.md](final-report.md).
+  [audit/final-report.md](audit/final-report.md).

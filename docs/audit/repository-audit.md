@@ -120,9 +120,9 @@ Chromium 156.0.8078.4 (Playwright headless shell)
 macOS arm64
 ```
 
-The README requires Node **22.13+**. The baseline used Node 26.7; the project
-does not currently pin a Node engine in `package.json`. Vercel pinning is part
-of BUG-01.
+The README requires Node **22.13+**. The baseline used Node 26.7. Phase One
+added `engines.node: ">=22.13.0"` to `package.json` (BUG-01); Phase Ten repeated
+`npm ci` on Node 26.7.0 and npm 11.19.0.
 
 ## 5. Reproducible baseline
 
@@ -180,33 +180,35 @@ The production export is 90 files and 15.7 MB uncompressed. The deploy bundle
 strips Metro package assets to 35 files / 5.05 MiB. The old `scripts/perf.mjs`
 was replaced by `scripts/phase9-perf.mjs` (`npm run perf`), which measures the
 current routes and the 1,000-word/2,000-review fixture. Numbers are in
-[`phase9-performance.md`](phase9-performance.md).
+[`performance-report.md`](performance-report.md).
 
-## 7. Startup path as observed
+## 7. Startup path (final)
 
-1. `public/index.html` is served and paints the static boot layer.
-2. Its inline script runs. It removes the layer after fixed timers. It also
-   removes the layer immediately when `navigator.webdriver` is true unless the
-   URL contains `?boot=1` (BUG-34).
-3. React mounts `app/_layout.tsx`. The root waits for the Settings store only.
-4. The route is mounted behind `AppSplash`; each route independently calls
-   `useLearningStore.load()`.
-5. `loadLearningState()` calls `ensureV4Storage()`, which runs migration once and
-   caches the attempt.
-6. `AppSplash` waits for structural text in `[data-testid="screen-body"]`, with
-   its own grace period and 4 s backstop.
+1. `public/index.html` is served and paints the static launch layer.
+2. Its inline script polls `documentElement.dataset.memoraReady`; it has no fixed
+   success sequence and no `navigator.webdriver`/`?boot=1` bypass. A 12 s cap
+   prevents it covering a broken app forever.
+3. React mounts `app/_layout.tsx`; one controller starts Settings and Learning
+   together and owns Loading, Ready, Error and Recovery.
+4. Routes mount only after both stores are ready. A failed load shows a visible
+   “Couldn’t open your library” state with Retry; it never mounts the empty
+   writable store.
+5. `RootLayout` writes `data-memora-ready="true"` after `AppSplash` hands over to
+   real body text, or after a real error is shown.
+6. `AppSplash` waits for structural text in `[data-testid="screen-body"]`; an
+   error bypasses the wait and is shown directly.
 
-The fragmented hydration is BUG-02. The launch state is not centralized: there
-is no single Loading/Ready/Error/Recovery controller for both settings and
-learning. A failed learning load shows a route-specific error at best; several
-routes render default state before hydration.
+This closes the fragmented-hydration and launch-bypass findings (BUG-02/
+BUG-34). The final startup cost is measured at 1,656.5 ms on the local harness,
+not the former 3,476 ms.
 
 ## 8. Evidence boundaries
 
-- Chromium is the only automated browser in this repository. Firefox and WebKit
-  were not run and are not claimed.
+- At baseline Chromium was the only automated browser. Phase Ten ran an
+  11-test navigation/statistics smoke on Firefox 157 and WebKit 27.2 against the
+export: **22/22 pass**. The full 119-test gate remains Chromium-only.
 - The boot suite uses the local headless shell; it is not a real iOS Safari or
-  Android device test.
+  Android device test. No phone run was performed.
 - `200%` checks are CSS text scaling, not browser pinch zoom.
 - No screen reader was driven.
 - No production deployment or Vercel build was performed. The local export and
@@ -214,7 +216,7 @@ routes render default state before hydration.
 - HTTP 200 from the local server is not, by itself, evidence that the React app
   rendered. The boot suite reads structural body text and is the stronger check.
 
-## 9. Baseline verdict
+## 9. Baseline verdict (historical)
 
 The baseline is reproducible and green for typecheck, unit, surface, fixture,
 design-token, browser, export, and deploy-bundle commands. The boot suite has one
@@ -281,3 +283,29 @@ build was run, so BUG-01 is verified at configuration/local-export level only.
   registers the worker directly. It passes, but it does not yet prove the real
   Settings interaction.
 - Production deployment and real-device/PWA verification remain out of scope.
+
+BUG-01, BUG-02 and BUG-34 are now `FIXED` in the final register. The Phase One
+text above is kept as the historical record of what that phase changed; the
+final verification is in section 11 and [regression-report.md](regression-report.md).
+
+## 11. Phase Ten final state
+
+Final tree: `repair/v4-audit` at `27c0dec` plus the Phase Ten commits. The
+branch is not merged and nothing is deployed.
+
+- **Register:** 34 fixed, 1 intentional, 1 not reproducible, 0
+  conditional-open. Every fixed entry names its commit.
+- **Clean install:** `npm ci` exit 0, 643 packages, 8 advisories (6 moderate,
+  1 high, 1 critical; all transitive Expo/tooling records, no project runtime
+dependency added or changed).
+- **Gates:** `tsc` 0; unit 377; surfaces 11; fixtures 13; design 61 files; e2e
+  119; boot 18; production flow 3; Firefox/WebKit smoke 22; build and deploy
+  preparation pass.
+- **Production build:** one JS entry (2,882,813 B), CSS 12,205 B, 90 files /
+  15,744 KiB export; 35 files / 5,248 KiB deploy bundle.
+- **Proven:** Chromium web, Firefox/WebKit navigation smoke, offline cold load
+  on Chromium, local export/deep links, all 36 register entries reconciled.
+- **Not proven:** a real iPhone/iPad or standalone iOS PWA, a screen reader, a
+  throttled network, Vercel's hosted build, and any production deploy.
+
+The decision is [release-readiness.md](release-readiness.md).

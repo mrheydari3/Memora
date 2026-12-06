@@ -10,7 +10,7 @@
   <a href="#run-locally">Quick start</a>
   &nbsp;·&nbsp; <a href="#product">Product</a>
   &nbsp;·&nbsp; <a href="#architecture">Architecture</a>
-  &nbsp;·&nbsp; <a href="docs/final-report.md">4.0 final report</a>
+  &nbsp;·&nbsp; <a href="docs/audit/final-report.md">4.0 final report</a>
   &nbsp;·&nbsp; <a href="CHANGELOG.md">Changelog</a>
 </p>
 
@@ -177,7 +177,7 @@ Start with [docs/design-system.md](docs/design-system.md).
 ## Verification
 
 The 4.0 gate is documented in [docs/testing.md](docs/testing.md); headline
-results are recorded in [docs/final-report.md](docs/final-report.md).
+results are recorded in [docs/audit/final-report.md](docs/audit/final-report.md).
 
 ```text
 TypeScript          0 errors
@@ -201,7 +201,7 @@ ships as a web/PWA app; native devices are outside this release.
 - [Testing](docs/testing.md)
 - [Deployment](docs/deployment.md)
 - [Navigation](docs/navigation-v4.md)
-- [Final report](docs/final-report.md)
+- [Final report](docs/audit/final-report.md)
 - [Release gate](docs/release-gate.md)
 
 ## License

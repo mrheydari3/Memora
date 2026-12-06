@@ -1,339 +1,251 @@
-# Memora 4.0 final report
+# Memora 4.0 audit and repair — final report
 
-**Release identity:** `4.0.0` in `package.json`, `package-lock.json` and
-`app.json`. PWA caches: build-stamped **`memora-v4-shell-*`** and
-**`memora-v4-runtime-*`**, recorded in `dist/sw-meta.json`.
+**Branch:** `repair/v4-audit`
+**Audit baseline:** `2cca58c2d555d1f900392522d3a01cb380f9a2b6`
+**Phase Ten start:** `27c0dec93328ac810d5201a6ba3f8d5ff840ff48`
+**Date:** 6 December 2026
+**Release identity:** `4.0.0`; Expo SDK 58 (`expo ~58.0.22`), React Native
+0.88.1, React 19.3.0.
+**Decision:** [GO for merge review, NO-GO for an immediate deploy](release-readiness.md).
+No merge, tag or production deploy was performed.
 
-**Date:** 5 December 2026. **Status:** build complete, web/PWA release-ready —
-**no unresolved blockers** (section 12).
+## 1. The mission
 
-All numbers below were produced by the commands in sections 10 and 11 on this
-tree, or by the same session’s migration fixture. The v3 comparison uses commit
-`fa20817` in a temporary worktree.
+Audit and stabilize Memora v4 without redesigning it: preserve Nocturne Focus,
+the English UI, Persian RTL content, every word id and user progress, the
+local-first architecture and the approved layouts. Fix confirmed defects with
+regression evidence; disclose what remains unverified. Do not weaken tests, add
+a dependency, change the data shape, or deploy without authorization.
 
----
+The result is not another rewrite. It is the existing 6,080-word course with one
+authoritative engine tree, a checked storage lifecycle, tested session and
+statistics rules, a truthful launch layer, a PWA that fails honestly offline, and
+a clean final regression.
 
-## 1. What shipped
+## 2. What was audited
 
-Memora is now one English → Persian vocabulary course, entirely local-first.
+- **Repository:** routes, components, stores, engines, persistence, PWA, scripts,
+  generated archives, prototype/legacy separation and every source of truth.
+- **Runtime:** TypeScript, unit/domain tests, route manifest, fixtures, design
+  tokens, 119 Chromium e2e tests, the production boot suite, the exported build
+  and the deploy bundle.
+- **User flows:** fresh install, lesson, review, mid-session reload, Results,
+  statistics, settings, cold deep links, offline reload and offline 404/503.
+- **Browsers:** Chromium full gate; Firefox and WebKit smoke. No phone.
+- **The 36-item backlog:** every entry classified, investigated and closed as
+  fixed, intentional, not reproducible or conditional-open.
 
-- **6,080 words** across A1–C1, split into **508 lessons** and **130 units**.
-- **Five destinations:** Home, Learn, Review, Practice, Profile.
-  - Home recommends the next useful action: first lesson, continue, due reviews,
-    goal complete, nothing due, inactive, offline or error.
-  - Learn exposes every level; nothing is locked.
-  - Review runs FSRS-6 on the due queue.
-  - Practice has nine unscored modes: Quick Recall, Reverse Recall, Spelling,
-    Listening, Word Matching, Fill in the Blank, Speed Challenge, Difficult
-    Words and Mixed Practice.
-  - Profile owns progress, statistics, achievements, saved words, difficult
-    words, settings and export.
-- **One session runner** for lessons, reviews and practice, with a fixed
-  denominator, one answer per step, reveal-before-rate, resume after reload and
-  exact undo for reviews.
-- **Offline dictionary** over all 6,080 words in English and Persian, with state
-  and level filters, bookmarks, word detail and pronunciation.
-- **Measured record:** review totals, accuracy, active days, study time, level
-  coverage, seven-day forecast and evidence-backed achievements. No XP or
-  invented score.
-- **Local-first storage:** one versioned v4 root, a backup-first v3 migration
-  and no account, API or cloud database.
-- **Install surface:** PWA manifest, opt-in service worker with build-stamped
-  caches and optional, bounded offline browsing.
+The audit baseline was treated as a hypothesis. Several findings were stale:
+`app/+html.tsx` was shadowed, `scripts/perf.mjs` measured removed v3 routes,
+`services/engines/README.md` named the prototype as the source of truth, and
+BUG-01/02/34 were still marked `CONFIRMED` after Phase One had fixed them.
 
-## 2. What was removed
+## 3. What was found and fixed
 
-The v3 deck/folder/library/study/quiz product is gone, not hidden:
+### Deployment and startup
 
-| Removed | Count |
+- **BUG-01** — Vercel had only a rewrite. `vercel.json` now declares
+  `framework: null`, `npm ci`, `npm run build:web`, `dist` and the SPA rewrite;
+  `engines.node` is pinned. `f9c844e`.
+- **BUG-02** — hydration was scattered across routes. `app/_layout.tsx` owns one
+  startup gate for Settings and Learning, with Loading/Ready/Error/Recovery and
+  a bounded timeout. `9600f18`.
+- **BUG-34** — production HTML had a `navigator.webdriver` bypass. Removed
+  with the `?boot=1` escape; automation now waits on the real launch layer.
+  `dbef49f`.
+- **BUG-33** — the launch screen made timed diagnostic claims (“Neural
+  baseline”, “PASSED”, `SYSTEM v3.2.0`). Replaced with neutral copy and a real
+  readiness hand-off. Startup fell from **3,476 ms to 1,656.5 ms**. `2dfdde5`.
+
+### Storage and data safety
+
+- **BUG-04** failed migration retry; **BUG-05** concurrent settings writes;
+  **BUG-06** backup omitted v4 progress; **BUG-18** reload interrupted a save;
+  **BUG-19** quota recovery pruned backups; **BUG-27** corrupt settings silently
+  defaulted; **BUG-28** corrupt/newer roots could be migrated over; **BUG-29**
+  concurrent tabs overwrote progress.
+- The branch now has backup-first migration, corrupt/unsupported root
+  preservation, serialized writes, a revision conflict check, generation-scoped
+  chunks, explicit quota trimming, a recovery copy before restore and a full v4
+  backup round-trip. Commits include `ae39452`, `8c614c0`, `a729b4f`, `89c7ff5`
+  and `1f47562`.
+
+### Sessions and learning
+
+- **BUG-03** active sessions could be replaced; **BUG-09** inactive time counted
+  as study; **BUG-10** practice changed introduction metrics; **BUG-12** practice
+  scope initialized before hydration; **BUG-24** matching timer leaked into the
+  next round; **BUG-25** screens painted default state.
+- Active sessions now require Resume/Start new/Discard/Cancel. The runner has a
+  fixed denominator, reveal-before-rate, one answer per step, exact undo, an
+  active-interval clock and a persisted resume. Practice updates exposure and
+  mistakes only. `ac297f0`, `9306e8a`.
+- **BUG-08/22** — the daily review limit is a day-level allowance, and the
+  displayed count, button, built session and served steps all read the same
+  `reviewPlan()`. `9306e8a`.
+- **BUG-11** — not reproducible. Every `void load()` call site is inside an
+  effect; no fix was invented.
+
+### Statistics
+
+- **BUG-30** fixed-millisecond streaks failed across DST; **BUG-31** lesson
+  answers counted as scheduled-review achievements; **BUG-32** the forecast
+  omitted overdue work.
+- Streaks use local calendar keys with protected-day bridging. Review totals,
+  accuracy, activity and achievements exclude lessons/practice. Today’s forecast
+  is the same `reviewPlan.due` used by Home and Review. `5719dbd`.
+
+### Settings, speech and PWA
+
+- **BUG-07** TTS ignored global preferences; **BUG-21** Settings showed a v3
+  ledger; **BUG-23** async audio failures were invisible. One settings-aware TTS
+  controller now handles mute, languages, rate, autoplay, whole-card reading,
+  cancellation and visible failure. `1303321`.
+- **BUG-20** haptics remain intentionally disabled in repair mode and the UI says
+  so.
+- **BUG-13/14/15/16/17/26/35/36** — one service-worker lifecycle, one build-stamped
+  cache pair, owned-cache cleanup, an 80-entry runtime budget, correct install
+  detection and UI-driven offline tests. `7ec02b3`.
+
+### UI, accessibility and performance
+
+- Phase Eight fixed 21 real 320–430 px / 150–200% defects: clipped Today badges,
+  an app-bar scroll leak, squeezed Learn/Level rows, Profile/Practice/Statistics
+  overflow, a fixed 404 frame, and a TTS error that pushed Saved off-screen.
+  Keyboard, focus, RTL, safe edges, reduced motion and 44 px targets are covered.
+- Phase Nine removed the 23.8 MB tracked zip, the shadowed `app/+html.tsx`, stale
+  v3 audit/census/perf scripts, `tests/ui/census-plan.ts`, `data/text.ts` and
+  seven unreferenced exports. The prototype remains quarantined, not deleted.
+  JS is 991 B smaller; the launch document is 17,966 B smaller.
+
+### The 36-bug tally
+
+| Status | Count |
 | --- | ---: |
-| Route files | **13** |
-| Component files | **49** |
-| Stores | **4** (`useDeckStore`, `useReviewStore`, `useGameStore`, `useStreakStore`) |
-| Services | **2** (discovery, import parser) |
-| E2E spec files | **17** |
-| Committed visual snapshots | **21** |
+| FIXED | **34** |
+| INTENTIONAL | **1** (BUG-20 haptics repair mode) |
+| NOT REPRODUCIBLE | **1** (BUG-11 hydration during render) |
+| CONDITIONAL-OPEN | **0** |
 
-Deleted routes: `/deck/[id]`, `/deck/[id]/add-card`, `/add-deck`,
-`/study/[deckId]`, `/study/folder/[folderId]`, `/quiz/[deckId]`,
-`/discover`, `/discover/[id]`, `/mass-import`, `/dev`, `/streak`,
-`/settings/algorithm`, `/settings/algorithm-advanced`.
+Every fixed entry names its commit and regression in
+[bug-register.md](bug-register.md). The three baseline `CONFIRMED` entries
+(BUG-01/02/34) were re-checked and corrected to `FIXED`; no bug remains
+`CONFIRMED` without a Phase Ten re-check.
 
-Measured against `fa20817`, the change deletes **19,377 lines** from
-`app/`, `components/`, `store/` and `services/` and **106 files** from code and
-tests. `/library` remains a one-release redirect to `/home`; it is not a shelf.
-`expo-web-browser` and the deck-era CSS/tokens were also removed.
+## 4. Measured result
 
-## 3. Architecture changes
+Production build, fresh Chromium context, 390×844, no throttling. The large
+fixture is 1,000 real curriculum words and 2,000 review events (551,704 bytes).
 
-- Expo SDK 58 / React Native 0.88 / React 19.3, exported as a static SPA.
-- `app/` owns routes; `components/v4` owns the UI; `store/` owns state;
-  `services/engines/` is pure TypeScript.
-- Three stores remain: `useLearningStore`, `useSettingsStore`,
-  `useInstallStore`.
-- `services/engines/session.ts` is the only session state machine;
-  `memory.ts` wraps FSRS-6; `stats.ts` derives every number from stored history.
-- `services/storage/persistence.ts` serialises saves, swaps the root through a
-  temp key, and chunks learning state when it outgrows one safe value.
-- `memory:v4:root` holds learning state, library manifest, raw audit rows and
-  settings snapshot. Card bodies stay at `memory:cards:all` and are referenced
-  by manifest, keeping progress saves from rewriting the library.
-- A root over 512,000 bytes keeps memory and reviews in 100-record
-  `memory:v4:progress:<generation>:m|r:<n>` chunks. Quota recovery prunes the v3
-  backup and retries once; if storage stays unavailable, the session continues
-  in memory behind a quiet notice.
-- `worker.mjs` serves the static export and returns the SPA document for
-  extensionless GET navigations; assets still 404 when missing.
-- No server, secret or runtime environment variable is part of the app.
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| Startup to first interactive | 3,476 ms | **1,656.5 ms** (−52.3%) |
+| Opening a review session | 61 ms | 59.9 ms |
+| Answering a card | 41 ms | 41.2 ms |
+| Large history: startup | 3,474 ms | **1,662.5 ms** |
+| Large history: Statistics | 32 ms | 33.4 ms |
+| Large history: session / answer | 82 / 86 ms | 82.3 / 83 ms |
 
-See [architecture.md](architecture.md).
+Pure overview work on the large fixture is **9.2 ms per call**. The measured
+waste was the fixed launch hold, not the data path; no stats rewrite or lazy
+route split was justified.
 
-## 4. Design-system changes
+| Bundle | Before | After |
+| --- | ---: | ---: |
+| JS entry | 2,883,804 B | 2,882,813 B |
+| JS gzip | 776,534 B | 776,297 B |
+| CSS | 12,205 B | 12,205 B |
+| `dist/index.html` | 28,003 B | 10,037 B |
+| Export / deploy | 90 files, 15,764 KiB / 35 files, 5,264 KiB | 90 files, 15,744 KiB / 35 files, 5,248 KiB |
 
-The v3 Persian design-language document was replaced by the English
-[design-system.md](design-system.md). Nocturne Focus is unchanged in identity:
-`#07090E` canvas, `#141A24` pane, `#1C3450` scene and `#7CBBFF` accent.
+The JS delta is effectively nil. The win is startup behavior and the smaller
+document, not a claimed framework-level bundle optimization.
 
-What changed:
+## 5. Final regression
 
-- `components/v4/index.tsx` is the primary vocabulary (screen, pane, text,
-  button, row, tag, meter, progress rail, stat strip, empty panel, word row).
-- Only seven v3 components survive (header, settings surface/action/list
-  divider); the deck/shelf/folder/study grammar is gone.
-- Surface depth is a five-step fill ladder, not a border vocabulary.
-- Page measure is 760px (Home may be wider); controls are at least 44×44;
-  radii are 14/16/24/28/pill.
-- Focus is a 2px `#7CBBFF` ring.
-- Skeletons reserve the final box, share one shimmer clock, use only
-  `translateX`/`opacity`, and go flat under reduced motion.
-- The shell is a floating dock below 900px and a leading rail at 900px+.
-- Type is rem-based and must wrap at 200%, not clip.
+Clean install, one tree, every gate:
 
-## 5. Curriculum
+| Gate | Result |
+| --- | --- |
+| `npm ci` | exit 0; 643 packages |
+| `npx tsc --noEmit` | 0 errors |
+| `npm test` | **377/377** (374 core + 3 worker) |
+| `npm run test:surfaces` | **11/11** |
+| `npm run test:fixtures` | **13/13** |
+| `npm run check:design` | clean, **61 files** |
+| `npm run test:e2e` | **119/119** Chromium |
+| `npm run test:boot` | **18/18** exported build |
+| Firefox/WebKit smoke | **22/22** (11 each) |
+| `npm run build:web` | exit 0; 90 files / 15,744 KiB |
+| `npm run deploy:prepare` | exit 0; 35 files / 5,248 KiB |
 
-| Level | Words | Lessons | Units |
-| --- | ---: | ---: | ---: |
-| A1 | 586 | 49 | 13 |
-| A2 | 884 | 74 | 19 |
-| B1 | 1,452 | 121 | 31 |
-| B2 | 1,903 | 159 | 40 |
-| C1 | 1,255 | 105 | 27 |
-| **Total** | **6,080** | **508** | **130** |
+The production-flow spec separately drives the export through fresh install,
+lesson, review, reload, Results, Statistics, Settings, cold deep link and offline
+cold load: **3/3**. Fifteen screenshots were captured at 390×844 and 1440×900;
+they are ignored workspace evidence under `screenshots/phase10/`, not committed
+build output.
 
-- 12 words per lesson; four lessons per unit; final lesson/unit may be shorter.
-- Stable word ids `en-a1-0001` … `en-c1-1255`; lesson `l-a1-01`; unit `u-a1-1`.
-- Examples appear only where the bundled source provides one. No sentence was
-  generated for a word that lacked one.
-- Lessons are sequential because the pack has no verified topic metadata; the
-  app does not invent unit themes.
-- Search normalises Persian yeh/kaf, ZWNJ and harakat, then matches English
-  exact → prefix → contains.
+No test was skipped, weakened or deleted. A full 119-test run against the export
+was also attempted: 112 passed, four failures were four-worker contention and
+passed individually, and three assert development-only behavior. That is
+documented in [regression-report.md](regression-report.md); it is not reported as
+a clean production run.
 
-See [curriculum.md](curriculum.md).
+## 6. What was deliberately not done
 
-## 6. Learning engine
+- **No merge, tag or deploy.** The owner decides. The branch is not on `main`.
+- **No visual redesign.** Nocturne Focus palettes, typography, spacing, approved
+  session/choice/layout structures and the five-destination navigation are kept.
+- **No data-shape or key change.** `memory:v4:root`, the chunk scheme, curriculum
+  ids and the v3 migration contract are unchanged.
+- **No prototype deletion.** It contains approved wireframes, hand-off documents
+  and demo data; it is quarantined by `prototype/README.md`.
+- **No legacy v3 data purge.** Modules with tests or migration consumers remain;
+  deleting them would delete tests.
+- **No performance rewrite.** Stats measured 9.2 ms; a rewrite had no evidence.
+- **No lazy route split.** The export is one entry; startup was not chunk-bound.
+- **No new dependency.** Playwright and its browsers were already in the
+  lockfile/tooling; browser binaries are not npm packages.
+- **No force-push or history rewrite.** The tracked zip is removed from the index,
+  not from history.
 
-- **FSRS-6** via `ts-fsrs@5.4.1`.
-- Fixed preset: 90% desired retention, 36,500-day maximum, fuzz on, short-term
-  scheduling on, learning steps 1m/10m, relearning 10m.
-- Ratings: Again 1, Hard 2, Good 3, Easy 4. Lesson correct → Good; wrong →
-  Again.
-- A word is mastered only in `Review`, with **≥21 days stability** and **≥3**
-  successful reviews.
-- The review queue is introduced, due, oldest-first, capped at the preference
-  (default 80).
-- Practice never changes FSRS state, due date or stability. It records exposure,
-  correctness and mistakes, and may set a first introduction.
-- Lesson denominator is fixed at 12; review at its built queue length; practice
-  at its built step count (12, 8 for matching, 6 for speed).
-- Undo restores the exact previous memory record and removes the review event.
-- Results read the stored `lastResult`; they do not recompute a denominator.
+## 7. Honest limitations
 
-See [learning-engine.md](learning-engine.md).
+- **No phone.** No real iPhone/iPad, Android, standalone iOS PWA, iOS install
+  flow, notch safe-area `env()` value or Safari storage eviction. WebKit desktop
+  is not iOS Safari.
+- **No real screen reader.** Axe, accessible names, focus and keyboard are the
+  automated evidence.
+- **No throttled network.** The offline test is a real browser network cut, not a
+  slow or flaky connection.
+- **No Vercel hosted build.** The local export/deploy bundle is verified; the
+  hosted build is not.
+- **8 npm advisories.** 6 moderate, 1 high (`ws`), 1 critical (`cross-spawn`),
+  all transitive Expo/tooling records, not in the exported bundle. The automated
+  fix is a breaking Expo 52 change; schedule maintenance instead.
+- **PWA cache budget is entry-count, not bytes.** A few large audio files can
+  consume more space than many small pages.
+- **Audio is not acoustically verified.** The requested utterance, language,
+  voice and failure state are.
+- **Speed Challenge has no clock.** It is a six-question fluency drill and its
+  copy does not claim time pressure.
+- **Content is provisional.** The b-amooz glosses will be rewritten separately;
+  that is a content task, not a release gate.
 
-## 7. Migration results
+## 8. Where the evidence lives
 
-- **13/13** migration tests pass.
-- Backup is written and read back **before** the root is written.
-- Every FSRS field, review row (including deleted cards), bookmark, setting,
-  starter-pack flag and in-progress v4 session is preserved.
-- Never-answered cards stay out of memory.
-- The full 6,080-card fixture uses **61 chunks** at 100 cards/chunk. The test
-  asserts each chunk is below **2,000,000 bytes** and the root below **1,000,000
-  bytes**.
-- The recorded web migration produced a **4.9 KB root** with the 6,080-card
-  manifest, one introduced word and one review row with its original due date.
-- Failed verification writes no root and leaves v3 untouched.
-- Rollback restores the upgrade-time snapshot exactly. It is **not a merge**:
-  learning or bookmarks added after the upgrade are lost if rollback is run.
+The brief's ten deliverables:
 
-Native Android/iOS migration is out of scope for this web/PWA release.
+1. [repository-audit.md](repository-audit.md)
+2. [bug-register.md](bug-register.md)
+3. [repair-plan.md](repair-plan.md)
+4. [storage-integrity.md](storage-integrity.md)
+5. [learning-engine-validation.md](learning-engine-validation.md)
+6. [statistics-validation.md](statistics-validation.md)
+7. [pwa-validation.md](pwa-validation.md)
+8. [performance-report.md](performance-report.md)
+9. [regression-report.md](regression-report.md)
+10. [release-readiness.md](release-readiness.md)
 
-See [storage-v4-migration.md](storage-v4-migration.md).
-
-### 7.1 iOS Safari quota failure and recovery
-
-Hadi’s iPhone Safari run over `http://172.20.10.2:8083` logged only the generic
-`Failed to save learning state:` because the write-chain catch discarded the
-exception. The failure was a `QuotaExceededError` from localStorage, not a
-session-engine error.
-
-The root is not necessarily the only thing near the ceiling:
-
-| Serialized value | Bytes |
-| --- | ---: |
-| 6,080 introduced words, no reviews | 1,833,672 |
-| 6,080 introduced words + 6,080 reviews | **2,577,547** |
-| Legacy card bodies (`memory:cards:all`) | 2,345,077 |
-| Backup copy of those cards | 2,345,077 |
-| Normal seeded root (40 introduced) | 18,317 |
-
-Safari’s localStorage is about **5 MiB per origin**. The card bodies plus their
-migration backup alone are ~4.69 MB; adding a multi-megabyte progress root (or
-writing a second copy through the old monolithic path) exceeds the origin budget.
-Private browsing also surfaces the same quota error with effectively zero
-available storage.
-
-What changed:
-
-- the real error is logged and returned: `name`, `message`, `code`/`quota`,
-  stage/key, chunk payload size and full root size;
-- the root is written to `memory:v4:root:tmp` and only then swapped into
-  `memory:v4:root`;
-- large roots use 61 memory chunks + 61 review chunks at 100 records each;
-- on quota failure the v3 backup and its chunks are pruned and the save is
-  retried once; a successful recovery records `backupPrunedAt` and makes clear
-  that rollback is no longer available;
-- if storage remains unavailable, the already-updated session stays in memory and
-  a non-blocking notice says progress is not being saved;
-- a fresh install now creates its first root on first save instead of failing
-  with “root is missing”.
-
-Six storage tests cover the full-size write/hydration, quota detail with intact
-old root, prune-and-retry, failed-chunk cleanup, fresh-root creation and an
-incomplete chunk set. One browser test forces every v4 `setItem` to throw and
-proves a four-card review still reaches Results with the notice visible.
-
-## 8. Verification
-
-| Gate | Command | Result |
-| --- | --- | ---: |
-| TypeScript | `npx tsc --noEmit` | **0 errors** |
-| Domain/unit | `npm test` | **377/377** |
-| Surface manifest | `npm run test:surfaces` | **11/11** assertions; **54 surfaces / 22 routes** |
-| Fixture contract | `npm run test:fixtures` | **13/13** |
-| Browser | `npm run test:e2e` | **103/103** |
-| Production boot | `npm run test:boot` | **15/15** |
-| Web export | `npm run build:web` | **exit 0** |
-| Design tokens | `npm run check:design` | **clean (62 files)** |
-| Deploy bundle | `npm run deploy:prepare` | **5.07 MiB / 35 files** |
-
-Playwright is Chromium-only, 4 workers, 390×844 dark, fully parallel. The
-production boot suite adds genuine browser-offline reloads, scoped cache
-cleanup, bounded runtime caching, install-state checks and a two-build waiting
-update.
-
-`npm run check:design` is **clean: 0 violations across 62 files**. The former
-45 route-level reports were fixed in the routes and v4 primitives, not
-allowlisted; the storage notice adds none. `worker.mjs` SPA routing and
-missing-asset behaviour are implemented and locally served, not deployed.
-
-## 9. Accessibility results
-
-- **23 controls** were renamed because their `aria-label` contradicted visible
-  text: Learn 5, Practice 2, Dictionary 9, Lesson 7.
-- Every measured interactive control is **≥44×44 CSS px**.
-  - Dictionary: All 42→44, A1 40→44, A2 44, B1 40→44, B2 43→44, C1 41→44.
-  - Profile “See all”: 41×20 → 44×44.
-- **0 axe violations** across **18 routes** (WCAG 2.2 AA): home, learn, level,
-  lesson, word, review, practice, dictionary, settings, TTS, offline, profile,
-  statistics, achievements, saved, difficult, `/library` redirect, not-found.
-- Keyboard-only Home → review → Results → Home passes; every focus stop has a
-  2px `rgb(124, 187, 255)` outline.
-- 200% text passes on six surfaces (Home, Learn, session, Results, Dictionary,
-  Profile). Defects fixed: Home search 264 vs 285px, Learn blurbs, Profile
-  subtitles/progress/“See all” at x=406, Results action x=400.
-- Responsive checks pass at **320 / 390 / 768 / 1024 / 1440**; only the
-  intentionally overlaid tab dock is excluded from overlap detection.
-- Reduced motion keeps the skeleton shape and removes the shimmer.
-- 200% is CSS text scaling, not browser pinch zoom; no VoiceOver/TalkBack/NVDA
-  run was performed.
-
-## 10. Performance against v3
-
-Measured from the same export command, baseline at `fa20817`:
-
-| Artifact | v3 baseline | Memora 4.0 | Change |
-| --- | ---: | ---: | ---: |
-| JavaScript | 3,331,427 B | **2,813,857 B** | **−517,570 B (−15.54%)** |
-| CSS | 14,091 B | **12,205 B** | **−1,886 B (−13.38%)** |
-| JS + CSS | 3,345,518 B | **2,826,062 B** | **−519,456 B (−15.53%)** |
-| Export files | 91 | **87** | −4 |
-| Export size | 16 MB (rounded) | **15,512,433 B (14.8 MiB)** | smaller |
-
-`dist-deploy` after stripping Metro’s package assets is **5,313,461 B (5.07 MiB)
-in 35 files**, within the 10 MiB / 1,000-file upload limits.
-
-These are byte measurements, not runtime benchmarks. No device frame-rate,
-battery or time-to-interactive claim is made.
-
-## 11. Offline status
-
-Memora remains local-first: learning state is in browser storage and no network
-is required to study. The PWA manifest and opt-in service worker remain.
-
-The production boot suite now verifies, in Chromium:
-
-- the real Settings switch registers one `/sw.js` worker and observed shell
-  cache, survives a reload and reopens the shell after the browser network is
-  genuinely cut;
-- a never-visited route returns a styled 503 rather than a stale shell;
-- turning the switch off unregisters and removes only Memora-owned caches;
-- the runtime cache stops at **80 entries**;
-- a second build waits, then activates on the next launch and replaces the
-  previous cache pair without leaving a mixed shell;
-- stale, browser-tab, standalone and iOS Safari install states are distinct,
-  with the Safari hint dismissible and remembered.
-
-This is not a blanket “full offline app” claim. Only the app shell and pages
-opened after caching are available; older entries can be evicted. Fonts and
-pronunciation audio enter the cache only after a page uses them. A real iOS
-Safari installation was not performed, and no Firefox/WebKit offline run is
-claimed.
-
-## 12. Release status
-
-**No unresolved blockers.** Memora 4.0 is a web/PWA release. The measured
-Chromium evidence is in [release-gate.md](release-gate.md).
-
-- Android/iOS apps, emulators, native packages and store submission are **not
-  required** for this release and are out of scope.
-- The migration is proven by 13 tests, the 61-chunk/6,080-card fixture and the
-  recorded web migration. That is the applicable evidence for the web/PWA build.
-- The current glosses and example sentences come from the bundled b-amooz pack.
-  The curriculum content is provisional and will be rewritten and edited; this is
-  a content task, not a publishing condition.
-
-## 13. Known limitations
-
-- **Chromium web only** is verified. Firefox and WebKit are not in the Playwright
-  projects.
-- **Web/PWA only.** Native Android/iOS apps are not part of 4.0; no store package
-  is required.
-- **No real screen reader** was driven; axe + names + keyboard are the evidence.
-- **Pinch zoom** is not simulated.
-- **Session writes are asynchronous.** A reload in the same instant as the last
-  rating can beat the storage write; the suite waits for the commit. Not observed
-  losing a normal answer on web, not stress-tested on a slow device.
-- **Settings are split:** toggles write `memory:settings`; learning writes the v4
-  root. Migration and export preserve both.
-- **Optional offline install** is unverified as an end-to-end flow.
-- **Quota recovery may remove the v3 backup.** When a save has to free space, the
-  backup and its chunks are pruned, `backupPrunedAt` is recorded, and rollback is
-  no longer available. The current root and card key are never pruned.
-
-## 14. Release recommendation
-
-The web/PWA build is complete, measured and internally consistent. Nothing in
-[release-gate.md](release-gate.md) blocks publication. The remaining items are
-unverified platforms and assistive-technology runs, not release conditions.
+This final report replaces the older root `docs/final-report.md`; there is one
+current final report, not a second stale copy.

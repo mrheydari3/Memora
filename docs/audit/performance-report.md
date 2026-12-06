@@ -1,7 +1,9 @@
-# Phase Nine — performance and architecture cleanup
+# Performance and architecture report
 
-Branch: `repair/v4-audit`, starting at `5b99786b09075d539d26e5c52d0d0d1135637dd7`.
-Measured 2026-12-06 on the exported production build.
+Branch: `repair/v4-audit`. Phase Nine started at
+`5b99786b09075d539d26e5c52d0d0d1135637dd7`; Phase Ten verified the same numbers
+and cleanup on the final pushed tree. Measured 2026-12-06 on the exported
+production build.
 
 ## Method
 
@@ -137,25 +139,46 @@ scripts, and a typecheck/build where relevant.
 - No change to storage keys, v4 state shape, curriculum, Nocturne Focus tokens
   or approved layouts.
 - No prototype deletion; it is quarantined instead.
-- Chromium only; no phone, Firefox, WebKit or real throttled-network run.
+- Chromium is the measured browser; Phase Ten added a Firefox/WebKit
+  navigation smoke but did not repeat these timings there.
+- No phone and no real throttled-network run. The 4× CPU boot checks use CDP
+  emulation, not a physical device.
 
 ## Verification on the final tree
 
+Phase Ten repeated the clean install and every gate; the bundle is unchanged
+because Phase Ten added only a test spec, a Playwright config and documents.
+
+- `npm ci`: exit 0; 643 packages.
 - `npx tsc --noEmit`: 0 errors.
 - `npm test`: **374 + 3 service-worker = 377 pass, 0 fail** (same as the Phase
   Eight baseline).
 - `npm run test:surfaces`: **11/11**; `npm run test:fixtures`: **13/13**.
 - `npm run check:design`: clean, **61 files** (was 62; the removed unused HTML
   document was the one fewer file).
-- `npm run test:e2e`: **119/119** (118 before; the new large-history regression
-  is the one addition).
-- `npm run test:boot`: **15/15**.
-- `npm run build:web` and `npm run deploy:prepare`: pass.
+- `npm run test:e2e`: **119/119** (118 before; the large-history regression is
+  the one addition).
+- `npm run test:boot`: **18/18** (15 boot tests plus the 3 production-flow
+  tests).
+- `npm run build:web` and `npm run deploy:prepare`: pass; 90 files / 15,744 KiB
+  and 35 files / 5,248 KiB.
 - `node --check scripts/phase9-perf.mjs` and `git diff --check`: pass.
 
-## Phase Ten scope
+## Phase Ten production-flow verification
 
-Run the complete final regression on the pushed tree, add the production-build
-browser pass (the current e2e suite drives the dev server), record any remaining
-device/browser limitations, and write the release-readiness decision. Phase Nine
-does not authorize a deployment.
+`tests/boot/production-flow.spec.ts` drives the export, not the dev server:
+fresh-install Home, lesson session, mid-session reload, review, Results,
+Statistics, Settings, cold deep link, offline reload and the honest 503 for a
+never-visited offline route. It passes **3/3** and captured 15 screenshots at
+390×844 and 1440×900 under `screenshots/phase10/` (ignored build evidence, not
+committed). The visual check showed no clipping, blank frame or layout change.
+
+The full 119-test suite was also attempted against the export. 112 passed; four
+failures were 4-worker contention and passed individually, and three assert
+development-only behavior. That run is evidence about test portability, not a
+product regression; see [regression-report.md](regression-report.md).
+
+## Release boundary
+
+Phase Nine and Phase Ten do not authorize a deployment. The local export and
+deploy-preparation check are the maximum without the owner's explicit approval.
