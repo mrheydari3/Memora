@@ -42,6 +42,38 @@ test('five destinations, in order, with Settings absent', async ({ page }) => {
   }
 });
 
+test('the drawn tab icons keep the five destinations, roles and accessible names', async ({
+  page,
+}) => {
+  await open(page, '/home');
+
+  const tabs = page.getByRole('tab');
+  await expect(tabs).toHaveCount(5);
+
+  // The swap itself: each destination draws one stroked 24-unit icon rather
+  // than an icon-font glyph, and the tint arrives through currentColor.
+  for (const [index, name] of ['Home', 'Learn', 'Review', 'Practice', 'Profile'].entries()) {
+    const tab = page.getByRole('tab', { name, exact: true });
+    await expect(tab).toHaveAttribute('aria-selected', index === 0 ? 'true' : 'false');
+    const icon = tab.locator('svg');
+    await expect(icon).toHaveCount(1);
+    await expect(icon).toHaveAttribute('viewBox', '0 0 24 24');
+    await expect(icon).toHaveAttribute('fill', 'none');
+  }
+
+  // The icon stays decorative: the accessible name is the destination alone,
+  // so a screen reader still announces "Practice, tab".
+  await expect(page.getByRole('tab', { name: 'Practice', exact: true })).toHaveCount(1);
+
+  // Navigation is unchanged: a non-home destination still activates and selects.
+  await page.getByRole('tab', { name: 'Practice', exact: true }).click();
+  await expect(page).toHaveURL(/\/practice$/);
+  await expect(page.getByRole('tab', { name: 'Practice', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  );
+});
+
 test('Settings is reached from Profile and survives back and refresh', async ({ page }) => {
   await open(page, '/profile');
   await expect(page.getByRole('tab', { name: 'Settings', exact: true })).toHaveCount(0);

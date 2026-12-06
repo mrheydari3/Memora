@@ -1,11 +1,9 @@
 import { Tabs } from 'expo-router';
 import { useWindowDimensions, View } from 'react-native';
-import { MaterialIcons } from '../../components/Icon';
 import { LiquidTabBar } from '../../components/LiquidTabBar';
 import { NavRail } from '../../components/NavRail';
-import { iconSize } from '../../theme/tokens';
-
-type TabIconName = React.ComponentProps<typeof MaterialIcons>['name'];
+import { TabIcon, type TabIconName } from '../../components/TabIcon';
+import { colors } from '../../theme/tokens';
 
 type TabDefinition = {
   name: string;
@@ -23,10 +21,10 @@ type TabDefinition = {
  */
 const TABS: TabDefinition[] = [
   { name: 'home', title: 'Home', icon: 'home' },
-  { name: 'learn', title: 'Learn', icon: 'school' },
-  { name: 'review', title: 'Review', icon: 'rate-review' },
-  { name: 'practice', title: 'Practice', icon: 'fitness-center' },
-  { name: 'profile', title: 'Profile', icon: 'person' },
+  { name: 'learn', title: 'Learn', icon: 'learn' },
+  { name: 'review', title: 'Review', icon: 'review' },
+  { name: 'practice', title: 'Practice', icon: 'practice' },
+  { name: 'profile', title: 'Profile', icon: 'profile' },
 ];
 
 /**
@@ -56,10 +54,14 @@ export default function TabLayout() {
                 title: tab.title,
                 tabBarAccessibilityLabel: tab.title,
                 tabBarIcon: ({ color }) => (
-                  <MaterialIcons
+                  // Drawn at 24px so the 24-unit grid and its 1.75 stroke render
+                  // at their authored weight; the dock's pill and 44px target
+                  // are unchanged. The navigator may hand back a null tint, so
+                  // the muted token is the fallback rather than no colour.
+                  <TabIcon
                     name={tab.icon}
-                    size={iconSize.lg}
-                    color={typeof color === 'string' ? color : undefined}
+                    color={typeof color === 'string' ? color : colors.onSurfaceVariant}
+                    size={24}
                   />
                 ),
               }}

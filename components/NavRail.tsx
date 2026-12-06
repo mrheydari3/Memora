@@ -1,19 +1,17 @@
 import { usePathname, useRouter } from 'expo-router';
 import type { Href } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { MaterialIcons } from './Icon';
 import { AppText } from './AppText';
+import { TabIcon, type TabIconName } from './TabIcon';
 import { colors, fills, iconSize, radii, spacing } from '../theme/tokens';
 import { HapticsEngine } from '../services/haptics';
 
-type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
-
-const ITEMS: Array<{ href: Href; label: string; icon: IconName }> = [
+const ITEMS: Array<{ href: Href; label: string; icon: TabIconName }> = [
   { href: '/home', label: 'Home', icon: 'home' },
-  { href: '/learn', label: 'Learn', icon: 'school' },
-  { href: '/review', label: 'Review', icon: 'rate-review' },
-  { href: '/practice', label: 'Practice', icon: 'fitness-center' },
-  { href: '/profile', label: 'Profile', icon: 'person' },
+  { href: '/learn', label: 'Learn', icon: 'learn' },
+  { href: '/review', label: 'Review', icon: 'review' },
+  { href: '/practice', label: 'Practice', icon: 'practice' },
+  { href: '/profile', label: 'Profile', icon: 'profile' },
 ];
 
 /**
@@ -91,7 +89,9 @@ export function NavRail() {
               backgroundColor: active ? fills.control : pressed ? fills.inset : 'transparent',
             })}
           >
-            <MaterialIcons
+            {/* The wide layout's form of the same five-destination tab bar, so
+                it carries the same drawn set at the rail's existing 20px. */}
+            <TabIcon
               name={item.icon}
               size={iconSize.lg}
               color={active ? colors.primary : colors.outline}
