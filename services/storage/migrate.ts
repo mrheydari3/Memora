@@ -32,6 +32,7 @@ import type {
 import { STORAGE_KEYS } from '../../data/storageKeys';
 import { localDateKey } from '../engines/format';
 import type { AppState, Memory, Prefs, Rating, ReviewEvent } from '../engines/types';
+import { readStorageV4 } from './schema';
 
 export const V4_STORAGE_VERSION = 4 as const;
 export const V4_ROOT_KEY = 'memory:v4:root';
@@ -182,10 +183,12 @@ function parseJson(raw: string | null): unknown {
   }
 }
 
+/**
+ * The full schema gate (D-5.1). Every read of a stored root passes through it,
+ * so a malformed root is refused before any reader can touch a field.
+ */
 function isStorageV4(value: unknown): value is StorageV4 {
-  if (!isRecord(value) || value.version !== V4_STORAGE_VERSION) return false;
-  if (!isRecord(value.library) || !isRecord(value.learning)) return false;
-  return Array.isArray(value.library.decks) && isRecord(value.library.cards);
+  return readStorageV4(value) !== null;
 }
 
 export type StoredRootInspection =

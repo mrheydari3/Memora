@@ -120,11 +120,19 @@ export default function SettingsScreen() {
   // confirmation. The storage layer owns the snapshot; Settings only asks.
   const handlePickBackup = async () => {
     try {
-      const raw = await pickJsonFile();
-      if (raw === null) return;
-      const summary = inspectV4Backup(raw);
+      const picked = await pickJsonFile();
+      if (picked.status === 'cancelled') return;
+      if (picked.status === 'too-large') {
+        setPending(null);
+        const mb = (bytes: number) => `${Math.round((bytes / (1024 * 1024)) * 10) / 10} MB`;
+        setDataNotice(
+          `That file is ${mb(picked.bytes)}. The largest backup Memora accepts is ${mb(picked.limit)}.`
+        );
+        return;
+      }
+      const summary = inspectV4Backup(picked.text);
       setDataNotice(null);
-      setPending({ kind: 'restore', raw, summary });
+      setPending({ kind: 'restore', raw: picked.text, summary });
     } catch (error) {
       setPending(null);
       setDataNotice(

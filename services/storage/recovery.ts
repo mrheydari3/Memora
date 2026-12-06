@@ -27,6 +27,7 @@ import {
   type RootToken,
 } from './persistence';
 import { V4_STORAGE_VERSION, type StorageV4 } from './migrate';
+import { readStorageV4 } from './schema';
 /** Its own writer id: a recovery is a commit, not a save by this tab. */
 export const RECOVERY_WRITER_ID = 'memora-recovery';
 
@@ -65,8 +66,10 @@ function recordOf(raw: string | null): SnapshotRecord | null {
     const parsed = JSON.parse(raw) as unknown;
     if (!isRecord(parsed)) return null;
     if (parsed.format !== V4_SNAPSHOT_FORMAT || parsed.version !== V4_SNAPSHOT_VERSION) return null;
-    if (!isRecord(parsed.root)) return null;
-    if (typeof parsed.takenAt !== 'string') return null;
+    if (typeof parsed.takenAt !== 'string' || Number.isNaN(Date.parse(parsed.takenAt))) return null;
+    // The same full schema as boot and import: a snapshot is stored data, and a
+    // snapshot that fails here is refused untouched (D-5.1).
+    if (readStorageV4(parsed.root) === null) return null;
     return parsed as unknown as SnapshotRecord;
   } catch {
     return null;

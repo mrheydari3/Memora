@@ -26,6 +26,7 @@ import {
   trimStaleProgress,
 } from './persistence';
 import { takeRecoverySnapshot } from './recovery';
+import { MAX_BACKUP_BYTES, hasPrototypeKey, readStorageV4 } from './schema';
 import { RESTORE_WRITER_ID } from './writer';
 import type { Settings } from '../../data/types';
 
@@ -153,6 +154,11 @@ function rootFromV3(payload: Record<string, unknown>, now: Date): StorageV4 | nu
 }
 
 function parsePayload(raw: string): Record<string, unknown> {
+  // Cap before parsing: JSON.parse on a hostile file is the denial of service
+  // (D-5.2), and it cannot be interrupted once started.
+  if (raw.length > MAX_BACKUP_BYTES) {
+    throw new Error('That file is too large to be a Memora backup.');
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw) as unknown;
@@ -160,6 +166,9 @@ function parsePayload(raw: string): Record<string, unknown> {
     throw new Error('That file is not valid JSON.');
   }
   if (!isRecord(parsed)) throw new Error('That file is not a Memora backup.');
+  if (hasPrototypeKey(parsed)) {
+    throw new Error('That file contains a key Memora refuses to load.');
+  }
   return parsed;
 }
 
@@ -195,7 +204,13 @@ function resolveBackup(
   if (!root || !okString(root.migratedAt) || !isRecord(root.learning)) {
     throw new Error('The backup does not contain a usable learning root.');
   }
-  return { source, root };
+  // The v4 branch was checked by the schema through inspectStoredV4Root; the v3
+  // branch is assembled here, so it gets the same gate before anyone applies it.
+  const validated = readStorageV4(root);
+  if (!validated) {
+    throw new Error('The backup does not contain a usable learning root.');
+  }
+  return { source, root: validated };
 }
 
 export type BackupSummary = {
