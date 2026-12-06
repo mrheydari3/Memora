@@ -25,3 +25,4 @@ export * from './bootstrap';
 export * from './diagnostics';
 export * from './replay';
 export * from './backfill';
+export * from './migration-report';

@@ -45,6 +45,11 @@ export type EngineMigrationDiagnostics = {
   migrated: number;
   /** Words retained as FSRS-6 with a reason. */
   legacy: number;
+  /**
+   * Words this pass did not examine because it was batched. They keep their
+   * record untouched and stay on FSRS-6 until their own batch runs.
+   */
+  deferred: number;
   /** Words whose stored record is unreadable (a subset of legacy). */
   invalid: number;
   /** Storage orchestration only: restored from a snapshot after a failure. */
@@ -78,6 +83,7 @@ function emptyDiagnostics(): EngineMigrationDiagnostics {
     eligible: 0,
     migrated: 0,
     legacy: 0,
+    deferred: 0,
     invalid: 0,
     recovered: 0,
     failed: 0,
@@ -113,8 +119,15 @@ export function planEngineMigration(
     reschedule: (history: readonly { rating: number; reviewTime: Date }[]) => RescheduleCard;
     identity: ModelIdentity;
     now: Date;
+    /**
+     * One batch of an activation: only these words are replayed. Every other
+     * word is copied unchanged and counted as `deferred`, so a batched run is
+     * the same plan applied to a slice rather than a second code path.
+     */
+    wordIds?: readonly string[];
   },
 ): EngineMigrationPlan {
+  const selected = input.wordIds ? new Set(input.wordIds) : null;
   const diagnostics = emptyDiagnostics();
   const byWord = new Map<string, { rating: Rating; at: Date; order: number }[]>();
   state.reviews.forEach((review, order) => {
@@ -134,6 +147,11 @@ export function planEngineMigration(
   let changed = false;
 
   for (const [wordId, record] of Object.entries(state.memory)) {
+    if (selected && !selected.has(wordId)) {
+      memory[wordId] = record;
+      diagnostics.deferred += 1;
+      continue;
+    }
     diagnostics.eligible += 1;
 
     // Idempotent: a record that already carries FSRS-7 state is left as it is.
@@ -247,7 +265,10 @@ export function planEngineMigration(
             library: input.identity.library,
             weights: input.identity.weights,
             policy: input.identity.policy,
-            migratedAt: input.now.toISOString(),
+            // A batched activation keeps the instant the first batch wrote: the
+            // marker records when the switch happened, not when the last batch
+            // of it happened, and a restore's cost is counted from there.
+            migratedAt: state.engine?.migratedAt ?? input.now.toISOString(),
             from: 'FSRS-6' as const,
           },
         }

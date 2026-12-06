@@ -184,6 +184,8 @@ export async function migrateStoredEngine(input: {
   signal?: AbortSignal;
   /** Measured free space, for tests and for reporting on a known device. */
   budgetBytes?: number;
+  /** One batch of an activation: only these words are replayed. */
+  wordIds?: readonly string[];
 }): Promise<StoredMigrationOutcome> {
   const now = input.now ?? new Date();
   const started = Date.now();
@@ -214,6 +216,7 @@ export async function migrateStoredEngine(input: {
     reschedule: (history) => input.engine.reschedule({ history }),
     identity: input.engine.identity,
     now,
+    ...(input.wordIds ? { wordIds: input.wordIds } : {}),
   });
 
   const chunkPlan = root.progress ? planChunkSave(plan.state, root.progress) : null;
@@ -226,7 +229,9 @@ export async function migrateStoredEngine(input: {
       }
     : { memoryChunks: 0, reviewChunks: 0, chunksWritten: 0, chunksReused: 0 };
 
-  if (root.learning.engine?.id === 'FSRS-7') {
+  // A batched activation writes the marker on its first batch, so a later batch
+  // must not read that as "someone else did this already".
+  if (!input.wordIds && root.learning.engine?.id === 'FSRS-7') {
     return { status: 'already-migrated', diagnostics: plan.diagnostics, chunks };
   }
   if (!plan.changed) return { status: 'nothing-to-do', diagnostics: plan.diagnostics, chunks };
@@ -245,7 +250,11 @@ export async function migrateStoredEngine(input: {
         progress: chunkPlan.descriptor,
       }).length
     : JSON.stringify({ ...root, learning: plan.state }).length;
-  const requiredBytes = (chunkPlan ? chunkPlan.chunkBytes : 0) + nextRootBytes;
+  // The snapshot is part of the peak, not a cost paid afterwards: it is a copy
+  // of the root written before the new one. Phase 6 corrected this estimate;
+  // Phase 2 and Phase 5 measured without it and are noted where they report.
+  const snapshotBytes = (await input.storage.getItem(V4_ROOT_KEY))?.length ?? nextRootBytes;
+  const requiredBytes = (chunkPlan ? chunkPlan.chunkBytes : 0) + nextRootBytes + snapshotBytes;
   const used = await usedBytes(input.storage);
   const budget = input.budgetBytes ?? STORAGE_BUDGET_BYTES;
   const free = budget - used;

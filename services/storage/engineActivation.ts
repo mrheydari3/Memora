@@ -92,6 +92,8 @@ export async function activateStoredEngine(input: {
   now?: Date;
   budgetBytes?: number;
   signal?: AbortSignal;
+  /** One batch of a batched activation: only these words are replayed. */
+  wordIds?: readonly string[];
 }): Promise<ActivationOutcome> {
   const now = input.now ?? new Date();
   const root = await readStoredV4Root(input.storage);
@@ -104,7 +106,9 @@ export async function activateStoredEngine(input: {
     return { status: 'failed', reason: 'The stored library could not be read, so nothing was activated.' };
   }
 
-  if (before.engine?.id === 'FSRS-7') {
+  // While batching, the marker is already present after the first batch; the
+  // caller is continuing, not repeating.
+  if (!input.wordIds && before.engine?.id === 'FSRS-7') {
     const counts = engineStateCounts(before);
     return {
       status: 'already-active',
@@ -120,6 +124,7 @@ export async function activateStoredEngine(input: {
     now,
     budgetBytes: input.budgetBytes ?? STORAGE_BUDGET_BYTES,
     signal: input.signal,
+    ...(input.wordIds ? { wordIds: input.wordIds } : {}),
   });
 
   if (migrated.status === 'insufficient-capacity') {
@@ -194,6 +199,18 @@ export type DeactivationOutcome =
       discardedAnswers: number;
       activatedAt: string | null;
     }
+  | {
+      /**
+       * A batched activation's snapshot is the start of its **last** batch, so a
+       * restore can land on a store that is still switched on for the words its
+       * earlier batches migrated. Reported as what it is, never as "off".
+       */
+      status: 'partially-undone';
+      discardedAnswers: number;
+      activatedAt: string | null;
+      wordsStillOnNewEngine: number;
+      wordsRestored: number;
+    }
   | { status: 'not-active' }
   | { status: 'no-snapshot'; reason: string }
   | { status: 'failed'; reason: string };
@@ -237,9 +254,208 @@ export async function deactivateStoredEngine(input: {
     : 0;
 
   const undone = await undoEngineMigration({ storage: input.storage, now: input.now });
-  if (undone.status === 'undone') return { status: 'deactivated', discardedAnswers, activatedAt };
+  if (undone.status === 'undone') {
+    let restored: AppState | null = null;
+    try {
+      const restoredRoot = await readStoredV4Root(input.storage);
+      restored = restoredRoot ? await hydrateLearningState(restoredRoot, input.storage) : null;
+    } catch {
+      restored = null;
+    }
+    const counts = restored ? engineStateCounts(restored) : { withState: 0, legacy: 0 };
+    if (restored?.engine?.id === 'FSRS-7' || counts.withState > 0) {
+      return {
+        status: 'partially-undone',
+        discardedAnswers,
+        activatedAt,
+        wordsStillOnNewEngine: counts.withState,
+        wordsRestored: Math.max(0, (restored ? Object.keys(restored.memory).length : 0) - counts.withState),
+      };
+    }
+    return { status: 'deactivated', discardedAnswers, activatedAt };
+  }
   if (undone.status === 'no-migration') {
     return { status: 'no-snapshot', reason: 'The pre-activation library is no longer on this device.' };
   }
   return { status: 'failed', reason: undone.reason };
+}
+
+// ---- Batched activation ------------------------------------------------------
+
+/**
+ * A full store cannot be replayed in one pass on a 5 MiB web origin: the peak is
+ * every rewritten memory chunk plus the new root plus the snapshot, and at F4
+ * that is 3.9 MB against 0.67 MB free. Batching is the honest way to do it in
+ * steps — each batch is the same transactional migration applied to a slice, so
+ * every batch is atomic, snapshotted and verified on its own.
+ *
+ * What a learner gets between batches, stated plainly:
+ *   - the store is consistent, not half-written: every completed batch is a
+ *     committed state with the marker set;
+ *   - migrated words schedule on FSRS-7, unmigrated ones keep their queue
+ *     position and stay on FSRS-6 (the Phase 5 rule), so nothing is converted;
+ *   - undo returns to the start of the **last** batch, not to the beginning,
+ *     because each batch replaces the single recovery snapshot.
+ */
+
+export type BatchProgress = {
+  readonly batch: number;
+  readonly words: number;
+  readonly wordsDone: number;
+  readonly wordsTotal: number;
+  readonly bytes: number;
+  readonly ms: number;
+};
+
+export type BatchedActivationOutcome =
+  | {
+      status: 'activated';
+      batches: number;
+      wordsMigrated: number;
+      wordsTotal: number;
+      deferredWords: number;
+      bytes: number;
+      ms: number;
+      progress: BatchProgress[];
+    }
+  | { status: 'already-active'; wordsWithEngineState: number; legacyWords: number; activatedAt: string | null }
+  | { status: 'nothing-to-do' }
+  | {
+      status: 'not-enough-room';
+      batch: number;
+      wordsDone: number;
+      wordsTotal: number;
+      requiredBytes: number;
+      freeBytes: number;
+      smallestBatchWords: number;
+      message: string;
+    }
+  | { status: 'failed'; batch: number; wordsDone: number; reason: string }
+  | { status: 'aborted'; batch: number; wordsDone: number };
+
+function formatMb(bytes: number): string {
+  return `${Math.max(0, bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export async function activateStoredEngineInBatches(input: {
+  storage: LearningStorage;
+  engine: BootedEngine;
+  now?: Date;
+  budgetBytes?: number;
+  /** First try. Halved until it fits or `minWordsPerBatch` is reached. */
+  wordsPerBatch?: number;
+  minWordsPerBatch?: number;
+  signal?: AbortSignal;
+}): Promise<BatchedActivationOutcome> {
+  const now = input.now ?? new Date();
+  const started = Date.now();
+  const budget = input.budgetBytes ?? STORAGE_BUDGET_BYTES;
+  const minWords = Math.max(1, input.minWordsPerBatch ?? 50);
+
+  const root = await readStoredV4Root(input.storage);
+  if (!root) return { status: 'nothing-to-do' };
+  let state: AppState;
+  try {
+    state = await hydrateLearningState(root, input.storage);
+  } catch {
+    return { status: 'failed', batch: 0, wordsDone: 0, reason: 'The stored library could not be read.' };
+  }
+
+  const allWords = Object.keys(state.memory);
+  const pending = allWords.filter((wordId) => {
+    const record = state.memory[wordId];
+    return !(typeof record.stabilityFast === 'number' && record.model?.model === 'FSRS-7');
+  });
+  const wordsTotal = pending.length;
+  if (wordsTotal === 0) {
+    const counts = engineStateCounts(state);
+    return {
+      status: 'already-active',
+      wordsWithEngineState: counts.withState,
+      legacyWords: counts.legacy,
+      activatedAt: state.engine?.migratedAt ?? null,
+    };
+  }
+
+  let size = Math.max(minWords, Math.floor(input.wordsPerBatch ?? 1000));
+  const progress: BatchProgress[] = [];
+  let done = 0;
+  let bytes = 0;
+
+  while (done < wordsTotal) {
+    if (input.signal?.aborted) return { status: 'aborted', batch: progress.length + 1, wordsDone: done };
+    const slice = pending.slice(done, done + size);
+    // The store may have gained answers since the slice was computed; re-read so
+    // a batch never replays a word whose state already moved on.
+    const outcome = await activateStoredEngine({
+      storage: input.storage,
+      engine: input.engine,
+      now,
+      budgetBytes: budget,
+      signal: input.signal,
+      wordIds: slice,
+    });
+
+    if (outcome.status === 'activated') {
+      done += slice.length;
+      bytes += outcome.bytes;
+      progress.push({
+        batch: progress.length + 1,
+        words: slice.length,
+        wordsDone: done,
+        wordsTotal,
+        bytes: outcome.bytes,
+        ms: outcome.ms,
+      });
+      continue;
+    }
+    if (outcome.status === 'nothing-to-do') {
+      // Every word in the slice already carries the new state.
+      done += slice.length;
+      continue;
+    }
+    if (outcome.status === 'insufficient-capacity') {
+      if (size > minWords) {
+        size = Math.max(minWords, Math.floor(size / 2));
+        continue;
+      }
+      return {
+        status: 'not-enough-room',
+        batch: progress.length + 1,
+        wordsDone: done,
+        wordsTotal,
+        requiredBytes: outcome.requiredBytes,
+        freeBytes: outcome.freeBytes,
+        smallestBatchWords: size,
+        message:
+          `Switching this device to the new memory engine needs about ${formatMb(outcome.requiredBytes)} ` +
+          `of room for a batch of ${size} words, and ${formatMb(outcome.freeBytes)} is free. ` +
+          `Nothing was changed; ${done} of ${wordsTotal} words are already switched and keep working.`,
+      };
+    }
+    if (outcome.status === 'aborted') return { status: 'aborted', batch: progress.length + 1, wordsDone: done };
+    if (outcome.status === 'already-active') {
+      done += slice.length;
+      continue;
+    }
+    if (outcome.status === 'conflict') {
+      return { status: 'failed', batch: progress.length + 1, wordsDone: done, reason: outcome.reason };
+    }
+    return { status: 'failed', batch: progress.length + 1, wordsDone: done, reason: outcome.reason };
+  }
+
+  const finalState = await hydrateLearningState(
+    (await readStoredV4Root(input.storage)) as never,
+    input.storage
+  );
+  return {
+    status: 'activated',
+    batches: progress.length,
+    wordsMigrated: done,
+    wordsTotal,
+    deferredWords: Object.keys(finalState.memory).length - done,
+    bytes,
+    ms: Date.now() - started,
+    progress,
+  };
 }
