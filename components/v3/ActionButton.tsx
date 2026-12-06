@@ -1,8 +1,8 @@
-import { Animated, Pressable } from 'react-native';
+import { Animated } from 'react-native';
 import { AppText } from '../AppText';
 import { MaterialIcons } from '../Icon';
 import { usePressFeedback } from '../../motion';
-import { HapticsEngine } from '../../services/haptics';
+import { HapticPressable } from '../haptics/HapticPressable';
 import { alpha, colors, fills, heights, iconSize, radii } from '../../theme/tokens';
 
 type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
@@ -56,19 +56,13 @@ export function ActionButton({
 
   return (
     <Animated.View style={[press.style, fullWidth ? { width: '100%' } : null]}>
-      <Pressable
+      <HapticPressable
         testID={testID}
-        onPress={
-          disabled
-            ? undefined
-            : () => {
-                if (haptic) HapticsEngine.selection();
-                onPress?.();
-              }
-        }
+        haptic={haptic ? 'selection' : null}
+        onPress={onPress}
+        disabled={disabled}
         onPressIn={disabled ? undefined : press.onPressIn}
         onPressOut={disabled ? undefined : press.onPressOut}
-        disabled={disabled}
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityState={{ disabled }}
@@ -90,7 +84,7 @@ export function ActionButton({
         {icon && !disabled && (
           <MaterialIcons name={icon} size={iconSize.lg} color={palette.ink} />
         )}
-      </Pressable>
+      </HapticPressable>
     </Animated.View>
   );
 }

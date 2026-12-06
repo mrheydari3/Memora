@@ -21,6 +21,7 @@ import {
 } from '../motion';
 import { useRtl } from '../services/direction';
 import { HapticsEngine } from '../services/haptics';
+import { HapticPressable } from './haptics/HapticPressable';
 import { useTextScale } from '../hooks/useTextScale';
 import { useResponsive } from '../hooks/useResponsive';
 import { useViewportInsets } from '../hooks/useViewportInsets';
@@ -100,9 +101,12 @@ function TabItem({
   const webFocusProps: object = Platform.OS === 'web' ? { tabIndex: 0 } : {};
 
   return (
-    <Pressable
+    <HapticPressable
       {...webFocusProps}
       ref={buttonRef}
+      // Re-pressing the tab you are already on is not a navigation, so it must
+      // not ask the engine for a navigation cue — exactly as before.
+      haptic={focused ? null : 'navigation'}
       onPress={onPress}
       onLayout={(event: LayoutChangeEvent) => {
         const { x, width } = event.nativeEvent.layout;
@@ -148,7 +152,7 @@ function TabItem({
           </AppText>
         ) : null}
       </View>
-    </Pressable>
+    </HapticPressable>
   );
 }
 
@@ -610,9 +614,10 @@ export function LiquidTabBar({ state, descriptors, navigateToTab }: LiquidTabBar
                 }}
                 onMeasure={(slot) => reportSlot(index, slot)}
                 iconOnly={iconOnly}
+                // The tick is the tab's own intent, fired once by the shared
+                // press layer; the parent only decides whether to navigate.
                 onPress={() => {
                   if (dragging.current || index === state.index) return;
-                  HapticsEngine.navigation();
                   navigateToTab(route.key);
                 }}
               />
