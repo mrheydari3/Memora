@@ -93,6 +93,13 @@ values generated from the pinned package and reviewed; every surface that reads
 `stability`, `due`, `state` or retrievability is updated; no surface reads a field
 the new model does not produce.
 
+The switch is built ([phase-5.md](phase-5.md)): one store field, one reader
+(`services/memory-engin/live.ts`), and a restore as the way back. Measured on F4:
+activation moves **0 of 6,080 due dates**, costs +981,390 B, and is refused
+before writing at the 5 MiB floor (3,364,595 B needed, 678,946 B free). The
+first Easy on a new card is **53.87 days** unfuzzed — the 57 in ADR 0007 was a
+fuzzed draw, so goldens here must pin the unfuzzed value.
+
 ## 6 — Migration of existing installs
 
 Apply [ADR 0003](adr/0003-replay-migration.md) to real stores: snapshot, replay,
@@ -108,6 +115,14 @@ a measured budget and the booted engine, and `replay.verified` is the acceptance
 proof. Its honest answer on a device at the 5 MiB floor is a refusal — F4 needs
 4,439,580 B with 672,587 B free — so this phase has to decide what a full store
 does about history (keep it, or wait for Phase 7). It may not truncate it.
+
+The activation half is built too ([phase-5.md](phase-5.md)): `activateStoredEngine`
+is the transactional replay plus the switch, `deactivateStoredEngine` is the
+restore with its cost counted. Two constraints it hands this phase: a full web
+store cannot activate in one pass (3,364,595 B needed, 678,946 B free — the
+batch split recorded in [phase-2.md](phase-2.md) is still unimplemented), and a
+learner-facing report must measure due-date movement on realistic spacing, not on
+F4, whose reviews are uniformly Good and whose stored state is seeded.
 
 ## 7 — Storage integrity: segmented ledger, bounded root
 
