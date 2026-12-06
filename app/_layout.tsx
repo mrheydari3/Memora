@@ -3,6 +3,7 @@ import '../global.css';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
@@ -45,6 +46,40 @@ const NATIVE_FONTS = {
 
 /** How long the root waits for both stores before offering recovery. */
 const STARTUP_TIMEOUT_MS = 12_000;
+
+/**
+ * The platform's own safe-area insets, on web as well as native.
+ *
+ * `expo-router` swaps `SafeAreaProvider` for a web version that supplies
+ * `ZERO_INSETS` to protect streamed content during hydration. This app is a
+ * client-rendered export, so that constant costs more than it protects: an
+ * installed iOS window runs the page full-screen under the status bar and the
+ * home indicator (`apple-mobile-web-app-status-bar-style: black-translucent`
+ * plus `viewport-fit=cover`), and every inset the shell read was 0. The app
+ * bar's 64px band sat inside the status-bar overlay, so its mark, "Memora",
+ * search and sparkles were painted behind the clock, the Dynamic Island and
+ * the battery — the band read as an empty strip, or as no bar at all — while
+ * the dock floated 12px above the screen edge and diagonal over the home
+ * indicator. A Safari tab is unaffected either way, because the browser chrome
+ * already keeps the document out of both areas, which is why only the
+ * home-screen copy ever showed it.
+ *
+ * `react-native-safe-area-context` measures the real `env(safe-area-inset-*)`
+ * on web (a fixed probe element, re-read on every resize), so mounting its
+ * provider under the router's constant one is enough. Native keeps the router's
+ * provider untouched: it already carries the real insets there, and a second
+ * native measurement would be redundant.
+ *
+ * The SDK 58 guide points web spacing at CSS `env()` instead. That would mean
+ * recomputing the shell in CSS: the top padding, the dock's offset, the
+ * clearance under the last row and the fixed footer are all arithmetic on the
+ * insets today. Feeding those formulas the right numbers keeps the approved
+ * geometry exactly as it is; moving them into CSS would rewrite it.
+ */
+function PlatformSafeArea({ children }: { children: React.ReactNode }) {
+  if (Platform.OS !== 'web') return <>{children}</>;
+  return <SafeAreaProvider>{children}</SafeAreaProvider>;
+}
 
 // Web fonts are registered by services/webFonts.ts from static /fonts files,
 // with font-display: swap. Loading the asset modules here as well leaves Chrome
@@ -173,60 +208,61 @@ export default function RootLayout() {
 
   return (
     <LaunchRevealContext.Provider value={splashDone}>
-      <StatusBar style="light" />
-      {/*
-        One main landmark for the whole app. It wraps the navigator rather than
-        each screen, because the router renders the floating tab capsule outside
-        the screen tree — inside a per-screen <main> that bar counted as content
-        outside a landmark on every route (axe `region`).
-      */}
-      <View style={styles.shell} role="main">
-        {shellReady && (
-          <View
-            style={[
-              styles.stackShell,
-              Platform.OS === 'web' && !contentReady && !loadFailed ? styles.hiddenContent : null,
-            ]}
-          >
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.background },
-              animation: 'slide_from_right',
-              animationDuration: motion.base,
-              gestureEnabled: true,
-            }}
-          >
-          </Stack>
-          </View>
-        )}
-        {!loadFailed && <StorageNotice />}
-        {loadFailed && (
-          <View style={styles.loadError}>
-            <AppText variant="title" headingLevel={1} align="center">
-              Couldn’t open your library
-            </AppText>
-            <AppText variant="body" tone="muted" align="center" className="mt-2">
-              {startupError ?? 'Your saved library is still on this device. Nothing was overwritten.'}
-            </AppText>
-            <AppText variant="bodySm" tone="tertiary" align="center" className="mt-2">
-              Try again without clearing site data. If this keeps happening, reload the page in a
-              normal browser window; your progress has not been replaced.
-            </AppText>
-            <View style={{ marginTop: 20, width: 200 }}>
-              <PrimaryButton label="Try again" icon="refresh" onPress={retryLoad} />
+      <PlatformSafeArea>
+        <StatusBar style="light" />
+        {/*
+          One main landmark for the whole app. It wraps the navigator rather than
+          each screen, because the router renders the floating tab capsule outside
+          the screen tree — inside a per-screen <main> that bar counted as content
+          outside a landmark on every route (axe `region`).
+        */}
+        <View style={styles.shell} role="main">
+          {shellReady && (
+            <View
+              style={[
+                styles.stackShell,
+                Platform.OS === 'web' && !contentReady && !loadFailed ? styles.hiddenContent : null,
+              ]}
+            >
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: colors.background },
+                  animation: 'slide_from_right',
+                  animationDuration: motion.base,
+                  gestureEnabled: true,
+                }}
+              ></Stack>
             </View>
-          </View>
+          )}
+          {!loadFailed && <StorageNotice />}
+          {loadFailed && (
+            <View style={styles.loadError}>
+              <AppText variant="title" headingLevel={1} align="center">
+                Couldn’t open your library
+              </AppText>
+              <AppText variant="body" tone="muted" align="center" className="mt-2">
+                {startupError ?? 'Your saved library is still on this device. Nothing was overwritten.'}
+              </AppText>
+              <AppText variant="bodySm" tone="tertiary" align="center" className="mt-2">
+                Try again without clearing site data. If this keeps happening, reload the page in a
+                normal browser window; your progress has not been replaced.
+              </AppText>
+              <View style={{ marginTop: 20, width: 200 }}>
+                <PrimaryButton label="Try again" icon="refresh" onPress={retryLoad} />
+              </View>
+            </View>
+          )}
+        </View>
+        {!splashDone && !loadFailed && (
+          <AppSplash
+            ready={splashReady}
+            pathname={pathname}
+            onContentReady={handleContentReady}
+            onDone={handleSplashDone}
+          />
         )}
-      </View>
-      {!splashDone && !loadFailed && (
-        <AppSplash
-          ready={splashReady}
-          pathname={pathname}
-          onContentReady={handleContentReady}
-          onDone={handleSplashDone}
-        />
-      )}
+      </PlatformSafeArea>
     </LaunchRevealContext.Provider>
   );
 }

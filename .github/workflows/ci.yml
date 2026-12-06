@@ -9,9 +9,12 @@ on:
     # retired.
     # fix/ios-app-bar carries the app bar rebuild and its guard; it is listed so
     # the repair is gated on its own head. Drop it when the branch is retired.
-    branches: [main, repair/v4-production-hardening, phase11/release-review, fix/ios-app-bar]
+    # fix/standalone-insets carries the safe-area insets repair and its geometry
+    # guard, for the same reason.
+    branches:
+      [main, repair/v4-production-hardening, phase11/release-review, fix/ios-app-bar, fix/standalone-insets]
   pull_request:
-    branches: [main, repair/v4-production-hardening, fix/ios-app-bar]
+    branches: [main, repair/v4-production-hardening, fix/ios-app-bar, fix/standalone-insets]
 
 # A superseded run on the same ref is cancelled rather than queued behind it.
 concurrency:
