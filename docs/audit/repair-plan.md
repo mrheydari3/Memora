@@ -375,9 +375,11 @@ pass without weakened assertions.
 **Outcome:** the exported production build was driven through the complete
 matrix: 22 routes × 8 widths (320–1920) × 3 text scales (100/150/200%) = **528
 cells**. A purpose-built harness seeds the real v4 root and sets the root font
-size before first paint. The first pass had a harness defect that left every
-scale at 100%; after fixing that, the first *valid* run found **21 failing
-cells** at 320/375/390/430 and 150/200%. The final run is **528/528, 0
+size before first paint. The first pass reported **20 failures**, but its
+pre-paint scale application was not reliable. After making that deterministic,
+a targeted Home run added **10 failing cells** (the app-bar scroll leak and the
+overdue chip) and the full sweep found **21 more** on six other surfaces at
+320/375/390/430 and 150/200%. All were fixed; the final run is **528/528, 0
 failures**.
 
 Real defects fixed rather than waived:
