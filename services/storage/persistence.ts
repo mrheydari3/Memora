@@ -49,6 +49,13 @@ export const V4_PROGRESS_LEASE_PREFIX = 'memory:v4:lease:';
  * swap, so expiring a lease cannot lose anything a reader could have seen.
  */
 export const PROGRESS_LEASE_TTL_MS = 60_000;
+/**
+ * A recovery snapshot pins the generation it was taken from. It is a lease in
+ * the same family as a save lease, marked `snapshot`, and it never expires: a
+ * snapshot has to survive reloads and the trim that follows the restore which
+ * created it.
+ */
+export const V4_SNAPSHOT_LEASE_PREFIX = `${V4_PROGRESS_LEASE_PREFIX}snap:`;
 
 export type LearningStorage = StorageKV & {
   getAllKeys?: () => Promise<readonly string[]>;
@@ -361,6 +368,9 @@ async function removeGeneration(
   progress: V4ProgressDescriptor | undefined
 ): Promise<void> {
   if (!progress) return;
+  // A generation a recovery snapshot points at is data the user may still need;
+  // it is collected when a newer snapshot replaces this one.
+  if (await isSnapshotPinned(storage, progress.generation)) return;
   const keys = new Set<string>();
   keys.add(`${V4_PROGRESS_LEASE_PREFIX}${progress.generation}`);
   for (let index = 0; index < progress.memory.chunks; index += 1) {
@@ -384,7 +394,22 @@ async function removeGeneration(
  * temp root. The live root's chunks are never candidates. The v3 backup is a
  * separate, later step and is reported to the UI.
  */
-type GenerationLease = { writerId: string; at: number };
+type GenerationLease = { writerId: string; at: number; snapshot?: boolean };
+
+/** True when a recovery snapshot still needs this generation's chunks. */
+export async function isSnapshotPinned(
+  storage: LearningStorage,
+  generation: string
+): Promise<boolean> {
+  try {
+    const raw = await storage.getItem(`${V4_SNAPSHOT_LEASE_PREFIX}${generation}`);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as unknown;
+    return isRecord(parsed) && parsed.snapshot === true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Reclaim only what no live writer can still be using.
@@ -422,10 +447,16 @@ export async function trimStaleProgress(
           lease = {
             writerId: typeof parsed.writerId === 'string' ? parsed.writerId : '',
             at: asNumber(parsed.at) ?? 0,
+            snapshot: parsed.snapshot === true,
           };
         }
       } catch {
         lease = null;
+      }
+      if (lease?.snapshot) {
+        // A recovery snapshot is pinned until something releases it explicitly.
+        live.add(generation.startsWith('snap:') ? generation.slice('snap:'.length) : generation);
+        continue;
       }
       if (lease && now - lease.at <= PROGRESS_LEASE_TTL_MS) live.add(generation);
       else expired.push(key);
@@ -757,6 +788,71 @@ async function writeOnce(
     return writeChunked(storage, base, state, rootBytes, trimmed, prunedBackupAt, self, stillBase);
   }
   return writeMonolith(storage, base, state, trimmed, prunedBackupAt, self, stillBase);
+}
+
+/**
+ * Replace the whole root under the same token discipline a save uses.
+ *
+ * Restore and recovery are not saves: they intend to overwrite everything. They
+ * still have to lose to a foreign commit that landed after they read, and they
+ * must leave the previous root untouched on any storage failure. Both come from
+ * `writeRootAtomically`, so this is the only place either path writes a root.
+ */
+export type RootReplaceResult =
+  | { status: 'ok'; root: StorageV4 }
+  | { status: 'conflict'; current: StorageV4 }
+  | { status: 'failed'; error: SaveErrorDetail };
+
+export async function replaceRootAtomically(
+  storage: LearningStorage,
+  next: StorageV4,
+  expected: RootExpectation,
+  options: { writerId?: string } = {}
+): Promise<RootReplaceResult> {
+  const self = options.writerId ?? writerId();
+  const initial = parseRoot(await storage.getItem(V4_ROOT_KEY));
+  if (initial && !canCommit(initial, expected, self)) {
+    return { status: 'conflict', current: initial };
+  }
+
+  let rootBytes = 0;
+  try {
+    rootBytes = JSON.stringify(next).length;
+  } catch {
+    rootBytes = 0;
+  }
+
+  const stillBase = async (): Promise<boolean> => {
+    const current = parseRoot(await storage.getItem(V4_ROOT_KEY));
+    if (current === null) return initial === null;
+    return canCommit(current, expected, self);
+  };
+
+  try {
+    await writeRootAtomically(storage, next, stillBase, self);
+  } catch (error) {
+    if (error instanceof RootConflictError) {
+      const current = parseRoot(await storage.getItem(V4_ROOT_KEY));
+      if (current) return { status: 'conflict', current };
+    }
+    return { status: 'failed', error: describeError(error, 'replace-root', rootBytes) };
+  }
+
+  const written = parseRoot(await storage.getItem(V4_ROOT_KEY));
+  if (!written) {
+    return {
+      status: 'failed',
+      error: describeError(
+        new StorageStepError(
+          { stage: 'verify-root', key: V4_ROOT_KEY },
+          new Error('The replaced root did not verify after writing.')
+        ),
+        'replace-root',
+        rootBytes
+      ),
+    };
+  }
+  return { status: 'ok', root: written };
 }
 
 function conflictResult(

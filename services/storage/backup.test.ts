@@ -10,6 +10,7 @@ import {
 } from './migrate';
 import { createV4Backup, restoreV4Backup } from './backup';
 import { saveLearningStateToStorage } from './persistence';
+import { readRecoveryInfo } from './recovery';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
 const DAY = 86_400_000;
@@ -175,7 +176,7 @@ test('v4 backup carries every learning field and restores field for field', asyn
   assert.equal(storage.map.has(V4_RESTORE_BACKUP_KEY), false);
 });
 
-test('restore preserves the previous root before replacing it', async () => {
+test('restore preserves the previous root as a recoverable snapshot', async () => {
   const storage = memoryStorage();
   const previous = rootFor(fullState());
   storage.map.set(V4_ROOT_KEY, JSON.stringify(previous));
@@ -185,7 +186,13 @@ test('restore preserves the previous root before replacing it', async () => {
   storage.map.set(V4_ROOT_KEY, JSON.stringify(cleared));
   const restored = await restoreV4Backup(JSON.stringify(backup), { storage, now: NOW });
   assert.equal(restored.status, 'restored');
-  assert.equal(storage.map.get(V4_RESTORE_BACKUP_KEY), JSON.stringify(cleared));
+  // The old key was written and never read; the snapshot is readable, validated
+  // and offered in Settings instead.
+  assert.equal(storage.map.has(V4_RESTORE_BACKUP_KEY), false);
+  const info = await readRecoveryInfo(storage);
+  assert.ok(info);
+  assert.equal(info.takenAt, NOW.toISOString());
+  assert.equal(info.words, Object.keys(cleared.learning.memory).length);
 });
 
 test('an old version-1 v3 export restores into the v4 root', async () => {

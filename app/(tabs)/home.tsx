@@ -303,7 +303,11 @@ export default function HomeScreen() {
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <SectionTitle>Today</SectionTitle>
                   <AppText variant="caption" tone="tertiary">
-                    {view.newToday} of {view.dailyNewGoal} new words · {view.reviewsToday}{' '}
+                    {view.goalComplete
+                      ? `${view.newToday} new ${view.newToday === 1 ? 'word' : 'words'} today · goal met`
+                      : `${view.newToday} of ${view.dailyNewGoal} new words`}
+                    {' · '}
+                    {view.reviewsToday}{' '}
                     {view.reviewsToday === 1 ? 'scheduled review' : 'scheduled reviews'}
                   </AppText>
                 </View>
@@ -315,6 +319,11 @@ export default function HomeScreen() {
                 value={view.newToday / Math.max(1, view.dailyNewGoal)}
                 label="Daily new-word goal"
               />
+              {view.goalComplete ? (
+                <AppText variant="caption" tone="tertiary">
+                  The goal is a target, not a limit — keep going if you have time.
+                </AppText>
+              ) : null}
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 <Tag>{view.streak} day streak</Tag>
                 <Tag>Longest {view.longestStreak}</Tag>
