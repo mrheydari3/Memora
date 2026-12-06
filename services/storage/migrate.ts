@@ -108,8 +108,13 @@ export type StorageV4 = {
   initialized: boolean;
   /** Present when learning memory/reviews live in progress chunks. */
   progress?: V4ProgressDescriptor;
-  /** Monotonic write counter for cross-tab stale-write detection. */
+  /**
+   * Revision of this writer's chain. It is not a global clock: see
+   * `canCommit` in persistence.ts for the invariant that makes it safe.
+   */
   revision?: number;
+  /** Id of the tab that committed this root. Absent on pre-token roots. */
+  writerId?: string;
   updatedAt?: string;
   /** Set after a quota recovery pruned the v3 migration backup. */
   backupPrunedAt?: string;

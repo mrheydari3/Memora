@@ -29,7 +29,12 @@ import {
   readLatestLearningState,
   saveLearningState,
   subscribeToLearningRoot,
+  type LearningSaveResult,
+  type LearningSnapshot,
+  type RootExpectation,
+  type RootToken,
 } from '../services/storage/learning';
+import { mergeLearningStates } from '../services/storage/merge';
 
 export type SaveNotice = {
   kind: 'quota' | 'unavailable' | 'trimmed' | 'conflict';
@@ -44,6 +49,12 @@ type LearningStore = {
   saveNotice: SaveNotice | null;
   /** Revision of the root this tab last loaded or wrote. */
   storageRevision: number;
+  /**
+   * The exact root this tab's state is built on. A save carries it, so a foreign
+   * commit is detected even when the other tab happened to compute the same
+   * revision number.
+   */
+  storageToken: RootToken;
   load: () => Promise<void>;
   adoptExternal: () => Promise<void>;
   startLesson: (lessonId: string) => boolean;
@@ -78,9 +89,72 @@ function restoredState(state: AppState): AppState {
 export const useLearningStore = create<LearningStore>((set, get) => {
   let stopExternal: (() => void) | null = null;
 
-  const adopt = (snapshot: { state: AppState; revision: number }) => {
-    if (snapshot.revision <= get().storageRevision) return;
-    set({ state: restoredState(snapshot.state), storageRevision: snapshot.revision, loaded: true });
+  const adopt = (snapshot: LearningSnapshot) => {
+    const current = get().storageToken;
+    const token: RootToken = { revision: snapshot.revision, writerId: snapshot.writerId };
+    if (token.revision === current.revision && token.writerId === current.writerId) return;
+    // An older revision from this same writer is our own late write arriving
+    // after a newer one; never move backwards. A different writer is always
+    // adopted, including a restore that reset the revision to a lower number.
+    if (token.revision < current.revision && token.writerId === current.writerId) return;
+    set({
+      state: restoredState(snapshot.state),
+      storageRevision: token.revision,
+      storageToken: token,
+      loaded: true,
+    });
+  };
+
+  /** Quiet notice text for a save that had to reclaim space. */
+  const trimNotice = (trimmed: { progressKeys: number; backup: boolean }): string | null => {
+    if (trimmed.progressKeys === 0 && !trimmed.backup) return null;
+    const parts: string[] = [];
+    if (trimmed.progressKeys > 0) parts.push('old cached chunks');
+    if (trimmed.backup) parts.push('the v3 rollback backup');
+    return `Storage was full. Memora removed ${parts.join(' and ')} to keep saving; your current progress is intact.`;
+  };
+
+  const MAX_CONFLICT_RETRIES = 3;
+
+  /**
+   * Save, and on a revision conflict merge instead of overwriting.
+   *
+   * A conflict means another tab committed while this tab was editing, so the
+   * stored root is no longer the one this snapshot was built on. Writing anyway
+   * would delete that tab's answers. This re-reads, merges both states field by
+   * field (`mergeLearningStates`), and retries against the newer token a bounded
+   * number of times. The bound matters: a permanently contended tab must not
+   * spin forever, and when the retries run out the merged state stays in memory
+   * and a quiet banner says the answers are not durable yet. Visible, never
+   * silently dropped.
+   */
+  const saveWithMerge = async (snapshot: AppState): Promise<LearningSaveResult> => {
+    let pending = snapshot;
+    let expected: RootExpectation = get().storageToken;
+    let result = await saveLearningState(pending, undefined, expected);
+
+    for (
+      let attempt = 0;
+      attempt < MAX_CONFLICT_RETRIES && !result.ok && result.conflict;
+      attempt += 1
+    ) {
+      let latest: LearningSnapshot | null = null;
+      try {
+        latest = await readLatestLearningState();
+      } catch {
+        latest = null;
+      }
+      if (!latest) break;
+      pending = mergeLearningStates(latest.state, pending);
+      expected = { revision: latest.revision, writerId: latest.writerId };
+      set({
+        state: mergeLearningStates(latest.state, get().state),
+        storageRevision: latest.revision,
+        storageToken: expected,
+      });
+      result = await saveLearningState(pending, undefined, expected);
+    }
+    return result;
   };
 
   const commit = (nextState: AppState) => {
@@ -91,50 +165,42 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     // Commit to memory first. A failed storage write must never roll back the
     // answer the learner just gave or interrupt the session.
     set({ state: next });
-    // Local saves are queued on top of one another, so each expects the
-    // revision the previous queued write will produce.
-    const expected = get().storageRevision + pendingSaves;
     pendingSaves += 1;
-    void saveLearningState(next, undefined, expected).then((result) => {
-      pendingSaves = Math.max(0, pendingSaves - 1);
-      if (!result.ok && result.conflict) {
-        set({
-          saveNotice: {
-            kind: 'conflict',
-            message: 'Another tab saved newer progress. This tab adopted it to avoid overwriting it.',
-          },
-        });
-        void get().adoptExternal();
-        return;
-      }
-      if (result.ok) {
-        set({ storageRevision: result.revision });
-        if (result.trimmed.backup || result.trimmed.progressKeys > 0) {
-          const parts: string[] = [];
-          if (result.trimmed.progressKeys > 0) parts.push('old cached chunks');
-          if (result.trimmed.backup) parts.push('the v3 rollback backup');
+    void saveWithMerge(next)
+      .then((result) => {
+        if (result.ok) {
+          set({
+            storageRevision: result.token.revision,
+            storageToken: result.token,
+          });
+          const trimmed = trimNotice(result.trimmed);
+          set({ saveNotice: trimmed ? { kind: 'trimmed', message: trimmed } : null });
+          return;
+        }
+        if (result.conflict) {
           set({
             saveNotice: {
-              kind: 'trimmed',
-              message: `Storage was full. Memora removed ${parts.join(' and ')} to keep saving; your current progress is intact.`,
+              kind: 'conflict',
+              message:
+                'Another tab keeps saving this library. Your answers are kept in this tab and will be merged when the other tab is closed.',
             },
           });
-        } else {
-          set({ saveNotice: null });
+          return;
         }
-        return;
-      }
-      const message = result.error.quotaExceeded
-        ? 'Storage is full. Progress isn’t being saved in this browser; this session will continue.'
-        : 'Progress isn’t being saved in this browser. This session will continue.';
-      if (get().saveNotice?.message === message) return;
-      set({
-        saveNotice: {
-          kind: result.error.quotaExceeded ? 'quota' : 'unavailable',
-          message,
-        },
+        const message = result.error.quotaExceeded
+          ? 'Storage is full. Progress isn’t being saved in this browser; this session will continue.'
+          : 'Progress isn’t being saved in this browser. This session will continue.';
+        if (get().saveNotice?.message === message) return;
+        set({
+          saveNotice: {
+            kind: result.error.quotaExceeded ? 'quota' : 'unavailable',
+            message,
+          },
+        });
+      })
+      .finally(() => {
+        pendingSaves = Math.max(0, pendingSaves - 1);
       });
-    });
   };
 
   const run = (fn: (state: AppState) => AppState) => {
@@ -147,6 +213,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     loadError: null,
     saveNotice: null,
     storageRevision: 0,
+    storageToken: { revision: 0, writerId: null },
 
     load: async () => {
       if (loadedOnce) {
@@ -166,7 +233,12 @@ export const useLearningStore = create<LearningStore>((set, get) => {
         }
         const snapshot = await loadLearningSnapshot();
         loadedOnce = true;
-        set({ state: restoredState(snapshot.state), storageRevision: snapshot.revision, loaded: true });
+        set({
+          state: restoredState(snapshot.state),
+          storageRevision: snapshot.revision,
+          storageToken: { revision: snapshot.revision, writerId: snapshot.writerId },
+          loaded: true,
+        });
         if (!stopExternal) {
           stopExternal = subscribeToLearningRoot((external) => {
             // While this tab has saves queued, let those finish; a stale write

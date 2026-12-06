@@ -20,8 +20,12 @@ import {
 } from './migrate';
 import {
   V4_ROOT_TEMP_KEY,
+  flushLearningWrites,
   hydrateLearningState,
+  rootToken,
+  sameToken,
 } from './persistence';
+import { RESTORE_WRITER_ID } from './writer';
 import type { Settings } from '../../data/types';
 
 export const BACKUP_FORMAT = 'memora-backup';
@@ -81,31 +85,60 @@ export async function createV4Backup(options: {
   now?: Date;
 } = {}): Promise<V4Backup> {
   const storage = options.storage ?? AsyncStorage;
-  const raw = await storage.getItem(V4_ROOT_KEY);
-  const inspected = inspectStoredV4Root(raw);
-  if (inspected.status === 'missing') {
-    throw new Error('There is no learning state to export yet.');
-  }
-  if (inspected.status === 'unsupported') {
-    throw new Error('The saved library is from an unsupported version and was not exported.');
-  }
-  if (inspected.status === 'corrupt') {
-    throw new Error('The saved library is corrupt and was not exported.');
+  const now = options.now ?? new Date();
+
+  // Do not race this tab's own queue: a half-written generation is not a
+  // snapshot of anything.
+  await flushLearningWrites();
+
+  // A chunked root is read once and then hydrated over several reads, so the
+  // generation can be replaced underneath it. Export only a root whose token is
+  // still the same after hydration; otherwise start again from the new root.
+  // Returning a mixture of two generations would be worse than failing, because
+  // the file looks like a valid backup.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const inspected = inspectStoredV4Root(await storage.getItem(V4_ROOT_KEY));
+    if (inspected.status === 'missing') {
+      throw new Error('There is no learning state to export yet.');
+    }
+    if (inspected.status === 'unsupported') {
+      throw new Error('The saved library is from an unsupported version and was not exported.');
+    }
+    if (inspected.status === 'corrupt') {
+      throw new Error('The saved library is corrupt and was not exported.');
+    }
+
+    const token = rootToken(inspected.root);
+    let learning;
+    try {
+      learning = inspected.root.progress
+        ? await hydrateLearningState(inspected.root, storage)
+        : inspected.root.learning;
+    } catch (error) {
+      // A missing chunk usually means a save replaced the generation mid-read.
+      // If the root really did move, retry; if it did not, this is corruption.
+      const after = inspectStoredV4Root(await storage.getItem(V4_ROOT_KEY));
+      if (after.status === 'current' && !sameToken(rootToken(after.root), token)) continue;
+      throw error;
+    }
+
+    const after = inspectStoredV4Root(await storage.getItem(V4_ROOT_KEY));
+    if (after.status !== 'current' || !sameToken(rootToken(after.root), token)) continue;
+
+    const root: StorageV4 = { ...inspected.root, learning };
+    delete root.progress;
+    return {
+      format: BACKUP_FORMAT,
+      version: BACKUP_VERSION,
+      appVersion: options.appVersion,
+      exportedAt: now.toISOString(),
+      root,
+    };
   }
 
-  const learning = inspected.root.progress
-    ? await hydrateLearningState(inspected.root, storage)
-    : inspected.root.learning;
-  const root: StorageV4 = { ...inspected.root, learning };
-  delete root.progress;
-
-  return {
-    format: BACKUP_FORMAT,
-    version: BACKUP_VERSION,
-    appVersion: options.appVersion,
-    exportedAt: (options.now ?? new Date()).toISOString(),
-    root,
-  };
+  throw new Error(
+    'The library changed while it was being exported. Close the other tab and try again.'
+  );
 }
 
 function rootFromV3(payload: Record<string, unknown>, now: Date): StorageV4 | null {
@@ -145,6 +178,11 @@ export async function restoreV4Backup(
   options: { storage?: StorageKV; now?: Date } = {}
 ): Promise<BackupResult> {
   const storage = options.storage ?? AsyncStorage;
+  // A restore replaces the whole root, so this tab's queued saves must land (or
+  // fail) before it starts. Other tabs are handled by the token: the restored
+  // root is stamped with a restore writer id, so any in-flight save from another
+  // tab fails its swap-time check instead of undoing the restore.
+  await flushLearningWrites();
   let payload: Record<string, unknown>;
   try {
     payload = parsePayload(raw);
@@ -195,6 +233,7 @@ export async function restoreV4Backup(
     ...root,
     version: V4_STORAGE_VERSION,
     revision,
+    writerId: RESTORE_WRITER_ID,
     updatedAt: new Date().toISOString(),
   };
   if (previousRoot !== null) {

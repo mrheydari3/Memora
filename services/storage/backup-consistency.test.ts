@@ -31,12 +31,25 @@ test('D-1.4 an export taken while another tab saves must not be torn', async () 
 
   const backup = await exporting;
   assert.equal(backup.format, 'memora-backup');
-  assert.equal(
-    backup.root.revision,
-    4,
-    'an export must describe one consistent revision, not a mixture of two'
+  // A retried export returns a complete snapshot, so it may be the newer one.
+  // What it must never be is a mixture: 150/120 belong to revision 4 and
+  // 155/125 to revision 5, and any cross pairing is a torn file.
+  const first =
+    backup.root.revision === 4 &&
+    backup.root.learning.reviews.length === 120 &&
+    Object.keys(backup.root.learning.memory).length === 150 &&
+    backup.root.learning.bookmarks.length === 1 &&
+    backup.root.learning.bookmarks[0] === 'base';
+  const retried =
+    backup.root.revision === 5 &&
+    backup.root.learning.reviews.length === 125 &&
+    Object.keys(backup.root.learning.memory).length === 155 &&
+    backup.root.learning.bookmarks.length === 1 &&
+    backup.root.learning.bookmarks[0] === 'other-tab';
+  assert.ok(
+    first || retried,
+    `export must be one generation, got revision ${backup.root.revision} with ${
+      backup.root.learning.reviews.length
+    } reviews and ${Object.keys(backup.root.learning.memory).length} words`
   );
-  assert.equal(backup.root.learning.reviews.length, 120);
-  assert.equal(Object.keys(backup.root.learning.memory).length, 150);
-  assert.deepEqual(backup.root.learning.bookmarks, ['base']);
 });
