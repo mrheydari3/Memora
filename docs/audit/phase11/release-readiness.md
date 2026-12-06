@@ -144,7 +144,7 @@ mutated, the suite run, the file restored.
 - **What prevents it now.** Two layers, both from batch 1: the recovery branch re-runs `canCommit`
   after the trim and after the backup prune (`services/storage/persistence.ts:1502`, `:1521`), and every
   attempt writes through `stillBase()`, which re-reads the root inside the swap and rejects a foreign
-  commit there (`:1425`). `canCommit` compares `{revision, writerId}`, so a root reset to a lower
+  commit there (`:1424`). `canCommit` compares `{revision, writerId}`, so a root reset to a lower
   revision is a conflict, not a current root.
 - **Which test fails when it is removed.** `services/storage/concurrency.test.ts`:
   - removing only the two recovery-branch checks: **9/9 still pass** — the swap-time re-check catches
