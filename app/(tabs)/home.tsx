@@ -22,7 +22,7 @@ import {
   reviewQueue,
   weakWordIds,
 } from '../../services/engines/session';
-import { levelProgress, overview } from '../../services/engines/stats';
+import { goalCopy, levelProgress, overview } from '../../services/engines/stats';
 import {
   AppText,
   AudioButton,
@@ -73,6 +73,7 @@ export default function HomeScreen() {
   }, [loaded, load]);
 
   const view = useMemo(() => overview(state, now), [state, now]);
+  const goal = useMemo(() => goalCopy(view), [view]);
   const rec = recommend(state, view);
   const level = LEVELS.find((entry) => entry.code === state.prefs.level) ?? LEVELS[0];
   const progress = levelProgress(state, level.code);
@@ -303,16 +304,14 @@ export default function HomeScreen() {
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <SectionTitle>Today</SectionTitle>
                   <AppText variant="caption" tone="tertiary">
-                    {view.goalComplete
-                      ? `${view.newToday} new ${view.newToday === 1 ? 'word' : 'words'} today · goal met`
-                      : `${view.newToday} of ${view.dailyNewGoal} new words`}
+                    {goal.headline}
                     {' · '}
                     {view.reviewsToday}{' '}
                     {view.reviewsToday === 1 ? 'scheduled review' : 'scheduled reviews'}
                   </AppText>
                 </View>
                 <Tag tone={view.goalComplete ? 'success' : 'quiet'} icon={view.goalComplete ? 'check' : 'local-fire-department'}>
-                  {view.goalComplete ? 'Goal met' : `${view.goalRemaining} to go`}
+                  {goal.badge}
                 </Tag>
               </View>
               <Meter
@@ -321,7 +320,7 @@ export default function HomeScreen() {
               />
               {view.goalComplete ? (
                 <AppText variant="caption" tone="tertiary">
-                  The goal is a target, not a limit — keep going if you have time.
+                  {goal.hint}
                 </AppText>
               ) : null}
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>

@@ -490,11 +490,21 @@ export async function trimStaleProgress(
  */
 export const ROOT_LOCK_NAME = 'memora-v4-root';
 
-async function withRootLock<T>(task: () => Promise<T>): Promise<T> {
+/**
+ * Run a task under a named cross-tab lock where the browser offers one. Any
+ * read-modify-write against storage belongs inside this, not only the root swap:
+ * without it two tabs can both read, both decide, and one loses the other's
+ * write.
+ */
+export async function withStorageLock<T>(name: string, task: () => Promise<T>): Promise<T> {
   const locks =
     typeof navigator === 'undefined' ? undefined : (navigator as Navigator).locks;
   if (!locks || typeof locks.request !== 'function') return task();
-  return (await locks.request(ROOT_LOCK_NAME, task)) as T;
+  return (await locks.request(name, task)) as T;
+}
+
+async function withRootLock<T>(task: () => Promise<T>): Promise<T> {
+  return withStorageLock(ROOT_LOCK_NAME, task);
 }
 
 async function writeRootAtomically(
@@ -952,6 +962,14 @@ function persistMonolithSynchronously(
       trimmed: EMPTY_TRIM,
     };
   } catch {
+    // The temp copy is written before the swap, so it survives a failed swap as
+    // a full-size orphan exactly when quota is the problem. Best-effort cleanup;
+    // the async path is about to try the same write with its own recovery.
+    try {
+      storage.removeItem(V4_ROOT_TEMP_KEY);
+    } catch {
+      // Nothing else can be done for this key.
+    }
     return null;
   }
 }
@@ -1209,7 +1227,51 @@ async function persist(
 export type SaveOptions = {
   /** Test seam: two writers in one process. Production omits it. */
   writerId?: string;
+  /** The learner asked to save again, so the failure pause does not apply. */
+  force?: boolean;
 };
+
+/**
+ * D-1.8 — a pause after repeated failures.
+ *
+ * Once storage has failed this many times in a row, continuing to serialise the
+ * whole root on every answer is doomed work: the payload is the problem, and on
+ * a low-memory phone it is the main thread that pays. The pause lifts on its own
+ * when the state holds fewer records than the state that failed (the learner
+ * removed data, or a smaller backup was restored) and immediately when the
+ * caller passes `force`. Record count is the cheap proxy for payload size;
+ * serialising to measure the bytes would repeat the cost being avoided.
+ */
+export const SAVE_PAUSE_AFTER_FAILURES = 3;
+let consecutiveSaveFailures = 0;
+let lastFailedRecords = 0;
+
+/** Test seam and the explicit-retry hook. */
+export function resetLearningSaveBackoff(): void {
+  consecutiveSaveFailures = 0;
+  lastFailedRecords = 0;
+}
+
+function recordCount(state: AppState): number {
+  return Object.keys(state.memory).length + state.reviews.length;
+}
+
+function pausedResult(): LearningSaveResult {
+  return {
+    ok: false,
+    mode: 'root',
+    rootBytes: 0,
+    prunedBackup: false,
+    trimmed: EMPTY_TRIM,
+    error: {
+      name: 'SavePaused',
+      message: `Saving is paused after ${SAVE_PAUSE_AFTER_FAILURES} storage failures; new answers stay in this tab.`,
+      quotaExceeded: false,
+      stage: 'backoff',
+      rootBytes: 0,
+    },
+  };
+}
 
 export function saveLearningStateToStorage(
   state: AppState,
@@ -1217,12 +1279,30 @@ export function saveLearningStateToStorage(
   expected?: RootExpectation,
   options: SaveOptions = {}
 ): Promise<LearningSaveResult> {
+  const records = recordCount(state);
+  if (
+    !options.force &&
+    consecutiveSaveFailures >= SAVE_PAUSE_AFTER_FAILURES &&
+    records >= lastFailedRecords
+  ) {
+    return Promise.resolve(pausedResult());
+  }
   const self = options.writerId ?? writerId();
   const task = () => persist(state, storage, expected, self);
+  const settle = (result: LearningSaveResult): LearningSaveResult => {
+    if (result.ok) {
+      consecutiveSaveFailures = 0;
+      lastFailedRecords = 0;
+    } else if (!result.conflict) {
+      consecutiveSaveFailures += 1;
+      lastFailedRecords = records;
+    }
+    return result;
+  };
   pendingWrites += 1;
   // Start the first save in this turn (the synchronous path writes immediately);
   // later saves queue behind it.
-  const run = pendingWrites === 1 ? task() : writeChain.then(task, task);
+  const run = (pendingWrites === 1 ? task() : writeChain.then(task, task)).then(settle);
   writeChain = run.then(
     () => {
       pendingWrites = Math.max(0, pendingWrites - 1);

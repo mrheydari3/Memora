@@ -23,6 +23,7 @@ import {
   replaceRootAtomically,
   rootToken,
   sameToken,
+  trimStaleProgress,
 } from './persistence';
 import { takeRecoverySnapshot } from './recovery';
 import { RESTORE_WRITER_ID } from './writer';
@@ -245,7 +246,17 @@ export async function restoreV4Backup(
     return { status: 'failed', reason: error instanceof Error ? error.message : 'Invalid backup.' };
   }
 
-  const previous = inspectStoredV4Root(await storage.getItem(V4_ROOT_KEY));
+  // A storage read that throws must become a reason the UI can show, never a
+  // rejected restore (D-1.11).
+  let previous: ReturnType<typeof inspectStoredV4Root>;
+  try {
+    previous = inspectStoredV4Root(await storage.getItem(V4_ROOT_KEY));
+  } catch {
+    return {
+      status: 'failed',
+      reason: 'The current library could not be read, so the restore was not started.',
+    };
+  }
   const baseToken =
     previous.status === 'current'
       ? rootToken(previous.root)
@@ -286,6 +297,15 @@ export async function restoreV4Backup(
       status: 'failed',
       reason: applied.error.message || 'The backup could not be restored.',
     };
+  }
+
+  // D-1.6: the restored root is monolithic and references no generation, so
+  // every unreferenced generation is garbage. The trim keeps whatever the
+  // recovery snapshot pins, which is the only generation that must survive.
+  try {
+    await trimStaleProgress(storage, applied.root);
+  } catch {
+    // Cleanup is best effort; the restore itself is committed and verified.
   }
   return { status: 'restored', source: resolved.source, root: applied.root };
 }

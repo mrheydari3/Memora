@@ -77,7 +77,8 @@ test('320px at 200% text keeps the Today goal badge inside the viewport', async 
   const audit = await page.evaluate(() => {
     const goal = [...document.querySelectorAll<HTMLElement>('div')].find(
       (element) =>
-        element.children.length === 0 && /^\d+ to go$|^Goal met$/.test((element.textContent ?? '').trim())
+        element.children.length === 0 &&
+        /^\d+ to the goal$|^Goal met$/.test((element.textContent ?? '').trim())
     );
     const rect = goal?.getBoundingClientRect();
     const overdue = [...document.querySelectorAll<HTMLElement>('div')].find(

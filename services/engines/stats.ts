@@ -216,6 +216,37 @@ function activity(state: AppState, now: Date): ActivityPoint[] {
   });
 }
 
+/**
+ * D-2.4 — the one place the daily new-word goal becomes words.
+ *
+ * The goal is a target, never a quota: below it the copy names the distance to
+ * reach, at or past it the copy reports what was done. Nothing here may read as
+ * a limit the learner has run out of.
+ */
+export type GoalCopy = {
+  headline: string;
+  badge: string;
+  /** Shown when the goal is met, where the page already had a line for it. */
+  hint: string;
+};
+
+export function goalCopy(
+  view: Pick<Overview, 'newToday' | 'dailyNewGoal' | 'goalRemaining' | 'goalComplete'>
+): GoalCopy {
+  const words = (count: number) => (count === 1 ? 'word' : 'words');
+  return {
+    headline: view.goalComplete
+      ? `${view.newToday} new ${words(view.newToday)} today`
+      : `${view.newToday} of ${view.dailyNewGoal} new words`,
+    // Compact on purpose: the badge shares a row with the reviews count at
+    // 320px and 200% text, where a longer phrase does not fit.
+    badge: view.goalComplete ? 'Goal met' : `${view.goalRemaining} to the goal`,
+    hint: view.goalComplete
+      ? 'The goal is a target, not a limit — keep going if you have time.'
+      : 'This is a target, not a limit; you can pass it.',
+  };
+}
+
 export function overview(state: AppState, now: Date = new Date()): Overview {
   const memories = Object.entries(state.memory)
     .filter(([wordId]) => Boolean(getWord(wordId)))

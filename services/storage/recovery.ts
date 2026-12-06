@@ -201,7 +201,15 @@ export async function recoverSnapshot(
   const now = options.now ?? new Date();
   await flushLearningWrites();
 
-  const raw = await storage.getItem(V4_SNAPSHOT_KEY);
+  let raw: string | null;
+  try {
+    raw = await storage.getItem(V4_SNAPSHOT_KEY);
+  } catch {
+    return {
+      status: 'failed',
+      reason: 'This device could not be read. Current progress is unchanged.',
+    };
+  }
   if (raw === null) return { status: 'none' };
   const record = recordOf(raw);
   if (!record) {
@@ -222,7 +230,15 @@ export async function recoverSnapshot(
     };
   }
 
-  const current = await readStoredV4Root(storage);
+  let current: StorageV4 | null = null;
+  try {
+    current = await readStoredV4Root(storage);
+  } catch {
+    return {
+      status: 'failed',
+      reason: 'The current library could not be read. Nothing was changed.',
+    };
+  }
   const expected: RootToken = current ? rootToken(current) : { revision: 0, writerId: null };
   const next: StorageV4 = {
     ...record.root,
