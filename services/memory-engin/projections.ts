@@ -23,6 +23,7 @@
  */
 
 import { auditEventLedger, ledgerHead, type EventLedgerAudit } from '../engines/ledger';
+import { isMastered } from '../engines/memory';
 import type { AppState, Memory, Rating } from '../engines/types';
 import { checksumOf } from './checksum';
 import { installedSchedulingEngine } from './live';
@@ -242,6 +243,7 @@ export function totalsWithCache(
 export function clearProjections(): void {
   evidenceCache = new WeakMap();
   totalsCache = new WeakMap();
+  masteryCache = new WeakMap();
 }
 
 let evidenceCache = new WeakMap<AppState, Map<string, WordEvidence>>();
@@ -548,4 +550,169 @@ export function reconcileLines(report: ReconcileReport): string[] {
     lines.push('Nothing was changed. The saved records are what the app uses; this is a report.');
   }
   return lines;
+}
+
+// ---- Mastery (Phase 9) -------------------------------------------------------
+//
+// "Mastered" used to be read off the stored record: Review state, 21 days of
+// stability, three reps. Those are the scheduler's numbers, not evidence of
+// recall — a record can carry them while the learner has never recalled the word
+// after a long gap, and a word can be recalled a year apart while its record
+// says Learning.
+//
+// The definition here is one sentence a learner could repeat: *a word is
+// mastered when the answers show it was recalled at least three times, the most
+// recent of those recalls came after at least three weeks, and there has been no
+// failure since.* It is derived from the ledger, which is the canonical record of
+// what was actually answered.
+//
+// The uncertainty rule: evidence decides when there is evidence. A word with no
+// ledger rows at all — a store from before the ledger, or one whose backfill has
+// not reached it — falls back to the stored record and says so. Evidence that is
+// merely thin (fewer than three successes, a short last interval, a lapse) is not
+// a reason to fall back; it is a reason not to claim mastery.
+
+/** The gap that makes a recall evidence of durable memory, in days. */
+export const MASTERY_LAST_GAP_DAYS = 21;
+/** Successful recalls required before the word can be called mastered. */
+export const MASTERY_MIN_SUCCESSES = 3;
+
+export type MasterySignals = {
+  readonly rows: number;
+  readonly successes: number;
+  readonly failures: number;
+  readonly lastSuccessAt: string | null;
+  readonly lastFailureAt: string | null;
+  /** Days between the two most recent successes, or null with fewer than two. */
+  readonly lastGapDays: number | null;
+};
+
+export type MasteryVerdict = {
+  readonly mastered: boolean;
+  /** `ledger` when the answers decided it, `record` when there are none to read. */
+  readonly source: 'ledger' | 'record' | 'none';
+  readonly reason:
+    | 'not-started'
+    | 'no-ledger-rows'
+    | 'too-few-successes'
+    | 'interval-too-short'
+    | 'lapsed'
+    | 'recalled-after-long-interval'
+    | 'record-says-mastered'
+    | 'record-says-not-yet';
+  readonly signals: MasterySignals | null;
+};
+
+let masteryCache = new WeakMap<AppState, Map<string, MasterySignals>>();
+
+/**
+ * One pass over the ledger for every word, cached per state.
+ *
+ * Building this per word would be O(words x rows) — 6,080 x 18,250 on the worst
+ * case — so the dictionary's filter over the whole curriculum costs one pass, the
+ * same as the level tallies.
+ */
+export function masterySignals(state: AppState): Map<string, MasterySignals> {
+  const cached = masteryCache.get(state);
+  if (cached) return cached;
+
+  const voids = undoVoidsOf(state);
+  const times = new Map<string, string[]>();
+  const failures = new Map<string, string | null>();
+  const rows = new Map<string, number>();
+
+  for (const row of state.ledger ?? []) {
+    if (row.kind !== 'answer' || row.rating === null) continue;
+    if (voids.has(row.seq)) continue;
+    rows.set(row.wordId, (rows.get(row.wordId) ?? 0) + 1);
+    if (row.correct) {
+      const list = times.get(row.wordId);
+      if (list) list.push(row.at);
+      else times.set(row.wordId, [row.at]);
+    } else {
+      const before = failures.get(row.wordId);
+      if (!before || row.at > before) failures.set(row.wordId, row.at);
+    }
+  }
+
+  const signals = new Map<string, MasterySignals>();
+  for (const [wordId, list] of times) {
+    list.sort();
+    const last = list[list.length - 1] ?? null;
+    const previous = list[list.length - 2];
+    const lastGapDays =
+      last && previous
+        ? (Date.parse(last) - Date.parse(previous)) / 86_400_000
+        : null;
+    signals.set(wordId, {
+      rows: rows.get(wordId) ?? 0,
+      successes: list.length,
+      failures: list.filter((at) => at !== null).length,
+      lastSuccessAt: last,
+      lastFailureAt: failures.get(wordId) ?? null,
+      lastGapDays: lastGapDays === null ? null : Math.max(0, lastGapDays),
+    });
+  }
+  // Words with rows but no successes still need an entry: thin evidence is a
+  // verdict, not an absence.
+  for (const [wordId, count] of rows) {
+    if (signals.has(wordId)) continue;
+    signals.set(wordId, {
+      rows: count,
+      successes: 0,
+      failures: count,
+      lastSuccessAt: null,
+      lastFailureAt: failures.get(wordId) ?? null,
+      lastGapDays: null,
+    });
+  }
+
+  masteryCache.set(state, signals);
+  return signals;
+}
+
+/**
+ * The verdict for one word, from its own evidence.
+ *
+ * `recordFallback` is the pre-Phase-9 definition. It is used only when there is
+ * nothing to read, never to overturn something that was read.
+ */
+export function masteryOf(
+  state: AppState,
+  wordId: string,
+  recordFallback: (memory: Memory) => boolean = isMastered
+): MasteryVerdict {
+  const memory = state.memory[wordId];
+  if (!memory || !memory.introducedAt) {
+    return { mastered: false, source: 'none', reason: 'not-started', signals: null };
+  }
+  const signals = masterySignals(state).get(wordId) ?? null;
+  if (!signals || signals.rows === 0) {
+    const mastered = recordFallback(memory);
+    return {
+      mastered,
+      source: 'record',
+      reason: mastered ? 'record-says-mastered' : 'record-says-not-yet',
+      signals: null,
+    };
+  }
+  if (signals.successes < MASTERY_MIN_SUCCESSES) {
+    return { mastered: false, source: 'ledger', reason: 'too-few-successes', signals };
+  }
+  if (signals.lastGapDays === null || signals.lastGapDays < MASTERY_LAST_GAP_DAYS) {
+    return { mastered: false, source: 'ledger', reason: 'interval-too-short', signals };
+  }
+  if (
+    signals.lastFailureAt !== null &&
+    signals.lastSuccessAt !== null &&
+    signals.lastFailureAt >= signals.lastSuccessAt
+  ) {
+    return { mastered: false, source: 'ledger', reason: 'lapsed', signals };
+  }
+  return { mastered: true, source: 'ledger', reason: 'recalled-after-long-interval', signals };
+}
+
+/** Drop the mastery index with the other projections. */
+export function clearMastery(): void {
+  masteryCache = new WeakMap();
 }

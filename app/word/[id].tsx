@@ -5,7 +5,8 @@ import { useLearningStore } from '../../store/useLearningStore';
 import { pushOnce } from '../../services/navigation';
 import { getWord } from '../../services/engines/curriculum';
 import { count, dayLabel, percent } from '../../services/engines/format';
-import { formatDueIn, isDue, isMastered } from '../../services/engines/memory';
+import { formatDueIn, isDue } from '../../services/engines/memory';
+import { masteryOf } from '../../services/memory-engin/projections';
 import { retrievabilityFor } from '../../services/memory-engin/live';
 import {
   AppText,
@@ -79,7 +80,7 @@ export default function WordScreen() {
 
   const status = !memory?.introducedAt
     ? 'New'
-    : isMastered(memory)
+    : masteryOf(state, word.id).mastered
       ? 'Mastered'
       : memory.state;
   const retention = word
