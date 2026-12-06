@@ -1,0 +1,780 @@
+# Memora 4.0 — Phase 11 defect register
+
+**Baseline:** `e71ae3b` (current `main`, merged and deployed).
+**Branch:** `repair/v4-production-hardening`, cut from `e71ae3b`.
+**Status of this document:** step 1 and 2 only. No source file has been changed, no test has been
+written, and nothing has been merged or deployed.
+
+## How this register was produced
+
+Every entry below comes from reading the shipping source at `e71ae3b`, not from an earlier audit
+document. Where an earlier conclusion is contradicted by the code, the contradiction is recorded in
+[Corrections to the earlier audit](#corrections-to-the-earlier-audit) with the code that proves it.
+
+Files read in full or in the relevant part: `services/storage/persistence.ts`,
+`services/storage/learning.ts`, `services/storage/serialQueue.ts`, `services/storage/backup.ts`,
+`services/storage/migrate.ts` (`isStorageV4`, `inspectStoredV4Root`), `services/engines/session.ts`,
+`services/engines/memory.ts`, `services/engines/stats.ts`, `services/import.ts`,
+`store/useLearningStore.ts`, `store/useSettingsStore.ts`, `data/repository.ts`,
+`services/offline.ts`, `services/offline-core.ts`, `public/sw.js`, `app/_layout.tsx`,
+`app.json`, `package.json`, `services/nace.ts`, plus `npm audit --json` on the committed lockfile.
+
+**"Confirmed by"** has exactly two allowed values in this register:
+
+- **code** — the defect follows from the statements in the named files; no test has been run yet.
+- **test** — a failing test exists that reproduces it. Nothing in this register is in that state yet;
+  writing those tests is step 4, which has not started.
+
+Nothing here is marked fixed, and no fix is described as implemented. The "planned fix" and
+"proving test" columns are intentions, not results.
+
+## Summary
+
+| Area | Defects | Critical | High | Medium | Low |
+| --- | --- | --- | --- | --- | --- |
+| 1. Storage and concurrency | 11 | 2 | 2 | 5 | 2 |
+| 2. Learning engine integrity | 7 | 0 | 2 | 3 | 2 |
+| 3. PWA and offline engine | 6 | 1 | 2 | 2 | 1 |
+| 4. Performance | 4 | 0 | 1 | 3 | 0 |
+| 5. Security and dependencies | 5 | 0 | 2 | 2 | 1 |
+| **Total** | **33** | **3** | **9** | **15** | **6** |
+
+Severity meaning used here:
+
+- **Critical** — silent loss of user progress, or the app is unusable offline, in a flow a real
+  learner can reach without unusual hardware.
+- **High** — corrupted scoring/ledger data, a broken promise the release documents make, or a
+  tampered file that bricks the app.
+- **Medium** — wrong behaviour or missing limit in a narrower case; no silent loss of history.
+- **Low** — hygiene, cleanup or diagnostic quality.
+
+### Severity order at a glance
+
+1. `D-1.1` stale save overwrites a newer tab during quota recovery (Critical)
+2. `D-1.2` generation trim deletes another tab's in-flight chunks (Critical)
+3. `D-3.1` a cache-write failure turns a successful network response into an error page (Critical)
+4. `D-1.3` restore races an active tab and loses the restore (High)
+5. `D-1.4` backup export can capture a torn state (High)
+6. `D-3.2` offline install succeeds without the assets needed to boot (High)
+7. `D-3.3` "Cached" is an entry count, not cache integrity (High)
+8. `D-2.1` matching rounds accept any word ids and inflate completion (High)
+9. `D-2.2` answer correctness is supplied by the caller (High)
+10. `D-4.1` every answer serialises the whole root twice on the main thread (High)
+11. `D-5.1` imported backup schema is validated only two levels deep (High)
+12. `D-5.3` 8 npm advisories, 1 critical, 3 only fixable by downgrading Expo (High)
+
+---
+
+## Area 1 — Storage and concurrency
+
+| ID | Severity | Title | Confirmed by |
+| --- | --- | --- | --- |
+| D-1.1 | Critical | Quota-recovery retry ignores the expected revision | code |
+| D-1.2 | Critical | Stale-generation trim deletes another tab's in-flight chunks | code |
+| D-1.3 | High | Restore is not serialised against the write chain or other tabs | code |
+| D-1.4 | High | Backup export can read a root and chunks from different generations | code |
+| D-1.5 | Medium | The restore rollback copy is written and never read | code |
+| D-1.6 | Medium | Restore leaves the previous chunked generation behind | code |
+| D-1.7 | Medium | Simultaneous settings changes lose one edit | code |
+| D-1.8 | Medium | Writes keep retrying the full root after persistence has failed | code |
+| D-1.9 | Medium | A lower revision is treated as current | code |
+| D-1.10 | Low | A failed root swap in the sync path leaves the temp key | code |
+| D-1.11 | Low | Restore's compensating write can itself throw | code |
+
+### D-1.1 — Quota-recovery retry ignores the expected revision
+
+- **Severity:** Critical · **Confirmed by:** code
+- **Affected:** `services/storage/persistence.ts` — `persist()` (recovery branch),
+  `writeOnce()`, `conflictResult()`.
+- **Reproduction:** two tabs on the same origin. Tab A is at revision 5 with storage nearly full.
+  Tab A answers a question: the first `writeOnce` throws a quota error. While A is pruning, tab B
+  saves and commits revision 6. A re-reads the root (now revision 6), calls `trimStaleProgress`, then
+  `writeOnce(storage, root, state, mode, rootBytes, trimmed)` — with **no comparison against
+  `expectedRevision`** — and writes revision 7 containing A's stale snapshot. B's answers are gone
+  with no conflict notice.
+- **Root cause:** the `expectedRevision` guard exists only in the first attempt block. The recovery
+  branch re-reads a fresh root specifically so it can retry, and then never re-runs the check the
+  fresh read made possible. Recovery is the one path where a concurrent write is most likely, since
+  the prune-and-retry window is the longest in the save.
+- **Why it matters:** this is the exact scenario BUG-29 was closed for, and it is reached by ordinary
+  use — a learner with a large history in two tabs, one of them at the quota edge.
+- **Planned fix:** run the same revision guard before every write attempt in the recovery branch,
+  including after `trimStaleProgress` and after `pruneBackups`. A mismatch returns `conflictResult`
+  carrying the newer revision so the store's existing adopt path runs.
+- **Proving test:** `services/storage/concurrency.test.ts` — "a save that fails on quota and then
+  recovers does not overwrite a root written meanwhile"; asserts the newer bookmarks survive and the
+  stale save reports `conflict: true`.
+
+### D-1.2 — Stale-generation trim deletes another tab's in-flight chunks
+
+- **Severity:** Critical · **Confirmed by:** code
+- **Affected:** `services/storage/persistence.ts` — `trimStaleProgress()`, `writeChunked()`,
+  `removeGeneration()`.
+- **Reproduction:** tab A (chunked install) begins a save: it writes generation `genA`'s memory and
+  review chunks, then has not yet swapped the root. Tab B hits quota and recovers:
+  `trimStaleProgress` deletes every key under `memory:v4:progress:` whose prefix is not the **current
+  root's** prefix — which includes all of `genA`. Tab A now swaps its root in, pointing at chunks that
+  no longer exist. The next load throws "Saved memory chunk … is missing" and the tab cannot hydrate;
+  the previous generation is already gone.
+- **Root cause:** the trim treats "not referenced by the root I just read" as "orphaned". A generation
+  under construction is unreferenced by definition until its root swap, so the rule cannot distinguish
+  garbage from work in progress.
+- **Why it matters:** it destroys the recovery copy and the new data in one step, and it only happens
+  on installs large enough to be chunked — the learners with the most history.
+- **Planned fix:** give generations a claim record (key + timestamp + tab id) written before the first
+  chunk, and let trim delete only generations whose claim is complete-and-superseded or older than a
+  bounded age. Combined with a Web Locks (`navigator.locks`) write lease where available, with the
+  timestamp rule as the fallback.
+- **Proving test:** `services/storage/concurrency.test.ts` — deterministic interleaving double that
+  pauses A after its chunk writes, runs B's quota recovery, then resumes A; asserts A either completes
+  with readable chunks or aborts without a broken root.
+
+### D-1.3 — Restore is not serialised against the write chain or other tabs
+
+- **Severity:** High · **Confirmed by:** code
+- **Affected:** `services/storage/backup.ts` — `restoreV4Backup()`, `writeRestoredRoot()`;
+  `store/useLearningStore.ts` — `commit()`; `services/storage/learning.ts`.
+- **Reproduction:** tab A restores a backup. Tab B is mid-session and has a save in flight computed as
+  `storageRevision + pendingSaves` = R+1. The restore writes revision R+1. When B's queued task runs,
+  it reads root revision R+1, tests `R+1 > R+1` (false), and writes R+2 with B's pre-restore snapshot.
+  The restore is silently undone. Nothing flushes or drains the write chain before the restore, and no
+  tab is told to reload.
+- **Root cause:** restore is a second writer that bypasses `saveLearningStateToStorage`, so it is
+  outside the only serialisation the app has. The revision it chooses (`previous + 1`) is exactly what
+  a concurrent in-flight save already expects.
+- **Why it matters:** restore is the recovery path for a corrupted library; if it can be overwritten
+  by a background tab, the user's last resort is unreliable.
+- **Planned fix:** `await flushLearningWrites()` in the calling tab, take the write lease, write through
+  a single restore entry point that other tabs observe (a restore epoch in the root, bumping revision
+  past any expected value), and have the store adopt the restored root on the resulting storage event.
+- **Proving test:** `tests/e2e/two-tab-restore.spec.ts` (two browser contexts) plus a unit test with a
+  storage double that runs a save between restore's read and write.
+
+### D-1.4 — Backup export can read a root and chunks from different generations
+
+- **Severity:** High · **Confirmed by:** code
+- **Affected:** `services/storage/backup.ts` — `createV4Backup()`.
+- **Reproduction:** export while a chunked save is between its chunk writes and its root swap. The
+  export reads the root (generation G1), then hydrates, and either reads G2's chunks (if the swap lands
+  first, the descriptor says G1 and the keys are still there, so it succeeds with mixed content) or
+  throws because the save's cleanup removed G1. A thrown export is handled; a *mixed* export is written
+  to disk as a valid file with no warning.
+- **Root cause:** the root is read once, and its chunks are read afterwards with no revision re-check
+  and no flush. There is no consistency token in the envelope.
+- **Why it matters:** a backup that looks complete but holds a mixture of two moments is worse than no
+  backup, because it is trusted.
+- **Planned fix:** `flushLearningWrites()` first; capture `revision` before hydration and re-read it
+  after; retry once on mismatch; write the revision and a chunk-count manifest into the envelope so a
+  restore can verify it.
+- **Proving test:** `services/storage/backup.test.ts` — storage double that mutates the root between
+  the export's read and its chunk reads; asserts a retry and a consistent file, or a clear failure.
+
+### D-1.5 — The restore rollback copy is written and never read
+
+- **Severity:** Medium · **Confirmed by:** code
+- **Affected:** `services/storage/backup.ts`, `services/storage/migrate.ts`
+  (`V4_RESTORE_BACKUP_KEY`).
+- **Reproduction:** grep the repository for the key: it appears only in `migrate.ts` (definition),
+  `backup.ts` (one `setItem`) and the tests. No reader exists, so "the previous library is preserved"
+  only helps inside the `catch` of the same call, which already holds `previousRoot` in memory.
+- **Root cause:** the recovery copy was added for a rollback flow that was never built.
+- **Why it matters:** the release documentation implies a rollback path after a bad restore. If the
+  tab closes mid-restore, the copy cannot be reached by any user action.
+- **Planned fix:** decide and implement one: either a visible "undo last restore" in Settings that
+  reads the key, or remove the key and say plainly that restore is validated-then-written. The register
+  will record which, with the code.
+- **Proving test:** unit test for whichever behaviour is chosen; e2e assertion that the key is either
+  offered or absent.
+
+### D-1.6 — Restore leaves the previous chunked generation behind
+
+- **Severity:** Medium · **Confirmed by:** code
+- **Affected:** `services/storage/backup.ts` — `restoreV4Backup()`; `persistence.ts` —
+  `V4_PROGRESS_PREFIX` cleanup.
+- **Reproduction:** restore over an install large enough to be chunked. The restored root has no
+  `progress` descriptor and the old `memory:v4:progress:*` keys remain indefinitely; they are only
+  collected if a later save hits quota.
+- **Root cause:** restore writes a monolithic root and never performs the generation cleanup that
+  `writeChunked` does after a swap.
+- **Why it matters:** on iOS, the space those chunks occupy is what the next save needs.
+- **Planned fix:** after a verified restore, delete every key under the progress prefix (and the temp
+  key), then verify.
+- **Proving test:** `backup.test.ts` — restore over a chunked root asserts no progress keys remain.
+
+### D-1.7 — Simultaneous settings changes lose one edit
+
+- **Severity:** Medium · **Confirmed by:** code
+- **Affected:** `store/useSettingsStore.ts` — `update()`; `data/repository.ts` — `saveSettings()`;
+  `data/storageKeys.ts`.
+- **Reproduction:** two tabs. Tab A switches sound off; tab B switches haptics off. Each writes the
+  whole settings object from its own in-memory copy, so B's write reverts A's change (or the reverse,
+  by ordering). There is no revision, no merge, and no storage-event subscription for settings.
+- **Root cause:** a serial queue inside one tab cannot serialise two tabs writing one key.
+- **Why it matters:** settings are small but user-visible; a toggle that silently reverts reads as a
+  broken app.
+- **Planned fix:** re-read and merge before write (only the keys this tab changed), under a settings
+  revision; adopt external changes on the `storage` event.
+- **Proving test:** `services/storage/settings-concurrency.test.ts` with two store instances and an
+  interleaving storage double.
+
+### D-1.8 — Writes keep retrying the full root after persistence has failed
+
+- **Severity:** Medium · **Confirmed by:** code
+- **Affected:** `store/useLearningStore.ts` — `commit()`; `services/storage/persistence.ts` —
+  `persist()`.
+- **Reproduction:** fill the quota, then answer ten questions. Each commit enqueues a save that
+  serialises the whole root, fails, prunes, retries, fails again, and logs. No backoff, no degraded
+  mode, no coalescing to the newest snapshot.
+- **Root cause:** failure is reported to the user but not to the queue.
+- **Why it matters:** a learner can keep answering for minutes while the tab burns main-thread time on
+  doomed serialisations — the worst possible behaviour on the low-memory phones in the brief.
+- **Planned fix:** consecutive-failure counter with a degraded mode (stop attempting until the state
+  grows smaller than the last successful payload or the user retries explicitly), and collapse queued
+  saves to the latest state.
+- **Proving test:** unit test counting `setItem` attempts after N failures; assert the attempt count
+  stops growing.
+
+### D-1.9 — A lower revision is treated as current
+
+- **Severity:** Medium · **Confirmed by:** code
+- **Affected:** `services/storage/persistence.ts` — both guards use `rootRevision(root) > expectedRevision`.
+- **Reproduction:** restore a backup taken at revision 3 over a live root at revision 12 (the restore
+  writes `previous + 1` = 13 today, but any restore path that lowers the revision — including a v3
+  import into a fresh install, revision 1 — exposes this). A tab holding `expectedRevision: 12` then
+  saves: `1 > 12` is false, so it overwrites the restore with its stale snapshot.
+- **Root cause:** the comparison encodes "never accept a newer root", not "accept exactly the root I
+  based this write on".
+- **Why it matters:** it is the mechanism behind D-1.3, and it silently defeats any revision reset.
+- **Planned fix:** compare for equality once restore can move revisions, or make revisions monotonic
+  across restores (timestamp-seeded counter) so the ordering assumption holds.
+- **Proving test:** `concurrency.test.ts` — save at expected 12 against a root at revision 3; assert
+  conflict rather than overwrite.
+
+### D-1.10 — A failed root swap in the sync path leaves the temp key
+
+- **Severity:** Low · **Confirmed by:** code
+- **Affected:** `services/storage/persistence.ts` — `persistMonolithSynchronously()`.
+- **Reproduction:** make `setItem(V4_ROOT_KEY, …)` throw while `setItem(V4_ROOT_TEMP_KEY, …)` succeeds.
+  The `catch` returns `null` without removing the temp key.
+- **Root cause:** the sync path's catch is a bare `return null`; only the async path cleans up.
+- **Why it matters:** a stale multi-hundred-kilobyte temp value occupies quota exactly when quota is
+  the problem.
+- **Planned fix:** remove the temp key in the catch (best effort), then fall through to the async path.
+- **Proving test:** `persistence.test.ts` — storage double that throws on the root key only; assert the
+  temp key is gone.
+
+### D-1.11 — Restore's compensating write can itself throw
+
+- **Severity:** Low · **Confirmed by:** code
+- **Affected:** `services/storage/backup.ts` — `restoreV4Backup()` catch block.
+- **Reproduction:** storage is full, so `writeRestoredRoot` fails; the catch calls
+  `setItem(V4_ROOT_KEY, previousRoot)` un-guarded, which also fails. The function rejects instead of
+  returning `{ status: 'failed' }`, so Settings shows no reason and the caller's `try` decides the UI.
+- **Root cause:** the recovery step is assumed to succeed because it writes data that was just read.
+- **Why it matters:** a failed restore should always produce a reason, never an unhandled rejection.
+- **Planned fix:** wrap the compensating write, return `failed` with "the previous library could not be
+  rewritten; reload before continuing" when it also fails.
+- **Proving test:** `backup.test.ts` — storage double that throws after the first write; assert a
+  `failed` result with that reason.
+
+---
+
+## Area 2 — Learning engine integrity
+
+| ID | Severity | Title | Confirmed by |
+| --- | --- | --- | --- |
+| D-2.1 | High | Matching rounds accept arbitrary ids and inflate completion | code |
+| D-2.2 | High | Answer correctness is supplied by the caller | code |
+| D-2.3 | Medium | Undo after a finished session duplicates study time | code |
+| D-2.4 | Medium | The daily new-word goal gates nothing | code |
+| D-2.5 | Medium | One unknown word id discards a whole restored session | code |
+| D-2.6 | Low | The review allowance reopens at local midnight mid-session | code |
+| D-2.7 | Low | A choice step can be answered by typing a shared gloss | code |
+
+### D-2.1 — Matching rounds accept arbitrary ids and inflate completion
+
+- **Severity:** High · **Confirmed by:** code
+- **Affected:** `services/engines/session.ts` — `submitMatchRound()`; `store/useLearningStore.ts` —
+  `match()`.
+- **Reproduction:** a round has four pairs. Call `match([{ wordId: <any known word>, correct: true }])`.
+  The engine checks only `getWord(result.wordId)`; it never checks membership in `step.pairs`, never
+  checks for duplicates, and never checks length. It then credits one review, one memory update, and
+  `done: session.done + step.pairs.length` — a 4-point jump for one answer — and advances. Passing the
+  same `wordId` twice in one array credits two reviews and two FSRS updates for one word in one step.
+- **Root cause:** the step is the source of truth for what a round contains, but the submitted array is
+  trusted wholesale; `done` is computed from the step while the ledger is computed from the array.
+- **Why it matters:** this is both a scoring inflation path and a duplicate-ledger path, and it is the
+  exact boundary the brief asks to harden ("validate data at the engine boundary instead of trusting
+  UI-generated input").
+- **Planned fix:** derive the results from `step.pairs`; require the submitted ids to be a permutation
+  of the pairs, reject duplicates, and count `done` from the accepted pairs only.
+- **Proving test:** `session.test.ts` — three cases: foreign id rejected, duplicate id rejected,
+  short array cannot complete the round.
+
+### D-2.2 — Answer correctness is supplied by the caller
+
+- **Severity:** High · **Confirmed by:** code
+- **Affected:** `services/engines/session.ts` — `submitAnswer(state, correct, chosen, expected)`;
+  `store/useLearningStore.ts` — `choose(optionId, correct)`.
+- **Reproduction:** `choose('not-an-option', true)` → the store finds no option, sets
+  `chosen = 'not-an-option'`, and passes `correct = true` unchanged. The engine credits a correct
+  answer, schedules the word upward, and records `chosen: 'not-an-option'`. Any caller — a stale
+  component, a future refactor, a test — can mark any answer correct or wrong.
+- **Root cause:** correctness is a parameter rather than a derivation. `evaluateText` exists and
+  derives it for typed answers, but `submitAnswer` accepts the boolean instead of requiring it.
+- **Why it matters:** FSRS scheduling and the review ledger both inherit whatever boolean arrives;
+  there is no single place where "was this right" is decided from the step.
+- **Planned fix:** `submitAnswer` takes the raw input (option id or text) and derives correctness
+  itself; `choose` passes only the id. Keep a separate internal entry point for match results, which
+  are genuinely caller-provided per pair and are validated as in D-2.1.
+- **Proving test:** `session.test.ts` — "a forged correct flag cannot credit a wrong option"; "an
+  option id not in the step leaves the state unchanged".
+
+### D-2.3 — Undo after a finished session duplicates study time
+
+- **Severity:** Medium · **Confirmed by:** code
+- **Affected:** `services/engines/session.ts` — `undoLastReview()`, `finishSession()`,
+  `sessionStudyEntries()`.
+- **Reproduction:** finish a review session (the last rating advances into `finishSession`, which
+  appends `studyLog` entries), then press undo. `undoLastReview` has no `finished` guard: it sets
+  `finished: false`, steps the index back, and leaves the appended `studyLog` rows in place. Re-finish
+  and the same minutes are logged twice; `overview.studyMs` and the activity strip both grow.
+- **Root cause:** finishing has side effects on `studyLog`/`practice`; undo reverses only the session
+  and the review row.
+- **Why it matters:** statistics stop matching the review ledger, which is the number the brief asks to
+  keep consistent.
+- **Planned fix:** refuse undo on a finished session, or make the finishing effects reversible by
+  tagging the appended entries with the session id and removing them on undo.
+- **Proving test:** `session.test.ts` — finish, undo, finish; assert `studyLog` length and total ms are
+  unchanged from the single finish.
+
+### D-2.4 — The daily new-word goal gates nothing
+
+- **Severity:** Medium · **Confirmed by:** code
+- **Affected:** `services/engines/session.ts` — `buildLessonSession()`; `services/engines/stats.ts`
+  (`goalRemaining`, display only).
+- **Reproduction:** set the goal to 5, introduce 5 words, start another lesson: every word in the
+  lesson is introduced and scheduled. `dailyNewGoal` appears only in `overview` (progress bar) and
+  Settings. The review limit *is* enforced (`reviewPlan.sessionSize`), so the two limits behave
+  differently with no explanation in the UI.
+- **Root cause:** the learning limit was built as a display target; the review limit was built as a
+  session cap.
+- **Why it matters:** the Home screen shows "20 of 20 new words" while a lesson happily teaches 12
+  more, which makes the goal meaningless and the forecast wrong.
+- **Planned fix:** cap new-word introduction per lesson by the remaining goal (or state in the UI and
+  docs that lessons are the unit and the goal is advisory — a product decision, recorded either way).
+- **Proving test:** `session.test.ts` — goal exhausted, lesson session introduces no new word and the
+  denominator reflects that.
+
+### D-2.5 — One unknown word id discards a whole restored session
+
+- **Severity:** Medium · **Confirmed by:** code
+- **Affected:** `services/engines/session.ts` — `submitAnswer()`, `submitMatchRound()`, `rateReview()`
+  (each returns `discardSession(state)` when `getWord(step.wordId)` fails).
+- **Reproduction:** persist a session, then ship a curriculum change that renames a word id. On the
+  next launch the restored session resumes; the first answer to the changed step nulls the session,
+  losing the remaining steps and the result summary, while the answers already recorded stay in
+  memory/reviews.
+- **Root cause:** an unrenderable step is treated as a fatal session error rather than a skipped step.
+- **Why it matters:** "interrupted session recovery" is in the brief; a deploy is the most likely
+  interruption.
+- **Planned fix:** drop unknown steps from the session when it is hydrated (recomputing `total` from
+  the surviving steps) and keep the session; `discardSession` only when nothing usable remains.
+- **Proving test:** `session.test.ts` — hydrate a session with one unknown id; assert the session
+  survives with a reduced total and the known steps still score.
+
+### D-2.6 — The review allowance reopens at local midnight mid-session
+
+- **Severity:** Low · **Confirmed by:** code
+- **Affected:** `services/engines/session.ts` — `reviewPlan()` (`used` counts by `localDateKey(review.at)`),
+  `buildReviewSession()`.
+- **Reproduction:** start a review at 23:55 with 20 steps left; the session is built once, so it is not
+  truncated — but after midnight `reviewPlan.used` reads 0 for the new day and a second session can be
+  started from the same backlog, exceeding the intended day cap in one continuous sitting.
+- **Root cause:** the limit is enforced at build time against the local date, not against the session.
+- **Why it matters:** minor, but it means "80 reviews a day" is not actually a daily cap.
+- **Planned fix:** decide the semantics (session-level cap, or a rolling 24h window) and test it.
+- **Proving test:** `session.test.ts` with a fixed clock around midnight.
+
+### D-2.7 — A choice step can be answered by typing a shared gloss
+
+- **Severity:** Low · **Confirmed by:** code
+- **Affected:** `services/engines/session.ts` — `evaluateText()`, choice branch.
+- **Reproduction:** two options share a Persian gloss (the code comments in `buildPracticeSession`
+  acknowledge duplicate glosses exist, e.g. hi/hello). Typing that gloss resolves to the **first**
+  matching option, so the answer can be credited to a different option than the learner meant.
+- **Root cause:** the choice branch accepts either an id or option text, and `find` returns the first
+  match.
+- **Why it matters:** low frequency, but it silently attributes a correct answer to the wrong word's
+  option text in the ledger.
+- **Planned fix:** accept only option ids at the boundary (pairs with D-2.2), which removes the
+  ambiguity entirely.
+- **Proving test:** `session.test.ts` — duplicate gloss options; assert text input cannot resolve to
+  an arbitrary first match.
+
+---
+
+## Area 3 — PWA and offline engine
+
+| ID | Severity | Title | Confirmed by |
+| --- | --- | --- | --- |
+| D-3.1 | Critical | A cache-write failure replaces a successful response with the offline page | code |
+| D-3.2 | High | Install succeeds without the assets needed to boot | code |
+| D-3.3 | High | "Cached" is an entry count, not integrity | code |
+| D-3.4 | Medium | An interrupted precache leaves a half-filled build cache | code |
+| D-3.5 | Medium | Cache ownership silently degrades when IndexedDB is unavailable | code |
+| D-3.6 | Low | Runtime eviction is FIFO, not least-recently-used | code |
+
+### D-3.1 — A cache-write failure replaces a successful response with the offline page
+
+- **Severity:** Critical · **Confirmed by:** code
+- **Affected:** `public/sw.js` — `handleRequest()`, `cacheFor()`, `offlineResponse()`.
+- **Reproduction:** fill the origin's storage quota (large learning history plus caches), then navigate
+  online. `fetch(request)` succeeds; `await cacheFor(request, response)` throws inside
+  `cache.put` or `trimRuntime`; the `catch` in `handleRequest` runs, finds no runtime entry, and
+  returns `offlineResponse()` — a 503 "This page isn't available offline" — for a request that
+  actually reached the network. The learner sees an offline error while online.
+- **Root cause:** network success and cache-write success share one `try`. The brief names this
+  directly: "Separate network success from cache-write success. Never return an offline error solely
+  because caching failed."
+- **Why it matters:** this is a hard failure on exactly the installs with the most history, and it
+  looks like data loss to the user.
+- **Planned fix:** return the network response regardless of caching; run `cacheFor` in a detached
+  `event.waitUntil` or a guarded `catch` that only logs. The offline fallback applies solely to a
+  failed fetch.
+- **Proving test:** `tests/boot/phase7-cache.spec.ts`-style spec with a storage-pressure or
+  monkey-patched `cache.put` that rejects; assert the network response is still delivered.
+
+### D-3.2 — Install succeeds without the assets needed to boot
+
+- **Severity:** High · **Confirmed by:** code
+- **Affected:** `public/sw.js` — `precacheShell()`, `PRECACHE_URLS`.
+- **Reproduction:** block the JS entry chunk (or return a 404 for it) and install the worker. The loop
+  catches every non-critical failure, where "critical" means the URL string is `/` or `/index.html`.
+  The document caches, install resolves, activation claims clients, and the app is now "offline ready"
+  with a shell whose scripts are missing: opening it offline yields the document and a blank screen.
+- **Root cause:** criticality is decided by URL, not by asset role. The entry bundle, the CSS and the
+  fonts are all optional under this rule; only the HTML is not.
+- **Why it matters:** the brief requires all critical assets before declaring readiness, and this path
+  produces a confidently-broken PWA.
+- **Planned fix:** derive the critical set from the stamped manifest (entry JS, its imported chunks,
+  CSS, fonts required for first paint) and fail installation if any is missing; treat the rest as
+  best-effort.
+- **Proving test:** boot spec: fail one entry chunk, assert install rejects and status is not `ready`.
+
+### D-3.3 — "Cached" is an entry count, not integrity
+
+- **Severity:** High · **Confirmed by:** code
+- **Affected:** `public/sw.js` — `MEMORA_STATUS` handler; `services/offline.ts` —
+  `refreshObservedStatus()` (`phase: status.shellEntries > 0 ? 'ready' : 'failed'`).
+- **Reproduction:** install with only `/` cached (D-3.2), or delete one entry from the shell cache by
+  hand. The worker reports `shellEntries: 1`; the app shows phase `ready` and Settings prints "Cached".
+  No code checks that the expected URLs are present, that their bodies are non-empty, or that the HTML
+  references a script that is in the cache.
+- **Root cause:** readiness is `keys().length`, so one surviving key is indistinguishable from a
+  complete shell.
+- **Why it matters:** the UI's promise ("Cached") is the user's only evidence that offline will work.
+- **Planned fix:** ship the expected manifest with the build, compare cached keys against it, and verify
+  the document's script references resolve inside the cache; report `ready` only on a full match, with
+  the missing count in the detail.
+- **Proving test:** boot spec that removes one cached asset and asserts the reported phase is not
+  `ready`; unit test for the comparison function.
+
+### D-3.4 — An interrupted precache leaves a half-filled build cache
+
+- **Severity:** Medium · **Confirmed by:** code
+- **Affected:** `public/sw.js` — `precacheShell()`, `deleteSupersededCaches()`.
+- **Reproduction:** interrupt an install after the document but before the assets (tab closed, network
+  drop). The build-named cache stays with no marker; `deleteSupersededCaches` only removes caches other
+  than the current build's. A retry for the same build reuses the partial cache and can install on top
+  of it.
+- **Root cause:** no completion marker, and no partial-install cleanup.
+- **Why it matters:** combined with D-3.2/D-3.3 it is how a damaged shell becomes permanent for that
+  build.
+- **Planned fix:** write a completion key only after the last critical asset; delete an incomplete
+  cache at the start of install; treat a missing marker as "not ready".
+- **Proving test:** boot spec that aborts mid-install, then reinstalls; assert the cache is rebuilt and
+  the marker present.
+
+### D-3.5 — Cache ownership silently degrades when IndexedDB is unavailable
+
+- **Severity:** Medium · **Confirmed by:** code
+- **Affected:** `public/sw.js` — `rememberOwnedCache()`, `ownedCacheNames()`;
+  `services/offline.ts` — `readOwnedNames()`, `deleteOwnedCaches()`.
+- **Reproduction:** block IndexedDB (private mode, Safari with site data restricted). `openOwnership()`
+  resolves `null`; `rememberOwnedCache` returns silently, install proceeds, and the ownership index
+  stays empty. `ownedCacheNames()` then returns `[]`, so activation deletes no old build's caches, and
+  turning offline off cannot delete what it does not own.
+- **Root cause:** a safety index that fails open.
+- **Why it matters:** storage grows until the browser evicts data — and on iOS, eviction takes the
+  learning root with it.
+- **Planned fix:** record ownership in the cache itself (a marker entry) so it survives IDB loss, and
+  treat "index unavailable" as a reason to sweep the app's own `memora-v4-*` names.
+- **Proving test:** boot spec with IDB blocked; assert old build caches are removed on activate.
+
+### D-3.6 — Runtime eviction is FIFO, not least-recently-used
+
+- **Severity:** Low · **Confirmed by:** code
+- **Affected:** `public/sw.js` — `trimRuntime()`.
+- **Reproduction:** visit a route early, then 80 other assets; the first route is evicted even though it
+  is the most used. `cache.keys()` returns insertion order and `keys[index]` removes the oldest
+  inserted.
+- **Root cause:** no access timestamps.
+- **Why it matters:** the route the learner uses most can be the first to disappear offline.
+- **Planned fix:** touch on hit (re-put with a timestamp header) and evict the oldest access.
+- **Proving test:** unit-level test of the eviction ordering with synthetic entries.
+
+---
+
+## Area 4 — Performance
+
+These are code-confirmed costs. None has been measured on hardware yet; measuring is part of step 3 and
+the register will carry the numbers once they exist. No speedup is claimed anywhere in this document.
+
+| ID | Severity | Title | Confirmed by |
+| --- | --- | --- | --- |
+| D-4.1 | High | Every answer serialises the whole root twice on the main thread | code |
+| D-4.2 | Medium | Every answer re-reads and re-parses the root first | code |
+| D-4.3 | Medium | `weakWordIds` is quadratic in words × mistakes | code |
+| D-4.4 | Medium | A cross-tab storage event re-hydrates everything, undebounced | code |
+
+### D-4.1 — Every answer serialises the whole root twice on the main thread
+
+- **Severity:** High · **Confirmed by:** code
+- **Affected:** `services/storage/persistence.ts` — `persistMonolithSynchronously()`.
+- **Reproduction:** answer one question on a large history. The sync path runs
+  `JSON.stringify(fullRoot)` to compute `rootBytes`, then `JSON.stringify(next)` for the payload (and
+  the result object carries `rootBytes` again). All of it is synchronous, before the click handler
+  returns. Cost scales with total memory + reviews, so the slowest moment is a long-standing learner's
+  every answer.
+- **Root cause:** `rootBytes` is measured by serialising a second time; the two calls differ only by
+  `revision`/`updatedAt`/`progress`.
+- **Why it matters:** it is the single hottest main-thread operation in the app and it is on the
+  critical path of the core loop.
+- **Planned fix:** serialise once, derive length from that string, and reuse it for the write. Measure
+  before and after with the existing `scripts/phase9-perf.mjs` and record both numbers.
+- **Proving test:** perf harness case asserting one `JSON.stringify` per save (instrumented), plus a
+  recorded p95 answer-to-save cost on a 2k-word history.
+
+### D-4.2 — Every answer re-reads and re-parses the root first
+
+- **Severity:** Medium · **Confirmed by:** code
+- **Affected:** `services/storage/persistence.ts` — `persistMonolithSynchronously()`, `parseRoot()`.
+- **Reproduction:** with a chunked root, the sync path reads the root string and `JSON.parse`s it on
+  every save, then immediately serialises the replacement.
+- **Root cause:** the revision check is implemented by re-reading storage rather than by trusting the
+  store's `storageRevision` for the common case.
+- **Why it matters:** parsing a megabyte-scale root per answer is the same order as D-4.1.
+- **Planned fix:** keep the last committed root (and its revision) in the module, validate with a cheap
+  revision read, and only re-parse when the stored revision differs.
+- **Proving test:** instrumented parse count per save in the perf case.
+
+### D-4.3 — `weakWordIds` is quadratic in words × mistakes
+
+- **Severity:** Medium · **Confirmed by:** code
+- **Affected:** `services/engines/session.ts` — `weakWordIds()`.
+- **Reproduction:** with 2,000 memory entries and 5,000 recorded mistakes, `state.mistakes.filter` runs
+  once per memory entry — 10 million comparisons per call, on Home/Practice paths that ask for weak
+  words.
+- **Root cause:** a per-word scan of the mistake list instead of one grouped count.
+- **Why it matters:** it is the most likely source of jank on a long-running install, and it grows with
+  the history the app is designed to keep.
+- **Planned fix:** build a `Map<wordId, count>` in one pass, then score.
+- **Proving test:** unit test asserting one pass (counted comparator calls) and identical output.
+
+### D-4.4 — A cross-tab storage event re-hydrates everything, undebounced
+
+- **Severity:** Medium · **Confirmed by:** code
+- **Affected:** `services/storage/learning.ts` — `subscribeToLearningRoot()`;
+  `store/useLearningStore.ts` — `adopt()`.
+- **Reproduction:** two tabs open; answer questions in one. Every committed root fires a `storage`
+  event in the other, which calls `readLatestLearningState()` — a full read plus every chunk parse —
+  and then adopts. A burst of saves produces a burst of full hydrations.
+- **Root cause:** adoption is per event with no coalescing and no revision check before reading.
+- **Why it matters:** the second tab becomes a CPU sink exactly while the learner is working in the
+  first.
+- **Planned fix:** debounce to the next frame, read the stored `revision` first, and hydrate only when
+  it exceeds `storageRevision`.
+- **Proving test:** unit test with a fake `window` dispatching 20 events; assert one hydration.
+
+---
+
+## Area 5 — Security and dependencies
+
+| ID | Severity | Title | Confirmed by |
+| --- | --- | --- | --- |
+| D-5.1 | High | Imported backup schema is validated only two levels deep | code |
+| D-5.2 | Medium | No size or depth limit on an imported JSON file | code |
+| D-5.3 | High | 8 npm advisories; 3 only "fixable" by downgrading Expo | code + `npm audit` |
+| D-5.4 | Medium | `services/nace.ts` and `nace-sdk` are dead weight | code |
+| D-5.5 | Low | `index.html` canonical/og:url name a different origin | code |
+
+### D-5.1 — Imported backup schema is validated only two levels deep
+
+- **Severity:** High · **Confirmed by:** code
+- **Affected:** `services/storage/migrate.ts` — `isStorageV4()`; `services/storage/backup.ts` —
+  `restoreV4Backup()`.
+- **Reproduction:** hand-write a file:
+  `{"format":"memora-backup","version":2,"exportedAt":"…","root":{"version":4,"migratedAt":"…","library":{"decks":[],"cards":{}},"learning":{"reviews":"x","memory":null,"prefs":null}}}`
+  and import it. `isStorageV4` checks only `version`, `library`/`learning` being records, and
+  `library.decks`/`library.cards`. `inspectStoredV4Root` returns `status: 'current'`, restore commits
+  it as `revision + 1`, the app reloads into `Object.entries(null)` / `"x".filter` and throws. The good
+  root has already been replaced; the rollback key (D-1.5) is unreachable.
+- **Root cause:** the validator answers "is this a v4-shaped envelope", not "is this a valid
+  AppState". Nothing validates `memory`, `reviews`, `prefs`, `lessons`, `session`, `bookmarks`,
+  `newByDay`, `studyLog` or `practice`.
+- **Why it matters:** a malformed file — from an old build, a text editor, or a malicious source — is
+  the documented recovery path and it can brick the install.
+- **Planned fix:** a real schema gate at the boundary: normalise every field (`asArray`, `asRecord`,
+  numeric coercion, ISO dates, bounded string lengths), reject unknown `version`, cap collection
+  sizes, and validate *before* touching the live root. Reuse `sanitizeMemory` for each record.
+- **Proving test:** `services/storage/backup-schema.test.ts` — a table of malformed roots (nulls,
+  strings where arrays belong, absurd numbers, prototype keys, 10^7-length arrays); every one returns
+  `status: 'failed'` and leaves the live root byte-identical.
+
+### D-5.2 — No size or depth limit on an imported JSON file
+
+- **Severity:** Medium · **Confirmed by:** code
+- **Affected:** `services/import.ts` — `pickJsonFile()`; `services/storage/backup.ts` —
+  `parsePayload()`.
+- **Reproduction:** select a 300 MB `.json`. `file.text()` reads it all, `JSON.parse` blocks the main
+  thread for seconds to minutes, and the tab can be killed by the OS mid-parse. Nothing checks
+  `file.size`, and nothing limits depth after parsing.
+- **Root cause:** the file input has no `size` guard and the parser trusts the document.
+- **Why it matters:** on iOS this is an OOM risk in a flow the user reaches deliberately.
+- **Planned fix:** reject files above a stated cap (the largest legitimate backup plus headroom) with a
+  clear message, and bound total records after parse.
+- **Proving test:** unit test with a synthetic oversized `File` that must be refused before `text()`.
+
+### D-5.3 — 8 npm advisories; 3 only "fixable" by downgrading Expo
+
+- **Severity:** High (1 critical, 1 high, 6 moderate) · **Confirmed by:** code + `npm audit --json`
+  on the committed lockfile
+- **Affected:** `package-lock.json` / transitive build and dev toolchain.
+- **Actual output** (`npm audit --json`, exit 1): total 8 — critical 1, high 1, moderate 6.
+
+  | Package | Severity | Advisory class | In-range fix |
+  | --- | --- | --- | --- |
+  | `cross-spawn` 7.0.0–7.1.0 | critical | Windows command/argument injection | yes |
+  | `ws` 7.x / 8.0–8.22.2 | high | memory-exhaustion DoS via pong flood | yes |
+  | `node-forge` ≤1.4.3 | moderate | Ed25519 small-order key, TLS client crashes | yes |
+  | `terser` 5.0.0–5.51.2 | moderate | sourcemap `sourcesContent` leak | yes |
+  | `glob` ≤14.0.5 | moderate | AbortSignal bypass, brace expansion | yes |
+  | `minimatch` 7.0.0–11.0.7 | moderate | ReDoS via globparts | **only `expo@52`** |
+  | `@expo/fingerprint` | moderate | via `minimatch` | **only `expo@52`** |
+  | `expo` | moderate | via `@expo/fingerprint` | **only `expo@52`** |
+
+- **Root cause:** the advisories are in the Metro/Expo/Playwright build and dev toolchain, not in the
+  client runtime: none of these packages appears in the exported web bundle.
+- **Why it matters:** the two that matter are Windows-only (`cross-spawn`) and server-shaped (`ws`);
+  both are used by tooling on this machine, not by learners. The npm-suggested "fix" for three of them
+  is `expo@52`, a three-major downgrade the brief forbids.
+- **Planned fix:** bump the five in-range transitive packages within their majors, prove Expo builds and
+  all gates still pass, and record the three Expo-tree advisories as accepted with the reason (build
+  tooling only, fix requires a downgrade). Verify by dependency path, not by assertion: print
+  `npm ls <pkg>` before and after and confirm no runtime path.
+- **Proving test:** `npm audit` output captured before/after in `docs/audit/phase11/`, plus a lockfile
+  diff limited to the five packages, plus the full gate suite.
+
+### D-5.4 — `services/nace.ts` and `nace-sdk` are dead weight
+
+- **Severity:** Medium · **Confirmed by:** code
+- **Affected:** `services/nace.ts`, `services/nace.test.ts`, `package.json` (`nace-sdk@0.11.1`).
+- **Reproduction:** grep for importers: only `services/nace.test.ts` imports the module; no screen,
+  store or service does. The module documents a server-only `NACE_API_KEY` contract and calls
+  `https://console.nace.ai/v1/systemone` — in a client-only PWA that cannot be honoured, and
+  `process.env.NACE_API_KEY` is not an Expo public variable, so it is undefined in any bundle that did
+  include it.
+- **Root cause:** an experiment left in place with its dependency and its test.
+- **Why it matters:** it is the one dependency the release record explicitly says does not exist ("One JS
+  entry, no server, no account, no secret, no new dependency"), and it is an outbound-request module in
+  a no-network app.
+- **Planned fix:** remove the module, its test and the dependency together (or move the decision to a
+  documented script if it is wanted), and correct the release record. Confirm the bundle size and the
+  lockfile diff.
+- **Proving test:** build output shows no `nace` chunk; `npm ls nace-sdk` empty; gates pass.
+
+### D-5.5 — `index.html` canonical/og:url name a different origin
+
+- **Severity:** Low · **Confirmed by:** code
+- **Affected:** `public/index.html`.
+- **Reproduction:** `rel="canonical"` and `og:url` are `https://memora.freebuff.page`; the live app is
+  `https://memora-hazel-nine.vercel.app`. The `og:image` is a `raw.githubusercontent.com` URL.
+- **Root cause:** the template origin was never updated when hosting moved.
+- **Why it matters:** shares and crawlers resolve to an origin that is not this deployment; the image
+  depends on a third-party host.
+- **Planned fix:** point both at the deployed origin (or drop them), and ship the preview image as an
+  asset.
+- **Proving test:** e2e/build assertion on the exported `index.html` head.
+
+---
+
+## Gate gaps (brief §6 and §7)
+
+| ID | Severity | Gap | Confirmed by |
+| --- | --- | --- | --- |
+| G-1 | High | There is no CI: `.github/` does not exist | code |
+| G-2 | — | Real iPhone/Safari and standalone PWA remain unverified | environment |
+
+### G-1 — No CI exists
+
+- **Severity:** High (process) · **Confirmed by:** code — `ls -d .github` returns
+  "No such file or directory"; every gate in `docs/release-gate.md` was run by hand.
+- **Consequence:** nothing prevents a regression from reaching `main`; the 121 e2e, 377 unit and 18
+  boot tests only run when someone remembers.
+- **Planned fix:** a workflow per gate (typecheck, unit, engine integrity, storage concurrency, design,
+  e2e, export + boot/offline, cross-browser), with the export cached between jobs. It is deliberately
+  last-but-one so the new concurrency tests exist to run in it.
+- **Proving test:** the workflow's first run on this branch, green, linked in the final report.
+
+### G-2 — Real-device validation is out of reach on this machine
+
+- No iPhone is attached to this computer, and desktop WebKit is not iOS: no install flow, no notch safe
+  areas, no Safari storage eviction, no iOS speech voices, no background suspension. Hadi is running
+  that pass himself and reports separately.
+- **Consequence:** everything in the iOS column of the eventual report stays "unverified" regardless of
+  what the desktop gates show. This register will not simulate it, and neither will the fix phases.
+
+---
+
+## Corrections to the earlier audit
+
+These are earlier conclusions this audit found to be wrong or overstated, with the code that
+contradicts them. The earlier documents are not rewritten here; the final report will say what changed.
+
+1. **BUG-29 "Concurrent tabs overwrite progress — FIXED"** (`docs/audit/bug-register.md`), whose
+   stated solution is "A save carries the revision it was based on; a newer root produces a conflict
+   instead of a write."
+   **Wrong for the recovery path.** The guard is applied once, in the first attempt. The quota-recovery
+   branch re-reads the root and calls `writeOnce` again with no comparison, so a save that fails on
+   quota will happily overwrite a newer tab — see `D-1.1`. The generating trim can also delete another
+   tab's in-flight chunks — `D-1.2`. The status should be "partially fixed", not "fixed".
+2. **The concurrent-tab regression test proves less than it appears.** `persistence.test.ts:341`
+   ("a stale tab is rejected instead of overwriting a newer root") starts two saves from one revision.
+   Because the synchronous monolith path completes during the first call, the two writes never
+   interleave, no save is in quota recovery, and no chunk generation is in flight. It proves the happy
+   path only — it cannot fail for `D-1.1` or `D-1.2`.
+3. **"Storage, migration, backup/restore, quota, concurrent tabs … have named regression tests"**
+   (`docs/audit/release-readiness.md:59`). Named, yes; covering the races, no. Backup restore has no
+   test for a concurrent save, backup export has no test for a changing root, and nothing tests
+   interrupted precache or cache-write failure.
+4. **"One JS entry, no server, no account, no secret, no new dependency"** (same document).
+   `nace-sdk@0.11.1` is a dependency and `services/nace.ts` documents a server-side API key for an
+   endpoint a client-only PWA cannot call — `D-5.4`. It is dead code, which makes the claim true of the
+   bundle but false of the repository.
+5. **"The worker reports ready only when the shell is complete"** — implied by the offline documentation
+   and by `cacheStatusLabel`. The implementation is `shellEntries > 0`
+   (`services/offline.ts`, `MEMORA_STATUS` in `public/sw.js`), which one cached key satisfies —
+   `D-3.3`. And `precacheShell` only treats the HTML as mandatory, so "complete" would not mean
+   "bootable" even if the count were exact — `D-3.2`.
+6. **BUG-18 ("Immediate reload interrupts persistence — FIXED")** is genuinely fixed, and the fix has a
+   cost the record does not mention: the synchronous path serialises the whole root twice per answer on
+   the main thread — `D-4.1`.
+
+## What this register does not claim
+
+- No fix has been implemented, so no defect is marked fixed, and nothing is described as verified.
+- No test has been run against these findings yet, so no entry says "reproduced". Reproduction is
+  step 3 and the failing tests are step 4; each entry gains its evidence then.
+- No performance number is claimed. The Area 4 entries are code-confirmed costs awaiting measurement.
+- Real-device behaviour is unverified and will stay that way here (`G-2`).
