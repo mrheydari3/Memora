@@ -6,7 +6,12 @@
  * the session usable even when browser storage is full or unavailable.
  */
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  currentLearningStorage,
+  notifyRootCommitted,
+  prepareLearningStorage,
+  subscribeRootCommitted,
+} from './backend';
 import { ensureV4Storage } from './appMigration';
 import { migrateProgressLayout } from './chunkLayout';
 import {
@@ -67,16 +72,21 @@ export function initialAppState(now: Date = new Date()): AppState {
 }
 
 export async function loadLearningSnapshot(): Promise<LearningSnapshot> {
-  const migration = await ensureV4Storage();
+  // Choose a store first: IndexedDB on the web when the browser allows it, with
+  // the library copied and verified; localStorage everywhere else. The choice is
+  // made once per process and never throws.
+  await prepareLearningStorage();
+  const storage = currentLearningStorage();
+  const migration = await ensureV4Storage(storage);
   if ('root' in migration) {
     // A batch 7 generation root is moved to the batch 9 layout once, before it
     // is hydrated for use. The migration takes its snapshot first and verifies
     // the new layout; if it cannot, the old root stays live and this tab runs
     // exactly as it did before the upgrade.
-    const layout = await migrateProgressLayout(AsyncStorage, migration.root);
+    const layout = await migrateProgressLayout(storage, migration.root);
     const token = rootToken(layout.root);
     return {
-      state: await hydrateLearningState(layout.root, AsyncStorage),
+      state: await hydrateLearningState(layout.root, storage),
       revision: token.revision,
       writerId: token.writerId,
     };
@@ -91,7 +101,7 @@ export async function loadLearningSnapshot(): Promise<LearningSnapshot> {
 
 /** Read the current root without the process-level migration cache. */
 export async function readLatestLearningState(
-  storage: LearningStorage = AsyncStorage
+  storage: LearningStorage = currentLearningStorage()
 ): Promise<LearningSnapshot | null> {
   const root = await readStoredV4Root(storage);
   if (!root) return null;
@@ -124,14 +134,28 @@ export function subscribeToLearningRoot(
       });
   };
   window.addEventListener('storage', listener);
-  return () => window.removeEventListener('storage', listener);
+  // IndexedDB has no storage event; a committed save announces itself on a
+  // channel instead. The token check still decides what this tab accepts.
+  const unsubscribe = subscribeRootCommitted(() => {
+    void readLatestLearningState()
+      .then((snapshot) => {
+        if (snapshot) onChange(snapshot);
+      })
+      .catch(() => undefined);
+  });
+  return () => {
+    window.removeEventListener('storage', listener);
+    unsubscribe();
+  };
 }
 
-export function saveLearningState(
+export async function saveLearningState(
   state: AppState,
-  storage: LearningStorage = AsyncStorage,
+  storage: LearningStorage = currentLearningStorage(),
   expected?: RootExpectation,
   options?: SaveOptions
 ): Promise<LearningSaveResult> {
-  return saveLearningStateToStorage(state, storage, expected, options);
+  const result = await saveLearningStateToStorage(state, storage, expected, options);
+  if (result.ok) notifyRootCommitted(result.revision, result.token.writerId);
+  return result;
 }

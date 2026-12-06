@@ -34,6 +34,7 @@ import {
   undoEngineMigration,
   type StoredMigrationOutcome,
 } from './engineMigration';
+import { resolveBudget } from './backend';
 import { hydrateLearningState, readStoredV4Root, type LearningStorage } from './persistence';
 import { readRecoveryInfo } from './recovery';
 
@@ -122,7 +123,7 @@ export async function activateStoredEngine(input: {
     storage: input.storage,
     engine: input.engine,
     now,
-    budgetBytes: input.budgetBytes ?? STORAGE_BUDGET_BYTES,
+    budgetBytes: await resolveBudget(input.budgetBytes, input.storage),
     signal: input.signal,
     ...(input.wordIds ? { wordIds: input.wordIds } : {}),
   });
@@ -345,12 +346,20 @@ export async function activateStoredEngineInBatches(input: {
   /** First try. Halved until it fits or `minWordsPerBatch` is reached. */
   wordsPerBatch?: number;
   minWordsPerBatch?: number;
+  /**
+   * False for a global switch: no half-sized batches and no partial commits.
+   * The first (and only) batch is the whole library, its capacity check runs
+   * before anything is written, and a store that does not fit is left exactly as
+   * it was instead of being switched word by word forever.
+   */
+  allowSplit?: boolean;
   signal?: AbortSignal;
 }): Promise<BatchedActivationOutcome> {
   const now = input.now ?? new Date();
   const started = Date.now();
-  const budget = input.budgetBytes ?? STORAGE_BUDGET_BYTES;
-  const minWords = Math.max(1, input.minWordsPerBatch ?? 50);
+  const budget = await resolveBudget(input.budgetBytes, input.storage);
+  const allowSplit = input.allowSplit ?? true;
+  const minWords = allowSplit ? Math.max(1, input.minWordsPerBatch ?? 50) : Number.MAX_SAFE_INTEGER;
 
   const root = await readStoredV4Root(input.storage);
   if (!root) return { status: 'nothing-to-do' };
@@ -377,7 +386,9 @@ export async function activateStoredEngineInBatches(input: {
     };
   }
 
-  let size = Math.max(minWords, Math.floor(input.wordsPerBatch ?? 1000));
+  let size = allowSplit
+    ? Math.max(minWords, Math.floor(input.wordsPerBatch ?? 1000))
+    : wordsTotal;
   const progress: BatchProgress[] = [];
   let done = 0;
   let bytes = 0;
@@ -415,7 +426,7 @@ export async function activateStoredEngineInBatches(input: {
       continue;
     }
     if (outcome.status === 'insufficient-capacity') {
-      if (size > minWords) {
+      if (allowSplit && size > minWords) {
         size = Math.max(minWords, Math.floor(size / 2));
         continue;
       }
@@ -457,5 +468,148 @@ export async function activateStoredEngineInBatches(input: {
     bytes,
     ms: Date.now() - started,
     progress,
+  };
+}
+
+/**
+ * The library-wide switch: every word, one commit, or nothing at all.
+ *
+ * A learner-visible store is never "partly on FSRS-7". This runs the batched
+ * path with splitting disabled, so the single batch is the whole library and its
+ * capacity check happens before any write. If the store does not fit, the answer
+ * is a refusal with the bytes that are needed and the bytes that are free — the
+ * old model keeps running, unchanged, and nothing was half-written.
+ *
+ * Verification is part of the answer: the counts come from re-reading the store,
+ * so "6,080 words on FSRS-7" is a measurement, not an intention.
+ */
+export type GlobalActivationOutcome =
+  | {
+      status: 'activated';
+      words: number;
+      wordsWithEngineState: number;
+      legacyWords: number;
+      movedDueDates: number;
+      bytes: number;
+      ms: number;
+    }
+  | { status: 'already-active'; words: number; wordsWithEngineState: number; legacyWords: number; activatedAt: string | null }
+  | {
+      status: 'refused';
+      words: number;
+      requiredBytes: number;
+      freeBytes: number;
+      message: string;
+    }
+  | { status: 'failed'; reason: string }
+  | { status: 'aborted' }
+  | { status: 'conflict'; reason: string };
+
+export async function activateStoredEngineAllOrNothing(input: {
+  storage: LearningStorage;
+  engine: BootedEngine;
+  now?: Date;
+  budgetBytes?: number;
+  signal?: AbortSignal;
+}): Promise<GlobalActivationOutcome> {
+  const now = input.now ?? new Date();
+  const started = Date.now();
+  // Read the library first so "due dates did not move" is a comparison rather
+  // than an assertion. A store that cannot be read is not activated.
+  const beforeRoot = await readStoredV4Root(input.storage);
+  let before: AppState | null = null;
+  if (beforeRoot) {
+    try {
+      before = await hydrateLearningState(beforeRoot, input.storage);
+    } catch {
+      return { status: 'failed', reason: 'The stored library could not be read, so nothing was activated.' };
+    }
+  }
+  const outcome = await activateStoredEngineInBatches({
+    storage: input.storage,
+    engine: input.engine,
+    now,
+    signal: input.signal,
+    allowSplit: false,
+    ...(input.budgetBytes === undefined ? {} : { budgetBytes: input.budgetBytes }),
+  });
+
+  if (outcome.status === 'not-enough-room') {
+    return {
+      status: 'refused',
+      words: outcome.wordsTotal,
+      requiredBytes: outcome.requiredBytes,
+      freeBytes: outcome.freeBytes,
+      message:
+        `Switching this device to FSRS-7 needs about ${formatMb(outcome.requiredBytes)} of room ` +
+        `for all ${outcome.wordsTotal} words, and ${formatMb(outcome.freeBytes)} is free. ` +
+        `Nothing was changed and the current engine keeps working.`,
+    };
+  }
+  if (outcome.status === 'failed') return { status: 'failed', reason: outcome.reason };
+  if (outcome.status === 'aborted') return { status: 'aborted' };
+  if (outcome.status === 'nothing-to-do') {
+    // An empty library: there is nothing to switch, and the store is consistent.
+    return { status: 'activated', words: 0, wordsWithEngineState: 0, legacyWords: 0, movedDueDates: 0, bytes: 0, ms: 0 };
+  }
+
+  const root = await readStoredV4Root(input.storage);
+  if (!root) return { status: 'failed', reason: 'The store did not read back after activation.' };
+  let after: AppState;
+  try {
+    after = await hydrateLearningState(root, input.storage);
+  } catch {
+    return { status: 'failed', reason: 'The store did not hydrate after activation.' };
+  }
+  if (after.engine?.id !== 'FSRS-7') {
+    return { status: 'failed', reason: 'The activation marker was not written.' };
+  }
+  const counts = engineStateCounts(after);
+  const words = Object.keys(after.memory).length;
+
+  if (outcome.status === 'already-active') {
+    // A store whose marker is set but which still holds words without FSRS-7
+    // state is the exact split the plan forbids; say so instead of calling it
+    // active.
+    if (counts.legacy > 0) {
+      return {
+        status: 'failed',
+        reason:
+          `${counts.legacy} of ${words} words still have no FSRS-7 state while the store claims ` +
+          `to be active. The store was not changed.`,
+      };
+    }
+    return {
+      status: 'already-active',
+      words,
+      wordsWithEngineState: counts.withState,
+      legacyWords: counts.legacy,
+      activatedAt: after.engine?.migratedAt ?? null,
+    };
+  }
+
+  if (counts.legacy > 0) {
+    return {
+      status: 'failed',
+      reason: `${counts.legacy} of ${words} words were not switched; the store is not fully on FSRS-7.`,
+    };
+  }
+
+  const duesBefore = before ? duesOf(before) : null;
+  let movedDueDates = 0;
+  if (duesBefore) {
+    for (const [wordId, record] of Object.entries(after.memory)) {
+      if (duesBefore.get(wordId) !== record.due) movedDueDates += 1;
+    }
+  }
+
+  return {
+    status: 'activated',
+    words,
+    wordsWithEngineState: counts.withState,
+    legacyWords: counts.legacy,
+    movedDueDates,
+    bytes: outcome.bytes,
+    ms: Date.now() - started,
   };
 }

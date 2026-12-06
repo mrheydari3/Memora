@@ -86,6 +86,7 @@ type LearningStore = {
 };
 
 let loadedOnce = false;
+let inFlightLoad: Promise<void> | null = null;
 let pendingSaves = 0;
 
 /** User-facing text for a refused engine call. */
@@ -272,6 +273,13 @@ export const useLearningStore = create<LearningStore>((set, get) => {
         set({ loaded: true });
         return;
       }
+      // One hydration per process, even when a development build mounts effects
+      // twice. Two concurrent loads resolve out of order, and the later result
+      // (an older snapshot) would overwrite a session the learner has already
+      // started — the storage layer is async now, so that window is real.
+      if (inFlightLoad) return inFlightLoad;
+
+      const hydrate = async (): Promise<void> => {
       set({ loadError: null });
       try {
         // E2E seam: tests can hold hydration open to inspect the skeleton.
@@ -305,6 +313,14 @@ export const useLearningStore = create<LearningStore>((set, get) => {
       } catch (error) {
         console.error('Failed to load learning state:', error);
         set({ loadError: 'Your learning progress could not be read.' });
+      }
+      };
+
+      inFlightLoad = hydrate();
+      try {
+        await inFlightLoad;
+      } finally {
+        inFlightLoad = null;
       }
     },
 

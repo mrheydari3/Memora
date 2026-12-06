@@ -14,7 +14,7 @@
  * root now points at those same chunks.
  */
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { currentLearningStorage } from './backend';
 import {
   V4_SNAPSHOT_LEASE_PREFIX,
   flushLearningWrites,
@@ -103,7 +103,7 @@ function leaseKeyFor(root: StorageV4): string | null {
 
 /** Metadata for the Settings row, without hydrating anything. */
 export async function readRecoveryInfo(
-  storage: LearningStorage = AsyncStorage
+  storage: LearningStorage = currentLearningStorage()
 ): Promise<RecoveryInfo | null> {
   const record = recordOf(await storage.getItem(V4_SNAPSHOT_KEY));
   if (!record) return null;
@@ -211,7 +211,7 @@ export async function takeRecoverySnapshot(
  * wins and the current progress is left alone.
  */
 export async function recoverSnapshot(
-  storage: LearningStorage = AsyncStorage,
+  storage: LearningStorage = currentLearningStorage(),
   options: { now?: Date } = {}
 ): Promise<RecoveryResult> {
   const now = options.now ?? new Date();
