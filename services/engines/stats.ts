@@ -120,22 +120,50 @@ export type Achievement = {
   target: number;
 };
 
+/** Word id -> level code, built once: five screens ask per level, per render. */
+const LEVEL_BY_WORD = new Map<string, LevelCode>();
+for (const level of LEVELS) {
+  for (const word of level.words) LEVEL_BY_WORD.set(word.id, level.code);
+}
+
+type LevelTally = { introduced: number; learning: number; mastered: number; due: number };
+
+/**
+ * One pass over the learned set per state, not one pass per level. The tally is
+ * cached against the state object, so every level on every screen of that state
+ * reads the same counts instead of rescanning up to 6,080 records each time.
+ */
+const talliesByState = new WeakMap<AppState, Map<LevelCode, LevelTally>>();
+
+function levelTallies(state: AppState): Map<LevelCode, LevelTally> {
+  const cached = talliesByState.get(state);
+  if (cached) return cached;
+  const tallies = new Map<LevelCode, LevelTally>();
+  for (const level of LEVELS) {
+    tallies.set(level.code, { introduced: 0, learning: 0, mastered: 0, due: 0 });
+  }
+  for (const [wordId, memory] of Object.entries(state.memory)) {
+    const code = LEVEL_BY_WORD.get(wordId);
+    if (!code || !memory.introducedAt) continue;
+    const tally = tallies.get(code);
+    if (!tally) continue;
+    tally.introduced += 1;
+    if (memory.state === 'Learning' || memory.state === 'Relearning') tally.learning += 1;
+    if (isMastered(memory)) tally.mastered += 1;
+    if (isDue(memory)) tally.due += 1;
+  }
+  talliesByState.set(state, tallies);
+  return tallies;
+}
+
 export function levelProgress(state: AppState, code: LevelCode): LevelProgress {
   const level = getLevel(code);
   const words = level?.words ?? [];
-  const ids = new Set(words.map((word) => word.id));
-  let introduced = 0;
-  let learning = 0;
-  let mastered = 0;
-  let due = 0;
-
-  for (const [wordId, memory] of Object.entries(state.memory)) {
-    if (!ids.has(wordId) || !memory.introducedAt) continue;
-    introduced += 1;
-    if (memory.state === 'Learning' || memory.state === 'Relearning') learning += 1;
-    if (isMastered(memory)) mastered += 1;
-    if (isDue(memory)) due += 1;
-  }
+  const tally = levelTallies(state).get(code);
+  const introduced = tally?.introduced ?? 0;
+  const learning = tally?.learning ?? 0;
+  const mastered = tally?.mastered ?? 0;
+  const due = tally?.due ?? 0;
 
   const lessons = level?.lessons ?? [];
   return {
@@ -247,7 +275,7 @@ export function goalCopy(
   };
 }
 
-export function overview(state: AppState, now: Date = new Date()): Overview {
+function computeOverview(state: AppState, now: Date): Overview {
   const memories = Object.entries(state.memory)
     .filter(([wordId]) => Boolean(getWord(wordId)))
     .map(([, memory]) => memory);
@@ -283,21 +311,30 @@ export function overview(state: AppState, now: Date = new Date()): Overview {
     retentions.length > 0 ? retentions.reduce((sum, value) => sum + value, 0) / retentions.length : 0;
 
   const studyMs = state.studyLog.reduce((sum, entry) => sum + entry.ms, 0);
-  const timestamps = [
-    ...state.reviews.map((review) => review.at),
-    ...state.practice.map((result) => result.at),
-    ...state.studyLog.map((entry) => entry.at),
-  ].sort();
-  const lastStudiedAt = timestamps.at(-1) ?? null;
+  // The newest timestamp, without sorting tens of thousands of ISO strings on
+  // every commit. ISO-8601 sorts lexicographically, so a max reduce is exact.
+  let lastStudiedAt: string | null = null;
+  const newest = (at: string) => {
+    if (lastStudiedAt === null || at > lastStudiedAt) lastStudiedAt = at;
+  };
+  for (const review of state.reviews) newest(review.at);
+  for (const result of state.practice) newest(result.at);
+  for (const entry of state.studyLog) newest(entry.at);
   const daysSinceStudy = lastStudiedAt
     ? Math.round((startOfDay(now).getTime() - startOfDay(lastStudiedAt).getTime()) / 86_400_000)
     : null;
+
+  // One pass over the mistake ledger instead of one filter per weak word.
+  const mistakeCounts = new Map<string, number>();
+  for (const mistake of state.mistakes) {
+    mistakeCounts.set(mistake.wordId, (mistakeCounts.get(mistake.wordId) ?? 0) + 1);
+  }
 
   const weakness: WeakEntry[] = weakWordIds(state, 8).flatMap((wordId) => {
     const word = getWord(wordId);
     const memory = state.memory[wordId];
     if (!word || !memory) return [];
-    const mistakes = state.mistakes.filter((mistake) => mistake.wordId === wordId).length;
+    const mistakes = mistakeCounts.get(wordId) ?? 0;
     const reasons: string[] = [];
     if (memory.lapses > 0) reasons.push(`${memory.lapses} lapse${memory.lapses === 1 ? '' : 's'}`);
     if (memory.wrong > 0) reasons.push(`${memory.wrong} missed in recall`);
@@ -337,6 +374,32 @@ export function overview(state: AppState, now: Date = new Date()): Overview {
     levels: LEVELS.map((level) => levelProgress(state, level.code)),
     ledger: auditLedger(state),
   };
+}
+
+/**
+ * The overview, shared per (state, instant).
+ *
+ * Home, Review, Practice, Profile and Statistics all derive the same view, and
+ * a tab navigator keeps them mounted while a session commits an answer. Without
+ * this cache the same whole-history scan runs once per mounted screen per
+ * answer; with it, once per state. The inputs are the state object identity and
+ * the clock, so the cache can never return a view computed from other data, and
+ * the entries are held weakly against the state that produced them.
+ */
+const overviewByState = new WeakMap<AppState, { at: number; view: Overview }[]>();
+
+export function overview(state: AppState, now: Date = new Date()): Overview {
+  const at = now.getTime();
+  const entries = overviewByState.get(state);
+  if (entries) {
+    for (const entry of entries) if (entry.at === at) return entry.view;
+  }
+  const view = computeOverview(state, now);
+  const next = entries ?? [];
+  next.push({ at, view });
+  if (next.length > 4) next.shift();
+  overviewByState.set(state, next);
+  return view;
 }
 
 /** Milestones are earned from measured state, never from a tap. */

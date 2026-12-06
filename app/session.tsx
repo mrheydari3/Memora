@@ -81,6 +81,13 @@ export default function SessionScreen() {
   const session = state.session;
   const step = session ? currentStep(session) : null;
   const word = stepWord(step);
+  // Four FSRS scheduler calls per render, and an answer re-renders this screen
+  // several times (optimistic commit, save result). Memoised on the record it
+  // reads, so the previews cost is paid once per card, not once per render.
+  // Declared before the early returns: a hook after them changes the hook order
+  // between the skeleton render and the session render.
+  const memory = step ? state.memory[step.wordId] : undefined;
+  const previews = useMemo(() => (memory ? intervalPreviews(memory) : []), [memory]);
   const feedback = session?.feedback ?? null;
   const soundEnabled = useSettingsStore((store) => store.settings.soundEnabled !== false);
   const playAnswerSound = useAnswerSounds(soundEnabled);
@@ -224,8 +231,6 @@ export default function SessionScreen() {
   const resumed = (startIndex ?? 0) > 0 || (startDone ?? 0) > 0;
   const title =
     session.kind === 'review' ? 'Review' : session.kind === 'practice' ? session.label : session.label;
-  const memory = state.memory[word.id];
-  const previews = memory ? intervalPreviews(memory) : [];
 
   const header = (
     <PageHeader

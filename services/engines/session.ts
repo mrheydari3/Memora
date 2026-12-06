@@ -1100,10 +1100,17 @@ export function nextLessonId(state: AppState, code?: LevelCode): string | null {
 
 /** Words worth practising: lapses, wrong answers and recorded mistakes. */
 export function weakWordIds(state: AppState, limit = WEAK_LIMIT): string[] {
+  // D-4.3: count the mistake ledger once. A filter per memory entry made this
+  // quadratic in words x mistakes, and it runs on Home, Practice and every
+  // overview of the learned set.
+  const mistakesByWord = new Map<string, number>();
+  for (const entry of state.mistakes) {
+    mistakesByWord.set(entry.wordId, (mistakesByWord.get(entry.wordId) ?? 0) + 1);
+  }
   return Object.entries(state.memory)
     .flatMap(([wordId, memory]) => {
       if (!memory.introducedAt || !getWord(wordId)) return [];
-      const mistakes = state.mistakes.filter((entry) => entry.wordId === wordId).length;
+      const mistakes = mistakesByWord.get(wordId) ?? 0;
       const score = memory.lapses * 2 + memory.wrong + mistakes * 1.5;
       return score > 0 ? [{ wordId, score }] : [];
     })

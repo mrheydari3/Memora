@@ -665,11 +665,13 @@ async function writeMonolith(
     ...(prunedBackupAt ? { backupPrunedAt: prunedBackupAt } : {}),
   };
   delete next.progress;
+  // The atomic writer returns the byte length of the exact string it stored, so
+  // the result does not need a second serialisation of the same root.
   const payloadBytes = await writeRootAtomically(storage, next, stillBase, self);
   return {
     ok: true,
     mode: 'root',
-    rootBytes: JSON.stringify(next).length,
+    rootBytes: payloadBytes,
     payloadBytes,
     prunedBackup: Boolean(prunedBackupAt),
     revision,
@@ -932,10 +934,6 @@ function persistMonolithSynchronously(
       return conflictResult(root, root.progress ? 'chunked' : 'root', 0);
     }
     const fullRoot: StorageV4 = { ...baseRoot(root), learning: state };
-    const rootBytes = JSON.stringify(fullRoot).length;
-    if (root.progress || rootBytes > ROOT_MONOLITH_LIMIT_BYTES) {
-      return persistChunkedSynchronously(storage, root, state, rootBytes, self);
-    }
     const revision = rootRevision(root) + 1;
     const next: StorageV4 = {
       ...fullRoot,
@@ -943,7 +941,14 @@ function persistMonolithSynchronously(
       writerId: self,
       updatedAt: new Date().toISOString(),
     };
+    // D-4.1: one serialisation, reused. The size check and the write both need
+    // the bytes of the same root, and serialising a whole history twice on the
+    // answer path is main-thread time the learner feels on every card.
     const payload = JSON.stringify(next);
+    const rootBytes = payload.length;
+    if (root.progress || rootBytes > ROOT_MONOLITH_LIMIT_BYTES) {
+      return persistChunkedSynchronously(storage, root, state, rootBytes, self);
+    }
     storage.setItem(V4_ROOT_TEMP_KEY, payload);
     storage.setItem(V4_ROOT_KEY, payload);
     try {
