@@ -12,7 +12,7 @@ import type {
   StudyEntry,
   MistakeEvent,
 } from '../../services/engines/types';
-import { openV4, readRoot, seedV4 } from './v4';
+import { openV4, readRoot, seedV4, waitForLaunch } from './v4';
 
 /**
  * Practice modes, exercised through the real runner and real curriculum.
@@ -100,6 +100,7 @@ async function choiceLayout(page: Page) {
     const prompt = document.querySelector<HTMLElement>('[data-testid="choice-prompt"]');
     if (!list || !footer || !scroll || !prompt) throw new Error('choice layout is not mounted');
     const radios = [...document.querySelectorAll<HTMLElement>('[role="radio"]')];
+    const numbers = [...document.querySelectorAll<HTMLElement>('[data-testid="choice-number"]')];
     const promptHeading = prompt.querySelector<HTMLElement>('[role="heading"]');
     const optionText = radios[0]?.querySelector<HTMLElement>('[lang]');
     return {
@@ -110,6 +111,7 @@ async function choiceLayout(page: Page) {
       overflow:
         Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth,
       radios: radios.map(box),
+      numbers: numbers.map(box),
       promptAlign: promptHeading ? getComputedStyle(promptHeading).textAlign : null,
       optionAlign: optionText ? getComputedStyle(optionText).textAlign : null,
     };
@@ -358,7 +360,7 @@ for (const mode of MODES) {
     // The answered step and its feedback survive a real browser reload.
     await page.waitForTimeout(500);
     await page.reload();
-    await page.waitForSelector('[role="main"]');
+    await waitForLaunch(page);
     await expect(page.getByText('Resumed', { exact: true })).toBeVisible();
     expect((await currentSession(page))?.index).toBe(1);
     expect((await currentSession(page))?.done).toBe(weight(first));
@@ -384,8 +386,10 @@ for (const mode of MODES) {
 
     // A manual Results visit before the final item must not finish or score it.
     await page.goto('/results');
+    await waitForLaunch(page);
     await expect(page.getByText('No result to show', { exact: true })).toBeVisible();
     await page.goto('/session');
+    await waitForLaunch(page);
     await expect(page.getByText('Practice session', { exact: true })).toBeVisible();
     expect((await currentSession(page))?.done).toBe(doneBeforeLast);
 
@@ -407,11 +411,22 @@ test('choice options fill the phone body and stay usable in landscape and at 200
   expect(portrait.scrollHeight).toBeLessThanOrEqual(portrait.scrollClientHeight + 1);
   expect(portrait.overflow).toBeLessThanOrEqual(1);
   expect(portrait.list.height).toBeGreaterThan(4 * 64);
+  expect(portrait.numbers).toHaveLength(4);
   expect(portrait.footer.top - portrait.list.bottom).toBeGreaterThanOrEqual(0);
   expect(portrait.footer.top - portrait.list.bottom).toBeLessThanOrEqual(64);
 
   const heights = portrait.radios.map((radio) => radio.height);
   expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
+  expect(portrait.radios.every((radio) => Math.abs(radio.width - portrait.list.width) <= 1)).toBe(
+    true
+  );
+  portrait.radios.forEach((radio, index) => {
+    const number = portrait.numbers[index];
+    expect(number.left).toBeGreaterThanOrEqual(radio.left - 1);
+    expect(number.right).toBeLessThanOrEqual(radio.right + 1);
+    expect(number.top).toBeGreaterThanOrEqual(radio.top - 1);
+    expect(number.bottom).toBeLessThanOrEqual(radio.bottom + 1);
+  });
   expect(portrait.promptAlign).toBe('center');
   expect(portrait.optionAlign).toBe('center');
 
@@ -421,9 +436,28 @@ test('choice options fill the phone body and stay usable in landscape and at 200
   expect(landscape.overflow).toBeLessThanOrEqual(1);
   expect(landscape.radios).toHaveLength(4);
   expect(landscape.radios.every((radio) => radio.height >= 44)).toBe(true);
+  expect(landscape.radios.every((radio) => Math.abs(radio.width - landscape.list.width) <= 1)).toBe(
+    true
+  );
   expect(landscape.radios.every((radio) => radio.left >= -1 && radio.right <= 845)).toBe(true);
 
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '150%';
+  });
+  await page.waitForTimeout(300);
+  const medium = await choiceLayout(page);
+  expect(medium.overflow).toBeLessThanOrEqual(1);
+  expect(medium.radios).toHaveLength(4);
+  expect(medium.radios.every((radio) => radio.height >= 44)).toBe(true);
+  expect(medium.radios.every((radio) => Math.abs(radio.width - medium.list.width) <= 1)).toBe(true);
+  medium.radios.forEach((radio, index) => {
+    const number = medium.numbers[index];
+    expect(number.left).toBeGreaterThanOrEqual(radio.left - 1);
+    expect(number.right).toBeLessThanOrEqual(radio.right + 1);
+    expect(number.top).toBeGreaterThanOrEqual(radio.top - 1);
+    expect(number.bottom).toBeLessThanOrEqual(radio.bottom + 1);
+  });
   await page.evaluate(() => {
     document.documentElement.style.fontSize = '200%';
   });
@@ -432,7 +466,82 @@ test('choice options fill the phone body and stay usable in landscape and at 200
   expect(zoomed.overflow).toBeLessThanOrEqual(1);
   expect(zoomed.radios).toHaveLength(4);
   expect(zoomed.radios.every((radio) => radio.height >= 44)).toBe(true);
+  expect(zoomed.radios.every((radio) => Math.abs(radio.width - zoomed.list.width) <= 1)).toBe(true);
   expect(zoomed.radios.every((radio) => radio.left >= -1 && radio.right <= 391)).toBe(true);
+
+  const step = await currentStep(page);
+  expect(step.kind).toBe('choice');
+  if (step.kind !== 'choice') return;
+  const correct = step.options.findIndex((option) => option.correct);
+  await page.getByRole('radio').nth(correct).click();
+  const alert = page.getByRole('alert');
+  await expect(alert).toBeVisible();
+  const feedback = await alert.innerText();
+  expect(feedback).toContain('Correct');
+  expect(feedback).not.toContain('answer:');
+});
+
+test('reverse choice feedback states the answer once', async ({ page }) => {
+  await start(page, 'reverse');
+  const step = await currentStep(page);
+  expect(step.kind).toBe('choice');
+  if (step.kind !== 'choice') return;
+  const word = getWord(step.wordId);
+  expect(word).toBeTruthy();
+  const correct = step.options.findIndex((option) => option.correct);
+  expect(correct).toBeGreaterThanOrEqual(0);
+
+  await page.getByRole('radio').nth(correct).click();
+  const alert = page.getByRole('alert');
+  await expect(alert).toBeVisible();
+  const feedback = await alert.innerText();
+  expect(feedback).toContain('Correct');
+  expect(feedback).not.toContain('answer:');
+  expect(feedback.split(word!.en).length - 1).toBe(1);
+});
+
+test('matching: a stale wrong-pair timer cannot clear the next round selection', async ({
+  page,
+}) => {
+  await start(page, 'matching');
+  const first = await currentStep(page);
+  expect(first.kind).toBe('match');
+  if (first.kind !== 'match') return;
+
+  const [wrongEn, wrongFa] = first.pairs;
+  await page.getByRole('button', { name: wrongEn.en, exact: true }).click();
+  await page.getByRole('button', { name: wrongFa.fa, exact: true }).click();
+
+  // Complete the round without waiting out the 520 ms error state. The second
+  // pair clears the wrong selection; then finish the remaining pairs.
+  await page.evaluate(async ({ secondId, pairs }) => {
+    const find = (name: string) =>
+      [...document.querySelectorAll<HTMLElement>('button')].find(
+        (button) => (button.getAttribute('aria-label') ?? button.textContent ?? '').trim() === name
+      );
+    const second = pairs.find((pair) => pair.id === secondId);
+    const order = second
+      ? [second, ...pairs.filter((pair) => pair.id !== secondId)]
+      : pairs;
+    for (const pair of order) {
+      find(pair.en)?.click();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      find(pair.fa)?.click();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+  }, { secondId: first.pairs[1].id, pairs: first.pairs });
+  await waitForIndex(page, 1);
+
+  const next = await currentStep(page);
+  expect(next.kind).toBe('match');
+  if (next.kind !== 'match') return;
+  const target = next.pairs[0];
+  await page.getByRole('button', { name: target.en, exact: true }).click();
+  await page.waitForTimeout(650);
+  await expect(page.getByRole('button', { name: target.en, exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
 });
 
 test('practice answers survive a reload through the chunked v4 save path', async ({ page }) => {
@@ -448,13 +557,14 @@ test('practice answers survive a reload through the chunked v4 save path', async
   const first = await currentStep(page);
   await answer(page, first, true);
   await waitForIndex(page, 1);
-  await page.waitForTimeout(500);
 
   const beforeReload = await learning(page);
   expect(beforeReload.session?.index).toBe(1);
 
+  // No settle delay: the answer write must already be in localStorage when the
+  // runner shows the next step, otherwise a same-turn reload loses it (BUG-18).
   await page.reload();
-  await page.waitForSelector('[role="main"]');
+  await waitForLaunch(page);
   await expect(page.getByText('Resumed', { exact: true })).toBeVisible();
   expect((await readRoot<Root>(page)).progress).toBeTruthy();
   expect((await currentSession(page))?.index).toBe(1);
@@ -472,6 +582,36 @@ test('practice answers survive a reload through the chunked v4 save path', async
   const after = await learning(page);
   expect(after.practice.at(-1)).toMatchObject({ mode: 'quick', total, correct: total });
   await page.reload();
-  await page.waitForSelector('[role="main"]');
+  await waitForLaunch(page);
   await assertSummary(page, TITLES.quick, total, total);
+});
+
+test('practice on unseen words never introduces them or advances the new-word count', async ({
+  page,
+}) => {
+  await seedV4(page, { introduced: 0, due: 0, reviews: 0, newToday: 0 });
+  await openV4(page, '/practice');
+  await page.getByRole('button', { name: /^Quick Recall/ }).click();
+  await expect(page).toHaveURL(/\/session$/);
+
+  const before = await learning(page);
+  const step = await currentStep(page);
+  expect(step.kind).toBe('choice');
+  const wordId = step.wordId;
+  await answer(page, step, true);
+  await waitForIndex(page, 1);
+
+  const after = await learning(page);
+  expect(after.newByDay).toEqual(before.newByDay);
+  expect(after.reviews).toEqual(before.reviews);
+  expect(after.session?.newlyIntroduced ?? 0).toBe(0);
+
+  const memory = after.memory[wordId];
+  expect(memory).toBeTruthy();
+  expect(memory.introducedAt).toBeNull();
+  expect(memory.state).toBe('New');
+  expect(memory.reps).toBe(0);
+  expect(memory.stability).toBe(0);
+  expect(memory.difficulty).toBe(0);
+  expect(memory.exposures).toBe(1);
 });

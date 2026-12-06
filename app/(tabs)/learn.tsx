@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
+import { useTextScale } from '../../hooks/useTextScale';
 import { useToday } from '../../hooks/useToday';
 import { pushOnce } from '../../services/navigation';
 import {
@@ -36,6 +37,7 @@ import {
 } from '../../components/v4';
 
 export default function LearnScreen() {
+  const { largeText } = useTextScale();
   const router = useRouter();
   const wide = useWide();
   const nowValue = useToday();
@@ -230,9 +232,16 @@ export default function LearnScreen() {
                   onPress={() => pushOnce(router, `/unit/${unit.id}`)}
                   accessibilityRole="button"
                   accessibilityLabel={`${unit.name}, ${done} of ${unit.lessons.length} lessons complete`}
-                  style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8, minHeight: 44, alignItems: 'center' }}
+                  style={{
+                    flexDirection: largeText ? 'column' : 'row',
+                    flexWrap: 'wrap',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    minHeight: 44,
+                    alignItems: largeText ? 'flex-start' : 'center',
+                  }}
                 >
-                  <View style={{ gap: 2 }}>
+                  <View style={{ gap: 2, flex: 1, minWidth: 0 }}>
                     <AppText variant="body" weight="semibold">
                       {unit.name}
                     </AppText>

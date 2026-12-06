@@ -23,8 +23,8 @@ const FOLD: Record<string, string> = {
 
 /** Zero-width marks: ZWNJ, ZWJ, LRM, RLM, BOM. */
 const ZERO_WIDTH = /[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g;
-/** Arabic harakat and tatweel have no phonetic role in a search key. */
-const DIACRITICS = /[\u064B-\u0652\u0670\u0640]/g;
+/** Arabic harakat, Quranic marks and tatweel have no role in an answer key. */
+const DIACRITICS = /[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
 const ARABIC_INDIC = /[\u0660-\u0669]/g;
 const EXTENDED_ARABIC_INDIC = /[\u06F0-\u06F9]/g;
 
@@ -127,7 +127,13 @@ export function searchCurriculum<T extends SearchableWord>(
   return hits.slice(0, limit);
 }
 
-/** Compare a typed answer with the expected English word, tolerantly. */
+/** Persian-script answers use the same folding as every other Persian match. */
+const PERSIAN_SCRIPT = /[\u0600-\u06FF]/;
+
+/** Compare a typed answer with the expected word, tolerantly. */
 export function answerMatches(typed: string, expected: string): boolean {
+  if (PERSIAN_SCRIPT.test(expected) || PERSIAN_SCRIPT.test(typed)) {
+    return normalizeFa(typed) === normalizeFa(expected);
+  }
   return normalizeEn(typed) === normalizeEn(expected);
 }

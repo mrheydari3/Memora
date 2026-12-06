@@ -67,6 +67,16 @@ export default function ProfileScreen() {
   const difficult = weakWordIds(state, 60).length;
   const isNew = view.introduced === 0 && view.totalReviews === 0;
 
+  if (!loaded) {
+    return (
+      <V4Screen title="Profile" tabClearance>
+        <AppText variant="body" tone="muted">
+          Reading your profile…
+        </AppText>
+      </V4Screen>
+    );
+  }
+
   return (
     <V4Screen
       title="Profile"
@@ -81,8 +91,16 @@ export default function ProfileScreen() {
     >
       <View style={{ paddingTop: 8, gap: 18 }}>
         <Pane tone="scene" style={{ gap: 14 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 12,
+            }}
+          >
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, flexShrink: 1 }}>
               <LevelBadge code={level.code} />
               <Tag icon="local-fire-department">{view.streak} day streak</Tag>
             </View>
@@ -119,10 +137,10 @@ export default function ProfileScreen() {
             items={[
               { value: count(view.introduced), label: 'Introduced' },
               { value: count(view.mastered), label: 'Mastered' },
-              { value: count(view.totalReviews), label: 'Reviews' },
+              { value: count(view.totalReviews), label: 'Scheduled reviews' },
               {
                 value: view.totalReviews > 0 ? percent(view.reviewAccuracy) : '—',
-                label: 'Recall',
+                label: 'Review recall',
               },
             ]}
           />
@@ -163,7 +181,7 @@ export default function ProfileScreen() {
           <Pane tone="inset" style={{ paddingVertical: 2 }}>
             <Row
               title="Statistics"
-              subtitle="Reviews, accuracy, activity, forecast and coverage"
+              subtitle="Scheduled reviews, recall, activity, forecast and coverage"
               icon="insights"
               onPress={() => pushOnce(router, '/statistics')}
             />
@@ -204,7 +222,7 @@ export default function ProfileScreen() {
               <Pressable
                 onPress={() => pushOnce(router, '/achievements' as never)}
                 accessibilityRole="button"
-                accessibilityLabel="Open all achievements"
+                accessibilityLabel="See all achievements"
                 style={{
                   minHeight: 44,
                   minWidth: 44,

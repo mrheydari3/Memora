@@ -21,6 +21,16 @@ export default function SavedScreen() {
     .map((id) => getWord(id))
     .filter((word): word is NonNullable<typeof word> => Boolean(word));
 
+  if (!loaded) {
+    return (
+      <V4Screen title="Saved words" back maxWidth={760}>
+        <AppText variant="body" tone="muted">
+          Reading your saved words…
+        </AppText>
+      </V4Screen>
+    );
+  }
+
   return (
     <V4Screen title="Saved words" back maxWidth={760}>
       <View style={{ paddingTop: 8, gap: 14 }}>

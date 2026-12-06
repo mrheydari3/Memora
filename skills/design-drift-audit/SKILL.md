@@ -32,9 +32,9 @@ Open the design system first; every finding needs to cite it.
   not set their own gutters, which component owns which role.
 - **The component catalogue** (`components/`, `components/v2/`, the barrel
   export): what "a row", "a panel", "an empty state" already look like.
-- **The existing guards** (`npm run check:design`, `scripts/audit.mjs`). Run
-  them first: their output is free evidence, and re-implementing them wastes the
-  audit.
+- **The existing guards** (`npm run check:design`, the Phase Eight geometry
+  harness in `scripts/phase8-audit.mjs`). Run them first: their output is free
+  evidence, and re-implementing them wastes the audit.
 
 Write down the vocabulary you will judge against: spacing steps, radius roles,
 type steps, surface roles, allowed borders, screen-shell contract, motion rules.

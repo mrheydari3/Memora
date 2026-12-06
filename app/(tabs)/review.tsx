@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
@@ -6,7 +6,7 @@ import { useToday } from '../../hooks/useToday';
 import { pushOnce } from '../../services/navigation';
 import { overview } from '../../services/engines/stats';
 import { getWord } from '../../services/engines/curriculum';
-import { dueCount, overdueCount, reviewQueue } from '../../services/engines/session';
+import { reviewPlan } from '../../services/engines/session';
 import { count, percent } from '../../services/engines/format';
 import {
   AppText,
@@ -24,6 +24,7 @@ import {
   radii,
 } from '../../components/v4';
 import { typography } from '../../theme/tokens';
+import { SessionConflict, type SessionConflictAction } from '../../components/SessionConflict';
 
 export default function ReviewScreen() {
   const router = useRouter();
@@ -33,23 +34,50 @@ export default function ReviewScreen() {
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
   const startReview = useLearningStore((store) => store.startReview);
+  const discard = useLearningStore((store) => store.discard);
+  const [conflict, setConflict] = useState(false);
 
   useEffect(() => {
     if (!loaded) void load();
   }, [loaded, load]);
 
   const view = useMemo(() => overview(state, now), [state, now]);
-  const due = useMemo(() => dueCount(state, now), [state, now]);
-  const overdue = useMemo(() => overdueCount(state, now), [state, now]);
-  const queue = useMemo(() => reviewQueue(state, now), [state, now]);
-  const preview = queue
+  const plan = useMemo(() => reviewPlan(state, now), [state, now]);
+  const due = plan.due;
+  const ready = plan.sessionSize;
+  const overdue = plan.overdue;
+  const preview = plan.ids
     .slice(0, 5)
     .map((id) => getWord(id))
     .filter((word): word is NonNullable<typeof word> => Boolean(word));
 
-  const begin = () => {
+  const launch = () => {
     if (startReview()) pushOnce(router, '/session');
   };
+
+  const begin = () => {
+    if (state.session) setConflict(true);
+    else launch();
+  };
+
+  const resolveConflict = (action: SessionConflictAction) => {
+    setConflict(false);
+    if (action === 'resume') pushOnce(router, '/session');
+    else if (action === 'start') {
+      discard();
+      launch();
+    } else if (action === 'discard') discard();
+  };
+
+  if (!loaded) {
+    return (
+      <V4Screen title="Review" tabClearance>
+        <AppText variant="body" tone="muted">
+          Reading your review queue…
+        </AppText>
+      </V4Screen>
+    );
+  }
 
   return (
     <V4Screen
@@ -58,9 +86,12 @@ export default function ReviewScreen() {
       actions={<Tag tone={overdue > 0 ? 'warning' : 'quiet'}>{overdue > 0 ? `${overdue} overdue` : 'On schedule'}</Tag>}
     >
       <View style={{ paddingTop: 8, gap: 18 }}>
+        {conflict && state.session ? (
+          <SessionConflict session={state.session} onAction={resolveConflict} startLabel="Start review" />
+        ) : null}
         <Pane tone="scene" style={{ gap: 14 }}>
           <Eyebrow>Scheduled by FSRS</Eyebrow>
-          {due > 0 ? (
+          {ready > 0 ? (
             <>
               <View style={{ gap: 4 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
@@ -69,29 +100,36 @@ export default function ReviewScreen() {
                     headingLevel={1}
                     style={typography.metric}
                   >
-                    {count(due)}
+                    {count(ready)}
                   </AppText>
                   <AppText variant="headline" tone="muted" style={{ paddingBottom: 7 }}>
-                    {due === 1 ? 'word due' : 'words due'}
+                    {ready === 1 ? 'word ready' : 'words ready'}
                   </AppText>
                 </View>
                 <AppText variant="body" tone="muted">
                   {overdue > 0
-                    ? `${overdue} overdue — start with the oldest to keep intervals honest.`
-                    : 'About ' + Math.max(1, Math.round((due * 8) / 60)) + ' min · recall first, then rate.'}
+                    ? `${overdue} overdue · ${plan.used} of ${plan.limit} scheduled reviews done today.`
+                    : `${plan.used} of ${plan.limit} scheduled reviews done today · recall first, then rate.`}
                 </AppText>
               </View>
               <Meter
-                value={Math.min(1, due / Math.max(1, state.prefs.dailyReviewLimit))}
-                label="Review queue against today's limit"
+                value={Math.min(1, plan.used / Math.max(1, plan.limit))}
+                label="Scheduled reviews today"
               />
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                <Tag>{state.prefs.dailyReviewLimit} daily limit</Tag>
-                <Tag>{view.totalReviews > 0 ? `${percent(view.reviewAccuracy)} recall` : 'No recall data yet'}</Tag>
+                <Tag>{plan.allowance} left today</Tag>
+                <Tag>{plan.limit} daily limit</Tag>
+                <Tag>{view.totalReviews > 0 ? `${percent(view.reviewAccuracy)} review recall` : 'No review recall yet'}</Tag>
                 <Tag>{view.streak} day streak</Tag>
               </View>
-              <Button label={`Review ${count(due)} ${due === 1 ? 'word' : 'words'}`} onPress={begin} />
+              <Button label={`Review ${count(ready)} ${ready === 1 ? 'word' : 'words'}`} onPress={begin} />
             </>
+          ) : due > 0 ? (
+            <EmptyPanel
+              title="Today's review limit is reached"
+              body={`${plan.used} of ${plan.limit} scheduled reviews done today. ${count(due)} ${due === 1 ? 'word is' : 'words are'} still due and will be available tomorrow.`}
+              action={{ label: 'Practise instead', onPress: () => pushOnce(router, '/practice') }}
+            />
           ) : (
             <EmptyPanel
               title="Nothing is due right now"
@@ -103,7 +141,7 @@ export default function ReviewScreen() {
 
         {preview.length > 0 ? (
           <Pane style={{ gap: 2 }}>
-            <SectionTitle meta={`${due} waiting`}>Due queue</SectionTitle>
+            <SectionTitle meta={`${ready} ready · ${due} waiting`}>Due queue</SectionTitle>
             {preview.map((word) => (
               <WordRow
                 key={word.id}
@@ -112,23 +150,25 @@ export default function ReviewScreen() {
                 onPress={() => pushOnce(router, `/word/${word.id}`)}
               />
             ))}
-            <Button
-              label="Review all due"
-              variant="secondary"
-              size="md"
-              onPress={begin}
-            />
+            {ready > 0 ? (
+              <Button
+                label="Review all ready"
+                variant="secondary"
+                size="md"
+                onPress={begin}
+              />
+            ) : null}
           </Pane>
         ) : null}
 
         <Pane style={{ gap: 12 }}>
-          <SectionTitle>Lifetime recall</SectionTitle>
+          <SectionTitle>Scheduled review record</SectionTitle>
           <StatStrip
             items={[
-              { value: count(view.totalReviews), label: 'Reviews' },
+              { value: count(view.totalReviews), label: 'Scheduled reviews' },
               {
                 value: view.totalReviews > 0 ? percent(view.reviewAccuracy) : '—',
-                label: 'Accuracy',
+                label: 'Review accuracy',
               },
               { value: count(view.mastered), label: 'Mastered' },
             ]}

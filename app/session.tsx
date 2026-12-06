@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../store/useLearningStore';
-import { useResponsive } from '../hooks/useResponsive';
+import { useSettingsStore } from '../store/useSettingsStore';
+import { useAnswerSounds } from '../hooks/useAnswerSounds';
 import {
   currentStep,
   expectedAnswer,
@@ -37,9 +38,30 @@ import { heights, spacing, typography } from '../theme/tokens';
 
 const RATING_LABELS: Record<Rating, string> = { 1: 'Again', 2: 'Hard', 3: 'Good', 4: 'Easy' };
 
+function feedbackDetail(
+  step: NonNullable<ReturnType<typeof currentStep>>,
+  word: NonNullable<ReturnType<typeof stepWord>>,
+  feedback: { correct: boolean; chosen: string; expected: string }
+): string {
+  const expected = expectedAnswer(step);
+  if (step.kind !== 'choice') {
+    return `${word.en} — ${word.fa}${
+      !feedback.correct && expected ? ` · answer: ${expected}` : ''
+    }`;
+  }
+  // For reverse choices the chosen text is the English side; do not print the
+  // same word twice as both prompt and answer.
+  const prompt = step.direction === 'fa-en' ? word.fa : word.en;
+  const chosen = feedback.chosen || (step.direction === 'fa-en' ? word.en : word.fa);
+  return `${prompt} — ${chosen}${
+    !feedback.correct && expected && expected !== feedback.chosen
+      ? ` · answer: ${expected}`
+      : ''
+  }`;
+}
+
 export default function SessionScreen() {
   const router = useRouter();
-  const { tablet } = useResponsive();
   const state = useLearningStore((store) => store.state);
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
@@ -51,17 +73,22 @@ export default function SessionScreen() {
   const undo = useLearningStore((store) => store.undo);
   const match = useLearningStore((store) => store.match);
   const pause = useLearningStore((store) => store.pause);
+  const resume = useLearningStore((store) => store.resume);
   const toggleBookmark = useLearningStore((store) => store.toggleBookmark);
 
   const session = state.session;
   const step = session ? currentStep(session) : null;
   const word = stepWord(step);
   const feedback = session?.feedback ?? null;
+  const soundEnabled = useSettingsStore((store) => store.settings.soundEnabled !== false);
+  const playAnswerSound = useAnswerSounds(soundEnabled);
+  const lastFeedback = useRef(feedback);
   const [typed, setTyped] = useState('');
   // The store hydrates after the first render, so read the starting index when
   // the loaded session arrives; otherwise a reload always looks like index 0
   // and the “Resumed” marker never appears.
   const [startIndex, setStartIndex] = useState<number | null>(null);
+  const [startDone, setStartDone] = useState<number | null>(null);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
@@ -71,6 +98,7 @@ export default function SessionScreen() {
   useEffect(() => {
     if (!loaded || !session || startIndex !== null) return;
     setStartIndex(session.index);
+    setStartDone(session.done);
   }, [loaded, session, startIndex]);
 
   useEffect(() => {
@@ -79,9 +107,41 @@ export default function SessionScreen() {
     else router.replace('/home');
   }, [loaded, session, state.lastResult, router]);
 
+  // The persisted session starts paused after a reload. Opening its screen
+  // starts a fresh active interval, so time spent away is never counted.
+  useEffect(() => {
+    if (!loaded || !session) return;
+    resume();
+    return () => pause();
+  }, [loaded, session?.id, resume, pause]);
+
+  // Backgrounding the tab or sleeping the phone stops the active clock; the
+  // same session resumes when the page becomes visible again.
+  useEffect(() => {
+    if (!session || typeof document === 'undefined') return;
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') pause();
+      else resume();
+    };
+    const onPageHide = () => pause();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, [session?.id, resume, pause]);
+
   useEffect(() => {
     setTyped('');
   }, [session?.index]);
+
+  useEffect(() => {
+    const previous = lastFeedback.current;
+    lastFeedback.current = feedback;
+    if (!feedback || feedback === previous) return;
+    playAnswerSound(feedback.correct);
+  }, [feedback, playAnswerSound]);
 
   useEffect(() => {
     if (step && (step.kind === 'spell' || step.kind === 'cloze') && !feedback) {
@@ -155,7 +215,9 @@ export default function SessionScreen() {
   }
 
   const progress = sessionProgress(session);
-  const resumed = (startIndex ?? 0) > 0;
+  // A reload on a card whose answer is still on screen has index 0 but a done
+  // count, and that is still a resumed session rather than a fresh one.
+  const resumed = (startIndex ?? 0) > 0 || (startDone ?? 0) > 0;
   const title =
     session.kind === 'review' ? 'Review' : session.kind === 'practice' ? session.label : session.label;
   const memory = state.memory[word.id];
@@ -204,8 +266,7 @@ export default function SessionScreen() {
               {feedback.correct ? 'Correct' : 'Not quite'}
             </AppText>
             <AppText variant="bodySm" tone="muted">
-              {word.en} — {word.fa}
-              {!feedback.correct && expectedAnswer(step) ? ` · answer: ${expectedAnswer(step)}` : ''}
+              {feedbackDetail(step, word, feedback)}
             </AppText>
           </View>
         ) : null}
@@ -218,7 +279,10 @@ export default function SessionScreen() {
                 return (
                   <Pressable
                     key={value}
-                    onPress={() => rate(value)}
+                    onPress={() => {
+                      playAnswerSound(value >= 3);
+                      rate(value);
+                    }}
                     accessibilityRole="button"
                     accessibilityLabel={`${RATING_LABELS[value]}${preview ? `, ${preview.label}` : ''}`}
                     style={({ pressed }) => ({
@@ -273,7 +337,15 @@ export default function SessionScreen() {
   );
 
   return (
-    <Screen scroll fill gutter contentMaxWidth={760} header={header} footer={footer} edges={['top', 'bottom']}>
+    <Screen
+      scroll
+      fill
+      gutter
+      contentMaxWidth={760}
+      header={header}
+      footer={footer}
+      edges={['top', 'bottom', 'left', 'right']}
+    >
       <View
         style={{
           flex: 1,
@@ -323,7 +395,6 @@ export default function SessionScreen() {
             onContinue={advance}
             memory={memory}
             onMatch={match}
-            tablet={tablet}
           />
         </View>
       </View>
@@ -346,7 +417,6 @@ function StepView({
   onContinue,
   memory,
   onMatch,
-  tablet,
 }: {
   step: NonNullable<ReturnType<typeof currentStep>>;
   word: NonNullable<ReturnType<typeof stepWord>>;
@@ -362,18 +432,47 @@ function StepView({
   onContinue: () => void;
   memory?: Memory;
   onMatch: (results: { wordId: string; correct: boolean }[]) => void;
-  tablet: boolean;
 }) {
+  // The failure is drawn below the action row instead of floating over the
+  // word: automatic playback fails often enough that obscuring the card would
+  // make the exercise unreadable.
+  const [speechError, setSpeechError] = useState<string | null>(null);
+  useEffect(() => {
+    setSpeechError(null);
+  }, [word.id, step.kind]);
+
   if (step.kind === 'intro' || step.kind === 'rate') {
     return (
       <Pane tone="scene" style={{ gap: 14 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
           <Eyebrow>{step.kind === 'intro' ? 'New word' : 'Due now'}</Eyebrow>
           <View style={{ flexDirection: 'row', gap: 2 }}>
-            <AudioButton text={word.en} small />
+            <AudioButton
+              text={word.en}
+              backText={word.fa}
+              small
+              auto
+              onError={setSpeechError}
+            />
             <SavedButton saved={saved} onPress={onSave} />
           </View>
         </View>
+        {speechError ? (
+          <View
+            accessibilityRole="alert"
+            style={{
+              width: '100%',
+              paddingHorizontal: 10,
+              paddingVertical: 8,
+              borderRadius: radii.control,
+              backgroundColor: colors.warningSoft,
+            }}
+          >
+            <AppText variant="caption" tone="warning">
+              {speechError}
+            </AppText>
+          </View>
+        ) : null}
         <AppText variant="display" headingLevel={1} language="en" style={{ letterSpacing: -1 }}>
           {word.en}
         </AppText>
@@ -428,11 +527,27 @@ function StepView({
             </Eyebrow>
           </View>
           {step.audio ? (
-            <View style={{ alignItems: 'center', gap: 8, paddingVertical: 8 }}>
-              <AudioButton text={word.en} label="Play the word" auto />
+            <View style={{ alignItems: 'center', gap: 8, paddingVertical: 8, alignSelf: 'stretch' }}>
+              <AudioButton text={word.en} label="Play the word" auto onError={setSpeechError} />
               <AppText variant="bodySm" tone="tertiary">
                 Audio only — the word is hidden.
               </AppText>
+              {speechError ? (
+                <View
+                  accessibilityRole="alert"
+                  style={{
+                    width: '100%',
+                    paddingHorizontal: 10,
+                    paddingVertical: 8,
+                    borderRadius: radii.control,
+                    backgroundColor: colors.warningSoft,
+                  }}
+                >
+                  <AppText variant="caption" tone="warning">
+                    {speechError}
+                  </AppText>
+                </View>
+              ) : null}
             </View>
           ) : promptPersian ? (
             <AppText variant="title" language="fa" align="center" style={{ alignSelf: 'stretch' }}>
@@ -456,9 +571,9 @@ function StepView({
           accessibilityLabel="Answer options"
           style={{
             flex: 1,
-            flexDirection: tablet ? 'row' : 'column',
-            flexWrap: 'wrap',
+            flexDirection: 'column',
             gap: spacing.row,
+            alignItems: 'stretch',
           }}
         >
           {step.options.map((option, index) => {
@@ -489,15 +604,13 @@ function StepView({
                 }
                 accessibilityLabel={`${index + 1}. ${option.text}`}
                 style={({ pressed }) => ({
-                  flexGrow: 1,
-                  flexShrink: 1,
-                  flexBasis: tablet ? '47%' : 0,
+                  flex: 1,
+                  width: '100%',
                   minHeight: heights.hit,
                   borderRadius: radii.control,
                   backgroundColor: bg,
                   paddingHorizontal: spacing.row,
                   paddingVertical: spacing.gutter,
-                  alignItems: 'center',
                   justifyContent: 'center',
                   opacity: state === 'dim' ? 0.55 : pressed ? 0.8 : 1,
                 })}
@@ -505,12 +618,14 @@ function StepView({
                 <View
                   style={{
                     flex: 1,
+                    width: '100%',
+                    flexDirection: 'row',
                     alignItems: 'center',
-                    justifyContent: 'center',
                     gap: spacing.gutter,
                   }}
                 >
                   <View
+                    testID="choice-number"
                     style={{
                       width: 24,
                       height: 24,
@@ -518,6 +633,7 @@ function StepView({
                       backgroundColor: fills.tile,
                       alignItems: 'center',
                       justifyContent: 'center',
+                      flexShrink: 0,
                     }}
                   >
                     <AppText variant="caption" tone="tertiary">
@@ -528,11 +644,13 @@ function StepView({
                     variant="body"
                     weight="medium"
                     align="center"
-                    style={{ alignSelf: 'stretch' }}
+                    style={{ flex: 1 }}
                     language={step.direction === 'en-fa' ? 'fa' : 'en'}
                   >
                     {option.text}
                   </AppText>
+                  {/* Balances the badge column so the answer stays centered in the row. */}
+                  <View aria-hidden style={{ width: 24, height: 24, flexShrink: 0 }} />
                 </View>
               </Pressable>
             );
@@ -628,14 +746,24 @@ function MatchStep({
   const [matched, setMatched] = useState<string[]>([]);
   const [wrong, setWrong] = useState<string[]>([]);
   const [missed, setMissed] = useState<string[]>([]);
+  const wrongTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearWrongTimer = () => {
+    if (wrongTimer.current !== null) {
+      clearTimeout(wrongTimer.current);
+      wrongTimer.current = null;
+    }
+  };
 
   useEffect(() => {
+    clearWrongTimer();
     setSelectedEn(null);
     setSelectedFa(null);
     setMatched([]);
     setWrong([]);
     setMissed([]);
-  }, [step.wordId]);
+    return clearWrongTimer;
+  }, [step]);
 
   const english = useMemo(() => [...step.pairs].sort((a, b) => a.en.localeCompare(b.en)), [step.pairs]);
   const persian = useMemo(() => [...step.pairs].sort((a, b) => a.id.localeCompare(b.id)), [step.pairs]);
@@ -653,14 +781,17 @@ function MatchStep({
         setSelectedEn(null);
         setSelectedFa(null);
         if (nextMatched.length === step.pairs.length) {
+          clearWrongTimer();
           onSubmit(
             step.pairs.map((pair) => ({ wordId: pair.id, correct: !missed.includes(pair.id) }))
           );
         }
       } else {
+        clearWrongTimer();
         setWrong([nextEn, nextFa]);
         setMissed((current) => [...new Set([...current, nextEn, nextFa])]);
-        setTimeout(() => {
+        wrongTimer.current = setTimeout(() => {
+          wrongTimer.current = null;
           setWrong([]);
           setSelectedEn(null);
           setSelectedFa(null);
@@ -730,7 +861,7 @@ function SessionSkeleton() {
       fill
       gutter
       contentMaxWidth={760}
-      edges={['top', 'bottom']}
+      edges={['top', 'bottom', 'left', 'right']}
       header={
         <PageHeader
           title="Session"

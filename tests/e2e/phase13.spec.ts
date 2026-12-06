@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openV4, reviewResult, seedV4 } from './v4';
+import { openV4, reviewResult, seedV4, waitForLaunch } from './v4';
 
 /**
  * Phase 13 web checks.
@@ -193,7 +193,7 @@ test('200% text at 390 keeps all six surfaces readable', async ({ page }) => {
 
   for (const route of ROUTES) {
     await page.goto(route);
-    await page.waitForSelector('[role="main"]', { timeout: 30_000 });
+    await waitForLaunch(page);
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '200%';
     });
@@ -202,7 +202,7 @@ test('200% text at 390 keeps all six surfaces readable', async ({ page }) => {
   }
 
   await page.goto('/home');
-  await page.waitForSelector('[role="main"]');
+  await waitForLaunch(page);
   await page.getByRole('button', { name: 'Review 4 words' }).click();
   await expect(page).toHaveURL(/\/session$/);
   await page.evaluate(() => {
@@ -219,7 +219,7 @@ test('320 / 390 / 768 / 1024 / 1440 have no responsive breaks', async ({ page })
     await page.setViewportSize({ width, height: 900 });
     for (const route of ROUTES) {
       await page.goto(route);
-      await page.waitForSelector('[role="main"]', { timeout: 30_000 });
+      await waitForLaunch(page);
       expect(await layoutIssues(page), `${route} at ${width}px`).toEqual([]);
     }
   }

@@ -284,8 +284,32 @@ export function computeStreakStats(
   now: number = Date.now(),
   rawSkipDates: readonly string[] = []
 ): StreakStats {
+  return computeStreakStatsForDays(
+    reviewTimes.map((time) => localDateKey(time)),
+    now,
+    rawSkipDates
+  );
+}
+
+/**
+ * Calendar-day streak from explicit local date keys.
+ *
+ * Use this when a study day is broader than a scheduled review (Practice and
+ * lesson work also keep the v4 streak alive). The rule is unchanged: only a
+ * study day increments the visible count, while a protected day may bridge the
+ * run. Every step is `addLocalDays`, never a fixed 86,400,000ms subtraction.
+ */
+export function computeStreakStatsForDays(
+  studyDateKeys: readonly string[],
+  now: number = Date.now(),
+  rawSkipDates: readonly string[] = []
+): StreakStats {
   const today = startOfLocalDay(now);
-  const study = new Set(reviewTimes.map(startOfLocalDay));
+  const study = new Set<number>();
+  for (const key of studyDateKeys) {
+    const day = parseLocalDateKey(key);
+    if (day !== null) study.add(day);
+  }
   const protectedDays = new Set<number>();
   for (const key of rawSkipDates) {
     const day = parseLocalDateKey(key);

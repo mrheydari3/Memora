@@ -39,7 +39,7 @@ test('overdue reviews lead the hero and start the real queue', async ({ page }) 
 
   await expect(page.getByText("Today's focus", { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '4' })).toBeVisible();
-  await expect(page.getByText('words due', { exact: true })).toBeVisible();
+  await expect(page.getByText('words ready', { exact: true })).toBeVisible();
   await expect(page.getByText('4 overdue · start with the oldest')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Review 4 words' })).toBeVisible();
 });
@@ -49,7 +49,7 @@ test('one due word uses the singular CTA', async ({ page }) => {
   await openV4(page, '/home');
 
   await expect(page.getByRole('heading', { name: '1' })).toBeVisible();
-  await expect(page.getByText('word due', { exact: true })).toBeVisible();
+  await expect(page.getByText('word ready', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Review 1 word' })).toBeVisible();
 });
 

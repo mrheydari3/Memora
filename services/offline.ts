@@ -1,0 +1,479 @@
+/**
+ * The single service-worker lifecycle owner.
+ *
+ * The Settings screen never registers or unregisters a worker itself. It saves
+ * the preference; this module observes that preference once at boot, serializes
+ * transitions, and reports only what the registration and the worker's cache
+ * actually prove.
+ *
+ * Ownership is deliberately narrower than a name prefix:
+ * - only the `/sw.js` registration at this scope is ours;
+ * - cache names are recorded in IndexedDB when this worker creates them;
+ * - activation and "turn off" delete only the recorded names (plus the two
+ *   exact legacy names this app shipped before v4).
+ */
+
+import { Platform } from 'react-native';
+import { useSettingsStore } from '../store/useSettingsStore';
+import { useOfflineStore } from '../store/useOfflineStore';
+import {
+  OFFLINE_CACHE_ROOT,
+  SERVICE_WORKER_SCOPE,
+  SERVICE_WORKER_URL,
+  cacheNamesFor,
+  offlineAvailabilityFor,
+} from './offline-core';
+
+const OWNERSHIP_DB = 'memora-offline-v4';
+const OWNERSHIP_STORE = 'owned-caches';
+const LEGACY_CACHES = ['memory-v8', 'memory-runtime'];
+const ACTIVE_TIMEOUT_MS = 15_000;
+const STATUS_TIMEOUT_MS = 4_000;
+const UPDATE_RELOAD_KEY = 'memora:sw:activating';
+
+type WorkerStatus = {
+  version: string;
+  shellCache: string;
+  runtimeCache: string;
+  shellEntries: number;
+  runtimeEntries: number;
+};
+
+let initialized = false;
+let desiredEnabled: boolean | null = null;
+let transition: Promise<void> = Promise.resolve();
+let pendingUpdateReload = false;
+let activeRegistration: ServiceWorkerRegistration | null = null;
+
+function isProductionBuild(): boolean {
+  return process.env.NODE_ENV === 'production';
+}
+
+function offlineIsAvailable(): boolean {
+  return Platform.OS === 'web' && typeof window !== 'undefined' && 'serviceWorker' in navigator;
+}
+
+function openOwnershipDatabase(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    let request: IDBOpenDBRequest;
+    try {
+      request = indexedDB.open(OWNERSHIP_DB, 1);
+    } catch {
+      resolve(null);
+      return;
+    }
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(OWNERSHIP_STORE)) {
+        request.result.createObjectStore(OWNERSHIP_STORE);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => resolve(null);
+    request.onblocked = () => resolve(null);
+  });
+}
+
+async function readOwnedNames(): Promise<string[]> {
+  const database = await openOwnershipDatabase();
+  if (!database) return [];
+  return new Promise((resolve) => {
+    try {
+      const request = database
+        .transaction(OWNERSHIP_STORE, 'readonly')
+        .objectStore(OWNERSHIP_STORE)
+        .getAllKeys();
+      request.onsuccess = () => {
+        resolve(
+          (request.result as IDBValidKey[]).filter(
+            (value): value is string => typeof value === 'string' && value.length > 0
+          )
+        );
+      };
+      request.onerror = () => resolve([]);
+    } catch {
+      resolve([]);
+    } finally {
+      database.close();
+    }
+  });
+}
+
+async function clearOwnershipIndex(deleteDatabase: boolean): Promise<void> {
+  const database = await openOwnershipDatabase();
+  if (!database) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const request = database
+        .transaction(OWNERSHIP_STORE, 'readwrite')
+        .objectStore(OWNERSHIP_STORE)
+        .clear();
+      request.onsuccess = () => resolve();
+      request.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+  database.close();
+  if (deleteDatabase) {
+    try {
+      indexedDB.deleteDatabase(OWNERSHIP_DB);
+    } catch {
+      // A database in use is left empty; the next registration can recreate it.
+    }
+  }
+}
+
+function isOwnedRegistration(registration: ServiceWorkerRegistration): boolean {
+  const worker =
+    registration.active ?? registration.waiting ?? registration.installing ?? null;
+  if (!worker) return false;
+  try {
+    const script = new URL(worker.scriptURL);
+    const expectedScope = new URL(SERVICE_WORKER_SCOPE, window.location.origin).href;
+    return (
+      script.origin === window.location.origin &&
+      script.pathname === SERVICE_WORKER_URL &&
+      registration.scope === expectedScope
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function unregisterOwnedWorkers(): Promise<boolean> {
+  if (!('serviceWorker' in navigator)) return false;
+  const registrations = await navigator.serviceWorker.getRegistrations();
+  const owned = registrations.filter(isOwnedRegistration);
+  await Promise.all(owned.map((registration) => registration.unregister()));
+  return owned.length > 0;
+}
+
+async function deleteOwnedCaches(includeLegacy: boolean, dropDatabase: boolean): Promise<void> {
+  if (typeof caches === 'undefined') return;
+  const owned = await readOwnedNames();
+  const names = new Set(owned);
+  if (includeLegacy) {
+    for (const legacy of LEGACY_CACHES) names.add(legacy);
+  }
+  await Promise.all(Array.from(names).map((name) => caches.delete(name)));
+  await clearOwnershipIndex(dropDatabase);
+}
+
+async function enforceOwnedCacheOnly(): Promise<void> {
+  // A user-initiated off must remove the worker before cache deletion so it
+  // cannot repopulate a cache between the two steps.
+  const hadOwnedRegistration = await unregisterOwnedWorkers();
+  await deleteOwnedCaches(hadOwnedRegistration, true);
+}
+
+function statusMessage(error: unknown): string {
+  const name =
+    error && typeof error === 'object' && 'name' in error ? String(error.name) : '';
+  if (name === 'SecurityError') {
+    return 'Offline caching is blocked on this origin. Open Memora over HTTPS and try again.';
+  }
+  if (name === 'NotSupportedError') {
+    return 'This browser does not allow offline caching for this app.';
+  }
+  return 'The offline cache could not be registered. Check your connection and try again.';
+}
+
+function setFailed(error: unknown): void {
+  useOfflineStore.getState().setStatus({
+    phase: 'failed',
+    detail: statusMessage(error),
+    registered: false,
+    shellEntries: 0,
+    runtimeEntries: 0,
+  });
+}
+
+function readWorkerStatus(worker: ServiceWorker): Promise<WorkerStatus> {
+  return new Promise((resolve, reject) => {
+    const channel = new MessageChannel();
+    const timer = window.setTimeout(() => {
+      channel.port1.close();
+      reject(new Error('The service worker did not answer.'));
+    }, STATUS_TIMEOUT_MS);
+    channel.port1.onmessage = (event: MessageEvent) => {
+      window.clearTimeout(timer);
+      channel.port1.close();
+      const data = event.data as Partial<WorkerStatus> | null;
+      if (
+        !data ||
+        typeof data.shellEntries !== 'number' ||
+        typeof data.runtimeEntries !== 'number'
+      ) {
+        reject(new Error('The service worker returned no cache status.'));
+        return;
+      }
+      resolve({
+        version: typeof data.version === 'string' ? data.version : '',
+        shellCache: typeof data.shellCache === 'string' ? data.shellCache : '',
+        runtimeCache: typeof data.runtimeCache === 'string' ? data.runtimeCache : '',
+        shellEntries: data.shellEntries,
+        runtimeEntries: data.runtimeEntries,
+      });
+    };
+    worker.postMessage({ type: 'MEMORA_STATUS' }, [channel.port2]);
+  });
+}
+
+async function refreshObservedStatus(): Promise<void> {
+  if (!offlineIsAvailable() || desiredEnabled !== true) return;
+  const registration =
+    activeRegistration ??
+    (await navigator.serviceWorker.getRegistration(SERVICE_WORKER_SCOPE).catch(() => undefined));
+  const worker = registration?.active;
+  if (!registration || !worker) {
+    useOfflineStore.getState().setStatus({
+      phase: 'checking',
+      detail: null,
+      registered: Boolean(registration),
+    });
+    return;
+  }
+
+  activeRegistration = registration;
+  const waiting = Boolean(registration.waiting);
+  try {
+    const status = await readWorkerStatus(worker);
+    if (desiredEnabled !== true) return;
+    useOfflineStore.getState().setStatus({
+      phase: status.shellEntries > 0 ? 'ready' : 'failed',
+      detail:
+        status.shellEntries > 0
+          ? null
+          : 'The worker is registered, but its app-shell cache is incomplete.',
+      registered: true,
+      shellEntries: status.shellEntries,
+      runtimeEntries: status.runtimeEntries,
+      updateWaiting: waiting,
+    });
+  } catch (error) {
+    // During the one-time upgrade from the pre-v4 worker, the old active worker
+    // has no status channel. Its replacement is already waiting and its cache
+    // is ready; "checking" is truthful until the next launch activates it.
+    if (waiting) {
+      useOfflineStore.getState().setStatus({
+        phase: 'checking',
+        detail: 'A newer offline version is ready. Reopen Memora to apply it.',
+        registered: true,
+        updateWaiting: true,
+      });
+      return;
+    }
+    setFailed(error);
+  }
+}
+
+function waitForActive(registration: ServiceWorkerRegistration): Promise<void> {
+  if (registration.active?.state === 'activated') return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      if (registration.active?.state === 'activated') {
+        window.clearInterval(timer);
+        resolve();
+        return;
+      }
+      if (Date.now() - started > ACTIVE_TIMEOUT_MS) {
+        window.clearInterval(timer);
+        reject(new Error('The service worker did not activate.'));
+      }
+    }, 50);
+  });
+}
+
+function watchRegistration(registration: ServiceWorkerRegistration): void {
+  activeRegistration = registration;
+  const markWaiting = () => {
+    if (registration.waiting) {
+      useOfflineStore.getState().setStatus({ updateWaiting: true });
+    }
+  };
+  markWaiting();
+  registration.addEventListener('updatefound', () => {
+    const installing = registration.installing;
+    if (!installing) return;
+    installing.addEventListener('statechange', () => {
+      if (installing.state === 'installed') markWaiting();
+    });
+  });
+}
+
+function reloadForUpdate(): void {
+  try {
+    if (window.sessionStorage.getItem(UPDATE_RELOAD_KEY) === '1') return;
+    window.sessionStorage.setItem(UPDATE_RELOAD_KEY, '1');
+  } catch {
+    // Session storage is an extra guard against a reload loop, not required.
+  }
+  window.setTimeout(() => window.location.reload(), 250);
+}
+
+async function activateWaitingOnLaunch(registration: ServiceWorkerRegistration): Promise<boolean> {
+  if (!registration.active || !registration.waiting) return false;
+  pendingUpdateReload = true;
+  registration.waiting.postMessage({ type: 'MEMORA_ACTIVATE_UPDATE' });
+  return true;
+}
+
+async function enableOffline(): Promise<void> {
+  useOfflineStore.getState().setStatus({
+    phase: 'checking',
+    detail: null,
+    registered: false,
+    shellEntries: 0,
+    runtimeEntries: 0,
+  });
+
+  const existing = await navigator.serviceWorker
+    .getRegistration(SERVICE_WORKER_SCOPE)
+    .catch(() => undefined);
+  if (existing && (await activateWaitingOnLaunch(existing))) {
+    // This launch found a worker that finished installing in an earlier
+    // session. `controllerchange` reloads once onto the all-new shell; the
+    // timeout is a fallback for a browser that never emits it.
+    window.setTimeout(() => {
+      if (!pendingUpdateReload) return;
+      pendingUpdateReload = false;
+      reloadForUpdate();
+    }, 5_000);
+    return;
+  }
+
+  const registration = await navigator.serviceWorker.register(SERVICE_WORKER_URL, {
+    scope: SERVICE_WORKER_SCOPE,
+    updateViaCache: 'none',
+  });
+  if (desiredEnabled !== true) return;
+  watchRegistration(registration);
+  await waitForActive(registration);
+  if (desiredEnabled !== true) return;
+  await refreshObservedStatus();
+}
+
+async function reconcile(enabled: boolean): Promise<void> {
+  // A fast on→off must not finish by leaving a worker registered.
+  if (desiredEnabled !== enabled) return;
+
+  if (!enabled) {
+    useOfflineStore.getState().setStatus({
+      phase: 'disabled',
+      detail: null,
+      registered: false,
+      shellEntries: 0,
+      runtimeEntries: 0,
+      updateWaiting: false,
+    });
+    await enforceOwnedCacheOnly();
+    return;
+  }
+
+  if (!offlineIsAvailable() || !isProductionBuild()) return;
+  await enableOffline();
+}
+
+function requestTransition(enabled: boolean, force = false): Promise<void> {
+  if (!force && desiredEnabled === enabled) return transition;
+  desiredEnabled = enabled;
+  transition = transition
+    .then(() => reconcile(enabled))
+    .catch((error) => {
+      if (desiredEnabled === true) setFailed(error);
+    });
+  return transition;
+}
+
+/**
+ * Start the lifecycle once. The preference is read only after settings have
+ * hydrated, so a default "off" cannot unregister a saved "on" during startup.
+ */
+export function initOfflineLifecycle(): void {
+  if (initialized) return;
+  initialized = true;
+
+  if (Platform.OS !== 'web' || typeof window === 'undefined') {
+    useOfflineStore.getState().setStatus({
+      phase: 'unsupported',
+      detail: 'Offline caching applies to the web app.',
+    });
+    return;
+  }
+
+  try {
+    window.sessionStorage.removeItem(UPDATE_RELOAD_KEY);
+  } catch {
+    // no session storage; the in-memory guard still prevents a loop
+  }
+
+  const availability = offlineAvailabilityFor({
+    web: true,
+    hasServiceWorker: 'serviceWorker' in navigator,
+    production: isProductionBuild(),
+  });
+
+  if (availability === 'unsupported') {
+    useOfflineStore.getState().setStatus({
+      phase: 'unsupported',
+      detail: 'This browser does not support service-worker offline caching.',
+    });
+    return;
+  }
+
+  if (availability === 'preview') {
+    // A Metro preview must never inherit a worker or cache from an earlier
+    // build and serve a stale document. Remove only our own footprint.
+    useOfflineStore.getState().setStatus({
+      phase: 'preview',
+      detail: 'Offline cache is enabled in the production app. This preview does not register it.',
+    });
+    void enforceOwnedCacheOnly().catch(() => undefined);
+    return;
+  }
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (pendingUpdateReload) {
+      pendingUpdateReload = false;
+      reloadForUpdate();
+      return;
+    }
+    void refreshObservedStatus();
+  });
+
+  const applyPreference = () => {
+    const state = useSettingsStore.getState();
+    if (!state.loaded) return;
+    void requestTransition(state.settings.offlineCacheEnabled);
+  };
+
+  useSettingsStore.subscribe((state, previous) => {
+    if (!state.loaded) return;
+    if (
+      state.settings.offlineCacheEnabled !== previous.settings.offlineCacheEnabled ||
+      (!previous.loaded && state.loaded)
+    ) {
+      applyPreference();
+    }
+  });
+  applyPreference();
+
+  window.addEventListener('online', () => {
+    if (desiredEnabled === true && useOfflineStore.getState().phase === 'failed') {
+      void requestTransition(true, true);
+    }
+  });
+}
+
+/** Test-only hook for an isolated unit/browser fixture. */
+export function resetOfflineLifecycleForTests(): void {
+  initialized = false;
+  desiredEnabled = null;
+  transition = Promise.resolve();
+  pendingUpdateReload = false;
+  activeRegistration = null;
+}
+
+export { LEGACY_CACHES, OWNERSHIP_DB, OWNERSHIP_STORE, OFFLINE_CACHE_ROOT, cacheNamesFor };

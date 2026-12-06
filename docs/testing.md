@@ -1,8 +1,8 @@
 # Testing
 
-Memora has five verification layers: TypeScript, Node domain tests, route
-manifest checks, the design-token guard, and Playwright against the Expo web
-build. The numbers below
+Memora has six verification layers: TypeScript, Node domain tests, route
+manifest checks, the design-token guard, Playwright against the Expo web
+build, and the production boot suite. The numbers below
 were produced by the commands shown; there is no separate “expected” table to
 keep in sync.
 
@@ -21,11 +21,13 @@ Measured on the 4.0 tree:
 | Gate | Command | Result |
 | --- | --- | ---: |
 | Types | `npx tsc --noEmit` | 0 errors |
-| Unit/domain | `npm test -- --run` | 319 passing |
+| Unit/domain | `npm test` | 377 passing |
 | Surfaces | `npm run test:surfaces` | 54 surfaces / 22 routes |
-| Browser | `npm run test:e2e` | 85/85 |
+| Browser | `npm run test:e2e` | 119/119 |
+| Production boot + flow | `npm run test:boot` | 18/18 |
 | Export | `npm run build:web` | exit 0 |
 | Design tokens | `npm run check:design` | clean (61 files) |
+| Firefox / WebKit smoke | cross-browser config | 22/22 |
 
 `test:e2e` starts Expo on `http://localhost:8081` when `BASE_URL` is unset and
 reuses an already-running server. In CI, set `BASE_URL` to the reserved preview
@@ -42,6 +44,7 @@ is the first gate; a type error is not waived to ship a UI change.
 
 ```bash
 node --import ./scripts/ts-resolve.mjs --test "data/**/*.test.ts" "services/**/*.test.ts"
+node --test scripts/service-worker-build.test.mjs
 ```
 
 The tree contains the shipping engine suites and retained data-contract suites.
@@ -50,13 +53,24 @@ The ones that protect this release:
 | Suite | Covers |
 | --- | --- |
 | `services/engines/session.test.ts` | fixed denominator, double-answer rejection, practice non-scheduling, reveal-before-rate, undo, reload/resume, matching and Results |
+| `services/engines/memory.test.ts` | FSRS 0.90/`1m`+`10m` preset, previews against actual grades, New first intervals, overdue retention, corrupt-record sanitisation |
+| `services/engines/persian.test.ts` | Arabic/Persian letter, ZWNJ, tatweel, digit and diacritic pairs; genuinely different words stay different |
 | `services/engines/curriculum.test.ts` | 6,080 words, 508 lessons, 130 units, unique ids, valid lesson/unit links |
 | `services/engines/insights.test.ts` | overview, level progress, forecast and derived values |
+| `services/engines/stats.test.ts` | local calendar-day streaks across DST and time zones, protected-day bridging, review-only totals/activity/achievements, overdue-inclusive forecast |
+| `services/tts-core.test.ts` | mute gating, installed-voice matching, missing Persian voice, cancellation, async/sync speech failure, whole-card order |
+| `services/sfx.test.ts` | refused play/seek and released-player safety for answer cues |
+| `services/offline-core.test.ts` | build-namespaced cache names, iOS Safari detection, standalone display, honest install modes, preview/unsupported classification |
+| `scripts/service-worker-build.test.mjs` | worker stamping, placeholders removed, cache version changes with any build file, repeatable output and untouched template |
 | `data/englishPack.test.ts` | bundled word shape, level ranges and examples |
 | `data/session.test.ts` | progression/session data contracts still used by the course |
 | `data/library.test.ts` | migration/export collection shapes retained in the root |
 | `services/storage/migrate.test.ts` | backup-first migration, FSRS/review preservation, rollback, chunk limits |
-| `services/storage/persistence.test.ts` | full-size chunked write/hydration, quota detail, atomic old-root preservation, prune-and-retry, failed-chunk cleanup, incomplete chunks |
+| `services/storage/appMigration.test.ts` | failed migration retry into a usable v4 root, reset hook |
+| `services/storage/persistence.test.ts` | full-size chunked write/hydration, synchronous answer durability, revision conflict, quota detail, explicit stale-chunk/backup policy, atomic old-root preservation, failed-chunk cleanup, incomplete chunks |
+| `services/storage/backup.test.ts` | complete v4 round-trip, chunk hydration, recovery copy, v3 import |
+| `services/storage/serialQueue.test.ts` | settings writes serialize and continue after a failure |
+| `data/settingsValue.test.ts` | missing vs corrupt settings JSON |
 
 Run one suite while developing:
 
@@ -89,7 +103,9 @@ npm run test:flows
 
 Config:
 
-- Chromium only, viewport 390×844, dark scheme.
+- Chromium for the full gate, viewport 390×844, dark scheme.
+- `playwright.cross-browser.config.ts` adds Firefox and WebKit for the
+  navigation/statistics smoke; it is separate so the full gate stays one browser.
 - `fullyParallel`, 4 workers by default (`PLAYWRIGHT_WORKERS`).
 - 90s per test, 10s expect timeout.
 - Screenshot diff threshold 2% for the committed statistics baselines.
@@ -108,12 +124,35 @@ Config:
 | `phase13.spec.ts` | 3 | session-write/reload race and post-session state |
 | `quiz-result.spec.ts` | 3 | Results route, direct reload, empty state |
 | `statistics.spec.ts` | 4 | stored totals, post-session update, empty and responsive |
-| `skeleton.spec.ts` | 3 | launch skeleton variants and reduced motion |
-| `practice.spec.ts` | 20 | all nine modes: full session, wrong/unanswered/leave paths, score, persistence, axe, full-height choice layout |
-| **Total** | **85** | |
+| `skeleton.spec.ts` | 3 | launch skeleton variants, busy/decorative state and reduced motion |
+| `practice.spec.ts` | 23 | all nine modes: full session, wrong/unanswered/leave paths, score, persistence, axe, full-width choice rows and badge containment, feedback deduplication, matching timer ownership, unseen-word introduction firewall |
+| `lifecycle.spec.ts` | 2 | same-card reload with mode/scope/mistakes/score; Resume/Start new/Discard/Cancel replacement matrix |
+| `startup.spec.ts` | 2 | both stores hydrate before a route mounts; five cold-load progress routes |
+| `phase4.spec.ts` | 1 | day-level review allowance: 8 offered, 8 served, then the 20/20 limit panel |
+| `phase5.spec.ts` | 2 | 16 overdue plus 8 due today reads 24 on Home, Review and the Today forecast; lesson answers earn no scheduled-review figures |
+| `phase6.spec.ts` | 7 | v4 Settings ledger, persisted sound/TTS/whole-card/autoplay switches, Persian fallback, mute, autoplay-off silence, answer sounds and visible async failure |
+| `phase7.spec.ts` | 1 | a Metro preview removes a stale service worker and leaves no owned cache behind |
+| `phase8.spec.ts` | 15 | 22-route axe/44px at 390 and 1440, 320/200% first-paint text, history and cold deep links, sheet focus/Escape/restore, RTL isolation, reduced motion, safe-area meta and landscape, corrupt root, empty states and keyboard rings |
+| `phase9.spec.ts` | 1 | 1,000-word / 2,000-review history renders without rewriting it |
+| **Total** | **119** | |
 
 `tests/e2e/v4.ts` is the only seeding helper. It writes a valid v4 root with
 reviewed/learning/due words so a test never depends on a previous test’s run.
+Its `lessonReviews` option seeds lesson-source events without inflating
+scheduled-review figures.
+
+### Production boot and offline
+
+`npm run test:boot` runs **18/18** against `dist/`. Besides the launch and deep
+link checks, it drives the real Settings → Offline switch, reloads while online,
+cold-loads under a browser offline context, opens a never-visited route (503),
+turns the cache off and checks registration/cache cleanup, bounds the runtime
+cache at 80 entries, checks stale/standalone/iOS install states, and runs a
+two-build waiting-update flow that removes the previous cache set. Its
+`production-flow.spec.ts` adds three tests against the export: fresh install,
+lesson/review/reload/Results/Statistics/Settings, a cold deep link and an offline
+cold load. The full 119-test suite remains the dev-server gate because two specs
+use the development-only hydration seam.
 
 ### Practice modes
 
@@ -131,7 +170,12 @@ and Mixed Practice.
   it must not gain review events, lesson completions or a changed scheduling
   field for any practiced word. Results survive a reload.
 - One full-size test crosses the 512 KB root threshold and repeats the answer,
-  reload and completion checks through the chunked save path.
+  reload and completion checks through the chunked save path. It reloads as
+  soon as the next step is visible (no settle delay), so a deferred save fails
+  the test.
+- The choice-layout test now also asserts every option row spans the content
+  column, each number badge stays inside its row at 100/150/200% text, and a
+  correct answer is not printed twice in the feedback line.
 - Spelling and Fill in the Blank are completed with the keyboard only. Matching
   asserts the English-column then Persian-column focus order. Axe runs on every
   practice session and every practice Results screen, not only `/practice`.
@@ -140,10 +184,26 @@ and Mixed Practice.
   phone session does not scroll. It then rechecks the same four options at
   844×390 landscape and at 200% text for horizontal clipping and 44px targets.
 
+### Session lifecycle
+
+`lifecycle.spec.ts` proves the resume behaviour by hand, not only in the engine:
+it starts a B2 Quick Recall, answers one card wrong, reloads immediately after
+the next card appears, and asserts the same card, mode, scope, index, answer
+count, mistake list and running score come back with the Resumed marker. The
+second test starts a scheduled review, leaves it, opens Practice, checks all
+four replacement choices, resumes the review, then starts a new practice mode
+and verifies the review produced no extra review event.
+
+The matching test triggers a wrong pair and completes the round inside the old
+520 ms error window, then selects a cell in the next round and waits past the
+timer. The selection must remain active, proving the timer was cancelled.
+
 ### Accessibility checks
 
 The suite is not only axe:
 
+- `phase8.spec.ts` repeats axe and the 44×44 measurement on all 22 routes at
+  both 390 and 1440, not only on the primary surfaces;
 - every interactive control is measured for a 44×44 CSS px box;
 - visible labels and accessible names are compared on Learn, Practice,
   Dictionary and Lesson;
@@ -152,11 +212,32 @@ The suite is not only axe:
 - 200% text is applied on six surfaces and checked for clipping/overflow;
 - responsive widths 320/390/768/1024/1440 are checked on the primary surfaces.
 
-`npm run check:design` checks the token boundary: **clean (61 files)**, zero
-violations. The former 45 route-level reports were fixed in the routes and v4
-primitives rather than allowlisted. The guard's §10 component exceptions remain
-limited to the documented shared focus/rim/sheet primitives; no route exception
-list exists.
+The exhaustive Phase Eight geometry sweep is separate from Playwright because
+it is too slow for every run:
+
+```bash
+node --import ./scripts/ts-resolve.mjs scripts/phase8-audit.mjs \
+  --base=http://127.0.0.1:3107 --workers=8
+```
+
+It drives the exported production build through **22 routes × 8 widths × 3 text
+scales = 528 cells**, setting the root font size before first paint and seeding
+the real v4 root. It reports horizontal overflow, text clipped by a fixed box,
+overlapping controls, undersized targets, and routes whose output is not
+scrollable. The final Phase Eight run was **528/528, 0 failures**; the JSON
+evidence is written under `audit/phase8/` (gitignored).
+
+`npm run check:design` checks the token boundary: **clean (61 files in Phase
+Nine; 62 before the unused HTML document was removed)**, zero violations. The
+former 45 route-level reports were fixed in the routes and v4 primitives rather
+than allowlisted. The guard's §10 component exceptions remain limited to the
+documented shared focus/rim/sheet primitives; no route exception list exists.
+
+`npm run perf` is the Phase Nine production-build harness. It serves `dist/`,
+seeds a 1,000-word / 2,000-review history before the bundle runs, and records
+startup, session, answer and statistics medians in
+`audit/phase9-performance.json` (gitignored). The method, before/after table and
+bundle numbers are in [`audit/performance-report.md`](audit/performance-report.md).
 
 ## 5. Build verification
 
@@ -166,15 +247,17 @@ npm run deploy:prepare
 npm run serve:dist
 ```
 
-`build:web` writes `dist/`. `deploy:prepare` produces the deployable asset tree
-and injects the cache version. `serve:dist` serves it with the SPA fallback for a
-local production check. The release report’s JS/CSS/file counts come from `stat`
-and `find` on this output, not from a bundler estimate.
+`build:web` writes `dist/` and stamps `dist/sw.js` plus `dist/sw-meta.json` with
+a content-derived cache version and the exact precache list. `deploy:prepare`
+copies the tree and rejects an unstamped worker; it no longer injects a version.
+`serve:dist` serves it with the SPA fallback for a local production check. The
+release report’s JS/CSS/file counts come from `stat` and `find` on this output,
+not from a bundler estimate.
 
 ## 6. What is not covered
 
-- **Firefox and WebKit** are not in the Playwright projects. Chromium web is the
-  verified browser.
+- **Firefox and WebKit** ran an 11-test navigation/statistics smoke against the
+  export (22/22), not the full 119-test suite. WebKit desktop is not iOS Safari.
 - **Native Android/iOS** apps are not part of the web/PWA release and are not
   run in this repository. The migration test uses a Node storage double and
   validates the web path.
@@ -183,14 +266,20 @@ and `find` on this output, not from a bundler estimate.
 - **Browser pinch zoom** is not simulated; 200% is CSS text scaling.
 - **Practice audio output** is not acoustically verified in headless Chromium.
   The Listening route, play control, scoring and persistence are covered.
+- **Persian free-text comparison** is table-tested at the engine boundary;
+  browser choice and matching items compare stable ids, so no browser IME test
+  is claimed. `answerMatches()` is the single dispatch point and the table
+  covers Arabic-keyboard letters, ZWNJ, tatweel, digits and diacritics.
 - **Mid-round Matching selections** are local to the screen. Leaving or
   reloading before the round submits preserves the v4 session, but resets the
   selected/matched pairs; no answer record exists until the round submits.
 - **Speed Challenge** is a six-question fluency drill and its copy makes no
   clock claim. Time pressure is not implemented, so it is neither promised nor
   claimed as verified.
-- **Service-worker offline** is implemented but not part of the 85-test suite;
-  it is an optional cache and the release does not claim a verified offline
-  install path.
+- **Service-worker offline** is covered in Chromium production boot, including a
+  genuine browser network cut. Real iOS Safari installation was not performed;
+  its guidance is tested with an iPhone Safari user agent. The runtime cache is
+  bounded by entry count, and fonts or pronunciation audio are cached only
+  after a page uses them.
 - **Performance** is compared by exported bytes, not by device runtime. See
-  [final-report.md](final-report.md).
+  [audit/final-report.md](audit/final-report.md).

@@ -37,6 +37,8 @@ export const V4_STORAGE_VERSION = 4 as const;
 export const V4_ROOT_KEY = 'memory:v4:root';
 export const V4_BACKUP_KEY = 'memory:v4:backup:v3';
 export const V4_BACKUP_CARDS_PREFIX = `${V4_BACKUP_KEY}:cards:`;
+/** The root replaced by an explicit restore; kept for a manual recovery. */
+export const V4_RESTORE_BACKUP_KEY = 'memory:v4:backup:restore';
 /** Small enough that one chunk stays far below Android's per-entry budget. */
 export const BACKUP_CARD_CHUNK_SIZE = 100;
 
@@ -55,6 +57,8 @@ export type StorageV3Snapshot = {
   reviewLog: ReviewLogEntry[];
   streakSkips: StreakSkip[];
   settings: Settings | null;
+  /** Raw corrupt settings JSON, preserved in the migration backup instead of lost. */
+  settingsRaw?: string | null;
   gameRecords: Record<string, GameRecord>;
   starterPacks: unknown;
   initialized: boolean;
@@ -104,6 +108,9 @@ export type StorageV4 = {
   initialized: boolean;
   /** Present when learning memory/reviews live in progress chunks. */
   progress?: V4ProgressDescriptor;
+  /** Monotonic write counter for cross-tab stale-write detection. */
+  revision?: number;
+  updatedAt?: string;
   /** Set after a quota recovery pruned the v3 migration backup. */
   backupPrunedAt?: string;
 };
@@ -174,6 +181,33 @@ function isStorageV4(value: unknown): value is StorageV4 {
   if (!isRecord(value) || value.version !== V4_STORAGE_VERSION) return false;
   if (!isRecord(value.library) || !isRecord(value.learning)) return false;
   return Array.isArray(value.library.decks) && isRecord(value.library.cards);
+}
+
+export type StoredRootInspection =
+  | { status: 'missing' }
+  | { status: 'current'; root: StorageV4 }
+  | { status: 'unsupported'; version: unknown; raw: string }
+  | { status: 'corrupt'; raw: string };
+
+/**
+ * Classify an existing root without writing anything. A root from a newer (or
+ * otherwise unknown) version is not "missing": it is data this build must not
+ * replace with a legacy migration.
+ */
+export function inspectStoredV4Root(raw: string | null): StoredRootInspection {
+  if (raw === null) return { status: 'missing' };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw) as unknown;
+  } catch {
+    return { status: 'corrupt', raw };
+  }
+  if (!isRecord(parsed)) return { status: 'corrupt', raw };
+  if (parsed.version !== V4_STORAGE_VERSION) {
+    return { status: 'unsupported', version: parsed.version, raw };
+  }
+  if (!isStorageV4(parsed)) return { status: 'corrupt', raw };
+  return { status: 'current', root: parsed };
 }
 
 /** A first run has nothing to preserve; the store seeds it right after load. */
@@ -410,8 +444,23 @@ export async function ensureV4Root(input: {
 }): Promise<MigrationResult> {
   const now = input.now ?? new Date();
   const previousRoot = await input.storage.getItem(V4_ROOT_KEY);
-  const parsedRoot = parseJson(previousRoot);
-  if (isStorageV4(parsedRoot)) return { status: 'current', root: parsedRoot };
+  const stored = inspectStoredV4Root(previousRoot);
+  if (stored.status === 'current') return { status: 'current', root: stored.root };
+  if (stored.status === 'unsupported') {
+    return {
+      status: 'failed',
+      reason: `This library was written by an unsupported Memora version (root version ${String(
+        stored.version
+      )}). It has been preserved; restore a compatible backup instead of migrating it.`,
+    };
+  }
+  if (stored.status === 'corrupt') {
+    return {
+      status: 'failed',
+      reason:
+        'This library root is corrupt. It has been preserved; restore a compatible backup instead of migrating it.',
+    };
+  }
 
   let snapshot: StorageV3Snapshot;
   try {

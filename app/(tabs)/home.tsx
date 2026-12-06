@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
@@ -66,6 +66,7 @@ export default function HomeScreen() {
   const startReview = useLearningStore((store) => store.startReview);
   const startPractice = useLearningStore((store) => store.startPractice);
   const toggleBookmark = useLearningStore((store) => store.toggleBookmark);
+  const [speechError, setSpeechError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loaded) void load();
@@ -199,7 +200,15 @@ export default function HomeScreen() {
         <TwoColumn>
           <View style={{ gap: 16 }}>
             <Pane tone="scene" style={{ gap: 14 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                }}
+              >
                 <Eyebrow>{rec.eyebrow}</Eyebrow>
                 {view.overdue > 0 ? (
                   <Tag tone="warning" icon="schedule">
@@ -224,10 +233,10 @@ export default function HomeScreen() {
                         letterSpacing: wide ? -2 : -1.4,
                       }}
                     >
-                      {count(view.due)}
+                      {count(view.reviewSessionSize)}
                     </AppText>
                     <AppText variant="headline" tone="muted" style={{ paddingBottom: 7 }}>
-                      {view.due === 1 ? 'word due' : 'words due'}
+                      {view.reviewSessionSize === 1 ? 'word ready' : 'words ready'}
                     </AppText>
                   </View>
                   <AppText variant="body" tone="muted">
@@ -291,11 +300,11 @@ export default function HomeScreen() {
 
             <Pane style={{ gap: 14 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-                <View style={{ gap: 2 }}>
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <SectionTitle>Today</SectionTitle>
                   <AppText variant="caption" tone="tertiary">
                     {view.newToday} of {view.dailyNewGoal} new words · {view.reviewsToday}{' '}
-                    {view.reviewsToday === 1 ? 'review' : 'reviews'}
+                    {view.reviewsToday === 1 ? 'scheduled review' : 'scheduled reviews'}
                   </AppText>
                 </View>
                 <Tag tone={view.goalComplete ? 'success' : 'quiet'} icon={view.goalComplete ? 'check' : 'local-fire-department'}>
@@ -309,7 +318,7 @@ export default function HomeScreen() {
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 <Tag>{view.streak} day streak</Tag>
                 <Tag>Longest {view.longestStreak}</Tag>
-                <Tag>{view.totalReviews > 0 ? `Recall ${percent(view.reviewAccuracy)}` : 'No recall data yet'}</Tag>
+                <Tag>{view.totalReviews > 0 ? `Review recall ${percent(view.reviewAccuracy)}` : 'No review recall yet'}</Tag>
               </View>
             </Pane>
 
@@ -402,17 +411,41 @@ export default function HomeScreen() {
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Eyebrow>Word of the day</Eyebrow>
                   <View style={{ flexDirection: 'row', gap: 2 }}>
-                    <AudioButton text={wordOfDay.en} small />
+                    <AudioButton
+                      text={wordOfDay.en}
+                      backText={wordOfDay.fa}
+                      small
+                      onError={setSpeechError}
+                    />
                     <SavedButton
                       saved={state.bookmarks.includes(wordOfDay.id)}
                       onPress={() => toggleBookmark(wordOfDay.id)}
                     />
                   </View>
                 </View>
+                {speechError ? (
+                  <View
+                    accessibilityRole="alert"
+                    style={{
+                      width: '100%',
+                      paddingHorizontal: 10,
+                      paddingVertical: 8,
+                      borderRadius: radii.control,
+                      backgroundColor: colors.warningSoft,
+                    }}
+                  >
+                    <AppText variant="caption" tone="warning">
+                      {speechError}
+                    </AppText>
+                  </View>
+                ) : null}
                 <Pressable
                   onPress={() => pushOnce(router, `/word/${wordOfDay.id}`)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Open ${wordOfDay.en} in the dictionary`}
+                  // Let the word, translation and example name the control: a
+                  // synthesized label could not contain every visible run, so
+                  // axe saw a label/content mismatch. The hint states the action.
+                  accessibilityHint="Opens this word's entry in the dictionary."
                   style={{ minHeight: 44, justifyContent: 'center', gap: 4 }}
                 >
                   <AppText variant="title" weight="bold" style={{ letterSpacing: -0.6 }}>
@@ -450,7 +483,7 @@ export default function HomeScreen() {
                 emptyLabel="No reviews yet — your first session starts the chart."
               />
               <AppText variant="caption" tone="tertiary">
-                Measured activity — reviews recorded on each day.
+                Measured activity — scheduled reviews recorded on each day.
               </AppText>
             </Pane>
 

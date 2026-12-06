@@ -39,6 +39,9 @@ scripts/.cache/
 # logs (dev-server redirects, harness runs)
 *.log
 
+# generated archives (the design hand-off bundle was 23.8 MB of duplicates)
+*.zip
+
 # debug
 npm-debug.*
 yarn-debug.*

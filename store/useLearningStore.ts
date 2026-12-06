@@ -8,9 +8,11 @@ import {
   evaluateText,
   expectedAnswer,
   currentStep,
+  noteSessionActivity,
   pauseSession,
   rateReview,
   revealAnswer,
+  resumeSession,
   submitAnswer,
   submitMatchRound,
   undoLastReview,
@@ -21,10 +23,16 @@ import type {
   PracticeMode as Mode,
   Rating,
 } from '../services/engines/types';
-import { initialAppState, loadLearningState, saveLearningState } from '../services/storage/learning';
+import {
+  initialAppState,
+  loadLearningSnapshot,
+  readLatestLearningState,
+  saveLearningState,
+  subscribeToLearningRoot,
+} from '../services/storage/learning';
 
 export type SaveNotice = {
-  kind: 'quota' | 'unavailable';
+  kind: 'quota' | 'unavailable' | 'trimmed' | 'conflict';
   message: string;
 };
 
@@ -34,7 +42,10 @@ type LearningStore = {
   loadError: string | null;
   /** Quiet, non-blocking banner state; null while saves are durable. */
   saveNotice: SaveNotice | null;
+  /** Revision of the root this tab last loaded or wrote. */
+  storageRevision: number;
   load: () => Promise<void>;
+  adoptExternal: () => Promise<void>;
   startLesson: (lessonId: string) => boolean;
   startReview: () => boolean;
   startPractice: (mode: Mode, scope?: LevelCode | 'ALL') => boolean;
@@ -46,6 +57,7 @@ type LearningStore = {
   undo: () => void;
   match: (results: { wordId: string; correct: boolean }[]) => void;
   pause: () => void;
+  resume: () => void;
   discard: () => void;
   toggleBookmark: (wordId: string) => void;
   setLevel: (level: LevelCode) => void;
@@ -55,16 +67,61 @@ type LearningStore = {
 };
 
 let loadedOnce = false;
+let pendingSaves = 0;
+
+/** A restored session starts paused; its screen opens the clock explicitly. */
+function restoredState(state: AppState): AppState {
+  if (!state.session?.activeSince) return state;
+  return { ...state, session: { ...state.session, activeSince: null } };
+}
 
 export const useLearningStore = create<LearningStore>((set, get) => {
-  const commit = (next: AppState) => {
-    if (next === get().state) return;
+  let stopExternal: (() => void) | null = null;
+
+  const adopt = (snapshot: { state: AppState; revision: number }) => {
+    if (snapshot.revision <= get().storageRevision) return;
+    set({ state: restoredState(snapshot.state), storageRevision: snapshot.revision, loaded: true });
+  };
+
+  const commit = (nextState: AppState) => {
+    if (nextState === get().state) return;
+    // Persist active study time with every session change. Hidden-tab and
+    // pagehide handlers close the interval before this runs.
+    const next = noteSessionActivity(nextState, new Date());
     // Commit to memory first. A failed storage write must never roll back the
     // answer the learner just gave or interrupt the session.
     set({ state: next });
-    void saveLearningState(next).then((result) => {
+    // Local saves are queued on top of one another, so each expects the
+    // revision the previous queued write will produce.
+    const expected = get().storageRevision + pendingSaves;
+    pendingSaves += 1;
+    void saveLearningState(next, undefined, expected).then((result) => {
+      pendingSaves = Math.max(0, pendingSaves - 1);
+      if (!result.ok && result.conflict) {
+        set({
+          saveNotice: {
+            kind: 'conflict',
+            message: 'Another tab saved newer progress. This tab adopted it to avoid overwriting it.',
+          },
+        });
+        void get().adoptExternal();
+        return;
+      }
       if (result.ok) {
-        if (get().saveNotice) set({ saveNotice: null });
+        set({ storageRevision: result.revision });
+        if (result.trimmed.backup || result.trimmed.progressKeys > 0) {
+          const parts: string[] = [];
+          if (result.trimmed.progressKeys > 0) parts.push('old cached chunks');
+          if (result.trimmed.backup) parts.push('the v3 rollback backup');
+          set({
+            saveNotice: {
+              kind: 'trimmed',
+              message: `Storage was full. Memora removed ${parts.join(' and ')} to keep saving; your current progress is intact.`,
+            },
+          });
+        } else {
+          set({ saveNotice: null });
+        }
         return;
       }
       const message = result.error.quotaExceeded
@@ -89,6 +146,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     loaded: false,
     loadError: null,
     saveNotice: null,
+    storageRevision: 0,
 
     load: async () => {
       if (loadedOnce) {
@@ -106,16 +164,33 @@ export const useLearningStore = create<LearningStore>((set, get) => {
         if (Number.isFinite(testDelay) && testDelay > 0) {
           await new Promise((resolve) => setTimeout(resolve, testDelay));
         }
-        const state = await loadLearningState();
+        const snapshot = await loadLearningSnapshot();
         loadedOnce = true;
-        set({ state, loaded: true });
+        set({ state: restoredState(snapshot.state), storageRevision: snapshot.revision, loaded: true });
+        if (!stopExternal) {
+          stopExternal = subscribeToLearningRoot((external) => {
+            // While this tab has saves queued, let those finish; a stale write
+            // becomes a revision conflict and adopts afterwards.
+            if (pendingSaves === 0) adopt(external);
+          });
+        }
       } catch (error) {
         console.error('Failed to load learning state:', error);
         set({ loadError: 'Your learning progress could not be read.' });
       }
     },
 
+    adoptExternal: async () => {
+      try {
+        const snapshot = await readLatestLearningState();
+        if (snapshot) adopt(snapshot);
+      } catch {
+        // The existing notice already says saving is unavailable.
+      }
+    },
+
     startLesson: (lessonId) => {
+      if (get().state.session) return false;
       const session = buildLessonSession(lessonId);
       if (!session) return false;
       commit({ ...get().state, session, lastResult: null });
@@ -123,6 +198,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     },
 
     startReview: () => {
+      if (get().state.session) return false;
       const session = buildReviewSession(get().state);
       if (!session) return false;
       commit({ ...get().state, session, lastResult: null });
@@ -130,6 +206,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     },
 
     startPractice: (mode, scope = 'ALL') => {
+      if (get().state.session) return false;
       const session = buildPracticeSession(get().state, mode, new Date(), scope);
       if (!session) return false;
       commit({ ...get().state, session, lastResult: null });
@@ -167,6 +244,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     undo: () => run((state) => (state.session ? undoLastReview(state) : state)),
     match: (results) => run((state) => (state.session ? submitMatchRound(state, results) : state)),
     pause: () => run((state) => (state.session ? pauseSession(state) : state)),
+    resume: () => run((state) => (state.session ? resumeSession(state) : state)),
     discard: () => run((state) => discardSession(state)),
 
     toggleBookmark: (wordId) => {

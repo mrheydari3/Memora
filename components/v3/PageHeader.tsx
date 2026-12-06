@@ -141,7 +141,13 @@ export function PageHeader({
                     variant="headline"
                     weight="semibold"
                     headingLevel={1}
-                    style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }}
+                    style={{
+                      position: 'absolute',
+                      width: 1,
+                      height: 1,
+                      overflow: 'hidden',
+                      opacity: 0,
+                    }}
                   >
                     Memora
                   </AppText>

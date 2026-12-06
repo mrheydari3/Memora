@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
@@ -28,11 +29,14 @@ export default function UnitScreen() {
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
 
+  useEffect(() => {
+    if (!loaded) void load();
+  }, [loaded, load]);
+
   const level = LEVELS.find((entry) => entry.units.some((unit) => unit.id === id));
   const unit = level?.units.find((entry) => entry.id === id);
 
   if (!loaded) {
-    void load();
     return (
       <V4Screen title="Unit" back>
         <AppText variant="body" tone="muted">

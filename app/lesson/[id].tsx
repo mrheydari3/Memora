@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { pushOnce } from '../../services/navigation';
+import { SessionConflict, type SessionConflictAction } from '../../components/SessionConflict';
 import { getLesson, getLevel, wordsByIds } from '../../services/engines/curriculum';
 import { count } from '../../services/engines/format';
 import {
@@ -25,12 +27,17 @@ export default function LessonScreen() {
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
   const startLesson = useLearningStore((store) => store.startLesson);
+  const discard = useLearningStore((store) => store.discard);
+  const [conflict, setConflict] = useState(false);
+
+  useEffect(() => {
+    if (!loaded) void load();
+  }, [loaded, load]);
 
   const lesson = getLesson(id ?? '');
   const level = lesson ? getLevel(lesson.level) : undefined;
 
   if (!loaded) {
-    void load();
     return (
       <V4Screen title="Lesson" back>
         <AppText variant="body" tone="muted">
@@ -57,17 +64,37 @@ export default function LessonScreen() {
   const completed = state.lessons[lesson.id]?.completedAt;
   const sessionHere = state.session?.kind === 'lesson' && state.session.lessonId === lesson.id;
 
+  const launch = () => {
+    if (startLesson(lesson.id)) pushOnce(router, '/session');
+  };
+
   const begin = () => {
     if (sessionHere) {
       pushOnce(router, '/session');
       return;
     }
-    if (startLesson(lesson.id)) pushOnce(router, '/session');
+    if (state.session) {
+      setConflict(true);
+      return;
+    }
+    launch();
+  };
+
+  const resolveConflict = (action: SessionConflictAction) => {
+    setConflict(false);
+    if (action === 'resume') pushOnce(router, '/session');
+    else if (action === 'start') {
+      discard();
+      launch();
+    } else if (action === 'discard') discard();
   };
 
   return (
     <V4Screen title={`${level.code} · ${lesson.name}`} back>
       <View style={{ paddingTop: 8, gap: 18 }}>
+        {conflict && state.session ? (
+          <SessionConflict session={state.session} onAction={resolveConflict} startLabel="Start this lesson" />
+        ) : null}
         <Pane tone="scene" style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <Eyebrow>

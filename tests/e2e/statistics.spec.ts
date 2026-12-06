@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { finishReview, openV4, seedV4 } from './v4';
+import { finishReview, openV4, seedV4, waitForLaunch } from './v4';
 
 /**
  * Statistics reads the v4 learning root.
@@ -19,9 +19,9 @@ test('populated totals and the seven-day chart come from stored reviews', async 
 
   await expect(page.getByText('All time · measured on this device', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Your record' })).toBeVisible();
-  await expect(page.getByText('Reviews', { exact: true }).locator('..')).toContainText('28');
+  await expect(page.getByText('Scheduled reviews', { exact: true }).locator('..')).toContainText('28');
   await expect(page.getByText('This week', { exact: true })).toBeVisible();
-  await expect(page.getByText('28 reviews', { exact: true })).toBeVisible();
+  await expect(page.getByText('28 scheduled reviews', { exact: true })).toBeVisible();
   await expect(page.getByText('Forecast', { exact: true })).toBeVisible();
   await expect(page.getByText('Next 7 days', { exact: true })).toBeVisible();
   await expect(page.getByText('Level coverage', { exact: true })).toBeVisible();
@@ -38,9 +38,9 @@ test('a finished review session raises the totals and activity', async ({ page }
   await finishReview(page);
 
   await openV4(page, '/statistics');
-  await expect(page.getByText('Reviews', { exact: true }).locator('..')).toContainText('32');
-  await expect(page.getByText('32 reviews', { exact: true })).toBeVisible();
-  await expect(page.getByText('Recall accuracy', { exact: true }).locator('..')).toContainText('%');
+  await expect(page.getByText('Scheduled reviews', { exact: true }).locator('..')).toContainText('32');
+  await expect(page.getByText('32 scheduled reviews', { exact: true })).toBeVisible();
+  await expect(page.getByText('Review recall', { exact: true }).locator('..')).toContainText('%');
 });
 
 test('an empty learning root explains what will fill Statistics', async ({ page }) => {
@@ -67,7 +67,7 @@ test('the dashboard stays inside the viewport at phone and desktop widths', asyn
   ]) {
     await page.setViewportSize({ width, height });
     await page.reload();
-    await page.waitForSelector('[role="main"]');
+    await waitForLaunch(page);
     await expect(page.getByRole('heading', { name: 'Your record' })).toBeVisible();
     await expect(page.getByText('Forecast', { exact: true })).toBeVisible();
     expect(

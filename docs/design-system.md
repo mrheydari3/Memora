@@ -148,7 +148,9 @@ used for new screens. New UI uses `components/v4`.
 
 A multiple-choice step fills the body between the fixed progress area and the
 footer. Its prompt block is centered, and the four answer rows share the
-remaining height equally; the number badge sits above the centered answer text.
+remaining height equally. Each row stretches to the full content column; the
+number badge is inset on the row's left and a balancing spacer keeps the answer
+text centered in the row.
 The same layout serves Quick, Reverse, Listening, Speed, Difficult and the
 choice steps in Mixed. Typing (Spelling) and cloze keep their input and sentence
 left-aligned because centering them makes the answer harder to read. Matching

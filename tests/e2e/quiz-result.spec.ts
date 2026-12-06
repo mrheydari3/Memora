@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { finishReview, openV4, reviewResult, seedV4 } from './v4';
+import { finishReview, openV4, reviewResult, seedV4, waitForLaunch } from './v4';
 
 /**
  * Results is a route in v4, not a quiz dialog.
@@ -29,7 +29,7 @@ test('a direct Results visit reads the stored summary and survives reload', asyn
   await expect(page.locator('[inert]')).toHaveCount(0);
 
   await page.reload();
-  await page.waitForSelector('[role="main"]');
+  await waitForLaunch(page);
   await expect(page.getByText('Review complete', { exact: true })).toBeVisible();
   await expect(page.getByText('of 4', { exact: true })).toBeVisible();
 });

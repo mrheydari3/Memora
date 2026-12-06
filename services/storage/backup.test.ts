@@ -1,0 +1,229 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { buildLessonSession } from '../engines/session';
+import type { AppState, Memory, ReviewEvent } from '../engines/types';
+import {
+  V4_RESTORE_BACKUP_KEY,
+  V4_ROOT_KEY,
+  type StorageV4,
+} from './migrate';
+import { createV4Backup, restoreV4Backup } from './backup';
+import { saveLearningStateToStorage } from './persistence';
+
+const NOW = new Date('2026-12-05T12:00:00.000Z');
+const DAY = 86_400_000;
+
+function memoryStorage(initial: Record<string, string> = {}) {
+  const map = new Map<string, string>(Object.entries(initial));
+  return {
+    map,
+    getItem: async (key: string) => map.get(key) ?? null,
+    setItem: async (key: string, value: string) => {
+      map.set(key, value);
+    },
+    removeItem: async (key: string) => {
+      map.delete(key);
+    },
+    getAllKeys: async () => [...map.keys()],
+  };
+}
+
+function memoryRecord(id: number): Memory {
+  return {
+    due: new Date(NOW.getTime() + id * DAY).toISOString(),
+    stability: 12,
+    difficulty: 5,
+    elapsedDays: 4,
+    scheduledDays: 8,
+    reps: 3,
+    lapses: id % 5 === 0 ? 1 : 0,
+    state: 'Review',
+    lastReview: new Date(NOW.getTime() - DAY).toISOString(),
+    learningSteps: 0,
+    exposures: 4,
+    correct: 3,
+    wrong: 0,
+    introducedAt: new Date(NOW.getTime() - 8 * DAY).toISOString(),
+    lastRating: 3,
+  };
+}
+
+function fullState(): AppState {
+  const session = buildLessonSession('l-a1-01', NOW);
+  assert.ok(session);
+  const reviews: ReviewEvent[] = [
+    {
+      id: 'review-1',
+      wordId: 'en-a1-0001',
+      at: new Date(NOW.getTime() - DAY).toISOString(),
+      rating: 3,
+      correct: true,
+      source: 'review',
+    },
+  ];
+  return {
+    version: 1,
+    scenario: 'live',
+    prefs: {
+      level: 'A1',
+      dailyNewGoal: 20,
+      dailyReviewLimit: 80,
+      voice: 'en-US',
+      speechRate: 0.9,
+      autoPronounce: false,
+      sound: true,
+      haptics: true,
+      reducedMotion: false,
+      offlineCache: true,
+      onboardingComplete: true,
+    },
+    memory: { 'en-a1-0001': memoryRecord(1), 'en-a1-0002': memoryRecord(2) },
+    reviews,
+    mistakes: [
+      {
+        id: 'mistake-1',
+        wordId: 'en-a1-0002',
+        at: new Date(NOW.getTime() - 2 * DAY).toISOString(),
+        exercise: 'choice',
+        chosen: 'wrong',
+        expected: 'right',
+      },
+    ],
+    bookmarks: ['en-a1-0002'],
+    lessons: {
+      'l-a1-01': {
+        lessonId: 'l-a1-01',
+        startedAt: new Date(NOW.getTime() - DAY).toISOString(),
+        completedAt: null,
+        introduced: ['en-a1-0001', 'en-a1-0002'],
+      },
+    },
+    practice: [
+      {
+        id: 'practice-1',
+        mode: 'quick',
+        at: new Date(NOW.getTime() - DAY).toISOString(),
+        total: 12,
+        correct: 10,
+        durationMs: 120_000,
+      },
+    ],
+    session,
+    newByDay: { '2026-12-05': 2 },
+    simulatedOffline: true,
+    studyLog: [
+      {
+        at: new Date(NOW.getTime() - DAY).toISOString(),
+        kind: 'review',
+        ms: 120_000,
+        items: 1,
+      },
+    ],
+    lastResult: {
+      kind: 'review',
+      label: 'Scheduled review',
+      total: 1,
+      correct: 1,
+      durationMs: 120_000,
+      newWords: 0,
+      words: [{ wordId: 'en-a1-0001', correct: true }],
+      finishedAt: new Date(NOW.getTime() - 60_000).toISOString(),
+    },
+    createdAt: new Date(NOW.getTime() - 20 * DAY).toISOString(),
+  };
+}
+
+function rootFor(state: AppState): StorageV4 {
+  return {
+    version: 4,
+    migratedAt: new Date(NOW.getTime() - DAY).toISOString(),
+    source: 'v3',
+    library: {
+      decks: [],
+      folders: [],
+      gameRecords: {},
+      cards: { key: 'memory:cards:all', count: 0, deckIds: [] },
+    },
+    learning: state,
+    legacy: { reviewLog: [], streakSkips: [] },
+    settings: null,
+    starterPacks: { firstRun: true },
+    initialized: true,
+  };
+}
+
+test('v4 backup carries every learning field and restores field for field', async () => {
+  const storage = memoryStorage();
+  const original = rootFor(fullState());
+  storage.map.set(V4_ROOT_KEY, JSON.stringify(original));
+
+  const backup = await createV4Backup({ storage, appVersion: '4.0.0', now: NOW });
+  assert.equal(backup.format, 'memora-backup');
+  assert.equal(backup.version, 2);
+  assert.equal(backup.root.learning.memory['en-a1-0001']?.due, original.learning.memory['en-a1-0001'].due);
+  assert.equal(backup.root.learning.session?.id, original.learning.session?.id);
+  assert.equal(backup.root.learning.lastResult?.label, 'Scheduled review');
+
+  storage.map.clear();
+  const restored = await restoreV4Backup(JSON.stringify(backup), { storage, now: NOW });
+  assert.equal(restored.status, 'restored');
+  if (restored.status !== 'restored') return;
+  assert.deepEqual(restored.root.learning, original.learning);
+  assert.deepEqual(restored.root.legacy, original.legacy);
+  assert.deepEqual(restored.root.starterPacks, original.starterPacks);
+  assert.equal(storage.map.has(V4_RESTORE_BACKUP_KEY), false);
+});
+
+test('restore preserves the previous root before replacing it', async () => {
+  const storage = memoryStorage();
+  const previous = rootFor(fullState());
+  storage.map.set(V4_ROOT_KEY, JSON.stringify(previous));
+  const backup = await createV4Backup({ storage, now: NOW });
+
+  const cleared = rootFor({ ...fullState(), bookmarks: [] });
+  storage.map.set(V4_ROOT_KEY, JSON.stringify(cleared));
+  const restored = await restoreV4Backup(JSON.stringify(backup), { storage, now: NOW });
+  assert.equal(restored.status, 'restored');
+  assert.equal(storage.map.get(V4_RESTORE_BACKUP_KEY), JSON.stringify(cleared));
+});
+
+test('an old version-1 v3 export restores into the v4 root', async () => {
+  const storage = memoryStorage();
+  const oldExport = JSON.stringify({
+    format: 'memora-backup',
+    version: 1,
+    decks: [],
+    folders: [],
+    cardsByDeck: {},
+    reviewLog: [],
+    streakSkips: [],
+    gameRecords: {},
+    settings: null,
+  });
+
+  const restored = await restoreV4Backup(oldExport, { storage, now: NOW });
+  assert.equal(restored.status, 'restored');
+  if (restored.status !== 'restored') return;
+  assert.equal(restored.source, 'v3');
+  assert.equal(restored.root.version, 4);
+  assert.equal(storage.map.has(V4_ROOT_KEY), true);
+});
+
+test('a chunked live root is hydrated into a complete backup', async () => {
+  const storage = memoryStorage();
+  const base = fullState();
+  const memory = { ...base.memory };
+  for (let index = 3; index < 2603; index += 1) {
+    memory[`en-a1-${String(index).padStart(4, '0')}`] = memoryRecord(index);
+  }
+  const saved = await saveLearningStateToStorage({ ...base, memory }, storage);
+  assert.equal(saved.ok, true);
+  if (!saved.ok) return;
+  assert.equal(saved.mode, 'chunked');
+
+  const backup = await createV4Backup({ storage, now: NOW });
+  assert.equal(Object.keys(backup.root.learning.memory).length, 2602);
+  assert.equal(backup.root.learning.reviews.length, base.reviews.length);
+  assert.equal(backup.root.progress, undefined);
+});

@@ -65,10 +65,10 @@ export default function StatisticsScreen() {
           <SectionTitle level={2}>Your record</SectionTitle>
           <StatStrip
             items={[
-              { value: count(view.totalReviews), label: 'Reviews' },
+              { value: count(view.totalReviews), label: 'Scheduled reviews' },
               {
                 value: view.totalReviews > 0 ? percent(view.reviewAccuracy) : '—',
-                label: 'Recall accuracy',
+                label: 'Review recall',
               },
               { value: count(activeDays), label: 'Active days' },
               { value: durationLabel(view.studyMs), label: 'Study time' },
@@ -96,7 +96,9 @@ export default function StatisticsScreen() {
         <Pane style={{ gap: 12 }}>
           <SectionTitle
             meta={`${count(view.activity.reduce((sum, day) => sum + day.count, 0))} ${
-              view.activity.reduce((sum, day) => sum + day.count, 0) === 1 ? 'review' : 'reviews'
+              view.activity.reduce((sum, day) => sum + day.count, 0) === 1
+                ? 'scheduled review'
+                : 'scheduled reviews'
             }`}
           >
             This week
@@ -113,7 +115,7 @@ export default function StatisticsScreen() {
             emptyLabel="No reviews in the last seven days."
           />
           <AppText variant="caption" tone="tertiary">
-            Reviews recorded per day. The accent bar is today.
+            Scheduled reviews recorded per day. The accent bar is today.
           </AppText>
         </Pane>
 
@@ -144,7 +146,8 @@ export default function StatisticsScreen() {
             ))}
           </View>
           <AppText variant="caption" tone="tertiary">
-            Words already scheduled to come due. Forecast changes only when a review is rated.
+            Today includes every word due now, including overdue work. Later days are scheduled
+            reviews; the forecast changes only when a review is rated.
           </AppText>
         </Pane>
 

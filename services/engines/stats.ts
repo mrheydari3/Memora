@@ -8,8 +8,9 @@
 
 import { LEVELS, WORDS_PER_LESSON, getLevel, getWord } from './curriculum';
 import { addDays, localDateKey, startOfDay } from './format';
-import { isDue, isMastered, isOverdue, retrievability } from './memory';
-import { introducedToday, weakWordIds } from './session';
+import { isDue, isMastered, retrievability } from './memory';
+import { introducedToday, reviewPlan, weakWordIds } from './session';
+import { computeStreakStatsForDays, normalizeStreakSkips } from '../../data/streak';
 import type { AppState, LevelCode, Memory, VocabWord } from './types';
 
 export type LevelProgress = {
@@ -38,6 +39,12 @@ export type Overview = {
   reviewsToday: number;
   due: number;
   overdue: number;
+  /** What remains of today's scheduled-review allowance. */
+  reviewRemaining: number;
+  /** The size of the next scheduled review session. */
+  reviewSessionSize: number;
+  reviewUsed: number;
+  reviewLimit: number;
   newToday: number;
   dailyNewGoal: number;
   goalRemaining: number;
@@ -45,6 +52,7 @@ export type Overview = {
   introduced: number;
   learning: number;
   mastered: number;
+  /** Scheduled review answers only; lesson answers never enter this figure. */
   totalReviews: number;
   reviewAccuracy: number;
   practiceAccuracy: number;
@@ -112,43 +120,34 @@ function studyDays(state: AppState): Set<string> {
 }
 
 function streaks(state: AppState, now: Date): { streak: number; longestStreak: number } {
-  const days = studyDays(state);
-  if (days.size === 0) return { streak: 0, longestStreak: 0 };
-
-  const sorted = [...days].sort();
-  let longest = 1;
-  let run = 1;
-  for (let index = 1; index < sorted.length; index += 1) {
-    const previous = startOfDay(sorted[index - 1]).getTime();
-    const current = startOfDay(sorted[index]).getTime();
-    run = current - previous === 86_400_000 ? run + 1 : 1;
-    longest = Math.max(longest, run);
-  }
-
-  // A streak stays alive from today or from yesterday, never from last week.
-  const today = startOfDay(now).getTime();
-  let cursor = days.has(localDateKey(now)) ? today : today - 86_400_000;
-  let streak = 0;
-  while (days.has(localDateKey(cursor))) {
-    streak += 1;
-    cursor -= 86_400_000;
-  }
-  return { streak, longestStreak: longest };
+  const stats = computeStreakStatsForDays(
+    [...studyDays(state)],
+    now.getTime(),
+    normalizeStreakSkips(state.streakSkips ?? [], now.getTime()).map((skip) => skip.date)
+  );
+  return { streak: stats.current, longestStreak: stats.longest };
 }
 
 function forecast(state: AppState, now: Date): ForecastPoint[] {
   const counts = new Map<string, number>();
-  for (const memory of Object.values(state.memory)) {
-    if (!memory.introducedAt) continue;
-    counts.set(localDateKey(memory.due), (counts.get(localDateKey(memory.due)) ?? 0) + 1);
+  const todayStart = startOfDay(now).getTime();
+  for (const [wordId, memory] of Object.entries(state.memory)) {
+    if (!memory.introducedAt || !getWord(wordId)) continue;
+    const dueStart = startOfDay(memory.due).getTime();
+    if (!Number.isFinite(dueStart) || dueStart <= todayStart) continue;
+    const key = localDateKey(memory.due);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
   }
+  // The actionable bucket includes every word due now, including overdue work,
+  // so it uses the same reviewPlan count as Review and Home.
+  const plan = reviewPlan(state, now);
   return Array.from({ length: 7 }, (_, index) => {
     const date = addDays(startOfDay(now), index);
     const key = localDateKey(date);
     return {
       key,
       label: index === 0 ? 'Today' : date.toLocaleDateString('en-US', { weekday: 'short' }),
-      count: counts.get(key) ?? 0,
+      count: index === 0 ? plan.due : counts.get(key) ?? 0,
       date,
     };
   });
@@ -157,6 +156,7 @@ function forecast(state: AppState, now: Date): ForecastPoint[] {
 function activity(state: AppState, now: Date): ActivityPoint[] {
   const counts = new Map<string, number>();
   for (const review of state.reviews) {
+    if (review.source !== 'review') continue;
     const key = localDateKey(review.at);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
@@ -173,25 +173,29 @@ function activity(state: AppState, now: Date): ActivityPoint[] {
 }
 
 export function overview(state: AppState, now: Date = new Date()): Overview {
-  const memories = Object.values(state.memory);
+  const memories = Object.entries(state.memory)
+    .filter(([wordId]) => Boolean(getWord(wordId)))
+    .map(([, memory]) => memory);
   const introducedMemories = memories.filter((memory) => memory.introducedAt !== null);
   const learning = introducedMemories.filter(
     (memory) => memory.state === 'Learning' || memory.state === 'Relearning'
   ).length;
   const mastered = memories.filter((memory) => isMastered(memory)).length;
-  const due = introducedMemories.filter((memory) => isDue(memory, now)).length;
-  const overdue = introducedMemories.filter((memory) => isOverdue(memory, now)).length;
+  const plan = reviewPlan(state, now);
+  const due = plan.due;
+  const overdue = plan.overdue;
 
   const newToday = introducedToday(state, now);
   const dailyNewGoal = state.prefs.dailyNewGoal;
   const goalRemaining = Math.max(0, dailyNewGoal - newToday);
 
-  const reviewsToday = state.reviews.filter(
+  const scheduledReviews = state.reviews.filter((review) => review.source === 'review');
+  const reviewsToday = scheduledReviews.filter(
     (review) => localDateKey(review.at) === localDateKey(now)
   ).length;
   const reviewAccuracy =
-    state.reviews.length > 0
-      ? state.reviews.filter((review) => review.correct).length / state.reviews.length
+    scheduledReviews.length > 0
+      ? scheduledReviews.filter((review) => review.correct).length / scheduledReviews.length
       : 0;
   const practiceTotal = state.practice.reduce((sum, result) => sum + result.total, 0);
   const practiceCorrect = state.practice.reduce((sum, result) => sum + result.correct, 0);
@@ -234,6 +238,10 @@ export function overview(state: AppState, now: Date = new Date()): Overview {
     reviewsToday,
     due,
     overdue,
+    reviewRemaining: plan.allowance,
+    reviewSessionSize: plan.sessionSize,
+    reviewUsed: plan.used,
+    reviewLimit: plan.limit,
     newToday,
     dailyNewGoal,
     goalRemaining,
@@ -241,7 +249,7 @@ export function overview(state: AppState, now: Date = new Date()): Overview {
     introduced: introducedMemories.length,
     learning,
     mastered,
-    totalReviews: state.reviews.length,
+    totalReviews: scheduledReviews.length,
     reviewAccuracy,
     practiceAccuracy,
     studyMs,

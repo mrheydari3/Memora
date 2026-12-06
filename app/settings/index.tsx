@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { goBackOr, pushOnce } from '../../services/navigation';
 import { HAPTICS_REPAIR_MODE } from '../../services/haptics';
 import { useSettingsStore } from '../../store/useSettingsStore';
-import { readV3Snapshot } from '../../services/storage/appMigration';
-import type { StorageV3Snapshot } from '../../services/storage/migrate';
-import { schedulerLabel } from '../../data/schedulers';
+import { useOfflineStore } from '../../store/useOfflineStore';
+import { useLearningStore } from '../../store/useLearningStore';
+import { useToday } from '../../hooks/useToday';
+import { overview } from '../../services/engines/stats';
+import { createV4Backup, restoreV4Backup } from '../../services/storage/backup';
+import { pickJsonFile } from '../../services/import';
 import { exportJson } from '../../services/export';
 import { MaterialIcons } from '../../components/Icon';
 import { AppText, RevealItem, Screen, ToggleSwitch } from '../../components';
@@ -28,7 +31,7 @@ const formatCount = (value: number) => value.toLocaleString('en-US');
  * Settings — v3 "Nocturne Focus".
  *
  * Configuration only: the page opens with the shared SettingsHero — an eyebrow,
- * the room's name, a status and a three-cell ledger (cards, decks, scheduler).
+ * the room's name, a status and a three-cell ledger read from the v4 course.
  * Below it each chapter is one 22px pane of 64px lines, so the settings read as
  * a desk drawer rather than a form. Progress and Statistics live on Profile;
  * Settings never duplicates them.
@@ -42,61 +45,60 @@ export default function SettingsScreen() {
 
   const settings = useSettingsStore((s) => s.settings);
   const updateSettings = useSettingsStore((s) => s.update);
-  const [snapshot, setSnapshot] = useState<StorageV3Snapshot | null>(null);
+  const offlinePhase = useOfflineStore((s) => s.phase);
+  const settingsWarning = useSettingsStore((s) => s.loadWarning);
+  const settingsSaveError = useSettingsStore((s) => s.saveError);
+  const learning = useLearningStore((store) => store.state);
+  const learningLoaded = useLearningStore((store) => store.loaded);
+  const loadLearning = useLearningStore((store) => store.load);
+  const nowValue = useToday();
+  const now = useMemo(() => new Date(nowValue), [nowValue]);
+  const [dataNotice, setDataNotice] = useState<string | null>(null);
 
-  // The deck composer is gone, but Settings still reports the migrated shelf's
-  // size and exports it. Reading through the migration module keeps the v3
-  // keys in one place instead of teaching Settings their repository layout.
+  // Settings can be the first route after a refresh; hydrate the v4 state so
+  // the ledger describes the current course, never the migrated v3 shelf.
   useEffect(() => {
-    let active = true;
-    readV3Snapshot()
-      .then((value) => {
-        if (active) setSnapshot(value);
-      })
-      .catch(() => {
-        // The ledger stays at zero; the screen and its settings still work.
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (!learningLoaded) void loadLearning();
+  }, [learningLoaded, loadLearning]);
 
-  const decks = snapshot?.decks ?? [];
-  const cardsByDeck = snapshot?.cardsByDeck ?? {};
-  const activeDecks = useMemo(() => decks.filter((deck) => !deck.archivedAt), [decks]);
-
-  const totalCards = useMemo(
-    () => activeDecks.reduce((sum, deck) => sum + (cardsByDeck[deck.id]?.length ?? 0), 0),
-    [activeDecks, cardsByDeck]
+  const view = useMemo(() => overview(learning, now), [learning, now]);
+  const lessonsCompleted = useMemo(
+    () => view.levels.reduce((sum, level) => sum + level.completedLessons, 0),
+    [view.levels]
   );
-
-  const presetLabel = useMemo(() => {
-    if (activeDecks.length === 0) return undefined;
-    const [first] = activeDecks;
-    const shared = activeDecks.every((deck) => deck.algorithmPreset === first.algorithmPreset);
-    return shared ? schedulerLabel(first.algorithmPreset) : 'Per deck';
-  }, [activeDecks]);
 
   const handleExportAll = async () => {
     try {
-      // Read the log on demand: Settings renders no progression state, but the
-      // export still contains the complete migrated history.
-      const data = snapshot ?? (await readV3Snapshot());
-      await exportJson('Memora export', {
-        format: 'memora-backup',
-        version: 1,
-        appVersion: APP_VERSION,
-        exportedAt: new Date().toISOString(),
-        decks: data.decks,
-        folders: data.folders,
-        cardsByDeck: data.cardsByDeck,
-        reviewLog: data.reviewLog,
-        streakSkips: data.streakSkips,
-        gameRecords: data.gameRecords,
-        settings,
-      });
-    } catch {
-      // The user dismissed the share sheet.
+      // The v4 root owns the learning state. Hydrate chunked progress before
+      // writing the file so the backup is complete rather than a shell.
+      const backup = await createV4Backup({ appVersion: APP_VERSION });
+      await exportJson('Memora backup', backup);
+      setDataNotice('Backup exported.');
+    } catch (error) {
+      setDataNotice(error instanceof Error ? error.message : 'The backup could not be exported.');
+    }
+  };
+
+  const handleRestoreBackup = async () => {
+    try {
+      const raw = await pickJsonFile();
+      if (raw === null) return;
+      if (
+        Platform.OS === 'web' &&
+        typeof window !== 'undefined' &&
+        !window.confirm('Restore this backup? It will replace the library on this device after preserving the current root.')
+      ) {
+        return;
+      }
+      const result = await restoreV4Backup(raw);
+      if (result.status === 'restored') {
+        setDataNotice('Backup restored. Reloading…');
+        if (typeof window !== 'undefined') window.location.reload();
+      } else {
+        setDataNotice(result.reason);
+      }
+    } catch (error) {
+      setDataNotice(error instanceof Error ? error.message : 'The backup could not be restored.');
     }
   };
 
@@ -106,10 +108,31 @@ export default function SettingsScreen() {
     <PageHeader title="Settings" back onBack={() => goBackOr(router, '/profile')} />
   );
 
+  const offlineValue =
+    offlinePhase === 'ready'
+      ? 'Cached'
+      : offlinePhase === 'failed'
+        ? 'Failed'
+        : offlinePhase === 'checking'
+          ? 'Checking'
+          : offlinePhase === 'preview'
+            ? 'Preview'
+            : offlinePhase === 'unsupported'
+              ? 'Unavailable'
+              : settings.offlineCacheEnabled
+                ? 'On'
+                : 'Off';
+  const offlineSubtitle =
+    offlinePhase === 'ready'
+      ? 'App shell and recent pages are cached'
+      : offlinePhase === 'failed'
+        ? 'The offline cache needs attention'
+        : 'App shell and recent pages, when available';
+
   const ledger = [
-    { label: 'Cards', value: formatCount(totalCards) },
-    { label: 'Decks', value: formatCount(activeDecks.length) },
-    { label: 'Scheduler', value: presetLabel ?? '—' },
+    { label: 'Words', value: formatCount(view.introduced) },
+    { label: 'Lessons', value: formatCount(lessonsCompleted) },
+    { label: 'Due', value: formatCount(view.due) },
   ];
 
   return (
@@ -127,7 +150,7 @@ export default function SettingsScreen() {
               eyebrow="Overview"
               status={{ label: 'On this device' }}
               title="Your study room"
-              description="The scheduler, the voices and the archive."
+              description="The course, the voices and the archive."
               ledger={ledger}
             />
           </RevealItem>
@@ -193,19 +216,50 @@ export default function SettingsScreen() {
               <SettingsLine
                 icon="cloud-off"
                 title="Offline & install"
-                subtitle="Study without a connection"
-                value={settings.offlineCacheEnabled ? 'On' : 'Off'}
+                subtitle={offlineSubtitle}
+                value={offlineValue}
                 onPress={() => pushOnce(router, '/settings/offline')}
               />
               <SettingsLine
                 icon="upload"
-                title="Export all data"
-                subtitle="Decks, cards, folders, reviews and rest days"
+                title="Export backup"
+                subtitle="Complete v4 progress, history and legacy data"
                 onPress={handleExportAll}
+              />
+              <SettingsLine
+                icon="download"
+                title="Restore backup"
+                subtitle="Import a Memora v4 or older v3 JSON backup"
+                onPress={handleRestoreBackup}
                 last
               />
             </Chapter>
           </RevealItem>
+
+          {settingsWarning || settingsSaveError || dataNotice ? (
+            <View
+              style={{
+                gap: 6,
+                paddingHorizontal: 4,
+              }}
+            >
+              {settingsWarning ? (
+                <AppText variant="bodySm" tone="warning">
+                  {settingsWarning}
+                </AppText>
+              ) : null}
+              {settingsSaveError ? (
+                <AppText variant="bodySm" tone="warning">
+                  {settingsSaveError}
+                </AppText>
+              ) : null}
+              {dataNotice ? (
+                <AppText variant="bodySm" tone="muted">
+                  {dataNotice}
+                </AppText>
+              ) : null}
+            </View>
+          ) : null}
 
           <View
             style={{
@@ -218,8 +272,8 @@ export default function SettingsScreen() {
             <MaterialIcons name="lock-outline" size={iconSize.sm} color={colors.outline} />
             <AppText variant="caption" tone="tertiary" style={{ flexShrink: 1 }}>
               {APP_VERSION
-                ? `Memora ${APP_VERSION} · Exports are plain JSON. Keep a copy somewhere safe.`
-                : 'Exports are plain JSON. Keep a copy somewhere safe.'}
+                ? `Memora ${APP_VERSION} · Backups are plain JSON. Keep a copy somewhere safe.`
+                : 'Backups are plain JSON. Keep a copy somewhere safe.'}
             </AppText>
           </View>
         </View>

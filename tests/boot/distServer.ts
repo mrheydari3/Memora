@@ -14,10 +14,12 @@ export const BUILD_HINT =
 
 let server: ChildProcess | undefined;
 
-export async function startDistServer(port: number): Promise<string> {
+export async function startDistServer(port: number, root = 'dist'): Promise<string> {
   if (!DIST_EXISTS) throw new Error(BUILD_HINT);
   const base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ['scripts/serve-dist.mjs', `--port=${port}`], { stdio: 'ignore' });
+  server = spawn(process.execPath, ['scripts/serve-dist.mjs', `--port=${port}`, `--root=${root}`], {
+    stdio: 'ignore',
+  });
 
   for (let attempt = 0; attempt < 120; attempt += 1) {
     try {

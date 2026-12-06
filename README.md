@@ -122,23 +122,21 @@ personal account.
 
 ## Verification
 
-Current checks on this tree. Exact command output is quoted where it is a single
-number; the browser and boot counts distinguish `main` from the in-progress
-repair branch.
+Current checks on this tree after the 4.0 audit repair merged into `main`.
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Unit / domain | `npm test` | **319 / 319 passing** |
+| Unit / domain | `npm test` | **377 / 377 passing** |
 | Surfaces | `npm run test:surfaces` | **54 surfaces / 22/22 routes mapped**; 11/11 assertions |
-| Browser | `npm run test:e2e` | **86 / 86 on `repair/v4-audit`** with the startup-gate spec; **85 / 85 on `main`** |
-| Production boot | `npm run test:boot` | **6 / 6 on `repair/v4-audit`** against the production export |
+| Browser | `npm run test:e2e` | **119 / 119** on Chromium |
+| Production boot | `npm run test:boot` | **18 / 18** against the production export, production flow included |
+| Cross-browser smoke | `playwright test --config playwright.cross-browser.config.ts` | **22 / 22** (Firefox 11 / WebKit 11) against the export |
 | Design tokens | `npm run check:design` | **clean (61 files checked)** |
 | Accessibility | axe in the route sweep | **0 violations across 18 routes** |
 
-The 86th browser test and the boot deployment test are part of the Phase One
-startup work on `repair/v4-audit`, not merged into `main` yet. Chromium is the
-verified browser; Firefox and WebKit are unverified. No native device or
-screen-reader run is claimed.
+Chromium is the verified browser; Firefox and WebKit pass the navigation and
+statistics smoke against the export but are not fully verified. No native
+device, real screen-reader or throttled-network run is claimed.
 
 ## Getting started
 
@@ -190,17 +188,22 @@ npm run deploy:prepare
 - [Design system — Nocturne Focus](docs/design-system.md)
 - [Storage and v4 migration](docs/storage-v4-migration.md)
 - [Navigation](docs/navigation-v4.md)
-- [Final report](docs/final-report.md)
+- [Final report](docs/audit/final-report.md)
 - [Release gate](docs/release-gate.md)
 
 ### Audit and repair
 
-An audit and repair effort is in progress on the `repair/v4-audit` branch. Its
-three documents are there, not on `main`:
+The 4.0 audit and repair ran on `repair/v4-audit` and is merged into `main`.
+The register closed at 34 fixed, 1 intentional, 1 not reproducible and 0
+conditional-open:
 
-- [Repository audit](https://github.com/mrheydari3/Memora/blob/repair/v4-audit/docs/audit/repository-audit.md)
-- [Bug register](https://github.com/mrheydari3/Memora/blob/repair/v4-audit/docs/audit/bug-register.md)
-- [Repair plan](https://github.com/mrheydari3/Memora/blob/repair/v4-audit/docs/audit/repair-plan.md)
+- [Repository audit](docs/audit/repository-audit.md)
+- [Bug register](docs/audit/bug-register.md)
+- [Repair plan](docs/audit/repair-plan.md)
+- [Regression report](docs/audit/regression-report.md)
+- [Performance report](docs/audit/performance-report.md)
+- [Final report](docs/audit/final-report.md)
+- [Release readiness](docs/audit/release-readiness.md)
 
 ## Design
 

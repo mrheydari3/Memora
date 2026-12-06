@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
@@ -24,6 +24,7 @@ import {
   Tag,
   V4Screen,
   colors,
+  radii,
 } from '../../components/v4';
 
 export default function WordScreen() {
@@ -34,6 +35,7 @@ export default function WordScreen() {
   const load = useLearningStore((store) => store.load);
   const toggleBookmark = useLearningStore((store) => store.toggleBookmark);
   const saveWord = useLearningStore((store) => store.toggleBookmark);
+  const [speechError, setSpeechError] = useState<string | null>(null);
   const word = getWord(params.id ?? '');
   const memory = word ? state.memory[word.id] : undefined;
   const saved = word ? state.bookmarks.includes(word.id) : false;
@@ -91,12 +93,33 @@ export default function WordScreen() {
       maxWidth={760}
       actions={
         <View style={{ flexDirection: 'row', gap: 2 }}>
-          <AudioButton text={word.en} small />
+          <AudioButton
+            text={word.en}
+            backText={word.fa}
+            small
+            onError={setSpeechError}
+          />
           <SavedButton saved={saved} onPress={() => toggleBookmark(word.id)} />
         </View>
       }
     >
       <View style={{ paddingTop: 8, gap: 18 }}>
+        {speechError ? (
+          <View
+            accessibilityRole="alert"
+            style={{
+              width: '100%',
+              paddingHorizontal: 10,
+              paddingVertical: 8,
+              borderRadius: radii.control,
+              backgroundColor: colors.warningSoft,
+            }}
+          >
+            <AppText variant="caption" tone="warning">
+              {speechError}
+            </AppText>
+          </View>
+        ) : null}
         <Pane tone="scene" style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <LevelBadge code={word.level} />
@@ -144,7 +167,7 @@ export default function WordScreen() {
             <>
               <StatStrip
                 items={[
-                  { value: count(memory.reps), label: 'Reviews' },
+                  { value: count(memory.reps), label: 'Recall reps' },
                   { value: percent(retention ?? 0), label: 'Recall now' },
                   { value: count(memory.lapses), label: 'Lapses' },
                   { value: formatDueIn(memory.due), label: isDue(memory) ? 'Due now' : 'Next due' },

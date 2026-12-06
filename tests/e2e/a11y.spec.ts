@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { waitForLaunch } from './v4';
 
 /**
  * Accessibility regression suite.
@@ -36,7 +37,7 @@ const ROUTES = [
 ];
 
 const settle = async (page: import('@playwright/test').Page) => {
-  await page.waitForSelector('[role="main"]', { timeout: 30_000 });
+  await waitForLaunch(page);
   await page.waitForTimeout(900);
 };
 
@@ -93,7 +94,7 @@ test('five-destination navigation and Profile drill-down are named', async ({ pa
   await expect(page.getByRole('button', { name: /Open Settings/ })).toBeVisible();
 
   const statistics = page.getByRole('button', { name: /^Statistics/ });
-  await expect(statistics).toHaveAccessibleName(/Statistics.*Reviews, accuracy/);
+  await expect(statistics).toHaveAccessibleName(/Statistics.*Scheduled reviews, recall/);
   await expect(page.getByText('First word', { exact: true })).toBeVisible();
   await expect(page.getByText('Locked', { exact: true }).first()).toBeVisible();
 

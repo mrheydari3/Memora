@@ -1,62 +1,49 @@
 # Release gate
 
-**Status: no unresolved blockers.** Memora 4.0 ships as a web/PWA app; native
-Android/iOS packaging is out of scope, not deferred. Nothing in this file blocks
-public release.
+**Status:** the branch is **GO for merge review** and **NO-GO for immediate
+deploy** pending the owner's decision and one real iPhone/Safari/PWA check. The
+decision and the exact merge/deploy steps are in
+[audit/release-readiness.md](audit/release-readiness.md).
 
-The gate is the measured Chromium-web evidence below. Items that are merely
-unverified are listed separately and are not conditions for publishing.
+Memora 4.0 is a static web/PWA build: no account, server, secret or cloud
+database. Native Android/iOS packaging is out of scope.
 
-## Verified web evidence (2026-12-05)
+## Verified web evidence (2026-12-06)
+
+Clean install on the pushed tree, then:
 
 | Gate | Result |
 | --- | --- |
+| `npm ci` | exit 0; 643 packages |
 | `npx tsc --noEmit` | 0 errors |
-| `npm test -- --run` | 319/319 |
-| `npm run test:surfaces` | 54 surfaces / 22 routes |
-| `npm run test:e2e` | 85/85 |
-| axe | 0 violations across 18 routes |
-| Targets | every measured control ≥ 44×44 CSS px |
-| Keyboard | Home → review → Results → Home, visible 2px `rgb(124, 187, 255)` ring on every stop |
-| 200% text | six surfaces, no clipping/overflow/overlap |
-| Responsive | 320 / 390 / 768 / 1024 / 1440 clean |
-| Storage | quota failure, chunked full-size write, prune-and-retry and in-memory completion covered |
-| Practice | nine modes complete with score, failure, persistence and axe checks |
-| `npm run build:web` | exit 0 |
+| `npm test` | **377/377** |
+| `npm run test:surfaces` | **11/11**; 54 surfaces / 22 routes |
+| `npm run test:fixtures` | **13/13** |
+| `npm run check:design` | clean, **61 files** |
+| `npm run test:e2e` | **119/119** Chromium |
+| `npm run test:boot` | **18/18** exported build |
+| `npm run build:web` | exit 0; 90 files / 15,744 KiB |
+| `npm run deploy:prepare` | exit 0; 35 files / 5,248 KiB |
+| Firefox/WebKit smoke | **22/22** (11 each) |
+| Production flow | **3/3** |
 
-The 23 controls renamed in the accessibility pass, the Dictionary/Profile target
-fixes and the 200% defects are recorded in [final-report.md](final-report.md).
+The production flow covers fresh-install Home, lesson, review, mid-session
+reload, Results, Statistics, Settings, a cold deep link and an offline cold load.
+Axe is clean on 18 routes at 390 and 22 routes at 1440; targets are at least
+44×44 CSS px. The 36-bug register is 34 fixed, 1 intentional, 1 not
+reproducible, 0 conditional-open.
 
-## Platform
+Full evidence: [audit/final-report.md](audit/final-report.md),
+[audit/regression-report.md](audit/regression-report.md) and
+[audit/release-readiness.md](audit/release-readiness.md).
 
-- Verified target: **Chromium web / installable PWA**.
-- No Android device, emulator, native package or store submission is required for
-  4.0. The configured Expo platform is web.
-- The web build is served as a static export; there is no application server.
+## Not verified
 
-## Unverified, not release gates
+- Real iPhone/iPad Safari and standalone PWA installation.
+- A real screen reader (VoiceOver/TalkBack/NVDA).
+- A throttled or unstable physical network.
+- Vercel's hosted build and any public-origin post-deploy smoke.
+- Native packages, store submission or a physical Android/iOS device.
 
-- **Firefox and WebKit** are not in the Playwright projects.
-- **No real screen reader run.** Axe, accessible names and keyboard are the
-  automated evidence; VoiceOver/TalkBack/NVDA were not driven.
-- **Browser pinch zoom** is not simulated; 200% is CSS text scaling.
-- **Session writes are asynchronous.** A reload in the same instant as the last
-  rating can beat the storage write; the suite waits for the commit before
-  reload. This was not observed to lose a normal answer on Chromium.
-- **Quota recovery can prune the v3 backup.** If a save has to free space, the
-  backup and its chunks are removed, `backupPrunedAt` is recorded, and rollback
-  is no longer available. The current root and card key are never pruned.
-- **Practice audio output** is not acoustically verified; Listening controls,
-  scoring and persistence are covered.
-- **Speed Challenge** is a six-question fluency drill; its copy makes no clock
-  claim. Time pressure is not implemented and is not claimed.
-- **Optional offline/install** is implemented but not part of the 85-test suite.
-  The release makes no verified offline-install claim.
-- **Settings persistence is split.** Toggles still write `memory:settings` while
-  learning state writes the v4 root. Migration/export preserves both.
-
-## Content status
-
-The current glosses and example sentences come from the bundled b-amooz pack.
-The curriculum content is provisional and will be rewritten and edited; that is
-a content task, not a release condition.
+These are limitations, not evidence of a failed gate. They are why a merge is
+justified before a public deploy.

@@ -1,23 +1,29 @@
 import { create } from 'zustand';
 
 /**
- * PWA install prompt store.
+ * PWA install state.
  *
- * Only used on web (Platform.OS === 'web'). Holds the cached
- * `beforeinstallprompt` event so the user can trigger install
- * manually from Settings → Offline & Install App.
+ * `installed` is the current display mode, not a remembered past install.
+ * `deferredPrompt` is the browser's live install offer; when it is null this
+ * build must not pretend an install button is available.
  */
 type InstallStore = {
   deferredPrompt: Event | null;
   installed: boolean;
+  iosSafari: boolean;
+  hintDismissed: boolean;
   setDeferredPrompt: (event: Event) => void;
   promptInstall: () => Promise<boolean>;
   setInstalled: (value: boolean) => void;
+  setIosSafari: (value: boolean) => void;
+  setHintDismissed: (value: boolean) => void;
 };
 
 export const useInstallStore = create<InstallStore>((set, get) => ({
   deferredPrompt: null,
   installed: false,
+  iosSafari: false,
+  hintDismissed: false,
 
   setDeferredPrompt: (event) => {
     event.preventDefault();
@@ -25,19 +31,24 @@ export const useInstallStore = create<InstallStore>((set, get) => ({
   },
 
   promptInstall: async () => {
-    const prompt = get().deferredPrompt as any;
+    const prompt = get().deferredPrompt as
+      | (Event & { prompt?: () => Promise<void>; userChoice?: Promise<{ outcome?: string }> })
+      | null;
     if (!prompt?.prompt) return false;
     try {
       await prompt.prompt();
-      const result = await (prompt as any).userChoice;
+      const result = await prompt.userChoice;
       const accepted = result?.outcome === 'accepted';
-      if (accepted) set({ installed: true });
-      set({ deferredPrompt: null });
+      if (accepted) set({ installed: true, deferredPrompt: null });
+      else set({ deferredPrompt: null });
       return accepted;
     } catch {
       return false;
     }
   },
 
-  setInstalled: (value) => set({ installed: value }),
+  setInstalled: (value) =>
+    set(value ? { installed: true, deferredPrompt: null } : { installed: false }),
+  setIosSafari: (value) => set({ iosSafari: value }),
+  setHintDismissed: (value) => set({ hintDismissed: value }),
 }));

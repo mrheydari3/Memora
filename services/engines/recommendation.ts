@@ -68,11 +68,11 @@ export function recommend(state: AppState, view: Overview): Recommendation {
   const lessonLabel = lesson ? `${lesson.level} · ${lesson.name}` : 'your next lesson';
 
   if (state.simulatedOffline) {
-    if (view.due > 0) {
+    if (view.reviewSessionSize > 0) {
       return {
         kind: 'offline-review',
         eyebrow: 'Offline · from cache',
-        title: `${view.due} ${view.due === 1 ? 'word' : 'words'} to review`,
+        title: `${view.reviewSessionSize} ${view.reviewSessionSize === 1 ? 'word' : 'words'} to review`,
         meta: 'The queue and your progress are stored on this device.',
         cta: 'Review offline',
         action: 'review',
@@ -91,25 +91,25 @@ export function recommend(state: AppState, view: Overview): Recommendation {
     };
   }
 
-  if (view.overdue > 0) {
+  if (view.overdue > 0 && view.reviewSessionSize > 0) {
     return {
       kind: 'overdue',
       eyebrow: "Today's focus",
-      title: `${view.due} words due`,
+      title: `${view.reviewSessionSize} words ready`,
       meta: `${view.overdue} overdue · start with the oldest`,
-      cta: `Review ${view.due} ${view.due === 1 ? 'word' : 'words'}`,
+      cta: `Review ${view.reviewSessionSize} ${view.reviewSessionSize === 1 ? 'word' : 'words'}`,
       action: 'review',
       reason: 'Overdue reviews are prioritised: memory decays fastest when reviews slip.',
     };
   }
 
-  if (view.due > 0) {
+  if (view.due > 0 && view.reviewSessionSize > 0) {
     return {
       kind: 'review',
       eyebrow: "Today's focus",
-      title: `${view.due} words due`,
-      meta: `About ${Math.max(1, Math.round((view.due * 8) / 60))} min · scheduled by FSRS`,
-      cta: `Review ${view.due} ${view.due === 1 ? 'word' : 'words'}`,
+      title: `${view.reviewSessionSize} words ready`,
+      meta: `About ${Math.max(1, Math.round((view.reviewSessionSize * 8) / 60))} min · scheduled by FSRS`,
+      cta: `Review ${view.reviewSessionSize} ${view.reviewSessionSize === 1 ? 'word' : 'words'}`,
       action: 'review',
       reason: 'Reviews are due today; clearing them keeps intervals accurate.',
     };
@@ -153,11 +153,23 @@ export function recommend(state: AppState, view: Overview): Recommendation {
     };
   }
 
+  if (view.due > 0 && view.reviewSessionSize === 0) {
+    return {
+      kind: 'practice',
+      eyebrow: 'Daily review limit',
+      title: 'Review limit reached',
+      meta: `${view.reviewUsed} of ${view.reviewLimit} reviews done · ${view.due} still due`,
+      cta: 'Practise for fun',
+      action: 'practice',
+      reason: 'The day-level review allowance is complete; remaining due words stay queued for tomorrow.',
+    };
+  }
+
   return {
     kind: 'complete',
     eyebrow: 'Done for today',
     title: 'Your day is complete',
-    meta: `${view.newToday} new words introduced · ${view.reviewsToday} reviews recorded`,
+    meta: `${view.newToday} new words introduced · ${view.reviewsToday} scheduled reviews`,
     cta: 'Practise for fun',
     action: 'practice',
     reason: 'Reviews and the new-word goal are both complete.',

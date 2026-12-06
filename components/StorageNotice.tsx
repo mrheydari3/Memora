@@ -16,6 +16,8 @@ export function StorageNotice() {
   const notice = useLearningStore((store) => store.saveNotice);
   const insets = useSafeAreaInsets();
   if (!notice) return null;
+  const icon =
+    notice.kind === 'trimmed' ? 'auto-delete' : notice.kind === 'conflict' ? 'sync' : 'cloud-off';
 
   return (
     <View
@@ -48,7 +50,7 @@ export function StorageNotice() {
           backgroundColor: colors.surfaceContainerHighest,
         }}
       >
-        <MaterialIcons name="cloud-off" size={iconSize.md} color={colors.warning} />
+        <MaterialIcons name={icon} size={iconSize.md} color={colors.warning} />
         <AppText variant="caption" style={{ flex: 1 }}>
           {notice.message}
         </AppText>

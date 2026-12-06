@@ -171,6 +171,8 @@ export function AppSplash({ ready, pathname = '/', onContentReady, onDone }: App
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel="Loading Memora"
+      accessibilityState={{ busy: !contentReady }}
+      aria-busy={!contentReady}
       style={{
         position: 'absolute',
         top: 0,

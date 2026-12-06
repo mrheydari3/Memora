@@ -24,11 +24,13 @@ npx tsc --noEmit
 npm test -- --run
 npm run test:surfaces
 npm run test:e2e
+npm run test:boot
 npm run build:web
 ```
 
 The measured 4.0 results are in [testing.md](testing.md). Release status,
-including what remains unverified, is in [release-gate.md](release-gate.md).
+including what remains unverified, is in
+[audit/release-readiness.md](audit/release-readiness.md).
 
 ## 2. Build the export
 
@@ -36,12 +38,16 @@ including what remains unverified, is in [release-gate.md](release-gate.md).
 npm run build:web
 ```
 
-This runs `expo export --platform web` and writes `dist/`:
+This runs `expo export --platform web` and then stamps the exported worker. It
+writes `dist/`:
 
 - one `index.html` SPA entry;
 - hashed JS/CSS chunks;
 - the six served font faces under `fonts/`;
 - icons, splash and audio needed at runtime.
+- `sw.js` with a content-derived cache version and the build's precache list;
+- `sw-meta.json` with that version, both cache names, the 80-entry runtime
+  limit and the exact precached paths.
 
 Inspect the production output locally:
 
@@ -61,6 +67,7 @@ npm run deploy:prepare
 
 `prepare-deploy.mjs` copies `dist/` to `dist-deploy/` and then:
 
+- rejects an export whose `sw.js` is not stamped (run `npm run build:web`);
 - removes Metro’s `assets/node_modules` copies (the real fonts are in `dist/fonts`);
 - rejects any `node_modules/` path, dotfile, `.map`, `.pem` or `.key`;
 - fails if the bundle exceeds **10 MiB** or **1,000 files**;
@@ -110,17 +117,21 @@ credentials.
 `#07090E`, standalone display, portrait orientation, `/` start URL and splash.
 The service worker is `public/sw.js`.
 
-When the app version changes:
+Do not edit a cache name by hand. `npm run build:web` hashes every served build
+file and stamps:
 
 ```text
-package.json + package-lock.json + app.json  → 4.0.0
-public/sw.js CACHE_NAME                     → memory-v8
+memora-v4-shell-<build hash>
+memora-v4-runtime-<build hash>
 ```
 
-The cache name must change with the shell. Reusing a cache name can serve the
-previous JS after an upgrade. On activation the worker removes every cache that
-is not `memory-v8` or `memory-runtime`. Offline/install is optional; the user’s
-learning data is local regardless.
+The worker records the caches it creates in the `memora-offline-v4` IndexedDB
+store. Activation and “turn off” delete only those recorded names, plus the two
+exact pre-v4 names (`memory-v8`, `memory-runtime`); unrelated caches on the same
+origin are untouched. A new worker installs its complete new shell but does not
+call `skipWaiting`; the next launch activates it once and reloads onto the new
+shell. Runtime caching is capped at 80 entries. Offline/install is optional; the
+user’s learning data is local regardless.
 
 ## 6. Post-deploy smoke check
 
@@ -134,10 +145,16 @@ On the deployed origin:
    `memory:v4:progress:*` chunks when the root is large. A failed save must show
    the quiet storage notice, never a generic `Failed to save learning state:`
    without a cause.
-6. The service worker cache is `memory-v8`.
+6. The service worker cache pair matches `dist/sw-meta.json` and uses the
+   `memora-v4-shell-*` / `memora-v4-runtime-*` names.
+7. With Offline cache on, reload online once, cut the network and reload: the
+   app shell opens. A never-visited route shows “This page isn’t available
+   offline.” instead of a stale shell.
+8. Turn Offline cache off: registrations for `/sw.js` and both owned caches are
+   gone; unrelated caches on the origin remain.
 
 HTTP 200 on `/` alone is not proof the app rendered. Record the build version
-(`4.0.0`) and cache name (`memory-v8`) with the deployment.
+(`4.0.0`) and cache version from `dist/sw-meta.json` with the deployment.
 
 ## 7. Rollback
 
@@ -149,9 +166,12 @@ See [storage-v4-migration.md](storage-v4-migration.md).
 
 ## 8. Release boundary
 
-There are **no unresolved blockers**; see [release-gate.md](release-gate.md).
-Memora 4.0 deploys as a web/PWA build. No Android device, native package or
-store submission is required.
+The branch is **GO for merge review** and **NO-GO for immediate deploy**
+until the owner decides and a real iPhone/Safari/PWA check is run; see
+[audit/release-readiness.md](audit/release-readiness.md). Memora 4.0 deploys as
+a web/PWA build. No Android device, native package or store submission is
+required.
 
-Firefox/WebKit and real screen-reader runs remain unverified, not blocked. The
+Firefox and WebKit passed a navigation/statistics smoke against the export;
+their full suite, a real screen reader and a physical iPhone were not run. The
 current b-amooz glosses are provisional and will be rewritten and edited.

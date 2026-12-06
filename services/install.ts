@@ -1,86 +1,101 @@
 /**
- * PWA install service — web only.
+ * PWA install detection — web only.
  *
- * Listens for the beforeinstallprompt event, caches it in the
- * useInstallStore, and exposes a promptInstall() to trigger it
- * from Settings → Offline & Install App.
+ * There are three different facts and they must not be conflated:
+ * - the app is currently running installed (`display-mode`, iOS standalone);
+ * - the browser is currently offering an install action (`beforeinstallprompt`);
+ * - Safari on iOS needs manual Share-sheet instructions.
  *
- * Guarded behind Platform.OS === 'web' checks.
+ * A persisted "installed once" setting is none of them. The settings field is
+ * kept for backup compatibility but is no longer used as proof.
  */
 
 import { Platform } from 'react-native';
 import { useInstallStore } from '../store/useInstallStore';
+import { isIosSafari, isStandaloneDisplay } from './offline-core';
 
-/**
- * Initialize the install prompt listener.
- * Call this once at app boot on web.
- */
-export function initInstallPromptListener(): void {
-  if (Platform.OS !== 'web') return;
+const IOS_HINT_KEY = 'memora:install:ios-hint-dismissed';
+let installListenerStarted = false;
 
-  // Listen for beforeinstallprompt
-  window.addEventListener('beforeinstallprompt', (e: Event) => {
-    useInstallStore.getState().setDeferredPrompt(e);
-  });
-
-  // Listen for app installed
-  window.addEventListener('appinstalled', () => {
-    useInstallStore.getState().setInstalled(true);
-    // Persist the flag so the Offline screen shows the installed state
-    // across sessions (fallback signal for promptInstall()).
-    import('../store/useSettingsStore').then(({ useSettingsStore }) =>
-      useSettingsStore.getState().update({ pwaInstalled: true })
-    );
-  });
-
-  // Check if already in standalone mode
-  if (window.matchMedia('(display-mode: standalone)').matches) {
-    useInstallStore.getState().setInstalled(true);
+function readHintDismissed(): boolean {
+  try {
+    return window.localStorage.getItem(IOS_HINT_KEY) === '1';
+  } catch {
+    return false;
   }
 }
 
-/**
- * Register the service worker lazily — called when the user
- * opens Offline Settings or toggles Offline Study on.
- */
-export async function registerServiceWorker(): Promise<void> {
-  if (Platform.OS !== 'web') return;
+function displayModes(): Partial<Record<'standalone' | 'fullscreen' | 'minimal-ui', boolean>> {
+  return {
+    standalone: window.matchMedia('(display-mode: standalone)').matches,
+    fullscreen: window.matchMedia('(display-mode: fullscreen)').matches,
+    'minimal-ui': window.matchMedia('(display-mode: minimal-ui)').matches,
+  };
+}
 
-  if ('serviceWorker' in navigator) {
-    try {
-      const registration = await navigator.serviceWorker.register('/sw.js');
-      console.log('[SW] Registered:', registration.scope);
-    } catch (err) {
-      console.error('[SW] Registration failed:', err);
+function currentInstallState(): { installed: boolean; iosSafari: boolean } {
+  const navigatorWithStandalone = navigator as Navigator & { standalone?: boolean };
+  return {
+    installed: isStandaloneDisplay({
+      displayModes: displayModes(),
+      navigatorStandalone: navigatorWithStandalone.standalone,
+      referrer: document.referrer,
+    }),
+    iosSafari: isIosSafari(navigator.userAgent, navigator.maxTouchPoints),
+  };
+}
+
+function refreshInstallState(): void {
+  const state = currentInstallState();
+  useInstallStore.getState().setInstalled(state.installed);
+  useInstallStore.getState().setIosSafari(state.iosSafari);
+  useInstallStore.getState().setHintDismissed(readHintDismissed());
+}
+
+/**
+ * Initialize the install listener once. Called at app boot on web; repeated
+ * root renders or startup retries must not stack duplicate listeners.
+ */
+export function initInstallPromptListener(): void {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+  if (installListenerStarted) return;
+  installListenerStarted = true;
+
+  refreshInstallState();
+
+  window.addEventListener('beforeinstallprompt', (event: Event) => {
+    if (currentInstallState().installed) return;
+    useInstallStore.getState().setDeferredPrompt(event);
+  });
+
+  window.addEventListener('appinstalled', () => {
+    useInstallStore.getState().setInstalled(true);
+  });
+
+  // An installed window can be moved to a tab (and vice versa) without a
+  // reload. Re-read the display mode when it becomes visible or changes.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshInstallState();
+  });
+  for (const mode of ['standalone', 'fullscreen', 'minimal-ui']) {
+    const query = window.matchMedia(`(display-mode: ${mode})`);
+    if (typeof query.addEventListener === 'function') {
+      query.addEventListener('change', refreshInstallState);
+    } else {
+      query.addListener(refreshInstallState);
     }
   }
 }
 
-/**
- * Turn offline caching back off: unregister the worker and drop its caches so
- * the toggle is reversible and an old cache can't keep serving stale bundles.
- */
-export async function unregisterServiceWorker(): Promise<void> {
-  if (Platform.OS !== 'web') return;
-
-  if ('serviceWorker' in navigator) {
-    const registrations = await navigator.serviceWorker.getRegistrations();
-    await Promise.all(registrations.map((registration) => registration.unregister()));
+export function dismissIosInstallHint(): void {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(IOS_HINT_KEY, '1');
+  } catch {
+    // A refused localStorage write must not hide the hint only for this frame
+    // while pretending the choice will survive.
   }
-
-  if (typeof caches !== 'undefined') {
-    const keys = await caches.keys();
-    await Promise.all(
-      keys.filter((key) => key.startsWith('memory-')).map((key) => caches.delete(key))
-    );
-  }
+  useInstallStore.getState().setHintDismissed(true);
 }
 
-/**
- * Check if the browser supports PWA installation.
- */
-export function canInstallPWA(): boolean {
-  if (Platform.OS !== 'web') return false;
-  const store = useInstallStore.getState();
-  return !!store.deferredPrompt && !store.installed;
-}
+/** The only browser state in which an in-page prompt button is honest. */

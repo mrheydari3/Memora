@@ -67,18 +67,93 @@ export function emptyMemory(now: Date = new Date()): Memory {
   };
 }
 
-function toCard(memory: Memory): Card {
+const MEMORY_STATES: MemoryState[] = ['New', 'Learning', 'Review', 'Relearning'];
+
+function finite(value: unknown, fallback = 0): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function nonNegativeInt(value: unknown, fallback = 0): number {
+  return Math.max(0, Math.round(finite(value, fallback)));
+}
+
+function validDate(value: unknown): Date | null {
+  if (typeof value !== 'string') return null;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date : null;
+}
+
+/**
+ * Coerce a persisted record into something FSRS can accept. Valid historical
+ * parameters pass through unchanged; only corrupt fields are repaired.
+ */
+export function sanitizeMemory(memory: Memory, now: Date = new Date()): Memory {
+  let state: MemoryState = MEMORY_STATES.includes(memory.state) ? memory.state : 'New';
+  let stability = Math.max(0, finite(memory.stability));
+  let difficulty = Math.max(0, finite(memory.difficulty));
+  let due = validDate(memory.due) ?? now;
+  let lastReview = validDate(memory.lastReview);
+  let learningSteps = nonNegativeInt(memory.learningSteps);
+
+  // A non-New card without a positive stability/difficulty cannot be fed to
+  // FSRS. It is not a valid historical record; start it as a New card.
+  if (state !== 'New' && (stability <= 0 || difficulty <= 0)) {
+    state = 'New';
+    stability = 0;
+    difficulty = 0;
+    due = now;
+    lastReview = null;
+    learningSteps = 0;
+  }
+  if (state === 'New') {
+    stability = 0;
+    difficulty = 0;
+    due = now;
+    lastReview = null;
+    learningSteps = 0;
+  } else {
+    difficulty = Math.min(10, Math.max(1, difficulty));
+  }
+
+  const lastRating =
+    memory.lastRating === 1 || memory.lastRating === 2 || memory.lastRating === 3 || memory.lastRating === 4
+      ? memory.lastRating
+      : null;
+  const introducedAt = validDate(memory.introducedAt);
+
   return {
-    due: new Date(memory.due),
-    stability: memory.stability,
-    difficulty: memory.difficulty,
-    elapsed_days: memory.elapsedDays,
-    scheduled_days: memory.scheduledDays,
-    reps: memory.reps,
-    lapses: memory.lapses,
-    state: STATE_TO_ENUM[memory.state] as Card['state'],
-    last_review: memory.lastReview ? new Date(memory.lastReview) : undefined,
-    learning_steps: memory.learningSteps,
+    ...memory,
+    due: due.toISOString(),
+    stability,
+    difficulty,
+    elapsedDays: nonNegativeInt(memory.elapsedDays),
+    scheduledDays: nonNegativeInt(memory.scheduledDays),
+    reps: nonNegativeInt(memory.reps),
+    lapses: nonNegativeInt(memory.lapses),
+    state,
+    lastReview: lastReview ? lastReview.toISOString() : null,
+    learningSteps,
+    exposures: nonNegativeInt(memory.exposures),
+    correct: nonNegativeInt(memory.correct),
+    wrong: nonNegativeInt(memory.wrong),
+    introducedAt: introducedAt ? introducedAt.toISOString() : null,
+    lastRating,
+  };
+}
+
+function toCard(memory: Memory, now: Date = new Date()): Card {
+  const safe = sanitizeMemory(memory, now);
+  return {
+    due: new Date(safe.due),
+    stability: safe.stability,
+    difficulty: safe.difficulty,
+    elapsed_days: safe.elapsedDays,
+    scheduled_days: safe.scheduledDays,
+    reps: safe.reps,
+    lapses: safe.lapses,
+    state: STATE_TO_ENUM[safe.state] as Card['state'],
+    last_review: safe.lastReview ? new Date(safe.lastReview) : undefined,
+    learning_steps: safe.learningSteps,
   };
 }
 
@@ -103,14 +178,28 @@ export function rateMemory(
   rating: Rating,
   now: Date = new Date()
 ): { memory: Memory; log: ReviewLog } {
-  const result = scheduler.next(toCard(memory), now, RATING_ENUM[rating]);
+  const safe = sanitizeMemory(memory, now);
+  let result: { card: Card; log: ReviewLog };
+  try {
+    result = scheduler.next(toCard(safe, now), now, RATING_ENUM[rating]) as {
+      card: Card;
+      log: ReviewLog;
+    };
+  } catch {
+    // The sanitized record should be acceptable; this protects an older or
+    // unexpectedly shaped record from taking the session down.
+    result = scheduler.next(toCard(emptyMemory(now), now), now, RATING_ENUM[rating]) as {
+      card: Card;
+      log: ReviewLog;
+    };
+  }
   const next: Memory = {
-    ...memory,
+    ...safe,
     ...fromCard(result.card),
-    exposures: memory.exposures + 1,
-    introducedAt: memory.introducedAt ?? now.toISOString(),
-    correct: memory.correct + (rating === 1 ? 0 : 1),
-    wrong: memory.wrong + (rating === 1 ? 1 : 0),
+    exposures: safe.exposures + 1,
+    introducedAt: safe.introducedAt ?? now.toISOString(),
+    correct: safe.correct + (rating === 1 ? 0 : 1),
+    wrong: safe.wrong + (rating === 1 ? 1 : 0),
     lastRating: rating,
   };
   return { memory: next, log: result.log };
@@ -132,28 +221,42 @@ function formatInterval(seconds: number): string {
 /** "Due in" label measured from `now`, matching production's preview format. */
 export function formatDueIn(due: string, now: Date = new Date()): string {
   const diff = (new Date(due).getTime() - now.getTime()) / 1000;
+  if (!Number.isFinite(diff)) return '—';
   if (diff <= 60) return '<1m';
   return formatInterval(diff);
 }
 
 /** The four interval previews a review card shows before the learner chooses. */
 export function intervalPreviews(memory: Memory, now: Date = new Date()): Preview[] {
-  const preview = scheduler.repeat(toCard(memory), now) as unknown as Record<
-    number,
-    { card: Card; log: ReviewLog } | undefined
-  >;
-  return ([1, 2, 3, 4] as Rating[]).map((rating) => {
-    const entry = preview[RATING_ENUM[rating]];
-    const due = entry?.card?.due ?? now;
-    return { rating, label: formatDueIn(due.toISOString(), now), due: due.toISOString() };
-  });
+  try {
+    const preview = scheduler.repeat(toCard(memory, now), now) as unknown as Record<
+      number,
+      { card: Card; log: ReviewLog } | undefined
+    >;
+    return ([1, 2, 3, 4] as Rating[]).map((rating) => {
+      const entry = preview[RATING_ENUM[rating]];
+      const due = entry?.card?.due ?? now;
+      return { rating, label: formatDueIn(due.toISOString(), now), due: due.toISOString() };
+    });
+  } catch {
+    return ([1, 2, 3, 4] as Rating[]).map((rating) => ({
+      rating,
+      label: '—',
+      due: now.toISOString(),
+    }));
+  }
 }
 
 /** Current recall probability 0–1, or null for a card that was never reviewed. */
 export function retrievability(memory: Memory, now: Date = new Date()): number | null {
-  if (memory.state === 'New' || memory.stability <= 0) return null;
-  const value = scheduler.get_retrievability(toCard(memory), now, false);
-  return Number.isFinite(value) ? value : null;
+  const safe = sanitizeMemory(memory, now);
+  if (safe.state === 'New' || safe.stability <= 0) return null;
+  try {
+    const value = scheduler.get_retrievability(toCard(safe, now), now, false);
+    return Number.isFinite(value) ? value : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -173,12 +276,14 @@ export function isMastered(memory: Memory | undefined): boolean {
 
 export function isDue(memory: Memory | undefined, now: Date = new Date()): boolean {
   if (!memory || memory.state === 'New') return false;
-  return new Date(memory.due).getTime() <= now.getTime();
+  const due = new Date(memory.due).getTime();
+  return Number.isFinite(due) && due <= now.getTime();
 }
 
 export function isOverdue(memory: Memory | undefined, now: Date = new Date()): boolean {
   if (!memory || memory.state === 'New') return false;
-  return new Date(memory.due).getTime() < startOfLocalDay(now);
+  const due = new Date(memory.due).getTime();
+  return Number.isFinite(due) && due < startOfLocalDay(now);
 }
 
 export function startOfLocalDay(value: Date | number): number {

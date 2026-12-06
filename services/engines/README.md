@@ -16,8 +16,9 @@ the same logic.
 | `format.ts` | Local dates and stable event ids. |
 | `types.ts` | The shared state, memory and step types. |
 
-Source of truth for behaviour: `prototype/memora-v4/src/lib/`. A behaviour change belongs in both
-places until the prototype is retired, so the reference and production cannot drift.
+Source of truth for behaviour: this directory. `prototype/memora-v4/` is a frozen Stage One
+reference, excluded from the root TypeScript, test and build graph; changes are not mirrored back
+into it. See `prototype/README.md`.
 
 ## Invariants the tests pin
 

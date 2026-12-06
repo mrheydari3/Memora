@@ -1,8 +1,9 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../store/useLearningStore';
 import { pushOnce } from '../services/navigation';
+import { SessionConflict, type SessionConflictAction } from '../components/SessionConflict';
 import { getWord } from '../services/engines/curriculum';
 import { weakWordIds } from '../services/engines/session';
 import { overview } from '../services/engines/stats';
@@ -22,6 +23,8 @@ export default function DifficultScreen() {
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
   const startPractice = useLearningStore((store) => store.startPractice);
+  const discard = useLearningStore((store) => store.discard);
+  const [conflict, setConflict] = useState(false);
 
   useEffect(() => {
     if (!loaded) void load();
@@ -32,13 +35,30 @@ export default function DifficultScreen() {
     .map((id) => getWord(id))
     .filter((word): word is NonNullable<typeof word> => Boolean(word));
 
-  const begin = () => {
+  const launch = () => {
     if (startPractice('difficult', state.prefs.level)) pushOnce(router, '/session');
+  };
+
+  const begin = () => {
+    if (state.session) setConflict(true);
+    else launch();
+  };
+
+  const resolveConflict = (action: SessionConflictAction) => {
+    setConflict(false);
+    if (action === 'resume') pushOnce(router, '/session');
+    else if (action === 'start') {
+      discard();
+      launch();
+    } else if (action === 'discard') discard();
   };
 
   return (
     <V4Screen title="Difficult words" back maxWidth={760}>
       <View style={{ paddingTop: 8, gap: 16 }}>
+        {conflict && state.session ? (
+          <SessionConflict session={state.session} onAction={resolveConflict} startLabel="Start Difficult Words" />
+        ) : null}
         {words.length === 0 ? (
           <EmptyPanel
             title="No difficult words yet"

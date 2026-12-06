@@ -37,26 +37,38 @@ const bodyText = (page: import('@playwright/test').Page) =>
 const splashCount = (page: import('@playwright/test').Page) =>
   page.locator('[aria-label="Loading Memora"]').count();
 
-test('the document ships the designed boot screen', async ({ request }) => {
+test('the document ships neutral boot copy and no fixed hold', async ({ request }) => {
   const response = await request.get(`${base}/`);
   expect(response.ok()).toBeTruthy();
   const html = await response.text();
   expect(html).toContain('id="boot-splash"');
-  expect(html).not.toContain('class="boot-logo"');
   expect(html).toContain('class="boot-wordmark"');
-  expect(html).toContain('data-boot-delay="2600"');
-  expect(html).toContain('Pre-flight Verification');
+  expect(html).toContain('Opening your local library');
   expect(html).toContain('aria-label="Loading Memora"');
+
+  // BUG-33: no predetermined success diagnostics, stale version, or timer.
+  expect(html).not.toContain('data-boot-delay');
+  expect(html).not.toContain('Pre-flight Verification');
+  expect(html).not.toContain('Neural baseline');
+  expect(html).not.toContain('21-Param Matrix');
+  expect(html).not.toContain('On-device · 0ms');
+  expect(html).not.toContain('SYSTEM v3.2.0');
+  expect(html).not.toContain('PASSED');
+  expect(html).not.toContain('navigator.webdriver');
 });
 
-test('the launch screen holds long enough to read before leaving', async ({ page }) => {
-  await page.goto(`${base}/home?boot=1`, { waitUntil: 'commit' });
+test('the launch screen leaves when the app reports ready', async ({ page }) => {
+  await page.goto(`${base}/home`, { waitUntil: 'commit' });
   const splash = page.locator('#boot-splash');
 
   await expect(splash).toBeVisible();
-  await page.waitForTimeout(900);
-  await expect(splash).toBeVisible();
-  await expect.poll(() => splash.count(), { timeout: 6_000 }).toBe(0);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.memoraReady), {
+      timeout: 8_000,
+      intervals: [50],
+    })
+    .toBe('true');
+  await expect.poll(() => splash.count(), { timeout: 2_000 }).toBe(0);
 });
 
 test('the first tab mounts under 4× CPU and the splash leaves', async ({ page, context }) => {
@@ -68,7 +80,7 @@ test('the first tab mounts under 4× CPU and the splash leaves', async ({ page, 
   // The route body is what never appeared: without it the splash has nothing
   // to hand over to, so this is the assertion that matters.
   await expect.poll(() => bodyText(page), { timeout: 30_000, intervals: [250] }).not.toBe('');
-  expect(await bodyText(page)).toMatch(/Your decks|cards due|No decks yet/i);
+  expect(await bodyText(page)).toContain('Search 6,080 words');
 
   await expect.poll(() => splashCount(page), { timeout: 20_000, intervals: [250] }).toBe(0);
 });

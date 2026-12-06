@@ -1,6 +1,8 @@
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
+import { useTextScale } from '../../hooks/useTextScale';
 import { pushOnce } from '../../services/navigation';
 import { LEVELS, getLesson, getLevel, toneForLevel } from '../../services/engines/curriculum';
 import { count, percent } from '../../services/engines/format';
@@ -24,6 +26,7 @@ import {
 } from '../../components/v4';
 
 export default function LevelScreen() {
+  const { largeText } = useTextScale();
   const { code } = useLocalSearchParams<{ code: string }>();
   const router = useRouter();
   const state = useLearningStore((store) => store.state);
@@ -31,8 +34,11 @@ export default function LevelScreen() {
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
 
+  useEffect(() => {
+    if (!loaded) void load();
+  }, [loaded, load]);
+
   if (!loaded) {
-    void load();
     return (
       <V4Screen title="Level" back>
         <AppText variant="body" tone="muted">
@@ -100,8 +106,16 @@ export default function LevelScreen() {
             const done = unit.lessons.filter((lesson) => state.lessons[lesson.id]?.completedAt).length;
             return (
               <Pane key={unit.id} style={{ gap: 10 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                  <View style={{ gap: 2 }}>
+                <View
+                  style={{
+                    flexDirection: largeText ? 'column' : 'row',
+                    flexWrap: 'wrap',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    alignItems: largeText ? 'flex-start' : undefined,
+                  }}
+                >
+                  <View style={{ gap: 2, flex: 1, minWidth: 0 }}>
                     <AppText variant="body" weight="semibold">
                       {unit.name}
                     </AppText>

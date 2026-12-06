@@ -32,7 +32,7 @@ function deriveRoutes(dir: string, root: string, out: string[]): string[] {
       continue;
     }
     if (!/\.tsx?$/.test(entry.name) || entry.name.includes('.test.')) continue;
-    if (entry.name.startsWith('_layout') || entry.name === '+html.tsx') continue;
+    if (entry.name.startsWith('_layout')) continue;
     if (entry.name === '+not-found.tsx') {
       out.push('*');
       continue;

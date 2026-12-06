@@ -30,8 +30,8 @@ import {
   shuffle,
   type Rng,
 } from './exercises';
-import { eventId, localDateKey } from './format';
-import { emptyMemory, isDue, isOverdue, rateMemory } from './memory';
+import { eventId, localDateKey, startOfDay } from './format';
+import { emptyMemory, isDue, isOverdue, rateMemory, sanitizeMemory } from './memory';
 import { answerMatches } from './persian';
 import type {
   ActiveSession,
@@ -43,6 +43,7 @@ import type {
   Rating,
   SessionResult,
   Step,
+  StudyEntry,
   VocabWord,
 } from './types';
 
@@ -94,7 +95,7 @@ export function evaluateText(step: Step, typed: string): boolean {
     const value = typed.trim();
     const option =
       step.options.find((candidate) => candidate.id === value) ??
-      step.options.find((candidate) => candidate.text === value);
+      step.options.find((candidate) => answerMatches(value, candidate.text));
     return option?.correct ?? false;
   }
   return false;
@@ -110,6 +111,7 @@ function sessionBase(input: {
   now: Date;
   mode?: PracticeMode;
   lessonId?: string;
+  scope?: LevelCode | 'ALL';
 }): ActiveSession {
   const total = Math.max(
     1,
@@ -120,12 +122,16 @@ function sessionBase(input: {
     kind: input.kind,
     ...(input.mode ? { mode: input.mode } : {}),
     ...(input.lessonId ? { lessonId: input.lessonId } : {}),
+    ...(input.scope ? { scope: input.scope } : {}),
     label: input.label,
     steps: input.steps,
     index: 0,
     answers: [],
     total,
     startedAt: input.now.toISOString(),
+    activeMs: 0,
+    activeSince: input.now.toISOString(),
+    activeIntervals: [],
     revealed: false,
     feedback: null,
     done: 0,
@@ -154,14 +160,54 @@ export function buildLessonSession(lessonId: string, now: Date = new Date()): Ac
 /** Every introduced word that is due, soonest first. */
 export function reviewQueue(state: AppState, now: Date = new Date()): string[] {
   return Object.entries(state.memory)
-    .filter(([, memory]) => memory.introducedAt !== null && isDue(memory, now))
+    .filter(
+      ([wordId, memory]) =>
+        Boolean(getWord(wordId)) && memory.introducedAt !== null && isDue(memory, now)
+    )
     .sort((a, b) => Date.parse(a[1].due) - Date.parse(b[1].due))
     .map(([wordId]) => wordId);
 }
 
-export function buildReviewSession(state: AppState, now: Date = new Date()): ActiveSession | null {
+export type ReviewPlan = {
+  /** Every known word that is due right now. */
+  due: number;
+  overdue: number;
+  /** The configured day-level allowance. */
+  limit: number;
+  /** Scheduled reviews already recorded on this local day. */
+  used: number;
+  /** What remains of the daily allowance. */
+  allowance: number;
+  /** The quiz size the Review screen and the builder both use. */
+  sessionSize: number;
+  /** The exact due ids for this session. */
+  ids: string[];
+};
+
+/** One source for the displayed count, the button and the built session. */
+export function reviewPlan(state: AppState, now: Date = new Date()): ReviewPlan {
+  const queue = reviewQueue(state, now);
   const limit = Math.max(1, state.prefs.dailyReviewLimit);
-  const ids = reviewQueue(state, now).slice(0, limit);
+  const today = localDateKey(now);
+  const used = state.reviews.filter(
+    (review) => review.source === 'review' && localDateKey(review.at) === today
+  ).length;
+  const allowance = Math.max(0, limit - used);
+  const sessionSize = Math.min(queue.length, allowance);
+  const overdue = queue.filter((wordId) => isOverdue(state.memory[wordId], now)).length;
+  return {
+    due: queue.length,
+    overdue,
+    limit,
+    used,
+    allowance,
+    sessionSize,
+    ids: queue.slice(0, sessionSize),
+  };
+}
+
+export function buildReviewSession(state: AppState, now: Date = new Date()): ActiveSession | null {
+  const ids = reviewPlan(state, now).ids;
   if (ids.length === 0) return null;
   const steps: Step[] = ids.map((wordId) => ({ kind: 'rate', wordId }));
   return sessionBase({
@@ -276,6 +322,7 @@ export function buildPracticeSession(
     id: eventId('practice', now),
     kind: 'practice',
     mode,
+    scope,
     label: PRACTICE_LABELS_TITLE[mode],
     steps,
     now,
@@ -311,7 +358,7 @@ function recordAnswer(
   now: Date,
   scored: boolean
 ): MemoryUpdate {
-  const current = memory ?? emptyMemory(now);
+  const current = sanitizeMemory(memory ?? emptyMemory(now), now);
   const firstIntroduction = current.introducedAt === null;
   const base: Memory = {
     ...current,
@@ -320,7 +367,19 @@ function recordAnswer(
     correct: current.correct + (correct ? 1 : 0),
     wrong: current.wrong + (correct ? 0 : 1),
   };
-  if (!scored) return { memory: base, firstIntroduction };
+  if (!scored) {
+    // Practice is exposure, not introduction: it may update its own counters
+    // but never assigns introducedAt or touches an FSRS field.
+    return {
+      memory: {
+        ...current,
+        exposures: current.exposures + 1,
+        correct: current.correct + (correct ? 1 : 0),
+        wrong: current.wrong + (correct ? 0 : 1),
+      },
+      firstIntroduction: false,
+    };
+  }
 
   const rating: Rating = correct ? 3 : 1;
   const scheduled = rateMemory(base, rating, now);
@@ -382,6 +441,7 @@ export function submitAnswer(
   if (!session || session.finished) return state;
   const step = currentStep(session);
   if (!step) return state;
+  if (!getWord(step.wordId)) return discardSession(state);
   if (step.kind === 'intro' || step.kind === 'match' || step.kind === 'rate') return state;
   // One answer per step: a double tap cannot credit or penalise twice.
   if (session.feedback || session.answers.some((answer) => answer.stepIndex === session.index)) {
@@ -437,19 +497,19 @@ export function submitAnswer(
   return withAnswer(next, answers, [{ wordId: step.wordId, memory: update.memory }]);
 }
 
-export function continueSession(state: AppState): AppState {
+export function continueSession(state: AppState, now: Date = new Date()): AppState {
   const session = state.session;
   if (!session || session.finished) return state;
   const step = currentStep(session);
   if (!step) return state;
 
   if (session.feedback) {
-    return advance(state, { ...session, feedback: null });
+    return advance(state, { ...session, feedback: null }, now);
   }
   if (step.kind === 'intro') {
     // An introduction is unscored: advancing it must not move the scored
     // counter, or the bar reaches 12 of 12 before the first answer.
-    return advance(state, session);
+    return advance(state, session, now);
   }
   if (step.kind === 'rate') {
     // A review step is shown, then revealed, then rated — never skipped.
@@ -460,7 +520,7 @@ export function continueSession(state: AppState): AppState {
   return state;
 }
 
-function advance(state: AppState, session: ActiveSession): AppState {
+function advance(state: AppState, session: ActiveSession, now: Date = new Date()): AppState {
   const nextIndex = session.index + 1;
   const finished = nextIndex >= session.steps.length;
   const next: ActiveSession = {
@@ -471,7 +531,7 @@ function advance(state: AppState, session: ActiveSession): AppState {
     finished,
   };
   const nextState: AppState = { ...state, session: next };
-  return finished ? finishSession(nextState, next) : nextState;
+  return finished ? finishSession(nextState, next, now) : nextState;
 }
 
 export function submitMatchRound(
@@ -483,6 +543,7 @@ export function submitMatchRound(
   if (!session || session.finished) return state;
   const step = currentStep(session);
   if (!step || step.kind !== 'match') return state;
+  if (results.some((result) => !getWord(result.wordId))) return discardSession(state);
   if (session.answers.some((answer) => answer.stepIndex === session.index)) return state;
 
   const scored = session.kind !== 'practice';
@@ -537,7 +598,7 @@ export function submitMatchRound(
     },
   };
   const withMemory = withAnswer(next, answers, updates);
-  return advance(withMemory, withMemory.session as ActiveSession);
+  return advance(withMemory, withMemory.session as ActiveSession, now);
 }
 
 export function revealAnswer(state: AppState): AppState {
@@ -556,6 +617,7 @@ export function rateReview(state: AppState, rating: Rating, now: Date = new Date
   const step = currentStep(session);
   // Rating before the answer is revealed would be guessing, not recall.
   if (!step || step.kind !== 'rate' || !session.revealed) return state;
+  if (!getWord(step.wordId)) return discardSession(state);
 
   const before = state.memory[step.wordId] ?? emptyMemory(now);
   const after = { ...rateMemory(before, rating, now).memory, lastRating: rating };
@@ -594,7 +656,7 @@ export function rateReview(state: AppState, rating: Rating, now: Date = new Date
       revealed: false,
     },
   };
-  return advance(next, next.session as ActiveSession);
+  return advance(next, next.session as ActiveSession, now);
 }
 
 export function undoLastReview(state: AppState): AppState {
@@ -640,9 +702,117 @@ export function undoLastReview(state: AppState): AppState {
   return next;
 }
 
-export function pauseSession(state: AppState): AppState {
-  // The session already lives in persisted state; pausing only leaves the screen.
-  return state;
+function appendActiveInterval(
+  intervals: { start: string; end: string }[],
+  start: string,
+  end: string
+): { start: string; end: string }[] {
+  const last = intervals.at(-1);
+  if (last && Date.parse(last.end) === Date.parse(start)) {
+    return [...intervals.slice(0, -1), { start: last.start, end }];
+  }
+  return [...intervals, { start, end }];
+}
+
+/** Close the open active interval at `now` and start a new one. */
+export function noteSessionActivity(state: AppState, now: Date = new Date()): AppState {
+  const session = state.session;
+  if (!session || session.finished || !session.activeSince) return state;
+  const start = Date.parse(session.activeSince);
+  const end = now.getTime();
+  if (!Number.isFinite(start) || end <= start) return state;
+  const interval = { start: session.activeSince, end: now.toISOString() };
+  return {
+    ...state,
+    session: {
+      ...session,
+      activeMs: (session.activeMs ?? 0) + (end - start),
+      activeSince: now.toISOString(),
+      activeIntervals: appendActiveInterval(session.activeIntervals ?? [], interval.start, interval.end),
+    },
+  };
+}
+
+/** Stop the active clock while leaving the persisted session untouched. */
+export function pauseSession(state: AppState, now: Date = new Date()): AppState {
+  const active = noteSessionActivity(state, now);
+  const session = active.session;
+  if (!session || !session.activeSince) return active;
+  return { ...active, session: { ...session, activeSince: null } };
+}
+
+/** Restart the active clock after a resume; never counts the gap before it. */
+export function resumeSession(state: AppState, now: Date = new Date()): AppState {
+  const session = state.session;
+  if (!session || session.finished || session.activeSince) return state;
+  return { ...state, session: { ...session, activeSince: now.toISOString() } };
+}
+
+/** Study time excludes paused/background gaps. */
+export function sessionActiveMs(session: ActiveSession, now: Date = new Date()): number {
+  let total = Math.max(0, session.activeMs ?? 0);
+  if (session.activeSince) {
+    const start = Date.parse(session.activeSince);
+    if (Number.isFinite(start)) total += Math.max(0, now.getTime() - start);
+  }
+  return total;
+}
+
+/** One study-log entry per local day touched by the session's active time. */
+export function sessionStudyEntries(
+  session: ActiveSession,
+  now: Date = new Date()
+): StudyEntry[] {
+  const intervals = [...(session.activeIntervals ?? [])];
+  if (session.activeSince) {
+    const start = Date.parse(session.activeSince);
+    if (Number.isFinite(start) && now.getTime() > start) {
+      intervals.push({ start: session.activeSince, end: now.toISOString() });
+    }
+  }
+
+  if (intervals.length === 0) {
+    const ms = Math.max(0, session.activeMs ?? 0);
+    return [
+      {
+        at: new Date(now.getTime() - ms).toISOString(),
+        kind: session.kind,
+        ms,
+        items: session.answers.length,
+      },
+    ];
+  }
+
+  const days = new Map<string, { at: string; ms: number }>();
+  for (const interval of intervals) {
+    const start = Date.parse(interval.start);
+    const end = Date.parse(interval.end);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue;
+    let cursor = start;
+    while (cursor < end) {
+      const nextDay = startOfDay(cursor).getTime() + 86_400_000;
+      const sliceEnd = Math.min(end, nextDay);
+      const key = localDateKey(cursor);
+      const day = days.get(key);
+      days.set(key, {
+        at: day?.at ?? new Date(cursor).toISOString(),
+        ms: (day?.ms ?? 0) + (sliceEnd - cursor),
+      });
+      cursor = sliceEnd;
+    }
+  }
+
+  const entries = [...days.entries()].map(([, day]) => ({
+    at: day.at,
+    kind: session.kind,
+    ms: day.ms,
+    items: 0,
+  }));
+  if (entries.length === 0) {
+    return [{ at: now.toISOString(), kind: session.kind, ms: 0, items: session.answers.length }];
+  }
+  entries[entries.length - 1].items = session.answers.length;
+  return entries;
 }
 
 export function discardSession(state: AppState): AppState {
@@ -650,7 +820,8 @@ export function discardSession(state: AppState): AppState {
 }
 
 function finishSession(state: AppState, session: ActiveSession, now: Date = new Date()): AppState {
-  const durationMs = Math.max(0, now.getTime() - Date.parse(session.startedAt));
+  const studyEntries = sessionStudyEntries(session, now);
+  const durationMs = studyEntries.reduce((sum, entry) => sum + entry.ms, 0);
   const words = new Map<string, boolean>();
   for (const answer of session.answers) {
     words.set(answer.wordId, (words.get(answer.wordId) ?? true) && answer.correct);
@@ -706,24 +877,15 @@ function finishSession(state: AppState, session: ActiveSession, now: Date = new 
     lastResult: result,
     lessons,
     practice,
-    studyLog: [
-      ...state.studyLog,
-      { at: now.toISOString(), kind: session.kind, ms: durationMs, items: session.answers.length },
-    ],
+    studyLog: [...state.studyLog, ...studyEntries],
   };
 }
 
 // ---- Queries ----------------------------------------------------------------
 
 export function dueCount(state: AppState, now: Date = new Date()): number {
-  return Object.values(state.memory).filter(
-    (memory) => memory.introducedAt !== null && isDue(memory, now)
-  ).length;
-}
-
-export function overdueCount(state: AppState, now: Date = new Date()): number {
-  return Object.values(state.memory).filter(
-    (memory) => memory.introducedAt !== null && isOverdue(memory, now)
+  return Object.entries(state.memory).filter(
+    ([wordId, memory]) => Boolean(getWord(wordId)) && memory.introducedAt !== null && isDue(memory, now)
   ).length;
 }
 
@@ -746,7 +908,7 @@ export function nextLessonId(state: AppState, code?: LevelCode): string | null {
 export function weakWordIds(state: AppState, limit = WEAK_LIMIT): string[] {
   return Object.entries(state.memory)
     .flatMap(([wordId, memory]) => {
-      if (!memory.introducedAt) return [];
+      if (!memory.introducedAt || !getWord(wordId)) return [];
       const mistakes = state.mistakes.filter((entry) => entry.wordId === wordId).length;
       const score = memory.lapses * 2 + memory.wrong + mistakes * 1.5;
       return score > 0 ? [{ wordId, score }] : [];

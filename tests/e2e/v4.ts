@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { ALL_WORDS } from '../../services/engines/curriculum';
 
 /**
  * Deterministic v4 learning seed for the rewritten Phase 4 e2e suite.
@@ -22,6 +23,8 @@ export type SeededResult = {
 };
 
 export type V4SeedOptions = {
+  /** Stored CEFR level preference. */
+  level?: 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
   /** Number of words already introduced. */
   introduced?: number;
   /** Number of introduced words due right now. */
@@ -30,6 +33,12 @@ export type V4SeedOptions = {
   overdue?: number;
   /** Recorded review events, spread across the last week. */
   reviews?: number;
+  /** Review events already recorded today, for the day-level allowance. */
+  todayReviews?: number;
+  /** Lesson review events, which must not count as scheduled reviews. */
+  lessonReviews?: number;
+  /** Configured daily scheduled-review allowance. */
+  dailyReviewLimit?: number;
   /** Put every review this many days ago (for the inactive state). */
   reviewDaysAgo?: number;
   /** Words counted as introduced today for the daily goal. */
@@ -66,9 +75,14 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
   const due = options.due ?? 4;
   const overdue = Math.min(options.overdue ?? due, due);
   const reviews = options.reviews ?? 28;
+  const todayReviews = options.todayReviews ?? 0;
+  const lessonReviews = options.lessonReviews ?? 0;
   const reviewDaysAgo = options.reviewDaysAgo ?? 0;
   const weak = options.weak ?? 0;
-  const ids = Array.from({ length: introduced }, (_, index) => `en-a1-${String(index + 1).padStart(4, '0')}`);
+  // Use the real curriculum order so a >586-word history spans levels instead
+  // of naming ids that do not exist. The first 40 ids are the A1 words the
+  // older fixtures already used.
+  const ids = ALL_WORDS.slice(0, Math.min(introduced, ALL_WORDS.length)).map((word) => word.id);
 
   const memory: Record<string, ReturnType<typeof memoryRecord>> = {};
   ids.forEach((id, index) => {
@@ -78,17 +92,35 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
     memory[id] = memoryRecord(now, dueAt, index < weak);
   });
 
-  const reviewEvents =
-    reviews > 0
+  const todayReviewEvents = Array.from({ length: todayReviews }, (_, index) => ({
+    id: `seed-review-today-${index}`,
+    wordId: ids[index % Math.max(1, ids.length)] ?? 'en-a1-0001',
+    at: new Date(now - index * 1000).toISOString(),
+    rating: 3,
+    correct: true,
+    source: 'review',
+  }));
+  const reviewEvents = [
+    ...todayReviewEvents,
+    ...Array.from({ length: lessonReviews }, (_, index) => ({
+      id: `seed-lesson-review-${index}`,
+      wordId: ids[index % Math.max(1, ids.length)] ?? 'en-a1-0001',
+      at: new Date(now - index * 1000).toISOString(),
+      rating: 3,
+      correct: true,
+      source: 'lesson',
+    })),
+    ...(reviews > 0
       ? Array.from({ length: reviews }, (_, index) => ({
           id: `seed-review-${index}`,
-          wordId: ids[index % ids.length],
+          wordId: ids[index % Math.max(1, ids.length)] ?? 'en-a1-0001',
           at: new Date(now - (reviewDaysAgo + (index % 7)) * DAY).toISOString(),
           rating: 3,
           correct: index % 9 !== 0,
           source: 'review',
         }))
-      : [];
+      : []),
+  ];
 
   const lessons = Object.fromEntries(
     Array.from({ length: 8 }, (_, index) => {
@@ -124,9 +156,9 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
       version: 1,
       scenario: 'live',
       prefs: {
-        level: 'A1',
+        level: options.level ?? 'A1',
         dailyNewGoal: 20,
-        dailyReviewLimit: 80,
+        dailyReviewLimit: options.dailyReviewLimit ?? 80,
         voice: 'en-US',
         speechRate: 0.9,
         autoPronounce: false,
@@ -181,8 +213,27 @@ export async function seedV4(page: Page, options: V4SeedOptions = {}): Promise<v
 
 export async function openV4(page: Page, path: string): Promise<void> {
   await page.goto(path);
-  await page.waitForSelector('[role="main"]', { timeout: 30_000 });
-  await page.waitForTimeout(500);
+  await waitForLaunch(page);
+}
+
+/** Wait for the real launch document and AppSplash to finish. */
+export async function waitForLaunch(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () =>
+      Array.from(document.querySelectorAll('[data-testid="screen-body"]')).some(
+        (element) => (element.textContent ?? '').trim().length > 0
+      ),
+    null,
+    { timeout: 30_000 }
+  );
+  await page.waitForFunction(
+    () =>
+      !document.querySelector('#boot-splash') &&
+      !document.querySelector('[aria-label="Loading Memora"]'),
+    null,
+    { timeout: 30_000 }
+  );
+  await page.waitForTimeout(300);
 }
 
 export async function readRoot<T = Record<string, unknown>>(page: Page): Promise<T> {
