@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Same browser resolution as scripts/perf.mjs: the workspace keeps Playwright's
-// browsers under node_modules and its shared libraries in an extracted prefix.
+// Same browser resolution as scripts/phase9-perf.mjs: the workspace keeps
+// Playwright's browsers under node_modules and its shared libraries in an
+// extracted prefix.
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= '0';
 if (process.env.PLAYWRIGHT_LIBS_DIR) {
   process.env.LD_LIBRARY_PATH = `${process.env.PLAYWRIGHT_LIBS_DIR}:${process.env.LD_LIBRARY_PATH ?? ''}`;
