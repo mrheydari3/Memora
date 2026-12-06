@@ -181,6 +181,40 @@ async function openWithInsets(
   return { context, page, dir };
 }
 
+/**
+ * A window shaped like the installed one Hadi's screenshot measures: the layout
+ * viewport stops short of the physical screen, and the platform reports no
+ * `env()` insets at all.
+ *
+ * Playwright can shape the viewport/screen pair, which is exactly the input
+ * WebKit's installed-window bugs supply. 301994 reports a zero top inset while
+ * an opaque status bar covers the page's first band; 313800 reserves a
+ * status-bar-sized band at the bottom that no page pixel can reach. The
+ * screenshot measured both — a 793pt page in an 852pt screen, zero insets — and
+ * this is that box.
+ */
+async function openShapedWindow(
+  base: string,
+  shape: {
+    viewportHeight: number;
+    screenHeight: number;
+    insets: { top: number; bottom: number } | null;
+  }
+): Promise<{ context: BrowserContext; page: Page; dir: string }> {
+  const dir = mkdtempSync(join(tmpdir(), 'memora-band-'));
+  const context = await chromium.launchPersistentContext(dir, {
+    headless: true,
+    viewport: { width: PHONE.width, height: shape.viewportHeight },
+    screen: { width: PHONE.width, height: shape.screenHeight },
+  });
+  await context.addInitScript(stubStandalone);
+  if (shape.insets) await context.addInitScript(stubStandaloneInsets, shape.insets);
+  const page = context.pages()[0] ?? (await context.newPage());
+  await page.goto(`${base}/home`, { waitUntil: 'domcontentloaded' });
+  await waitForLaunch(page);
+  return { context, page, dir };
+}
+
 /** Run one route and leave its scroll body at the true maximum. */
 async function openAndScrollToEnd(page: Page, base: string, path: string): Promise<void> {
   await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
@@ -320,6 +354,76 @@ test.describe('a standalone app window', () => {
     } finally {
       await installed.context.close();
       rmSync(installed.dir, { recursive: true, force: true });
+    }
+  });
+
+  /**
+   * The band the screenshot measured: the page is 54pt shorter than the screen
+   * and every inset reads 0. Nothing may invent a top inset from that band, and
+   * the dock must float its own gap above the edge the page actually has.
+   */
+  test('a reserved band is not paid twice: the dock sits on the page’s own edge', async () => {
+    const shaped = await openShapedWindow(base, {
+      viewportHeight: 790,
+      screenHeight: 844,
+      insets: null,
+    });
+    try {
+      const box = await shaped.page.evaluate(() => ({
+        layout: window.innerHeight,
+        screen: window.screen.height,
+        root: document.documentElement.clientHeight,
+        rootBox: Math.round(
+          (document.querySelector('#root') as HTMLElement | null)?.getBoundingClientRect().height ??
+            -1
+        ),
+      }));
+      expect(box.screen - box.layout, 'the window must reserve a band').toBe(54);
+      // One sizing mechanism: the root box is the layout viewport itself, which
+      // only `height: 100%` gives. `vh`/`dvh`/`-webkit-fill-available` all have
+      // to resolve to that same box, and per 254868 the last two subtract the
+      // inset instead, which is a second, worse answer to the same question.
+      expect(box.root, 'the document root must be the layout viewport').toBe(box.layout);
+      expect(box.rootBox, 'the app root must fill the layout viewport').toBe(box.layout);
+
+      const measured = await shaped.page.evaluate(measureInsetGeometry);
+      expect(measured.barTop, 'a zero top inset keeps the bar at y=0').toBe(0);
+      expect(
+        measured.dockGap,
+        'the dock floats the design gap off the page’s own edge, not off the unreachable band'
+      ).toBe(12);
+      expect(measured.paddingBottom).toBe('112px');
+    } finally {
+      await shaped.context.close();
+      rmSync(shaped.dir, { recursive: true, force: true });
+    }
+  });
+
+  /**
+   * The same window, but reporting its insets too. The reserved band already
+   * covers the home indicator, so the dock must not float both.
+   */
+  test('a reported inset the viewport already excluded is not added again', async () => {
+    const shaped = await openShapedWindow(base, {
+      viewportHeight: 790,
+      screenHeight: 844,
+      insets: { top: 59, bottom: 34 },
+    });
+    try {
+      await expect
+        .poll(async () => (await shaped.page.evaluate(measureInsetGeometry)).barTop, {
+          timeout: 15_000,
+        })
+        .toBe(59);
+      const measured = await shaped.page.evaluate(measureInsetGeometry);
+      expect(
+        measured.dockGap,
+        'the 54px band already covers the 34px home indicator, so the dock keeps its 12px float'
+      ).toBe(12);
+      expect(measured.paddingBottom).toBe('112px');
+    } finally {
+      await shaped.context.close();
+      rmSync(shaped.dir, { recursive: true, force: true });
     }
   });
 

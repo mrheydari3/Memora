@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, ScrollView, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Edge } from 'react-native-safe-area-context';
 import type {
   NativeScrollEvent,
@@ -8,6 +8,7 @@ import type {
   ScrollViewInstance,
 } from 'react-native';
 import { useIsFocused } from 'expo-router';
+import { useViewportInsets } from '../hooks/useViewportInsets';
 import { heights, motion, spacing, tabBar } from '../theme/tokens';
 import { v3 } from '../theme/v3';
 import { useReveal } from '../motion';
@@ -130,7 +131,12 @@ export function Screen({
     opacityFloor: 1,
   });
   const screenRef = useRef<React.ComponentRef<typeof SafeAreaView>>(null);
-  const insets = useSafeAreaInsets();
+  // The top and side insets stay with the SafeAreaView below: it applies the
+  // platform's own numbers, and the top edge cannot be paid twice because the
+  // shell never pads it a second time. The bottom is different — the platform
+  // can take that band out of the layout viewport as well as report it — so it
+  // is resolved once, in the viewport model, and every bottom anchor uses it.
+  const viewport = useViewportInsets();
   // The floating dock is `tabBar.height` tall and sits max(inset, floatGap) off
   // the bottom edge (LiquidTabBar), so the body has to clear the bar, its offset
   // and the home indicator before the last row can scroll out from under it.
@@ -140,7 +146,7 @@ export function Screen({
   // layout is untouched; on a phone the formula wins by the home-indicator inset.
   const dockClearance = Math.max(
     spacing.tabClearance,
-    tabBar.height + Math.max(insets.bottom, v3.appBar.floatGap) + spacing.screen
+    tabBar.height + Math.max(viewport.bottom, v3.appBar.floatGap) + spacing.screen
   );
 
   // The attribute, not just aria-hidden, is what removes the shell from the web
@@ -228,7 +234,7 @@ export function Screen({
         {/* A fixed footer carries the home-indicator inset itself: the screen's
             safe-area edges cover the notch and the side cuts, while a route with
             no floating tab bar still keeps its last control above the indicator. */}
-        {footer ? <View style={{ paddingBottom: insets.bottom }}>{footer}</View> : null}
+        {footer ? <View style={{ paddingBottom: viewport.bottom }}>{footer}</View> : null}
       </View>
     </SafeAreaView>
   );

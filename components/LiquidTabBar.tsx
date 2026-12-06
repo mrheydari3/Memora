@@ -23,6 +23,7 @@ import { useRtl } from '../services/direction';
 import { HapticsEngine } from '../services/haptics';
 import { useTextScale } from '../hooks/useTextScale';
 import { useResponsive } from '../hooks/useResponsive';
+import { useViewportInsets } from '../hooks/useViewportInsets';
 
 type TabBarState = {
   index: number;
@@ -169,7 +170,10 @@ function TabItem({
  * over it, and in a right-to-left document (where the row mirrors) the lens is
  * still on the selected tab instead of on the opposite side of the bar.
  */
-export function LiquidTabBar({ state, descriptors, navigateToTab, insets }: LiquidTabBarProps) {
+export function LiquidTabBar({ state, descriptors, navigateToTab }: LiquidTabBarProps) {
+  // The navigator's own inset is the platform's report; the viewport model is
+  // the one that knows whether the layout viewport already excludes that band.
+  const viewport = useViewportInsets();
   const count = state.routes.length;
   const rtl = useRtl();
   const { width: viewportWidth, phone } = useResponsive();
@@ -538,7 +542,7 @@ export function LiquidTabBar({ state, descriptors, navigateToTab, insets }: Liqu
   return (
     <Animated.View
       pointerEvents="box-none"
-      style={[styles.dock, { bottom: Math.max(insets.bottom, v3.appBar.floatGap) }, dockStyle]}
+      style={[styles.dock, { bottom: Math.max(viewport.bottom, v3.appBar.floatGap) }, dockStyle]}
     >
       <View
         ref={(node) => {
