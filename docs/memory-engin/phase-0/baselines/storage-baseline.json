@@ -1,0 +1,398 @@
+{
+  "measuredAt": "2026-12-06T16:33:24.606Z",
+  "clock": "2026-12-06T12:00:00.000Z",
+  "machine": {
+    "node": "v26.7.0",
+    "platform": "darwin arm64"
+  },
+  "constants": {
+    "progressChunkSize": 100,
+    "rootMonolithLimitBytes": 512000
+  },
+  "worst": {
+    "name": "worst-case",
+    "words": 6080,
+    "reviews": 18250,
+    "studyLog": 1825,
+    "practiceResults": 2000,
+    "lessons": 507,
+    "layout": "chunked-v2",
+    "stateJsonBytes": 4580143,
+    "seed": {
+      "mode": "chunked",
+      "operations": 248,
+      "bytesWritten": 5137793,
+      "chunkBytes": 4082700,
+      "chunksWritten": 244,
+      "rootPayloadBytes": 523963
+    },
+    "stored": {
+      "totalBytes": 4613137,
+      "rootBytes": 523969,
+      "maxValueBytes": 523969,
+      "keys": 245,
+      "chunkKeys": 244,
+      "memoryChunks": 61,
+      "reviewChunks": 183,
+      "rootKeys": 1
+    },
+    "hydrated": {
+      "words": 6080,
+      "reviews": 18250,
+      "lessons": 507,
+      "practiceResults": 2000,
+      "studyLog": 1825
+    },
+    "answer": {
+      "bytesWritten": 1085333,
+      "chunkBytes": 37395,
+      "chunksWritten": 2,
+      "rootPayloadBytes": 523969,
+      "keysWritten": [
+        {
+          "key": "memory:v4:c:<hash>",
+          "writes": 2,
+          "bytes": 37395
+        },
+        {
+          "key": "memory:v4:root:tmp",
+          "writes": 1,
+          "bytes": 523969
+        },
+        {
+          "key": "memory:v4:root",
+          "writes": 1,
+          "bytes": 523969
+        }
+      ],
+      "revisionsAdvanced": 1
+    },
+    "verifiedAfterAnswer": {
+      "words": 6080,
+      "reviews": 18251,
+      "newestReview": "answer-measured"
+    }
+  },
+  "scale": [
+    {
+      "name": "scale-500",
+      "words": 500,
+      "reviews": 1825,
+      "studyLog": 1825,
+      "practiceResults": 2000,
+      "lessons": 42,
+      "layout": "chunked-v2",
+      "stateJsonBytes": 749781,
+      "seed": {
+        "mode": "chunked",
+        "operations": 28,
+        "bytesWritten": 1133371,
+        "chunkBytes": 372674,
+        "chunksWritten": 24,
+        "rootPayloadBytes": 379949
+      },
+      "stored": {
+        "totalBytes": 753389,
+        "rootBytes": 379955,
+        "maxValueBytes": 379955,
+        "keys": 25,
+        "chunkKeys": 24,
+        "memoryChunks": 5,
+        "reviewChunks": 19,
+        "rootKeys": 1
+      },
+      "hydrated": {
+        "words": 500,
+        "reviews": 1825,
+        "lessons": 42,
+        "practiceResults": 2000,
+        "studyLog": 1825
+      },
+      "answer": {
+        "bytesWritten": 794277,
+        "chunkBytes": 34367,
+        "chunksWritten": 2,
+        "rootPayloadBytes": 379955,
+        "keysWritten": [
+          {
+            "key": "memory:v4:c:<hash>",
+            "writes": 2,
+            "bytes": 34367
+          },
+          {
+            "key": "memory:v4:root:tmp",
+            "writes": 1,
+            "bytes": 379955
+          },
+          {
+            "key": "memory:v4:root",
+            "writes": 1,
+            "bytes": 379955
+          }
+        ],
+        "revisionsAdvanced": 1
+      },
+      "verifiedAfterAnswer": {
+        "words": 500,
+        "reviews": 1826,
+        "newestReview": "answer-measured"
+      }
+    },
+    {
+      "name": "scale-1000",
+      "words": 1000,
+      "reviews": 3650,
+      "studyLog": 1825,
+      "practiceResults": 2000,
+      "lessons": 84,
+      "layout": "chunked-v2",
+      "stateJsonBytes": 1134274,
+      "seed": {
+        "mode": "chunked",
+        "operations": 51,
+        "bytesWritten": 1533829,
+        "chunkBytes": 746518,
+        "chunksWritten": 47,
+        "rootPayloadBytes": 392920
+      },
+      "stored": {
+        "totalBytes": 1140813,
+        "rootBytes": 392930,
+        "maxValueBytes": 392930,
+        "keys": 48,
+        "chunkKeys": 47,
+        "memoryChunks": 10,
+        "reviewChunks": 37,
+        "rootKeys": 1
+      },
+      "hydrated": {
+        "words": 1000,
+        "reviews": 3650,
+        "lessons": 84,
+        "practiceResults": 2000,
+        "studyLog": 1825
+      },
+      "answer": {
+        "bytesWritten": 823204,
+        "chunkBytes": 37344,
+        "chunksWritten": 2,
+        "rootPayloadBytes": 392930,
+        "keysWritten": [
+          {
+            "key": "memory:v4:c:<hash>",
+            "writes": 2,
+            "bytes": 37344
+          },
+          {
+            "key": "memory:v4:root:tmp",
+            "writes": 1,
+            "bytes": 392930
+          },
+          {
+            "key": "memory:v4:root",
+            "writes": 1,
+            "bytes": 392930
+          }
+        ],
+        "revisionsAdvanced": 1
+      },
+      "verifiedAfterAnswer": {
+        "words": 1000,
+        "reviews": 3651,
+        "newestReview": "answer-measured"
+      }
+    },
+    {
+      "name": "scale-2000",
+      "words": 2000,
+      "reviews": 5475,
+      "studyLog": 1825,
+      "practiceResults": 2000,
+      "lessons": 167,
+      "layout": "chunked-v2",
+      "stateJsonBytes": 1685513,
+      "seed": {
+        "mode": "chunked",
+        "operations": 79,
+        "bytesWritten": 2114269,
+        "chunkBytes": 1276545,
+        "chunksWritten": 75,
+        "rootPayloadBytes": 417722
+      },
+      "stored": {
+        "totalBytes": 1696361,
+        "rootBytes": 417728,
+        "maxValueBytes": 417728,
+        "keys": 76,
+        "chunkKeys": 75,
+        "memoryChunks": 20,
+        "reviewChunks": 55,
+        "rootKeys": 1
+      },
+      "hydrated": {
+        "words": 2000,
+        "reviews": 5475,
+        "lessons": 167,
+        "practiceResults": 2000,
+        "studyLog": 1825
+      },
+      "answer": {
+        "bytesWritten": 875778,
+        "chunkBytes": 40322,
+        "chunksWritten": 2,
+        "rootPayloadBytes": 417728,
+        "keysWritten": [
+          {
+            "key": "memory:v4:c:<hash>",
+            "writes": 2,
+            "bytes": 40322
+          },
+          {
+            "key": "memory:v4:root:tmp",
+            "writes": 1,
+            "bytes": 417728
+          },
+          {
+            "key": "memory:v4:root",
+            "writes": 1,
+            "bytes": 417728
+          }
+        ],
+        "revisionsAdvanced": 1
+      },
+      "verifiedAfterAnswer": {
+        "words": 2000,
+        "reviews": 5476,
+        "newestReview": "answer-measured"
+      }
+    },
+    {
+      "name": "scale-4000",
+      "words": 4000,
+      "reviews": 12775,
+      "studyLog": 1825,
+      "practiceResults": 2000,
+      "lessons": 334,
+      "layout": "chunked-v2",
+      "stateJsonBytes": 3226009,
+      "seed": {
+        "mode": "chunked",
+        "operations": 172,
+        "bytesWritten": 3718500,
+        "chunkBytes": 2774592,
+        "chunksWritten": 168,
+        "rootPayloadBytes": 469467
+      },
+      "stored": {
+        "totalBytes": 3248565,
+        "rootBytes": 469471,
+        "maxValueBytes": 469471,
+        "keys": 169,
+        "chunkKeys": 168,
+        "memoryChunks": 40,
+        "reviewChunks": 128,
+        "rootKeys": 1
+      },
+      "hydrated": {
+        "words": 4000,
+        "reviews": 12775,
+        "lessons": 334,
+        "practiceResults": 2000,
+        "studyLog": 1825
+      },
+      "answer": {
+        "bytesWritten": 979339,
+        "chunkBytes": 40397,
+        "chunksWritten": 2,
+        "rootPayloadBytes": 469471,
+        "keysWritten": [
+          {
+            "key": "memory:v4:c:<hash>",
+            "writes": 2,
+            "bytes": 40397
+          },
+          {
+            "key": "memory:v4:root:tmp",
+            "writes": 1,
+            "bytes": 469471
+          },
+          {
+            "key": "memory:v4:root",
+            "writes": 1,
+            "bytes": 469471
+          }
+        ],
+        "revisionsAdvanced": 1
+      },
+      "verifiedAfterAnswer": {
+        "words": 4000,
+        "reviews": 12776,
+        "newestReview": "answer-measured"
+      }
+    },
+    {
+      "name": "scale-6080",
+      "words": 6080,
+      "reviews": 18250,
+      "studyLog": 1825,
+      "practiceResults": 2000,
+      "lessons": 507,
+      "layout": "chunked-v2",
+      "stateJsonBytes": 4580143,
+      "seed": {
+        "mode": "chunked",
+        "operations": 248,
+        "bytesWritten": 5137793,
+        "chunkBytes": 4082700,
+        "chunksWritten": 244,
+        "rootPayloadBytes": 523963
+      },
+      "stored": {
+        "totalBytes": 4613137,
+        "rootBytes": 523969,
+        "maxValueBytes": 523969,
+        "keys": 245,
+        "chunkKeys": 244,
+        "memoryChunks": 61,
+        "reviewChunks": 183,
+        "rootKeys": 1
+      },
+      "hydrated": {
+        "words": 6080,
+        "reviews": 18250,
+        "lessons": 507,
+        "practiceResults": 2000,
+        "studyLog": 1825
+      },
+      "answer": {
+        "bytesWritten": 1085333,
+        "chunkBytes": 37395,
+        "chunksWritten": 2,
+        "rootPayloadBytes": 523969,
+        "keysWritten": [
+          {
+            "key": "memory:v4:c:<hash>",
+            "writes": 2,
+            "bytes": 37395
+          },
+          {
+            "key": "memory:v4:root:tmp",
+            "writes": 1,
+            "bytes": 523969
+          },
+          {
+            "key": "memory:v4:root",
+            "writes": 1,
+            "bytes": 523969
+          }
+        ],
+        "revisionsAdvanced": 1
+      },
+      "verifiedAfterAnswer": {
+        "words": 6080,
+        "reviews": 18251,
+        "newestReview": "answer-measured"
+      }
+    }
+  ]
+}

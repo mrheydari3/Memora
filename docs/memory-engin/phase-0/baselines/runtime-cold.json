@@ -1,0 +1,137 @@
+{
+  "startedAt": "2026-12-06T16:30:34.281Z",
+  "base": "http://127.0.0.1:3198",
+  "runs": 5,
+  "fixture": {
+    "small": {
+      "bytes": 16012
+    },
+    "long": {
+      "bytes": 46113
+    },
+    "medium": {
+      "words": 1000,
+      "reviews": 1400,
+      "bytes": 475976
+    },
+    "large": {
+      "words": 6080,
+      "reviews": 18250,
+      "studyLog": 1825,
+      "practice": 2000,
+      "lessons": 508,
+      "chunkKeys": 244,
+      "bytes": 4435031,
+      "reviewsPerDay": 10,
+      "years": 5
+    }
+  },
+  "cold": {
+    "cold": {
+      "paint": {
+        "p50": 28,
+        "p95": 84,
+        "min": 28,
+        "max": 84,
+        "n": 5
+      },
+      "contentful": {
+        "p50": 28,
+        "p95": 84,
+        "min": 28,
+        "max": 84,
+        "n": 5
+      },
+      "usable": {
+        "p50": 1613,
+        "p95": 1683,
+        "min": 1605,
+        "max": 1683,
+        "n": 5
+      },
+      "fonts": {
+        "p50": 5,
+        "p95": 19,
+        "min": 4,
+        "max": 19,
+        "n": 5
+      },
+      "samples": [
+        {
+          "paint": 84,
+          "contentful": 84,
+          "usable": 1683,
+          "fonts": 19
+        },
+        {
+          "paint": 28,
+          "contentful": 28,
+          "usable": 1611,
+          "fonts": 4
+        },
+        {
+          "paint": 28,
+          "contentful": 28,
+          "usable": 1615,
+          "fonts": 6
+        },
+        {
+          "paint": 28,
+          "contentful": 28,
+          "usable": 1605,
+          "fonts": 5
+        },
+        {
+          "paint": 28,
+          "contentful": 28,
+          "usable": 1613,
+          "fonts": 4
+        }
+      ]
+    },
+    "worker": {
+      "paint": {
+        "p50": 28,
+        "p95": 28,
+        "min": 28,
+        "max": 28,
+        "n": 5
+      },
+      "usable": {
+        "p50": 1627,
+        "p95": 1632,
+        "min": 1605,
+        "max": 1632,
+        "n": 5
+      },
+      "controlled": true,
+      "samples": [
+        {
+          "paint": 28,
+          "usable": 1605,
+          "controlled": true
+        },
+        {
+          "paint": 28,
+          "usable": 1632,
+          "controlled": true
+        },
+        {
+          "paint": 28,
+          "usable": 1615,
+          "controlled": true
+        },
+        {
+          "paint": 28,
+          "usable": 1629,
+          "controlled": true
+        },
+        {
+          "paint": 28,
+          "usable": 1627,
+          "controlled": true
+        }
+      ]
+    }
+  }
+}

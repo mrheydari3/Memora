@@ -53,7 +53,9 @@
     "build:web": "expo export --platform web && node scripts/stamp-service-worker.mjs",
     "deploy:prepare": "node scripts/prepare-deploy.mjs",
     "serve:dist": "node scripts/serve-dist.mjs",
-    "test:boot": "playwright test --config playwright.boot.config.ts"
+    "test:boot": "playwright test --config playwright.boot.config.ts",
+    "test:engine": "node --import ./scripts/ts-resolve.mjs --test \"tests/memory-engin/**/*.test.ts\"",
+    "baseline:engine": "node --import ./scripts/ts-resolve.mjs scripts/memory-engin-baseline.mjs"
   },
   "private": true,
   "engines": {
