@@ -7,9 +7,11 @@ on:
     # phase11/release-review carries only the release review document; it is
     # listed so the phase closes on a gated head. Drop it when the branch is
     # retired.
-    branches: [main, repair/v4-production-hardening, phase11/release-review]
+    # fix/ios-app-bar carries the app bar rebuild and its guard; it is listed so
+    # the repair is gated on its own head. Drop it when the branch is retired.
+    branches: [main, repair/v4-production-hardening, phase11/release-review, fix/ios-app-bar]
   pull_request:
-    branches: [main, repair/v4-production-hardening]
+    branches: [main, repair/v4-production-hardening, fix/ios-app-bar]
 
 # A superseded run on the same ref is cancelled rather than queued behind it.
 concurrency:
