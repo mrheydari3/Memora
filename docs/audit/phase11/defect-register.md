@@ -185,6 +185,15 @@ Severity meaning used here:
   will record which, with the code.
 - **Proving test:** unit test for whichever behaviour is chosen; e2e assertion that the key is either
   offered or absent.
+- **Outcome (Batch 4).** Implemented as the visible recovery path, not a silent key.
+  `services/storage/recovery.ts` stores the pre-restore root plus a non-expiring snapshot lease on the
+  generation it points at (`memory:v4:lease:snap:<generation>`, the Batch 1 lease family);
+  `V4_RESTORE_BACKUP_KEY` is no longer written or read anywhere. Settings shows "Recover previous
+  progress" only while a snapshot exists, with its timestamp and size, behind an inline confirmation.
+  Recovery validates the snapshot by hydrating it, then replaces the root in one atomic swap under the
+  writer token. A snapshot that cannot be written refuses the restore; a corrupt or incomplete
+  snapshot, a quota failure and a lost race are each refused with a reason, and the snapshot is left in
+  place. Proof: `services/storage/recovery.test.ts`, 11 cases.
 
 ### D-1.6 — Restore leaves the previous chunked generation behind
 
@@ -286,7 +295,7 @@ Severity meaning used here:
 | D-2.1 | High | Matching rounds accept arbitrary ids and inflate completion | code | Fixed |
 | D-2.2 | High | Answer correctness is supplied by the caller | code | Fixed |
 | D-2.3 | Medium | Undo after a finished session duplicates study time | code | Corrected: not reproducible |
-| D-2.4 | Medium | The daily new-word goal gates nothing | code | Blocked on product decision |
+| D-2.4 | Medium | The daily new-word goal gates nothing | code | Fixed: advisory, by decision |
 | D-2.5 | Medium | One unknown word id discards a whole restored session | code | Fixed |
 | D-2.6 | Low | The review allowance reopens at local midnight mid-session | code | Clarified: by design |
 | D-2.7 | Low | A choice step can be answered by typing a shared gloss | code | Fixed |
@@ -366,6 +375,18 @@ Severity meaning used here:
   docs that lessons are the unit and the goal is advisory — a product decision, recorded either way).
 - **Proving test:** `session.test.ts` — goal exhausted, lesson session introduces no new word and the
   denominator reflects that.
+- **Outcome (Batch 4, Hadi's decision): advisory.** No cap is added; the goal is a target, not a
+  block. Four statements are now true and pinned:
+  1. learning continues after the goal — `recommend()` keeps offering the next lesson as "Keep
+     learning", and "Done for today" now requires that there is no next lesson;
+  2. the display is accurate past the goal — Home reads "25 new words today · goal met" instead of
+     "25 of 20", and adds "The goal is a target, not a limit";
+  3. an active lesson is never interrupted — nothing in `buildLessonSession` or the answer path reads
+     the goal, and `goal.test.ts` starts a lesson with the goal already exceeded;
+  4. the review limit is independent — `reviewPlan` returns the same limit, session size and allowance
+     at goal 1 and goal 200.
+  Documented as intentional in `docs/learning-engine.md` §2 and `docs/phase4-screen-specs.md` §1.
+  Proof: `services/engines/goal.test.ts`, 5 cases, red on the pre-fix recommendation (2 failures).
 
 ### D-2.5 — One unknown word id discards a whole restored session
 
