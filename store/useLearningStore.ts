@@ -30,6 +30,7 @@ import {
   type RootToken,
 } from '../services/storage/learning';
 import { mergeLearningStates } from '../services/storage/merge';
+import { ensureSchedulingEngine } from '../services/memory-engin/install';
 
 export type SaveNotice = {
   kind: 'quota' | 'unavailable' | 'trimmed' | 'conflict';
@@ -46,6 +47,12 @@ type LearningStore = {
    */
   actionError: EngineFailure | null;
   clearActionError: () => void;
+  /**
+   * Set when an activated store's scheduler could not load. Answers still record
+   * their evidence, but no due date moves until this clears — never a silent
+   * fallback to the previous engine.
+   */
+  engineIssue: string | null;
   /** Quiet, non-blocking banner state; null while saves are durable. */
   saveNotice: SaveNotice | null;
   /** Revision of the root this tab last loaded or wrote. */
@@ -94,6 +101,7 @@ const ENGINE_MESSAGES: Record<EngineFailure, string> = {
   'round-invalid': 'That round did not match the pairs on screen.',
   'not-revealed': 'Reveal the answer before rating it.',
   'nothing-to-undo': 'There is nothing to undo.',
+  'engine-unavailable': 'Scheduling is paused until the memory engine loads. Reopen Memora to retry.',
 };
 
 export function engineMessage(reason: EngineFailure): string {
@@ -113,6 +121,11 @@ export const useLearningStore = create<LearningStore>((set, get) => {
   let stopExternal: (() => void) | null = null;
 
   const adopt = (snapshot: LearningSnapshot) => {
+    // Another tab may have activated or deactivated the engine; the switch is a
+    // store field, so adopting the store also adopts its scheduler.
+    void ensureSchedulingEngine(snapshot.state).then((installed) =>
+      set({ engineIssue: installed.ok ? null : installed.message })
+    );
     const current = get().storageToken;
     const token: RootToken = { revision: snapshot.revision, writerId: snapshot.writerId };
     if (token.revision === current.revision && token.writerId === current.writerId) return;
@@ -249,6 +262,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     loaded: false,
     loadError: null,
     actionError: null,
+    engineIssue: null,
     saveNotice: null,
     storageRevision: 0,
     storageToken: { revision: 0, writerId: null },
@@ -271,10 +285,14 @@ export const useLearningStore = create<LearningStore>((set, get) => {
         }
         const snapshot = await loadLearningSnapshot();
         loadedOnce = true;
+        // An activated store schedules on FSRS-7; installing the engine is part
+        // of hydration, so a failure shows before the first answer, not after it.
+        const installed = await ensureSchedulingEngine(snapshot.state);
         set({
           state: restoredState(snapshot.state),
           storageRevision: snapshot.revision,
           storageToken: { revision: snapshot.revision, writerId: snapshot.writerId },
+          engineIssue: installed.ok ? null : installed.message,
           loaded: true,
         });
         if (!stopExternal) {

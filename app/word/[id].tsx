@@ -5,7 +5,8 @@ import { useLearningStore } from '../../store/useLearningStore';
 import { pushOnce } from '../../services/navigation';
 import { getWord } from '../../services/engines/curriculum';
 import { count, dayLabel, percent } from '../../services/engines/format';
-import { formatDueIn, isDue, isMastered, retrievability } from '../../services/engines/memory';
+import { formatDueIn, isDue, isMastered } from '../../services/engines/memory';
+import { retrievabilityFor } from '../../services/memory-engin/live';
 import {
   AppText,
   AudioButton,
@@ -81,7 +82,9 @@ export default function WordScreen() {
     : isMastered(memory)
       ? 'Mastered'
       : memory.state;
-  const retention = memory ? retrievability(memory) : null;
+  const retention = word
+    ? retrievabilityFor({ state, wordId: word.id, memory: state.memory[word.id] })
+    : null;
   const savedWords = state.bookmarks
     .map((id) => getWord(id))
     .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));

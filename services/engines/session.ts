@@ -32,7 +32,8 @@ import {
 } from './exercises';
 import { eventId, localDateKey, startOfDay } from './format';
 import { appendLedger, undoLedger, type LedgerAnswer } from './ledger';
-import { emptyMemory, isDue, isOverdue, rateMemory, sanitizeMemory } from './memory';
+import { emptyMemory, isDue, isOverdue, sanitizeMemory } from './memory';
+import { scheduleAnswer } from '../memory-engin/live';
 import { answerMatches } from './persian';
 import type {
   ActiveSession,
@@ -354,6 +355,8 @@ type MemoryUpdate = {
  * a lucky guess in a casual mode must never move a due date.
  */
 function recordAnswer(
+  state: AppState,
+  wordId: string,
   memory: Memory | undefined,
   correct: boolean,
   now: Date,
@@ -376,9 +379,24 @@ function recordAnswer(
   }
 
   const rating: Rating = correct ? 3 : 1;
-  // rateMemory owns the exposure and correct/wrong counters. Building them here
-  // as well double-counted every scored answer.
-  const scheduled = rateMemory(current, rating, now);
+  // The scheduler owns the exposure and correct/wrong counters. Building them
+  // here as well double-counted every scored answer. Which engine schedules is
+  // decided in `services/memory-engin/live.ts`, not here.
+  const scheduled = scheduleAnswer({ state, wordId, memory: current, rating, now });
+  if (!scheduled.ok) {
+    // An activated store whose engine is not installed records the answer and
+    // its counters, but does not advance a schedule with the wrong model: the
+    // word stays due and the next answer schedules it once the engine is back.
+    return {
+      memory: {
+        ...current,
+        exposures: current.exposures + 1,
+        correct: current.correct + (correct ? 1 : 0),
+        wrong: current.wrong + (correct ? 0 : 1),
+      },
+      firstIntroduction,
+    };
+  }
   return {
     memory: { ...scheduled.memory, lastRating: rating },
     firstIntroduction,
@@ -448,7 +466,8 @@ export type EngineFailure =
   | 'round-incomplete'
   | 'round-invalid'
   | 'not-revealed'
-  | 'nothing-to-undo';
+  | 'nothing-to-undo'
+  | 'engine-unavailable';
 
 export type EngineResult =
   | { ok: true; state: AppState }
@@ -538,7 +557,7 @@ export function attemptAnswer(
   }
 
   const scored = session.kind !== 'practice';
-  const update = recordAnswer(state.memory[step.wordId], resolved.correct, now, scored);
+  const update = recordAnswer(state, step.wordId, state.memory[step.wordId], resolved.correct, now, scored);
   const answers: Answer[] = [
     ...session.answers,
     {
@@ -708,7 +727,7 @@ export function attemptMatch(
   let firstIntroductions = 0;
 
   for (const result of results) {
-    const update = recordAnswer(state.memory[result.wordId], result.correct, now, scored);
+    const update = recordAnswer(state, result.wordId, state.memory[result.wordId], result.correct, now, scored);
     updates.push({ wordId: result.wordId, memory: update.memory });
     if (update.firstIntroduction) firstIntroductions += 1;
     answers.push({
@@ -817,7 +836,9 @@ export function attemptRating(
   }
 
   const before = state.memory[step.wordId] ?? emptyMemory(now);
-  const after = { ...rateMemory(before, rating, now).memory, lastRating: rating };
+  const scheduled = scheduleAnswer({ state, wordId: step.wordId, memory: before, rating, now });
+  if (!scheduled.ok) return reject(state, 'engine-unavailable');
+  const after = { ...scheduled.memory, lastRating: rating };
   const correct = rating >= 3;
   const reviewId = eventId('review', now);
   const answers: Answer[] = [

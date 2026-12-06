@@ -10,7 +10,7 @@ import {
   sessionProgress,
   stepWord,
 } from '../services/engines/session';
-import { intervalPreviews } from '../services/engines/memory';
+import { previewsFor } from '../services/memory-engin/live';
 import { formatDueIn } from '../services/engines/memory';
 import type { Memory, Rating } from '../services/engines/types';
 import {
@@ -87,7 +87,12 @@ export default function SessionScreen() {
   // Declared before the early returns: a hook after them changes the hook order
   // between the skeleton render and the session render.
   const memory = step ? state.memory[step.wordId] : undefined;
-  const previews = useMemo(() => (memory ? intervalPreviews(memory) : []), [memory]);
+  // Previewed by whichever engine schedules this store, so the four buttons
+  // promise exactly the interval the answer will get.
+  const previews = useMemo(
+    () => (step ? previewsFor({ state, wordId: step.wordId, memory }) : []),
+    [state, step, memory]
+  );
   const feedback = session?.feedback ?? null;
   const soundEnabled = useSettingsStore((store) => store.settings.soundEnabled !== false);
   const playAnswerSound = useAnswerSounds(soundEnabled);

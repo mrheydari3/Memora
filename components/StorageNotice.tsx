@@ -13,11 +13,22 @@ import { useLearningStore } from '../store/useLearningStore';
 import { colors, heights, iconSize, radii, spacing } from '../theme/tokens';
 
 export function StorageNotice() {
-  const notice = useLearningStore((store) => store.saveNotice);
+  const saveNotice = useLearningStore((store) => store.saveNotice);
+  const engineIssue = useLearningStore((store) => store.engineIssue);
   const insets = useSafeAreaInsets();
+  // A scheduler that could not load is louder than a save notice: it is why a
+  // due date is not moving, so it takes the row while it lasts.
+  const notice = engineIssue
+    ? { kind: 'unavailable' as const, message: engineIssue }
+    : saveNotice;
   if (!notice) return null;
-  const icon =
-    notice.kind === 'trimmed' ? 'auto-delete' : notice.kind === 'conflict' ? 'sync' : 'cloud-off';
+  const icon = engineIssue
+    ? 'memory'
+    : notice.kind === 'trimmed'
+      ? 'auto-delete'
+      : notice.kind === 'conflict'
+        ? 'sync'
+        : 'cloud-off';
 
   return (
     <View
