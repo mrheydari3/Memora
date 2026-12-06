@@ -134,8 +134,3 @@ export function buildFolderStudyQueue(
 }
 
 /** Cards that count as "waiting today" for a deck, ignoring the daily caps. */
-export function dueNow(cards: Flashcard[], now: number = Date.now()): Flashcard[] {
-  return cards.filter(
-    (c) => c.fsrs.state === 'New' || new Date(c.fsrs.due).getTime() <= now
-  );
-}

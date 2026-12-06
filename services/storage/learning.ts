@@ -70,10 +70,6 @@ export async function loadLearningSnapshot(): Promise<LearningSnapshot> {
   );
 }
 
-export async function loadLearningState(): Promise<AppState> {
-  return (await loadLearningSnapshot()).state;
-}
-
 /** Read the current root without the process-level migration cache. */
 export async function readLatestLearningState(
   storage: LearningStorage = AsyncStorage

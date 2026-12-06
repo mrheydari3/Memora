@@ -142,13 +142,6 @@ export async function readStoredV4Root(
 }
 
 /** Atomic root write used by explicit restore; callers must validate the root. */
-export async function writeV4Root(
-  storage: LearningStorage,
-  root: StorageV4
-): Promise<number> {
-  return writeRootAtomically(storage, root);
-}
-
 function asNumber(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }

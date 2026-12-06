@@ -99,8 +99,3 @@ export function dismissIosInstallHint(): void {
 }
 
 /** The only browser state in which an in-page prompt button is honest. */
-export function canInstallPWA(): boolean {
-  if (Platform.OS !== 'web') return false;
-  const store = useInstallStore.getState();
-  return !!store.deferredPrompt && !store.installed;
-}

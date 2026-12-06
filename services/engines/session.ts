@@ -889,12 +889,6 @@ export function dueCount(state: AppState, now: Date = new Date()): number {
   ).length;
 }
 
-export function overdueCount(state: AppState, now: Date = new Date()): number {
-  return Object.entries(state.memory).filter(
-    ([wordId, memory]) => Boolean(getWord(wordId)) && memory.introducedAt !== null && isOverdue(memory, now)
-  ).length;
-}
-
 export function introducedToday(state: AppState, now: Date = new Date()): number {
   return state.newByDay[localDateKey(now)] ?? 0;
 }
