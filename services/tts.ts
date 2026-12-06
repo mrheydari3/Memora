@@ -46,7 +46,9 @@ const adapter = {
 
 const controller = createTtsController({
   adapter,
-  getSettings: () => ({ ttsEnabled: useSettingsStore.getState().settings.ttsEnabled !== false }),
+  // Speech is opt-in: only an explicit `true` may talk. A settings object that
+  // predates the field, or one that never stored it, is silent.
+  getSettings: () => ({ ttsEnabled: useSettingsStore.getState().settings.ttsEnabled === true }),
 });
 
 export const speak = (options: {

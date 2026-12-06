@@ -89,7 +89,9 @@ export default function SessionScreen() {
   const memory = step ? state.memory[step.wordId] : undefined;
   const previews = useMemo(() => (memory ? intervalPreviews(memory) : []), [memory]);
   const feedback = session?.feedback ?? null;
-  const soundEnabled = useSettingsStore((store) => store.settings.soundEnabled !== false);
+  // Answer cues are opt-in: only an explicit `true` plays, so a default profile
+  // (and a stored profile without the field) stays silent.
+  const soundEnabled = useSettingsStore((store) => store.settings.soundEnabled === true);
   const playAnswerSound = useAnswerSounds(soundEnabled);
   const lastFeedback = useRef(feedback);
   const [typed, setTyped] = useState('');

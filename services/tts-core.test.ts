@@ -53,6 +53,22 @@ test('TTS off emits no utterance', async () => {
   assert.deepEqual(fake.spoken, []);
 });
 
+test('a preference that was never stored is silent, not on', async () => {
+  // Default silence: a profile saved before the field existed has no
+  // `ttsEnabled` at all, and speech must not start talking until the learner
+  // turns it on.
+  const fake = adapter([EN]);
+  const controller = createTtsController({
+    adapter: fake,
+    getSettings: () => ({}),
+  });
+
+  const result = await controller.speak({ text: 'Hello', language: 'en-US' });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, 'disabled');
+  assert.deepEqual(fake.spoken, []);
+});
+
 test('a Persian utterance without a Persian voice is visible and silent', async () => {
   const fake = adapter([EN]);
   const controller = createTtsController({

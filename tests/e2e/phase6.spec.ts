@@ -83,10 +83,13 @@ test('sound, speech, card-reading and autoplay switches survive a reload', async
   await seedV4(page, { introduced: 40, due: 4, reviews: 28 });
   await openV4(page, '/settings');
 
+  // Memora now ships silent, so every playback switch starts off and turning
+  // one on is the opt-in this test persists. The silence itself is asserted in
+  // the last test of this file.
   const sound = page.getByRole('switch', { name: 'Quiz sound effects' });
-  await expect(sound).toBeChecked();
-  await sound.click();
   await expect(sound).not.toBeChecked();
+  await sound.click();
+  await expect(sound).toBeChecked();
 
   await page.getByRole('button', { name: /Text-to-Speech/ }).click();
   await expect(page).toHaveURL(/\/settings\/tts$/);
@@ -96,15 +99,15 @@ test('sound, speech, card-reading and autoplay switches survive a reload', async
   await speech.click();
   await whole.click();
   await auto.click();
-  await expect(speech).not.toBeChecked();
+  await expect(speech).toBeChecked();
   await expect(whole).toBeChecked();
-  await expect(auto).not.toBeChecked();
+  await expect(auto).toBeChecked();
 
   await page.reload();
   await waitForLaunch(page);
-  await expect(page.getByRole('switch', { name: 'Text-to-Speech', exact: true })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Text-to-Speech', exact: true })).toBeChecked();
   await expect(page.getByRole('switch', { name: 'Read Entire Card' })).toBeChecked();
-  await expect(page.getByRole('switch', { name: 'Automatic Playback' })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Automatic Playback' })).toBeChecked();
   await expect
     .poll(() =>
       page.evaluate(() => {
@@ -112,7 +115,24 @@ test('sound, speech, card-reading and autoplay switches survive a reload', async
         return raw ? (JSON.parse(raw) as { soundEnabled?: boolean; ttsAutoPlay?: boolean }) : null;
       })
     )
-    .toMatchObject({ soundEnabled: false, ttsAutoPlay: false });
+    .toMatchObject({ soundEnabled: true, ttsAutoPlay: true });
+
+  // An opt-in can be taken back, and off survives a reload too.
+  await page.goto('/settings');
+  await waitForLaunch(page);
+  await page.getByRole('switch', { name: 'Quiz sound effects' }).click();
+  await expect(page.getByRole('switch', { name: 'Quiz sound effects' })).not.toBeChecked();
+  await page.reload();
+  await waitForLaunch(page);
+  await expect(page.getByRole('switch', { name: 'Quiz sound effects' })).not.toBeChecked();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const raw = localStorage.getItem('memory:settings');
+        return raw ? (JSON.parse(raw) as { soundEnabled?: boolean }) : null;
+      })
+    )
+    .toMatchObject({ soundEnabled: false });
 });
 
 test('speech is silent when muted and names a missing Persian voice', async ({ page }) => {
@@ -121,7 +141,7 @@ test('speech is silent when muted and names a missing Persian voice', async ({ p
   await openV4(page, '/settings/tts');
 
   const speech = page.getByRole('switch', { name: 'Text-to-Speech', exact: true });
-  await speech.click();
+  // Speech is off by default, so the preview refuses before any utterance exists.
   await expect(speech).not.toBeChecked();
   await page.getByRole('button', { name: /Preview voices/ }).click();
   await expect(page.getByText('Text-to-Speech is off. Turn it on to preview the voices.')).toBeVisible();
@@ -142,6 +162,19 @@ test('speech is silent when muted and names a missing Persian voice', async ({ p
 test('an async speech failure is shown on the card control', async ({ page }) => {
   await page.addInitScript(fakeSpeechScript, { fail: true });
   await seedV4(page, { introduced: 12, due: 0, reviews: 0 });
+  // Speech ships off, and an off button is disabled by design; opt in first so
+  // the failure path is the thing under test.
+  await openV4(page, '/settings/tts');
+  await page.getByRole('switch', { name: 'Text-to-Speech', exact: true }).click();
+  // `openV4` loads the document again, so the switch's write must land first.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const raw = localStorage.getItem('memory:settings');
+        return raw ? (JSON.parse(raw) as { ttsEnabled?: boolean }) : null;
+      })
+    )
+    .toMatchObject({ ttsEnabled: true });
   await openV4(page, '/word/en-a1-0001');
 
   await page.getByRole('button', { name: 'Play pronunciation' }).click();
@@ -155,12 +188,28 @@ test('automatic playback off leaves a new card silent until the button is presse
   await seedV4(page, { introduced: 12, due: 4, reviews: 0 });
   await openV4(page, '/settings/tts');
 
-  await page.getByRole('switch', { name: 'Automatic Playback' }).click();
+  // Speech is opted in here so the test is about autoplay, not about the mute
+  // that now ships as the default; automatic playback stays at its off default.
+  await page.getByRole('switch', { name: 'Text-to-Speech', exact: true }).click();
+  await expect(page.getByRole('switch', { name: 'Automatic Playback' })).not.toBeChecked();
+  // The next line reloads the document; wait for the write it must read back.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const raw = localStorage.getItem('memory:settings');
+        return raw ? (JSON.parse(raw) as { ttsEnabled?: boolean }) : null;
+      })
+    )
+    .toMatchObject({ ttsEnabled: true });
   await openV4(page, '/review');
   await page.getByRole('button', { name: 'Review 4 words' }).click();
   await expect(page).toHaveURL(/\/session$/);
   await page.waitForTimeout(500);
   expect(await spoken(page)).toHaveLength(0);
+
+  // …until the button is pressed, which is the half the name promises.
+  await page.getByRole('button', { name: /Play (the word|pronunciation)/ }).first().click();
+  await expect.poll(() => spoken(page)).toHaveLength(1);
 });
 
 test('answer sounds are silent when the sound switch is off and play when it is on', async ({
@@ -175,8 +224,7 @@ test('answer sounds are silent when the sound switch is off and play when it is 
     };
   });
   await seedV4(page, { introduced: 12, due: 4, reviews: 0 });
-  await openV4(page, '/settings');
-  await page.getByRole('switch', { name: 'Quiz sound effects' }).click();
+  // Off is the default now, so silence needs no toggle at all.
   await openV4(page, '/review');
   await page.getByRole('button', { name: 'Review 4 words' }).click();
   await page.getByRole('button', { name: 'Show answer' }).click();
@@ -197,6 +245,18 @@ test('answer sounds play while the sound switch is on', async ({ page }) => {
     };
   });
   await seedV4(page, { introduced: 12, due: 4, reviews: 0 });
+  // The cue is opt-in, so the learner turns it on first.
+  await openV4(page, '/settings');
+  await page.getByRole('switch', { name: 'Quiz sound effects' }).click();
+  // `openV4` reloads the document, so the opt-in has to be stored first.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const raw = localStorage.getItem('memory:settings');
+        return raw ? (JSON.parse(raw) as { soundEnabled?: boolean }) : null;
+      })
+    )
+    .toMatchObject({ soundEnabled: true });
   await openV4(page, '/review');
   await page.getByRole('button', { name: 'Review 4 words' }).click();
   await page.getByRole('button', { name: 'Show answer' }).click();
@@ -206,4 +266,35 @@ test('answer sounds play while the sound switch is on', async ({ page }) => {
       page.evaluate(() => (window as unknown as { __audioPlays: number }).__audioPlays)
     )
     .toBeGreaterThan(0);
+});
+
+test('a default profile answers silently and speaks nothing', async ({ page }) => {
+  // The point of this branch: no stored preference, no opt-in, no sound — no
+  // answer cue and no utterance, and Settings says so before anything is pressed.
+  await page.addInitScript(fakeSpeechScript, { fail: false });
+  await page.addInitScript(() => {
+    const target = window as unknown as { __audioPlays: number };
+    target.__audioPlays = 0;
+    HTMLMediaElement.prototype.play = function play() {
+      target.__audioPlays += 1;
+      return Promise.resolve();
+    };
+  });
+  await seedV4(page, { introduced: 12, due: 4, reviews: 0 });
+  await openV4(page, '/review');
+  await page.getByRole('button', { name: 'Review 4 words' }).click();
+  await expect(page).toHaveURL(/\/session$/);
+  await page.getByRole('button', { name: 'Show answer' }).click();
+  await page.getByRole('button', { name: /^Good/ }).click();
+  await page.waitForTimeout(600);
+
+  expect(
+    await page.evaluate(() => (window as unknown as { __audioPlays: number }).__audioPlays)
+  ).toBe(0);
+  expect(await spoken(page)).toHaveLength(0);
+
+  // Both switches show the truth, so the silence is a setting and not a bug.
+  await openV4(page, '/settings');
+  await expect(page.getByRole('switch', { name: 'Quiz sound effects' })).not.toBeChecked();
+  await expect(page.getByRole('button', { name: /Text-to-Speech/ })).toContainText('Off');
 });
