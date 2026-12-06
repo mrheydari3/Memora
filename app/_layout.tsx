@@ -16,6 +16,7 @@ import { ensureWebFonts } from '../services/webFonts';
 import { noteActivePath } from '../services/navigation';
 import { colors, motion } from '../theme/tokens';
 import { AppSplash } from '../components/AppSplash';
+import { useViewportDiagnostics, ViewportDiagnostics } from '../components/ViewportDiagnostics';
 import { StorageNotice } from '../components/StorageNotice';
 import { AppText, PrimaryButton } from '../components';
 import { LaunchRevealContext } from '../motion/LaunchReveal';
@@ -94,6 +95,11 @@ export default function RootLayout() {
   useEffect(() => {
     noteActivePath(pathname);
   }, [pathname]);
+  // The installed-window read-out. It only exists in the experimental documents
+  // under `/v/…` (`scripts/build-variants.mjs`): production sets no
+  // `window.__MEMORA_VARIANT__`, so this returns a closed panel and attaches no
+  // listener, and the panel component below is never mounted there.
+  const diagnostics = useViewportDiagnostics();
 
   const settingsLoaded = useSettingsStore((s) => s.loaded);
   const settingsError = useSettingsStore((s) => s.loadError);
@@ -260,6 +266,9 @@ export default function RootLayout() {
             onDone={handleSplashDone}
           />
         )}
+        {diagnostics.open && diagnostics.flag ? (
+          <ViewportDiagnostics flag={diagnostics.flag} onClose={diagnostics.toggle} />
+        ) : null}
       </PlatformSafeArea>
     </LaunchRevealContext.Provider>
   );

@@ -50,7 +50,7 @@
     "check:design": "node scripts/check-design-tokens.mjs",
     "start": "expo start --web",
     "web": "expo start --web",
-    "build:web": "expo export --platform web && node scripts/stamp-service-worker.mjs",
+    "build:web": "expo export --platform web && node scripts/stamp-service-worker.mjs && node scripts/build-variants.mjs",
     "deploy:prepare": "node scripts/prepare-deploy.mjs",
     "serve:dist": "node scripts/serve-dist.mjs",
     "test:boot": "playwright test --config playwright.boot.config.ts"
