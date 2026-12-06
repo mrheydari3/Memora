@@ -474,14 +474,14 @@ Weakness scoring, the per-word counters and the "words seen" figures were all in
 
 ## Area 3 — PWA and offline engine
 
-| ID | Severity | Title | Confirmed by |
-| --- | --- | --- | --- |
-| D-3.1 | Critical | A cache-write failure replaces a successful response with the offline page | code |
-| D-3.2 | High | Install succeeds without the assets needed to boot | code |
-| D-3.3 | High | "Cached" is an entry count, not integrity | code |
-| D-3.4 | Medium | An interrupted precache leaves a half-filled build cache | code |
-| D-3.5 | Medium | Cache ownership silently degrades when IndexedDB is unavailable | code |
-| D-3.6 | Low | Runtime eviction is FIFO, not least-recently-used | code |
+| ID | Severity | Title | Confirmed by | Batch 3 |
+| --- | --- | --- | --- | --- |
+| D-3.1 | Critical | A cache-write failure replaces a successful response with the offline page | code | Fixed |
+| D-3.2 | High | Install succeeds without the assets needed to boot | code | Fixed |
+| D-3.3 | High | "Cached" is an entry count, not integrity | code | Fixed |
+| D-3.4 | Medium | An interrupted precache leaves a half-filled build cache | code | Fixed |
+| D-3.5 | Medium | Cache ownership silently degrades when IndexedDB is unavailable | code | Fixed |
+| D-3.6 | Low | Runtime eviction is FIFO, not least-recently-used | code | Fixed |
 
 ### D-3.1 — A cache-write failure replaces a successful response with the offline page
 
@@ -581,6 +581,57 @@ Weakness scoring, the per-word counters and the "words seen" figures were all in
 - **Why it matters:** the route the learner uses most can be the first to disappear offline.
 - **Planned fix:** touch on hit (re-put with a timestamp header) and evict the oldest access.
 - **Proving test:** unit-level test of the eviction ordering with synthetic entries.
+
+## Batch 3 outcome
+
+All six fixed, none withdrawn. Six reproductions ran red first in a `node:vm` harness
+(`services/offline-sw.test.ts`) that runs `public/sw.js` against a fake CacheStorage, so quota
+failures and interrupted installs are deterministic rather than simulated by hand.
+
+### D-3.1 — network and cache are separate
+
+`handleRequest` fetches, then stores inside a `try` that only logs. A throw from `cache.put` or the
+trim can no longer reach the offline branch, so a delivered 200 is returned as 200 with its body.
+The offline page is reachable only when `fetch` itself throws.
+
+### D-3.2 + D-3.3 — a critical manifest, and readiness from it
+
+Stamping now derives `critical` from the export: `/`, `/index.html`, `/manifest.json`, the icons the
+manifest declares and the document links, and every script the document loads (a script the export
+does not serve fails the build itself). The worker stores that list and reports `ready` only when
+
+1. the completion marker exists, and
+2. every critical URL is present, status 200, not opaque, with a non-empty body.
+
+An empty response, a 304 and an opaque error are all "missing" by that test. The app reads
+`status.ready`; the entry count is no longer allowed to mean anything.
+
+### D-3.4 — interrupted installs repair
+
+Install deletes a build cache that has no completion marker before it starts, writes the marker only
+after the last critical asset verifies, and deletes the whole cache on any failure. A retry therefore
+rebuilds instead of resuming a half cache.
+
+### D-3.5 — ownership in the cache, not only in the index
+
+Each shell cache carries an owner marker with its creation time; a runtime cache belongs to the
+generation of its shell. Sweeping works from those markers when IndexedDB is blocked or cleared, and
+`memora-v4-runtime--another-app` (a name that only looks like ours) has no marker and is never
+touched. Turn-off uses the same proof.
+
+### D-3.6 — least recently used
+
+Every runtime write carries an access stamp, a cache hit re-stamps it, and eviction sorts by that
+stamp. The entry used last survives even when it was inserted first.
+
+### Caches across versions
+
+A completed update keeps exactly two generations: the build that just activated and the one it
+replaced. A tab still running the old build keeps its assets, activation does not claim it, and its
+next navigation loads the new shell. The generation before that is deleted at activation, so storage
+stays bounded at two builds; the build after this one removes the pair retained now. The pre-v4 names
+`memory-v8` and `memory-runtime` are always deleted. Caches without a marker are only removable
+through the ownership index, which is the pre-change set.
 
 ---
 
