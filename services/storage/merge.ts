@@ -23,7 +23,7 @@
  * answer is lost, only the unfinished card position.
  */
 
-import type { AppState, Memory } from '../engines/types';
+import type { AppState, LedgerEvent, Memory } from '../engines/types';
 
 type Review = AppState['reviews'][number];
 type Mistake = AppState['mistakes'][number];
@@ -98,11 +98,39 @@ function mergeNewByDay(
   return merged;
 }
 
+function headOf(state: AppState): number {
+  let head = typeof state.ledgerHead === 'number' ? state.ledgerHead : 0;
+  for (const row of state.ledger ?? []) if (row.seq > head) head = row.seq;
+  return head;
+}
+
+/**
+ * Union and order by instant. Sequence numbers are kept, not renumbered:
+ * renumbering would rewrite rows, and an undo row points at the sequence it
+ * voided. Two tabs that both answered offline can therefore produce duplicate
+ * sequence numbers; the ledger audit reports them and Phase 7 owns heads.
+ */
+function mergeLedger(
+  preferred: AppState['ledger'],
+  other: AppState['ledger']
+): LedgerEvent[] | undefined {
+  if (preferred === undefined && other === undefined) return undefined;
+  const merged = new Map<string, LedgerEvent>();
+  // The newer root wins on an id both tabs hold.
+  for (const row of [...(other ?? []), ...(preferred ?? [])]) merged.set(row.id, row);
+  return [...merged.values()].sort(
+    (a, b) => Date.parse(a.at) - Date.parse(b.at) || a.seq - b.seq
+  );
+}
+
 export function mergeLearningStates(preferred: AppState, other: AppState): AppState {
+  const ledger = mergeLedger(preferred.ledger, other.ledger);
+  const ledgerHead = Math.max(headOf(preferred), headOf(other));
   return {
     ...preferred,
     memory: mergeMemory(preferred.memory, other.memory),
     reviews: unionById<Review>(preferred.reviews, other.reviews),
+    ...(ledger === undefined ? {} : { ledger, ledgerHead }),
     mistakes: unionById<Mistake>(preferred.mistakes, other.mistakes),
     practice: unionById<Practice>(preferred.practice, other.practice),
     bookmarks: [...new Set([...preferred.bookmarks, ...other.bookmarks])],

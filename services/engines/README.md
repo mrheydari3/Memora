@@ -9,6 +9,7 @@ the same logic.
 | `curriculum.ts` | Production adapter over the bundled b-amooz pack: Level → Unit → Lesson → Word. |
 | `memory.ts` | FSRS-6 scheduling, mastery, due/overdue and retrieval estimates. |
 | `session.ts` | One state machine for lessons, reviews and practice, plus undo and resume. |
+| `ledger.ts` | The learning event ledger: one row per graded answer, idempotent by key, undo recorded, audited against the review rows (ADR 0005). |
 | `exercises.ts` | Choice, reverse choice, spelling, cloze, matching and ordering steps. |
 | `stats.ts` | Overview, streaks, forecast, activity, level coverage and weakness. |
 | `recommendation.ts` | The Home recommendation and its stated reason. |
@@ -25,7 +26,7 @@ into it. See `prototype/README.md`.
 - A lesson is 24 steps but a denominator of **12 scored answers**; introductions never move it.
 - A step can be answered once; continued without an answer it stays put.
 - A review must be revealed before it is rated, and undo restores the exact prior memory.
-- Practice never writes an FSRS schedule, a review event or a lesson completion.
+- Practice never writes an FSRS schedule, a review event or a lesson completion; it does write one ledger row per answer, because that is evidence even when nothing is rescheduled.
 - A session survives serialisation at the same step.
 - Diacritics, Arabic/Persian letter variants and ZWNJ do not change answer matching.
 

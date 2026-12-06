@@ -56,8 +56,11 @@ function sameProgress(a: AppState, b: AppState): boolean {
   return (
     Object.keys(a.memory).length === Object.keys(b.memory).length &&
     a.reviews.length === b.reviews.length &&
+    (a.ledger?.length ?? 0) === (b.ledger?.length ?? 0) &&
+    (a.ledgerHead ?? 0) === (b.ledgerHead ?? 0) &&
     JSON.stringify(a.memory) === JSON.stringify(b.memory) &&
-    JSON.stringify(a.reviews) === JSON.stringify(b.reviews)
+    JSON.stringify(a.reviews) === JSON.stringify(b.reviews) &&
+    JSON.stringify(a.ledger ?? null) === JSON.stringify(b.ledger ?? null)
   );
 }
 
@@ -118,6 +121,7 @@ export async function migrateProgressLayout(
   // state is reused under its own key; one that differs gets a content key.
   const memoryItems: [string, Memory][][] = [];
   const reviewItems: ReviewEvent[][] = [];
+  // A batch 7 root has no ledger part, so there is nothing to adopt for it.
   try {
     for (let index = 0; index < progress.memory.chunks; index += 1) {
       memoryItems.push(

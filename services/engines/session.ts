@@ -31,6 +31,7 @@ import {
   type Rng,
 } from './exercises';
 import { eventId, localDateKey, startOfDay } from './format';
+import { appendLedger, undoLedger, type LedgerAnswer } from './ledger';
 import { emptyMemory, isDue, isOverdue, rateMemory, sanitizeMemory } from './memory';
 import { answerMatches } from './persian';
 import type {
@@ -554,21 +555,37 @@ export function attemptAnswer(
   const correct = resolved.correct;
   const chosen = resolved.chosen;
   const expected = resolved.expected;
-
+  const rating = (correct ? 3 : 1) as Rating;
+  // A lesson answer writes the review row it always wrote; a practice answer
+  // writes only the ledger row. Both carry one id, which is what lets the audit
+  // pair the two collections row for row.
+  const reviewId = session.kind === 'lesson' && scored ? eventId('review', now) : null;
   const reviews =
-    session.kind === 'lesson' && scored
+    reviewId !== null
       ? [
           ...state.reviews,
           {
-            id: eventId('review', now),
+            id: reviewId,
             wordId: step.wordId,
             at: now.toISOString(),
-            rating: (correct ? 3 : 1) as Rating,
+            rating,
             correct,
             source: 'lesson' as const,
           },
         ]
       : state.reviews;
+  const ledger = appendLedger(state, [
+    {
+      id: reviewId ?? eventId('answer', now),
+      key,
+      wordId: step.wordId,
+      at: now.toISOString(),
+      source: session.kind === 'lesson' ? 'lesson' : 'practice',
+      rating: scored ? rating : null,
+      correct,
+      exercise: step.kind,
+    },
+  ]);
 
   const mistakes = correct
     ? state.mistakes
@@ -577,6 +594,7 @@ export function attemptAnswer(
   const next: AppState = {
     ...state,
     reviews,
+    ...ledger,
     mistakes,
     newByDay: bumpNewDay(state, now, update.firstIntroduction ? 1 : 0),
     session: {
@@ -684,6 +702,7 @@ export function attemptMatch(
   const scored = session.kind !== 'practice';
   const answers: Answer[] = [...session.answers];
   const updates: { wordId: string; memory: Memory }[] = [];
+  const ledgerAnswers: LedgerAnswer[] = [];
   let reviews = state.reviews;
   let mistakes = state.mistakes;
   let firstIntroductions = 0;
@@ -701,19 +720,34 @@ export function attemptMatch(
       at: now.toISOString(),
       key: answerKey(session.id, session.index, result.wordId),
     });
-    if (scored) {
+    const key = answerKey(session.id, session.index, result.wordId);
+    // A matching round credits one answer per pair, so it writes one row per
+    // pair: the ledger counts matched pairs, not rounds.
+    const reviewId = scored ? eventId('review', now) : null;
+    const rating = (result.correct ? 3 : 1) as Rating;
+    if (reviewId !== null) {
       reviews = [
         ...reviews,
         {
-          id: eventId('review', now),
+          id: reviewId,
           wordId: result.wordId,
           at: now.toISOString(),
-          rating: (result.correct ? 3 : 1) as Rating,
+          rating,
           correct: result.correct,
           source: 'lesson',
         },
       ];
     }
+    ledgerAnswers.push({
+      id: reviewId ?? eventId('answer', now),
+      key,
+      wordId: result.wordId,
+      at: now.toISOString(),
+      source: scored ? 'lesson' : 'practice',
+      rating: scored ? rating : null,
+      correct: result.correct,
+      exercise: 'match',
+    });
     if (!result.correct) {
       // Append to the in-progress list: a round can miss more than one pair,
       // and using the original state would keep only the last mistake.
@@ -724,6 +758,7 @@ export function attemptMatch(
   const next: AppState = {
     ...state,
     reviews,
+    ...appendLedger(state, ledgerAnswers),
     mistakes,
     newByDay: bumpNewDay(state, now, firstIntroductions),
     session: {
@@ -811,6 +846,18 @@ export function attemptRating(
   const next: AppState = {
     ...state,
     reviews,
+    ...appendLedger(state, [
+      {
+        id: reviewId,
+        key,
+        wordId: step.wordId,
+        at: now.toISOString(),
+        source: 'review',
+        rating,
+        correct,
+        exercise: 'rate',
+      },
+    ]),
     memory: { ...state.memory, [step.wordId]: after },
     session: {
       ...session,
@@ -830,7 +877,7 @@ export function rateReview(state: AppState, rating: Rating, now: Date = new Date
   return attemptRating(state, rating, now).state;
 }
 
-export function attemptUndo(state: AppState): EngineResult {
+export function attemptUndo(state: AppState, now: Date = new Date()): EngineResult {
   const session = state.session;
   if (!session || session.kind !== 'review') return reject(state, 'wrong-step');
   if (session.undo.length === 0) return reject(state, 'nothing-to-undo');
@@ -847,9 +894,18 @@ export function attemptUndo(state: AppState): EngineResult {
     : -1;
   const reviews =
     reviewIndex >= 0 ? state.reviews.filter((_, index) => index !== reviewIndex) : state.reviews;
+  // The ledger records the undo itself, not only its effect: the answer row is
+  // removed and a compensating row names the sequence it voided.
+  const ledger = undoLedger(state, {
+    id: last.reviewId,
+    key,
+    undoId: eventId('undo', now),
+    at: now,
+  });
   const next: AppState = {
     ...state,
     reviews,
+    ...ledger,
     memory: { ...state.memory, [last.wordId]: last.before },
     session: {
       ...session,

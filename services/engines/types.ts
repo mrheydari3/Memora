@@ -77,6 +77,37 @@ export type ReviewEvent = {
   source: 'lesson' | 'review';
 };
 
+/**
+ * One learning event: the canonical evidence (ADR 0005, Phase 3).
+ *
+ * A graded answer appends one row, whatever the exercise was; practice appends
+ * one too, because a practice answer is evidence even though it never
+ * reschedules a word. Rows are never edited: an undo removes the answer row and
+ * appends a compensating row that names the sequence it voided.
+ */
+export type LedgerEvent = {
+  /** Monotonic position in this store's ledger. Never reused, even after undo. */
+  seq: number;
+  /** Row identity. Equals the review row's id for a graded answer. */
+  id: string;
+  /** Idempotency key: session + card + which appearance of that card. */
+  key: string;
+  wordId: string;
+  at: string;
+  /** `answer` is one graded interaction; `undo` records a removal. */
+  kind: 'answer' | 'undo';
+  /** Only lesson and scheduled review reschedule; practice is evidence only. */
+  source: 'lesson' | 'review' | 'practice';
+  /** The grade; null for practice (never rescheduled) and for an undo row. */
+  rating: Rating | null;
+  /** Null only on an undo row, where correctness is not a property of it. */
+  correct: boolean | null;
+  /** How the word was tested: a step kind, or `rate`. */
+  exercise: string;
+  /** Undo rows only: the `seq` this row voids. */
+  voids?: number;
+};
+
 export type MistakeEvent = {
   id: string;
   wordId: string;
@@ -249,6 +280,14 @@ export type AppState = {
   prefs: Prefs;
   memory: Record<string, Memory>;
   reviews: ReviewEvent[];
+  /**
+   * The learning event ledger. Absent means the store predates it and seeds
+   * itself from `reviews` on load; present — even empty — means the ledger is
+   * authoritative for everything answered since.
+   */
+  ledger?: LedgerEvent[];
+  /** Highest sequence number ever assigned, so an undo never reuses one. */
+  ledgerHead?: number;
   mistakes: MistakeEvent[];
   bookmarks: string[];
   lessons: Record<string, LessonProgress>;

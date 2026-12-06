@@ -103,6 +103,12 @@ export type V4ProgressDescriptorV2 = {
   id: string;
   memory: V4ChunkRefs;
   reviews: V4ChunkRefs;
+  /**
+   * The learning event ledger's chunks. Absent until the store has answered
+   * something under Phase 3: an absent part means "no ledger", an empty one
+   * means "a ledger with no rows yet".
+   */
+  ledger?: V4ChunkRefs;
 };
 
 /**

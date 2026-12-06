@@ -37,7 +37,7 @@ import {
 } from './migrate';
 import { STORAGE_KEYS } from '../../data/storageKeys';
 import { writerId } from './writer';
-import type { AppState, Memory, ReviewEvent } from '../engines/types';
+import type { AppState, LedgerEvent, Memory, ReviewEvent } from '../engines/types';
 
 export const V4_ROOT_TEMP_KEY = 'memory:v4:root:tmp';
 export const V4_PROGRESS_PREFIX = 'memory:v4:progress:';
@@ -365,7 +365,7 @@ function digestReviewChunk(chunk: readonly unknown[]): string {
   return digestText(chunk.map((review) => digestRecord(review)).join('\u0001'));
 }
 
-type ChunkWrite = { part: 'memory' | 'reviews'; key: string; value: string };
+type ChunkWrite = { part: 'memory' | 'reviews' | 'ledger'; key: string; value: string };
 
 type ChunkPlan = { refs: V4ChunkRefs; writes: ChunkWrite[]; reused: number };
 
@@ -439,8 +439,10 @@ export function legacyChunkRefs(
   legacy: V4ProgressDescriptor,
   memoryItems: readonly (readonly (readonly [string, unknown])[])[],
   reviewItems: readonly (readonly unknown[])[]
-): { memory: V4ChunkRefs; reviews: V4ChunkRefs } {
-  if (legacy.version === 2) return { memory: legacy.memory, reviews: legacy.reviews };
+): { memory: V4ChunkRefs; reviews: V4ChunkRefs; ledger: V4ChunkRefs | null } {
+  if (legacy.version === 2) {
+    return { memory: legacy.memory, reviews: legacy.reviews, ledger: legacy.ledger ?? null };
+  }
   return {
     memory: {
       keys: Array.from({ length: legacy.memory.chunks }, (_, index) => `${legacy.memory.prefix}${index}`),
@@ -452,28 +454,42 @@ export function legacyChunkRefs(
       hashes: reviewItems.map((chunk) => digestReviewChunk(chunk)),
       count: legacy.reviews.count,
     },
+    // A batch 7 root predates the ledger, so there is never an adoption to make.
+    ledger: null,
   };
 }
 
 /** Build the descriptor and the exact set of chunk writes a save needs. */
 export function planChunkSaveFromRefs(
   state: AppState,
-  previous: { memory: V4ChunkRefs | null; reviews: V4ChunkRefs | null }
+  previous: {
+    memory: V4ChunkRefs | null;
+    reviews: V4ChunkRefs | null;
+    ledger: V4ChunkRefs | null;
+  }
 ): { descriptor: V4ProgressDescriptorV2; writes: ChunkWrite[]; reused: number; chunkBytes: number } {
   const memoryChunks = chunkItems(Object.entries(state.memory));
   const reviewChunks = chunkItems(state.reviews);
   const memory = planChunks('memory', previous.memory, memoryChunks, digestMemoryChunk);
   const reviews = planChunks('reviews', previous.reviews, reviewChunks, digestReviewChunk);
-  const writes = [...memory.writes, ...reviews.writes];
+  // The ledger exists only once the store has answered something under Phase 3,
+  // and its absence is meaningful: an unledgered store writes no part for it,
+  // so its root stays byte-identical to the one it had before the upgrade.
+  const ledger =
+    state.ledger === undefined
+      ? null
+      : planChunks('ledger', previous.ledger, chunkItems(state.ledger), digestReviewChunk);
+  const writes = [...memory.writes, ...reviews.writes, ...(ledger?.writes ?? [])];
   return {
     descriptor: {
       version: 2,
       id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
       memory: memory.refs,
       reviews: reviews.refs,
+      ...(ledger ? { ledger: ledger.refs } : {}),
     },
     writes,
-    reused: memory.reused + reviews.reused,
+    reused: memory.reused + reviews.reused + (ledger?.reused ?? 0),
     chunkBytes: writes.reduce((sum, write) => sum + write.value.length, 0),
   };
 }
@@ -493,13 +509,16 @@ export function planChunkSave(
   return planChunkSaveFromRefs(state, {
     memory: previous?.version === 2 ? previous.memory : null,
     reviews: previous?.version === 2 ? previous.reviews : null,
+    ledger: (previous?.version === 2 ? previous.ledger : null) ?? null,
   });
 }
 
 /** Every chunk key a descriptor names: what a trim keeps and a snapshot pins. */
 export function progressChunkKeys(progress: V4ProgressDescriptor | undefined): string[] {
   if (!progress) return [];
-  if (progress.version === 2) return [...progress.memory.keys, ...progress.reviews.keys];
+  if (progress.version === 2) {
+    return [...progress.memory.keys, ...progress.reviews.keys, ...(progress.ledger?.keys ?? [])];
+  }
   const keys: string[] = [];
   for (let index = 0; index < progress.memory.chunks; index += 1) {
     keys.push(`${progress.memory.prefix}${index}`);
@@ -989,7 +1008,12 @@ async function writeChunked(
       } catch (error) {
         throw new StorageStepError(
           {
-            stage: write.part === 'memory' ? 'write-memory-chunk' : 'write-review-chunk',
+            stage:
+              write.part === 'memory'
+                ? 'write-memory-chunk'
+                : write.part === 'reviews'
+                  ? 'write-review-chunk'
+                  : 'write-ledger-chunk',
             key: write.key,
             payloadBytes: write.value.length,
           },
@@ -1002,13 +1026,18 @@ async function writeChunked(
     throw error;
   }
 
-  const { memory: _memory, reviews: _reviews, ...learningShell } = state;
+  const { memory: _memory, reviews: _reviews, ledger: _ledger, ...learningShell } = state;
   const shell: AppState = { ...learningShell, memory: {}, reviews: [] };
   const next: StorageV4 = {
     ...base,
     learning: shell,
     progress: descriptor,
     revision,
+    // The committing writer must be stamped here exactly as the monolithic and
+    // synchronous writers do it: the token this save returns names `self`, and
+    // a root that kept the previous writer's id would make this tab's own next
+    // save fail its swap-time check.
+    writerId: self,
     updatedAt: new Date().toISOString(),
     ...(prunedBackupAt ? { backupPrunedAt: prunedBackupAt } : {}),
   };
@@ -1346,7 +1375,7 @@ function persistChunkedSynchronously(
       storage.setItem(write.key, write.value);
     }
 
-    const { memory: _memory, reviews: _reviews, ...learningShell } = state;
+    const { memory: _memory, reviews: _reviews, ledger: _ledger, ...learningShell } = state;
     const shell: AppState = { ...learningShell, memory: {}, reviews: [] };
     const next: StorageV4 = {
       ...base,
@@ -1665,7 +1694,7 @@ export function flushLearningWrites(): Promise<void> {
 export async function readChunkItems<T>(
   storage: LearningStorage,
   key: string,
-  kind: 'memory' | 'reviews'
+  kind: 'memory' | 'reviews' | 'ledger'
 ): Promise<T[]> {
   const raw = await storage.getItem(key);
   if (!raw) throw new Error(`Saved ${kind} chunk ${key} is missing.`);
@@ -1731,12 +1760,23 @@ export async function hydrateLearningState(
     reviews.push(...items);
   }
 
+  // An absent ledger part means the store predates the ledger; an empty one
+  // means a ledger with no rows yet. The distinction drives the one-time seed.
+  const ledgerPart = progress.version === 2 ? progress.ledger : undefined;
+  const ledger: LedgerEvent[] = [];
+  for (let index = 0; index < (ledgerPart?.keys.length ?? 0); index += 1) {
+    const items = await readChunkItems<LedgerEvent>(storage, ledgerPart!.keys[index], 'ledger');
+    ledger.push(...items);
+  }
+
   if (
     memoryCount !== progress.memory.count ||
-    reviews.length !== progress.reviews.count
+    reviews.length !== progress.reviews.count ||
+    ledger.length !== (ledgerPart?.count ?? 0)
   ) {
     throw new Error('Saved progress is incomplete; the chunk counts do not match the root.');
   }
 
-  return withLegacySkips({ ...root.learning, memory, reviews });
+  const hydrated: AppState = { ...root.learning, memory, reviews };
+  return withLegacySkips(ledgerPart ? { ...hydrated, ledger } : hydrated);
 }
