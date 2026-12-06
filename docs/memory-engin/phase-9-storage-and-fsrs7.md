@@ -107,9 +107,11 @@ planner's own refusal figure at a zero budget (nothing written).
 
 | entries | store bytes | root bytes | chunk sets | save ms | hydrate ms | activation needs | plan ms |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 10,000 | 5.71 MB | 0.02 MB | 100 memory / 8 sets | 93 | 10 | 4.33 MB | 332 |
-| 50,000 | 18.22 MB | 0.03 MB | 500 memory / 8 sets | 294 | 42 | 19.32 MB | 762 |
-| 100,000 | 33.85 MB | 0.06 MB | 1,000 memory / 8 sets | 564 | 83 | 38.06 MB | 1,354 |
+| 10,000 | 5.50 MB | 0.02 MB | 100 memory / 8 sets | 83 | 16 | 4.12 MB | 330 |
+| 50,000 | 17.13 MB | 0.03 MB | 500 memory / 8 sets | 267 | 45 | 18.24 MB | 712 |
+| 100,000 | 31.66 MB | 0.06 MB | 1,000 memory / 8 sets | 516 | 75 | 35.88 MB | 1,298 |
+
+Timings vary by a few per cent between runs; the bytes are deterministic.
 
 Two things to read from it: the root stays tiny (60 KB at 100,000 words) — that is
 why it can stay in localStorage — and the chunk bytes are what IndexedDB is for.
