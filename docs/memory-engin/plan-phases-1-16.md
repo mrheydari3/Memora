@@ -173,6 +173,17 @@ report on divergence.
 numbers; a projection from another engine/projection version is refused and
 rebuilt; no surface computes a statistic privately.
 
+**Done** ([phase-8.md](phase-8.md)). One read-only layer in
+`services/memory-engin/projections.ts`: a stamp (projection version, engine
+marker, ledger head, row checksum), ledger-backed totals with a stated fallback,
+per-word evidence, a per-word projection on **that word's** engine (so a partly
+switched library works), and reconciliation that reports divergences and writes
+nothing. Projections are cached in memory only, keyed by the stamp — Phase 7
+measured what a second copy costs at the floor. `stats.ts` totals now read from
+the layer; the numbers did not move. `due` is not compared, because the migration
+preserves due dates by policy; the compared fields are exactly the ones a replay
+writes.
+
 ## 9 — Mastery model
 
 Replace "Review state + 21 days stability + 3 reps"
