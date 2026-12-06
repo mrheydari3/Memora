@@ -23,14 +23,19 @@ const ENGINES = { chromium, firefox, webkit };
 const only = process.argv.find((a) => a.startsWith('--engine='))?.split('=')[1];
 const engines = only ? [only] : Object.keys(ENGINES);
 
+// The five destinations plus the screens a learner actually opens from them.
+// A route that only renders a card is not a route that matters.
 const ROUTES = [
   { label: 'home', path: '/' },
+  { label: 'learn', path: '/learn' },
   { label: 'review', path: '/review' },
-  { label: 'deck', path: '/deck/deck-en-a1' },
-  { label: 'study', path: '/study/deck-en-a1' },
-  { label: 'quiz', path: '/quiz/deck-en-a1' },
-  { label: 'statistics', path: '/statistics' },
+  { label: 'practice', path: '/practice' },
   { label: 'profile', path: '/profile' },
+  { label: 'dictionary', path: '/dictionary' },
+  { label: 'level', path: '/level/A1' },
+  { label: 'lesson', path: '/lesson/l-a1-01' },
+  { label: 'word', path: '/word/en-a1-0001' },
+  { label: 'statistics', path: '/statistics' },
   { label: 'settings', path: '/settings' },
   { label: 'not-found', path: '/this-route-does-not-exist' },
 ];

@@ -1,0 +1,54 @@
+name: Performance (informational)
+
+# Reports timings, never gates on them: a shared CI runner is too noisy to
+# decide whether a change is a regression. The numbers land as an artifact;
+# compare them against docs/audit/phase11/performance-batch-7.md by hand.
+on:
+  schedule:
+    # Mondays 03:00 UTC, after the weekend's merges have settled.
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: perf-${{ github.workflow }}
+  cancel-in-progress: true
+
+env:
+  CI: '1'
+
+jobs:
+  measure:
+    name: perf harness (report only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Explicitly non-blocking: this job reports and must not fail the branch.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:web
+      # Three runs per scenario: enough for a median, few enough to finish.
+      - name: measure
+        run: >-
+          node --import ./scripts/ts-resolve.mjs scripts/perf-batch7.mjs
+          --root=dist
+          --runs=3
+          --out=docs/audit/phase11/performance-ci.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-samples
+          path: |
+            docs/audit/phase11/performance-ci.json
+          retention-days: 30
+          if-no-files-found: ignore
