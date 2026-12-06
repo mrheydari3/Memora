@@ -52,29 +52,27 @@ const STARTUP_TIMEOUT_MS = 12_000;
  *
  * `expo-router` swaps `SafeAreaProvider` for a web version that supplies
  * `ZERO_INSETS` to protect streamed content during hydration. This app is a
- * client-rendered export, so that constant costs more than it protects: an
- * installed iOS window runs the page full-screen under the status bar and the
- * home indicator (`apple-mobile-web-app-status-bar-style: black-translucent`
- * plus `viewport-fit=cover`), and every inset the shell read was 0. The app
- * bar's 64px band sat inside the status-bar overlay, so its mark, "Memora",
- * search and sparkles were painted behind the clock, the Dynamic Island and
- * the battery — the band read as an empty strip, or as no bar at all — while
- * the dock floated 12px above the screen edge and diagonal over the home
- * indicator. A Safari tab is unaffected either way, because the browser chrome
- * already keeps the document out of both areas, which is why only the
- * home-screen copy ever showed it.
+ * client-rendered export, so that constant costs more than it protects: every
+ * inset the shell read was 0, in a browser tab that reports real ones as much
+ * as in an installed window. `react-native-safe-area-context` measures the real
+ * `env(safe-area-inset-*)` on web (a fixed probe element, re-read on every
+ * resize), so mounting its provider under the router's constant one is enough.
+ * Native keeps the router's provider untouched: it already carries the real
+ * insets there, and a second native measurement would be redundant.
  *
- * `react-native-safe-area-context` measures the real `env(safe-area-inset-*)`
- * on web (a fixed probe element, re-read on every resize), so mounting its
- * provider under the router's constant one is enough. Native keeps the router's
- * provider untouched: it already carries the real insets there, and a second
- * native measurement would be redundant.
+ * Those insets are only half of the geometry. An installed iOS window can also
+ * lay the page out short of the screen while reporting no insets at all (WebKit
+ * 301994 and 313800), which is how the app bar ended up behind the status bar
+ * and the dock floated above a band no page pixel can reach. `services/viewport`
+ * resolves the insets against the box the page really has, and
+ * `hooks/useViewportInsets` is the single place the shell reads that decision.
  *
  * The SDK 58 guide points web spacing at CSS `env()` instead. That would mean
  * recomputing the shell in CSS: the top padding, the dock's offset, the
  * clearance under the last row and the fixed footer are all arithmetic on the
  * insets today. Feeding those formulas the right numbers keeps the approved
- * geometry exactly as it is; moving them into CSS would rewrite it.
+ * geometry exactly as it is; moving them into CSS would rewrite it, and CSS has
+ * no expression for "this inset is already excluded from the box".
  */
 function PlatformSafeArea({ children }: { children: React.ReactNode }) {
   if (Platform.OS !== 'web') return <>{children}</>;

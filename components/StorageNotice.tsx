@@ -6,7 +6,7 @@
  * pointer events, and disappears on the first successful save.
  */
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useViewportInsets } from '../hooks/useViewportInsets';
 import { AppText } from './AppText';
 import { MaterialIcons } from './Icon';
 import { useLearningStore } from '../store/useLearningStore';
@@ -14,7 +14,7 @@ import { colors, heights, iconSize, radii, spacing } from '../theme/tokens';
 
 export function StorageNotice() {
   const notice = useLearningStore((store) => store.saveNotice);
-  const insets = useSafeAreaInsets();
+  const viewport = useViewportInsets();
   if (!notice) return null;
   const icon =
     notice.kind === 'trimmed' ? 'auto-delete' : notice.kind === 'conflict' ? 'sync' : 'cloud-off';
@@ -24,7 +24,7 @@ export function StorageNotice() {
       pointerEvents="none"
       style={{
         position: 'absolute',
-        top: insets.top + heights.appbar + spacing.row,
+        top: viewport.top + heights.appbar + spacing.row,
         left: spacing.screen,
         right: spacing.screen,
         zIndex: 100,

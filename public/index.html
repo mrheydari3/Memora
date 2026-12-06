@@ -19,7 +19,22 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon-v5.png" />
     <meta name="theme-color" content="#07090E" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!--
+      An opaque status bar, not `black-translucent`.
+
+      The translucent style asks WebKit to lay the page out under the status bar
+      and to report the band as `env(safe-area-inset-top)`. In an installed iOS
+      window that report has regressed to 0 (WebKit 301994) while the system
+      still paints an opaque bar over the page's first band: the app bar's 64px
+      band, its mark and its actions sit behind the clock and the Dynamic
+      Island, and no CSS can measure the band to compensate. `black` is the
+      supported style and makes the status bar the system's own region — the
+      page starts below it, a zero top inset becomes the truth instead of a
+      lie, and the band the bar takes is the one at the top rather than one
+      measured off the page's bottom edge. `viewport-fit=cover` stays: the home
+      indicator is still inside our box and still ours to respect.
+    -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta name="apple-mobile-web-app-title" content="Memora" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Memora" />
