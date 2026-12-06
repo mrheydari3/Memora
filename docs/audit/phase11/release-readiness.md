@@ -318,8 +318,11 @@ Run on `phase11/release-review` at `66a26bb6` plus this document.
 | `npm run test:boot` | 24 passed, 1.1 min |
 | `npm run build:web` | exported, worker `memora-v4-shell-171600e4dbfa`, 17 precached, 10 critical |
 
-CI on the head that carries this document is required green before the phase is called done; the run is
-recorded in the phase report. Two operational notes from this run, both environment rather than code:
+CI: run **47665234474**, 11 of 11 jobs green, on `39de58c`, which carries the content of this
+document. The commit that added this line changes only this sentence and is gated by the same
+workflow.
+
+Two operational notes from this run, both environment rather than code:
 
 - **A stale static server on 8081 makes the e2e suite lie.** `playwright.config.ts` sets
   `reuseExistingServer: true`, so a leftover `scripts/serve-dist.mjs --port=8081` is reused as if it
