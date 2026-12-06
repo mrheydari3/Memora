@@ -197,7 +197,12 @@ one place and every reader is listed in the phase report.
 `components/v4/index.tsx:501`) resolve to the new definition; the fixture counts
 change only where the report says they should; no surface invents a percentage.
 
-**Done** ([phase-9.md](phase-9.md)). Mastered = three successful recalls, the
+**Done** ([phase-9.md](phase-9.md)). The owner later redefined Phase 9 as the
+storage work, recorded in
+[phase-9-storage-and-fsrs7.md](phase-9-storage-and-fsrs7.md); the mastery model
+below stands, under that record.
+
+Mastered = three successful recalls, the
 last one after at least 21 days, with no failure since, read from the ledger and
 falling back to the stored record only when a word has no ledger rows at all.
 `masteryOf` in the Phase 8 projection layer; every reader listed in the report
