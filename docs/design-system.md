@@ -160,6 +160,11 @@ keeps its two-column pair grid.
 
 - Every interactive element has a visible `:focus-visible` ring: **2px solid
   `#7CBBFF`**, drawn inside the box.
+- The five tab destinations are **drawn SVG line icons**, not an icon font:
+  `components/TabIcon.tsx` (a house, an open book, stacked cards, a target and a
+  figure) on a 24×24 viewBox, stroke **1.75**, `fill="none"`, and
+  `stroke="currentColor"` so the tint, the selection lens and the focus ring stay
+  token-driven. The dock draws them at 24px, the ≥900 rail at 20px.
 - Every target lays out at least **44×44 CSS px**. `hitSlop` is not a substitute
   on web.
 - A control’s accessible name must contain the visible label. Compound cards and
@@ -219,7 +224,7 @@ npm run test:e2e -- --grep "44x44|200%|responsive|focus"
 `check:design` guards tokens and the surface vocabulary. Playwright guards the
 44px targets, axe rules, keyboard ring, text scaling and responsive layout.
 
-The guard is clean: **0 violations across 61 files**. It has no route-level
+The guard is clean: **0 violations across 62 files**. It has no route-level
 exception list; the only allowlist entries are the documented §10 shared
 primitives (focus field, selected radio, dashed empty frame, scene rim, sheet,
 navigation chrome), and they were not expanded for this pass.

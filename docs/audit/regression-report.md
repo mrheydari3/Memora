@@ -9,6 +9,11 @@ Tree: `repair/v4-audit`, starting at `27c0dec93328ac810d5201a6ba3f8d5ff840ff48`,
 3. Installed Playwright's three browser builds into the local path used by the boot config (`PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install chromium firefox webkit`). These are not npm dependencies; the first boot attempt failed solely because `npm ci` had removed the local binaries.
 4. Ran every gate on that one install, then the production flow and the cross-browser smoke.
 
+Counts in the tables below are the Phase Ten measurements on `443e903`, not the
+current tree. After that tree merged, `3913333` and `65d2934` added the tab-icon
+and dock contracts, so `main` now runs e2e **121/121** and counts **62 files** in
+the design guard; unit **377/377** and boot **18/18** are unchanged.
+
 ## Gate table
 
 | Gate | Result |

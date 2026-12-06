@@ -42,9 +42,10 @@ reproduced by inspecting every `void load()` call site, and BUG-20 remains a
 disclosed product choice, not a defect.
 
 Verification counts quoted inside an entry are the counts at that entry's
-commit, not the Phase Ten totals. The current totals are unit 377, surfaces 11,
-fixtures 13, design 61 files, e2e 119, boot/production flow 18, and Firefox/
-WebKit smoke 22. They are recorded in
+commit, not the Phase Ten totals. The current totals on `main` are unit 377,
+surfaces 11, fixtures 13, design 62 files, e2e 121, boot/production flow 18, and
+Firefox/WebKit smoke 22; the e2e total rose from 119 with the Phase Ten icon and
+dock contracts. The Phase Ten measurements are in
 [regression-report.md](regression-report.md).
 
 ## Register

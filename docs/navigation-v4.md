@@ -23,7 +23,9 @@ words and Achievements are Profile drill-downs.
 At **900px and wider** the floating dock is replaced by a leading 248px rail
 with the same five destinations in the same order; the wordmark lives in the
 rail and is not repeated in the app bar. Below 900px the dock shows five cells
-(64px each) and falls back to icon-only captions at 200% text.
+inside a 28px side inset, capped at 340px wide (334px at 390, 264px at 320), and
+falls back to icon-only captions at 200% text. Both forms draw the same five
+stroked SVG icons, not an icon font.
 
 ## Reachability and deep links
 
@@ -55,13 +57,13 @@ Current navigation evidence on the Expo web build:
 
 | Spec | Result |
 | --- | --- |
-| `tests/e2e/shell.spec.ts` | 7/7 — five tabs, Settings drill-down, dictionary from Home/Learn, level/lesson/word deep links, refresh, browser back, 1440 rail |
+| `tests/e2e/shell.spec.ts` | 9/9 — five tabs, Settings drill-down, dictionary from Home/Learn, level/lesson/word deep links, refresh, browser back, 1440 rail, drawn SVG tab icons, dock width and height contract |
 | `tests/e2e/flows.spec.ts` | 6/6 — Home → review → Results, reload resume, lesson denominator, practice, dictionary, quota failure |
 | `tests/e2e/tab-bar-gestures.spec.ts` | 5/5 — drag, cancel, release outside, RTL origin |
 | `tests/e2e/a11y.spec.ts` | 24/24 — tab names/selected state, no Settings tab, axe on 18 routes, route keyboard pass, 44px targets, 200% text |
 
 `npx tsc --noEmit`: 0 errors. Unit suite: **377/377**. Full Playwright suite:
-**119/119**. The standalone keyboard spec was folded into `a11y.spec.ts`; its
+**121/121**. The standalone keyboard spec was folded into `a11y.spec.ts`; its
 keyboard assertion covers Home → review → Results → Home with a visible focus
 stop at every action.
 

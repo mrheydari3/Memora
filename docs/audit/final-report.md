@@ -179,6 +179,12 @@ Clean install, one tree, every gate:
 | `npm run build:web` | exit 0; 90 files / 15,744 KiB |
 | `npm run deploy:prepare` | exit 0; 35 files / 5,248 KiB |
 
+These are the Phase Ten numbers on `443e903`, the tree that was merged. Two later
+tab-bar commits (`3913333` drawn icons, `65d2934` narrower dock) took the same
+gates on `main` to e2e **121/121**, design clean (**62 files**), export **90
+files / 15,800 KiB** and deploy bundle **35 files / 5,304 KiB**; unit **377/377**
+and boot **18/18** are unchanged.
+
 The production-flow spec separately drives the export through fresh install,
 lesson, review, reload, Results, Statistics, Settings, cold deep link and offline
 cold load: **3/3**. Fifteen screenshots were captured at 390×844 and 1440×900;

@@ -23,10 +23,10 @@ Measured on the 4.0 tree:
 | Types | `npx tsc --noEmit` | 0 errors |
 | Unit/domain | `npm test` | 377 passing |
 | Surfaces | `npm run test:surfaces` | 54 surfaces / 22 routes |
-| Browser | `npm run test:e2e` | 119/119 |
+| Browser | `npm run test:e2e` | 121/121 |
 | Production boot + flow | `npm run test:boot` | 18/18 |
 | Export | `npm run build:web` | exit 0 |
-| Design tokens | `npm run check:design` | clean (61 files) |
+| Design tokens | `npm run check:design` | clean (62 files) |
 | Firefox / WebKit smoke | cross-browser config | 22/22 |
 
 `test:e2e` starts Expo on `http://localhost:8081` when `BASE_URL` is unset and
@@ -119,7 +119,7 @@ Config:
 | `a11y.spec.ts` | 24 | axe on 18 routes, accessible names, selected states, 44px targets, keyboard focus ring, 200% text |
 | `flows.spec.ts` | 6 | Home → review → Results, reload resume, lesson denominator, practice, dictionary persistence, quota-failure session completion |
 | `home-experience.spec.ts` | 10 | recommendation states and 320/1280 layout |
-| `shell.spec.ts` | 7 | five tabs, Settings drill-down, deep links, refresh, back, 1440 rail |
+| `shell.spec.ts` | 9 | five tabs, Settings drill-down, deep links, refresh, back, 1440 rail, drawn tab icons, dock width/height contract |
 | `tab-bar-gestures.spec.ts` | 5 | drag, cancel, release outside, RTL origin |
 | `phase13.spec.ts` | 3 | session-write/reload race and post-session state |
 | `quiz-result.spec.ts` | 3 | Results route, direct reload, empty state |
@@ -134,7 +134,7 @@ Config:
 | `phase7.spec.ts` | 1 | a Metro preview removes a stale service worker and leaves no owned cache behind |
 | `phase8.spec.ts` | 15 | 22-route axe/44px at 390 and 1440, 320/200% first-paint text, history and cold deep links, sheet focus/Escape/restore, RTL isolation, reduced motion, safe-area meta and landscape, corrupt root, empty states and keyboard rings |
 | `phase9.spec.ts` | 1 | 1,000-word / 2,000-review history renders without rewriting it |
-| **Total** | **119** | |
+| **Total** | **121** | |
 
 `tests/e2e/v4.ts` is the only seeding helper. It writes a valid v4 root with
 reviewed/learning/due words so a test never depends on a previous test’s run.
@@ -151,7 +151,7 @@ cache at 80 entries, checks stale/standalone/iOS install states, and runs a
 two-build waiting-update flow that removes the previous cache set. Its
 `production-flow.spec.ts` adds three tests against the export: fresh install,
 lesson/review/reload/Results/Statistics/Settings, a cold deep link and an offline
-cold load. The full 119-test suite remains the dev-server gate because two specs
+cold load. The full 121-test suite remains the dev-server gate because two specs
 use the development-only hydration seam.
 
 ### Practice modes
@@ -227,10 +227,9 @@ overlapping controls, undersized targets, and routes whose output is not
 scrollable. The final Phase Eight run was **528/528, 0 failures**; the JSON
 evidence is written under `audit/phase8/` (gitignored).
 
-`npm run check:design` checks the token boundary: **clean (61 files in Phase
-Nine; 62 before the unused HTML document was removed)**, zero violations. The
-former 45 route-level reports were fixed in the routes and v4 primitives rather
-than allowlisted. The guard's §10 component exceptions remain limited to the
+`npm run check:design` checks the token boundary: **clean (62 files)**, zero
+violations. The former 45 route-level reports were fixed in the routes and v4
+primitives rather than allowlisted. The guard's §10 component exceptions remain limited to the
 documented shared focus/rim/sheet primitives; no route exception list exists.
 
 `npm run perf` is the Phase Nine production-build harness. It serves `dist/`,
@@ -257,7 +256,7 @@ not from a bundler estimate.
 ## 6. What is not covered
 
 - **Firefox and WebKit** ran an 11-test navigation/statistics smoke against the
-  export (22/22), not the full 119-test suite. WebKit desktop is not iOS Safari.
+  export (22/22), not the full 121-test suite. WebKit desktop is not iOS Safari.
 - **Native Android/iOS** apps are not part of the web/PWA release and are not
   run in this repository. The migration test uses a Node storage double and
   validates the web path.
