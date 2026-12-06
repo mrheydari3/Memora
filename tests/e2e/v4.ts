@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { ALL_WORDS } from '../../services/engines/curriculum';
 
 /**
  * Deterministic v4 learning seed for the rewritten Phase 4 e2e suite.
@@ -78,7 +79,10 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
   const lessonReviews = options.lessonReviews ?? 0;
   const reviewDaysAgo = options.reviewDaysAgo ?? 0;
   const weak = options.weak ?? 0;
-  const ids = Array.from({ length: introduced }, (_, index) => `en-a1-${String(index + 1).padStart(4, '0')}`);
+  // Use the real curriculum order so a >586-word history spans levels instead
+  // of naming ids that do not exist. The first 40 ids are the A1 words the
+  // older fixtures already used.
+  const ids = ALL_WORDS.slice(0, Math.min(introduced, ALL_WORDS.length)).map((word) => word.id);
 
   const memory: Record<string, ReturnType<typeof memoryRecord>> = {};
   ids.forEach((id, index) => {
@@ -109,7 +113,7 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
     ...(reviews > 0
       ? Array.from({ length: reviews }, (_, index) => ({
           id: `seed-review-${index}`,
-          wordId: ids[index % ids.length],
+          wordId: ids[index % Math.max(1, ids.length)] ?? 'en-a1-0001',
           at: new Date(now - (reviewDaysAgo + (index % 7)) * DAY).toISOString(),
           rating: 3,
           correct: index % 9 !== 0,
