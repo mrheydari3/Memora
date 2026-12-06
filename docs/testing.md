@@ -219,11 +219,17 @@ overlapping controls, undersized targets, and routes whose output is not
 scrollable. The final Phase Eight run was **528/528, 0 failures**; the JSON
 evidence is written under `audit/phase8/` (gitignored).
 
-`npm run check:design` checks the token boundary: **clean (62 files)**, zero
-violations. The former 45 route-level reports were fixed in the routes and v4
-primitives rather than allowlisted. The guard's §10 component exceptions remain
-limited to the documented shared focus/rim/sheet primitives; no route exception
-list exists.
+`npm run check:design` checks the token boundary: **clean (61 files in Phase
+Nine; 62 before the unused HTML document was removed)**, zero violations. The
+former 45 route-level reports were fixed in the routes and v4 primitives rather
+than allowlisted. The guard's §10 component exceptions remain limited to the
+documented shared focus/rim/sheet primitives; no route exception list exists.
+
+`npm run perf` is the Phase Nine production-build harness. It serves `dist/`,
+seeds a 1,000-word / 2,000-review history before the bundle runs, and records
+startup, session, answer and statistics medians in
+`audit/phase9-performance.json` (gitignored). The method, before/after table and
+bundle numbers are in [`audit/phase9-performance.md`](audit/phase9-performance.md).
 
 ## 5. Build verification
 

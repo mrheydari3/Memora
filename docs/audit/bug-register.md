@@ -860,19 +860,27 @@ Later phases record their resolution evidence and status in each entry.
 ### BUG-33 — Startup screen shows diagnostic success via predetermined timers
 
 - **Severity:** Medium
-- **Status:** CONFIRMED
-- **Affected:** `public/index.html:703,720,858-864,904-922`
+- **Status:** FIXED in Phase Nine
+- **Affected:** `public/index.html` (former boot CSS, markup and inline timers)
 - **Reproduction:** Load `/` and watch. At fixed 280/720/1120/1580/2600 ms the
-  screen changes to “Neural baseline locked,” “PASSED,” “Zero Telemetry,”
-  “21-Param Matrix,” and “On-device · 0ms”; none is measured.
+  screen changed to “Neural baseline locked,” “PASSED,” “Zero Telemetry,”
+  “21-Param Matrix,” and “On-device · 0ms”; none was measured.
 - **Expected:** neutral loading copy or real measured startup states.
 - **Actual:** predetermined diagnostic success claims and stale `SYSTEM v3.2.0`.
 - **Root cause:** the marketing-style boot animation was left in the document.
-- **Implemented solution:** Phase Nine; Phase One preserves the visual shell and
-  removes only the automation bypass.
-- **Regression test:** planned document copy/state test.
-- **Verification:** source and exported `dist/index.html`.
-- **Remaining limitation:** no real measured state model yet.
+- **Implemented solution:** neutral copy, no percentage or success claim, and a
+  readiness hand-off. `RootLayout` writes
+  `documentElement.dataset.memoraReady="true"` after `AppSplash` hands over (or
+  an error is shown); the document polls that attribute and leaves. The fixed
+  2.6 s timer, Fast Boot and Re-run Pre-flight controls are gone. There is no
+  `navigator.webdriver` branch.
+- **Regression test:** `tests/boot/mount.spec.ts` rejects the old diagnostics and
+  timer attributes and proves the layer leaves after the readiness attribute;
+  `tests/e2e/phase9.spec.ts` keeps the large-history fixture.
+- **Verification:** boot suite 15/15; e2e 119/119; measured startup
+  3,476 → 1,656.5 ms on the exported build. See
+  `docs/audit/phase9-performance.md`.
+- **Remaining limitation:** no phone or throttled-network startup measurement.
 
 ### BUG-34 — Automated browser startup bypass
 

@@ -434,6 +434,14 @@ mid-scroll content; end-of-scroll clearance keeps every control reachable.
 history performance has current numbers; no generated archive remains in the
 source tree; no production behavior removed.
 
+**Outcome (2026-12-06):** met. Boot copy is neutral and readiness-driven;
+`app/+html.tsx` was deleted after an identical export hash proved it unused;
+startup measured 3,476 → 1,656.5 ms and the large 1,000-word/2,000-review
+fixture stayed at 33–83 ms for Statistics/session/answer; `Memora-design-fix.zip`
+is removed and ignored. The prototype is quarantined rather than deleted. Full
+method, bundle numbers and per-file deadness evidence are in
+[`phase9-performance.md`](phase9-performance.md).
+
 ## Phase Ten — Comprehensive regression
 
 Run, on the final tree:

@@ -18,7 +18,7 @@ database, telemetry endpoint, or paid dependency in the shipped runtime.
 
 | Area | Source of truth |
 | --- | --- |
-| HTTP document | `public/index.html` is the document copied into `dist/index.html` and served by `worker.mjs`; `app/+html.tsx` exists but is shadowed by the public document in the export. |
+| HTTP document | `public/index.html` is the only document; it is copied into `dist/index.html` and served by `worker.mjs`. `app/+html.tsx` was removed in Phase Nine after the export hash stayed identical without it. |
 | Routes | `app/` and `tests/ui/surfaces.ts` |
 | State | `store/useLearningStore.ts`, `store/useSettingsStore.ts`, `store/useInstallStore.ts` |
 | Engines | `services/engines/` |
@@ -79,16 +79,22 @@ collection adapter used by migration/export and Settings.
 - `prototype/memora-v4/` contains a parallel set of engines and a parallel
   public asset tree. It is not imported by production, but its duplicate
   `session.ts`, `memory.ts`, `stats.ts`, and other modules are a source of
-  drift. This is a Phase Nine cleanup item, not a reason to delete the prototype
-  without owner approval.
-- `app/+html.tsx` does not appear to be the document used by `expo export`; the
-  exported `dist/index.html` contains `public/index.html`'s boot markup. This is
-  a Phase One/Phase Nine source-of-truth issue.
-- The root contains a tracked **23,804,293-byte** `Memora-design-fix.zip`. It is
-  generated output, not runtime source. Removal is planned after dependency
-  analysis; history is not rewritten.
+  drift. **Phase Nine:** quarantined in place with `prototype/README.md`; the
+  root TypeScript/test/build graph excludes it and `services/engines/README.md`
+  no longer calls it the source of truth. It was not deleted because its
+  approved wireframes, hand-off documents and demo data remain reference
+  material.
+- `app/+html.tsx` did not appear to be the document used by `expo export`; the
+  exported `dist/index.html` contained `public/index.html`'s boot markup.
+  **Phase Nine:** confirmed and deleted. With it removed, the export produced a
+  byte-identical `dist/index.html`.
+- The root contained a tracked **23,804,293-byte** `Memora-design-fix.zip`. It
+  was generated output, not runtime source. **Phase Nine:** removed from the
+  index after dependency/history analysis; `*.zip` is now ignored. History is
+  not rewritten.
 - Numerous root logs (`e2e*.log`, `unit*.log`, `dev-server*.log`) are local
-  artifacts, mostly untracked; they are not production sources.
+  artifacts, mostly untracked; they are not production sources. **Phase Nine:**
+  confirmed none are tracked and `*.log` is ignored, so they were left in place.
 
 ## 4. Dependency and security snapshot
 
@@ -165,12 +171,16 @@ throttled-network, battery, or frame-rate claims.
   path was forced with `?boot=1`.
 - The route body was present at **3.169–3.175 s** in those same runs.
 
-The ~3.16 s launch hold matches the static boot timer plus its fade. It is not a
-measured readiness signal. This is BUG-33 and part of the startup risk.
+The ~3.16 s launch hold matched the static boot timer plus its fade. It was not a
+measured readiness signal (BUG-33). **Phase Nine:** the fixed timer and `?boot=1`
+path are gone; the final exported build measured **3,476 → 1,656.5 ms** to first
+interactive on the same local harness.
 
-The production export is 87 files and 15.5 MB uncompressed. The deploy bundle
-strips Metro package assets to 32 files / 4.96 MiB. No runtime performance
-budget exists yet; the old `scripts/perf.mjs` still measures removed v3 routes.
+The production export is 90 files and 15.7 MB uncompressed. The deploy bundle
+strips Metro package assets to 35 files / 5.05 MiB. The old `scripts/perf.mjs`
+was replaced by `scripts/phase9-perf.mjs` (`npm run perf`), which measures the
+current routes and the 1,000-word/2,000-review fixture. Numbers are in
+[`phase9-performance.md`](phase9-performance.md).
 
 ## 7. Startup path as observed
 
