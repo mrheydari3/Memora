@@ -162,6 +162,8 @@ export type EventLedgerAudit = {
   mismatched: number;
   /** Answer rows for practice, which never writes a review row. */
   practice: number;
+  /** Answer rows copied from history by the Phase 4 backfill. */
+  backfilled: number;
   /** Compensating rows, one per recorded undo. */
   undone: number;
   /** Answer rows carrying no idempotency key (should always be zero). */
@@ -245,6 +247,7 @@ export function auditEventLedger(state: AppState): EventLedgerAudit {
     missingFromReviews,
     mismatched,
     practice: answers.length - graded.length,
+    backfilled: answers.filter((row) => row.backfilled === true).length,
     undone: rows.length - answers.length,
     unkeyed: answers.filter((row) => row.key.length === 0).length,
     duplicateSeqs,
@@ -254,7 +257,7 @@ export function auditEventLedger(state: AppState): EventLedgerAudit {
 
   if (history > 0) {
     audit.notes.push(
-      `${history} review row${history === 1 ? '' : 's'} predate the ledger; they are history, not divergence, and Phase 4 backfills them.`
+      `${history} review row${history === 1 ? '' : 's'} predate the ledger; they are history, not divergence, and the Phase 4 backfill covers them newest first.`
     );
   }
   if (missingFromReviews > 0) {

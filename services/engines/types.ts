@@ -104,6 +104,8 @@ export type LedgerEvent = {
   correct: boolean | null;
   /** How the word was tested: a step kind, or `rate`. */
   exercise: string;
+  /** Copied from a review row by the Phase 4 backfill, never observed directly. */
+  backfilled?: true;
   /** Undo rows only: the `seq` this row voids. */
   voids?: number;
 };

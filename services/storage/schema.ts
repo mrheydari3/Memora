@@ -238,6 +238,7 @@ function isLedgerEvent(value: unknown): value is LedgerEvent {
     (value.rating === null || isRating(value.rating)) &&
     (value.correct === null || isBool(value.correct)) &&
     isString(value.exercise, SCHEMA_LIMITS.shortString) &&
+    (value.backfilled === undefined || value.backfilled === true) &&
     (value.voids === undefined || isInt(value.voids, 1))
   );
 }

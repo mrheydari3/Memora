@@ -313,7 +313,7 @@ test('a store that predates the ledger reports its history and nothing else', as
     assert.equal(audit.matched, 0);
     assert.equal(audit.missingFromReviews, 0);
     assert.equal(audit.practice, 0);
-    assert.match(audit.notes.join(' '), /Phase 4 backfills them/);
+    assert.match(audit.notes.join(' '), /the Phase 4 backfill covers them newest first/);
   }
 });
 

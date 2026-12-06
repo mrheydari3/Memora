@@ -23,3 +23,5 @@ export * from './record';
 export * from './adapter';
 export * from './bootstrap';
 export * from './diagnostics';
+export * from './replay';
+export * from './backfill';
