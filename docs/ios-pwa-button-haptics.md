@@ -135,13 +135,15 @@ verbatim (`native-platform`, `not-ios-web`, `preference-off`,
 
 One knob: `HAPTIC_SWITCH_ROLLOUT`.
 
-- `'lab'` — **what ships here.** The island exists only inside the Haptic Lab, so
-  the technique is proven inside the real primitives before any iPhone user meets
-  it.
-- `'all'` — every iOS web press. One word, after the device confirms.
+- `'lab'` — the island exists only inside the Haptic Lab, so the technique is
+  proven inside the real primitives before any iPhone user meets it. This is how
+  it shipped to the phone for validation.
+- `'all'` — **what ships now.** Every iOS web press, after the device confirmed.
 
-`HAPTICS_REPAIR_MODE` is **still `true`** and was not touched. The switch layer is
-a separate path to hardware, not an unlock of the old engine.
+`HAPTICS_REPAIR_MODE` was **`true`** while the layer was being validated: the
+switch layer is a separate path to hardware, not an unlock of the old engine. It
+is **`false`** now that the hardware confirmed it, which restores the engine on
+native and Android and lets Settings read the stored preference again.
 
 The preference is read from the settings store on every render, so the lab's
 toggle mounts and unmounts the layer immediately, and `off` means gone — not
@@ -348,7 +350,7 @@ and anything that fired twice.
 
 ---
 
-## 9. After validation
+## 9. After validation — done
 
 Two one-word edits, in this order, once the phone confirms:
 
@@ -357,8 +359,9 @@ Two one-word edits, in this order, once the phone confirms:
    engine for native and Android, and lets Settings read the stored preference
    again instead of the locked "off" row).
 
-Neither is in this branch: the switch layer ships limited to the lab, and the
-repair lock stays on, exactly as the brief requires.
+**Both are made**, in that order (`60b6526`), after the owner confirmed the ticks
+on his iPhone — both methods, in Safari and from the installed icon. Reverting is
+the same two words in the other direction: `'lab'` and `true`.
 
 ---
 
@@ -374,8 +377,9 @@ repair lock stays on, exactly as the brief requires.
 - **The island is a decoy control.** It is inert to assistive tech (see §5), but
   it does exist in the DOM of an iOS web button. It is not rendered on native
   builds and not rendered on non-iOS browsers.
-- **Settings still reads "off / in repair"** because repair mode is still on. The
-  lab is the truthful read-out until the lock is released.
+- **Settings reads the stored preference.** The repair lock is off, so the row is
+  the live switch: on unless the learner turned it off, and turning it off
+  unmounts the layer entirely rather than merely muting it.
 - **The installed-PWA check needs an http LAN address.** If iOS declines to
   install from `http://172.20.10.2:8092`, the Safari half of the check still
   stands; say so and an HTTPS origin can be served from this Mac instead, with no
