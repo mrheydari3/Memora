@@ -774,7 +774,22 @@ contradicts them. The earlier documents are not rewritten here; the final report
 ## What this register does not claim
 
 - No fix has been implemented, so no defect is marked fixed, and nothing is described as verified.
-- No test has been run against these findings yet, so no entry says "reproduced". Reproduction is
-  step 3 and the failing tests are step 4; each entry gains its evidence then.
+- `D-1.1`, `D-1.9`, `D-1.2`, `D-1.3` and `D-1.4` are now reproduced by failing tests on this branch
+  (`services/storage/concurrency.test.ts`, `services/storage/backup-consistency.test.ts`); see
+  [`batch-0-evidence.md`](./batch-0-evidence.md). The remaining entries are still code-confirmed only.
 - No performance number is claimed. The Area 4 entries are code-confirmed costs awaiting measurement.
 - Real-device behaviour is unverified and will stay that way here (`G-2`).
+
+## Batch 0 addendum — what the harness changed
+
+Recorded after the first reproduction run; the defect entries above are unchanged.
+
+1. **D-1.1's exposure is wider than its retry.** The recovery branch re-reads the root once, then awaits
+   `trimStaleProgress`, then writes with the object read before that trim. A newer tab committing during
+   the trim is also overwritten, so the window is the whole prune-and-retry.
+2. **Revisions collide, so equality is not enough for D-1.9 or D-1.3.** The D-1.3 reproduction has the
+   restore and the in-flight save both derive revision 8 from base 7. An equality guard would accept the
+   stale write. The fix needs a writer-scoped token or a counter seeded beyond every observed revision.
+3. **`trimStaleProgress` also removes `memory:v4:root:tmp`.** During a swap that temp is the only
+   on-disk copy of the incoming root, so a foreign trim deletes the crash-recovery copy — part of
+   D-1.2's blast radius.
