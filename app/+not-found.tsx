@@ -26,7 +26,7 @@ export default function NotFoundScreen() {
     <Screen
       scroll
       fill
-      edges={['top', 'bottom']}
+      edges={['top', 'bottom', 'left', 'right']}
       header={
         <PageHeader
           title="Not found"

@@ -337,7 +337,15 @@ export default function SessionScreen() {
   );
 
   return (
-    <Screen scroll fill gutter contentMaxWidth={760} header={header} footer={footer} edges={['top', 'bottom']}>
+    <Screen
+      scroll
+      fill
+      gutter
+      contentMaxWidth={760}
+      header={header}
+      footer={footer}
+      edges={['top', 'bottom', 'left', 'right']}
+    >
       <View
         style={{
           flex: 1,
@@ -853,7 +861,7 @@ function SessionSkeleton() {
       fill
       gutter
       contentMaxWidth={760}
-      edges={['top', 'bottom']}
+      edges={['top', 'bottom', 'left', 'right']}
       header={
         <PageHeader
           title="Session"
