@@ -143,6 +143,13 @@ export type Answer = {
   chosen: string;
   expected: string;
   at: string;
+  /**
+   * Idempotency key: session id + card id + which appearance of that card.
+   * Stable across a double tap, a retried frame and an adopted duplicate, which
+   * a timestamp is not. Optional because sessions persisted before it existed
+   * are keyed from their step index and word id instead.
+   */
+  key?: string;
 };
 
 export type ActiveSession = {
@@ -171,8 +178,12 @@ export type ActiveSession = {
   /** Weighted units completed. A matching round counts once per pair. */
   done: number;
   finished: boolean;
-  /** Pre-review memory snapshots, newest last, for review undo. */
-  undo: { wordId: string; before: Memory; after: Memory }[];
+  /**
+   * Pre-review memory snapshots, newest last, for review undo. `key` and
+   * `reviewId` identify the exact answer and ledger row this step wrote, so an
+   * undo removes that row and no other.
+   */
+  undo: { wordId: string; before: Memory; after: Memory; key?: string; reviewId?: string }[];
   /** Words answered for the first time in this session (lessons only). */
   newlyIntroduced?: number;
 };

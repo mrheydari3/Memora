@@ -360,13 +360,6 @@ function recordAnswer(
 ): MemoryUpdate {
   const current = sanitizeMemory(memory ?? emptyMemory(now), now);
   const firstIntroduction = current.introducedAt === null;
-  const base: Memory = {
-    ...current,
-    introducedAt: current.introducedAt ?? now.toISOString(),
-    exposures: current.exposures + 1,
-    correct: current.correct + (correct ? 1 : 0),
-    wrong: current.wrong + (correct ? 0 : 1),
-  };
   if (!scored) {
     // Practice is exposure, not introduction: it may update its own counters
     // but never assigns introducedAt or touches an FSRS field.
@@ -382,7 +375,9 @@ function recordAnswer(
   }
 
   const rating: Rating = correct ? 3 : 1;
-  const scheduled = rateMemory(base, rating, now);
+  // rateMemory owns the exposure and correct/wrong counters. Building them here
+  // as well double-counted every scored answer.
+  const scheduled = rateMemory(current, rating, now);
   return {
     memory: { ...scheduled.memory, lastRating: rating },
     firstIntroduction,
@@ -430,37 +425,135 @@ function mistake(
   ];
 }
 
-export function submitAnswer(
+// ---- Boundary ---------------------------------------------------------------
+
+/**
+ * What a caller may hand the engine. Nothing here says "correct": the engine
+ * resolves the answer against the step it is running and decides that itself.
+ */
+export type AnswerSubmission =
+  | { kind: 'option'; optionId: string }
+  | { kind: 'text'; text: string }
+  | { kind: 'legacy'; chosen: string; expected: string };
+
+export type EngineFailure =
+  | 'no-session'
+  | 'session-finished'
+  | 'wrong-step'
+  | 'unknown-word'
+  | 'invalid-option'
+  | 'invalid-answer'
+  | 'duplicate-answer'
+  | 'round-incomplete'
+  | 'round-invalid'
+  | 'not-revealed'
+  | 'nothing-to-undo';
+
+export type EngineResult =
+  | { ok: true; state: AppState }
+  | { ok: false; reason: EngineFailure; state: AppState };
+
+/**
+ * A rejected input leaves the state object itself: no partial mutation, no
+ * throw, and the caller can show the reason.
+ */
+function reject(state: AppState, reason: EngineFailure): EngineResult {
+  return { ok: false, reason, state };
+}
+
+/**
+ * Idempotency key for one attempt: session id, card id and the step index that
+ * says which appearance of that card this is. Timestamps are deliberately not
+ * part of it -- a retry arrives with a new one and must still count once.
+ */
+function answerKey(sessionId: string, stepIndex: number, wordId: string): string {
+  return `${sessionId}:${stepIndex}:${wordId}`;
+}
+
+function keyOfAnswer(sessionId: string, answer: Answer): string {
+  return answer.key ?? answerKey(sessionId, answer.stepIndex, answer.wordId);
+}
+
+type ResolvedAnswer = { correct: boolean; chosen: string; expected: string };
+
+/** Resolve a submission against the step. Null means "this is not an answer". */
+function resolveSubmission(step: Step, submission: AnswerSubmission): ResolvedAnswer | null {
+  const expected = expectedAnswer(step);
+
+  if (step.kind === 'choice') {
+    const wanted =
+      submission.kind === 'option'
+        ? submission.optionId.trim()
+        : (submission.kind === 'text' ? submission.text : submission.chosen).trim();
+    if (wanted.length === 0) return null;
+    // An id from the UI is matched strictly. A legacy caller may pass the
+    // rendered option text instead, so text is accepted only on that path, and
+    // only as an exact answer match -- never as a guess at a first gloss.
+    const byId = step.options.find((option) => option.id === wanted);
+    const byText =
+      byId || submission.kind === 'option'
+        ? undefined
+        : step.options.find((option) => answerMatches(wanted, option.text));
+    const option = byId ?? byText;
+    if (!option) return null;
+    return { correct: option.correct, chosen: option.text, expected };
+  }
+
+  const typed =
+    submission.kind === 'legacy' ? submission.chosen : submission.kind === 'text' ? submission.text : null;
+  if (typed === null) return null;
+  const trimmed = typed.trim();
+  if (trimmed.length === 0) return null;
+  return { correct: evaluateText(step, trimmed), chosen: trimmed, expected };
+}
+
+/**
+ * Answer the current card. The engine decides correctness; the caller only says
+ * what the learner entered.
+ */
+export function attemptAnswer(
   state: AppState,
-  correct: boolean,
-  chosen: string,
-  expected: string,
+  submission: AnswerSubmission,
   now: Date = new Date()
-): AppState {
+): EngineResult {
   const session = state.session;
-  if (!session || session.finished) return state;
+  if (!session) return reject(state, 'no-session');
+  if (session.finished) return reject(state, 'session-finished');
   const step = currentStep(session);
-  if (!step) return state;
-  if (!getWord(step.wordId)) return discardSession(state);
-  if (step.kind === 'intro' || step.kind === 'match' || step.kind === 'rate') return state;
-  // One answer per step: a double tap cannot credit or penalise twice.
-  if (session.feedback || session.answers.some((answer) => answer.stepIndex === session.index)) {
-    return state;
+  if (!step) return reject(state, 'wrong-step');
+  if (step.kind === 'intro' || step.kind === 'match' || step.kind === 'rate') {
+    return reject(state, 'wrong-step');
+  }
+  if (!getWord(step.wordId)) return reject(state, 'unknown-word');
+
+  const key = answerKey(session.id, session.index, step.wordId);
+  if (session.answers.some((answer) => keyOfAnswer(session.id, answer) === key)) {
+    return reject(state, 'duplicate-answer');
+  }
+
+  const resolved = resolveSubmission(step, submission);
+  if (!resolved) {
+    return reject(state, step.kind === 'choice' ? 'invalid-option' : 'invalid-answer');
   }
 
   const scored = session.kind !== 'practice';
-  const update = recordAnswer(state.memory[step.wordId], correct, now, scored);
+  const update = recordAnswer(state.memory[step.wordId], resolved.correct, now, scored);
   const answers: Answer[] = [
     ...session.answers,
     {
       wordId: step.wordId,
       stepIndex: session.index,
-      correct,
-      chosen,
-      expected,
+      correct: resolved.correct,
+      chosen: resolved.chosen,
+      expected: resolved.expected,
       at: now.toISOString(),
+      key,
     },
   ];
+
+  const correct = resolved.correct;
+  const chosen = resolved.chosen;
+  const expected = resolved.expected;
 
   const reviews =
     session.kind === 'lesson' && scored
@@ -494,7 +587,31 @@ export function submitAnswer(
       newlyIntroduced: (session.newlyIntroduced ?? 0) + (update.firstIntroduction ? 1 : 0),
     },
   };
-  return withAnswer(next, answers, [{ wordId: step.wordId, memory: update.memory }]);
+  return {
+    ok: true,
+    state: withAnswer(next, answers, [{ wordId: step.wordId, memory: update.memory }]),
+  };
+}
+
+/**
+ * Legacy entry point kept for existing call sites. The boolean is ignored: the
+ * engine resolves the answer from `chosen` exactly as `attemptAnswer` does, so a
+ * caller cannot mark anything correct. New code should call `attemptAnswer`.
+ */
+export function submitAnswer(
+  state: AppState,
+  correct: boolean,
+  chosen: string,
+  expected: string,
+  now: Date = new Date()
+): AppState {
+  void correct;
+  const step = state.session ? currentStep(state.session) : null;
+  // Legacy contract, kept for call sites written against it: a session sitting
+  // on a word that is no longer bundled is discarded. The typed path rejects
+  // instead, and hydration filters such steps out before they can be reached.
+  if (step && !getWord(step.wordId)) return discardSession(state);
+  return attemptAnswer(state, { kind: 'legacy', chosen, expected }, now).state;
 }
 
 export function continueSession(state: AppState, now: Date = new Date()): AppState {
@@ -534,17 +651,35 @@ function advance(state: AppState, session: ActiveSession, now: Date = new Date()
   return finished ? finishSession(nextState, next, now) : nextState;
 }
 
-export function submitMatchRound(
+/**
+ * Complete a matching round. A round counts only when it reports exactly the
+ * pairs on screen, each once; the step then credits the pairs it matched.
+ */
+export function attemptMatch(
   state: AppState,
   results: { wordId: string; correct: boolean }[],
   now: Date = new Date()
-): AppState {
+): EngineResult {
   const session = state.session;
-  if (!session || session.finished) return state;
+  if (!session) return reject(state, 'no-session');
+  if (session.finished) return reject(state, 'session-finished');
   const step = currentStep(session);
-  if (!step || step.kind !== 'match') return state;
-  if (results.some((result) => !getWord(result.wordId))) return discardSession(state);
-  if (session.answers.some((answer) => answer.stepIndex === session.index)) return state;
+  if (!step || step.kind !== 'match') return reject(state, 'wrong-step');
+  if (session.answers.some((answer) => answer.stepIndex === session.index)) {
+    return reject(state, 'duplicate-answer');
+  }
+  if (!Array.isArray(results) || results.length !== step.pairs.length) {
+    return reject(state, 'round-incomplete');
+  }
+
+  const pairs = new Map(step.pairs.map((pair) => [pair.id, pair]));
+  const seen = new Set<string>();
+  for (const result of results) {
+    if (!pairs.has(result.wordId)) return reject(state, 'round-invalid');
+    if (!getWord(result.wordId)) return reject(state, 'unknown-word');
+    if (seen.has(result.wordId)) return reject(state, 'duplicate-answer');
+    seen.add(result.wordId);
+  }
 
   const scored = session.kind !== 'practice';
   const answers: Answer[] = [...session.answers];
@@ -564,6 +699,7 @@ export function submitMatchRound(
       chosen: 'matched pair',
       expected: 'matched pair',
       at: now.toISOString(),
+      key: answerKey(session.id, session.index, result.wordId),
     });
     if (scored) {
       reviews = [
@@ -593,12 +729,26 @@ export function submitMatchRound(
     session: {
       ...session,
       answers,
-      done: session.done + step.pairs.length,
+      // Credit the pairs that were matched, not the size of the step.
+      done: session.done + seen.size,
       newlyIntroduced: (session.newlyIntroduced ?? 0) + firstIntroductions,
     },
   };
   const withMemory = withAnswer(next, answers, updates);
-  return advance(withMemory, withMemory.session as ActiveSession, now);
+  return { ok: true, state: advance(withMemory, withMemory.session as ActiveSession, now) };
+}
+
+/** Legacy shim: the boolean results are re-validated against the round. */
+export function submitMatchRound(
+  state: AppState,
+  results: { wordId: string; correct: boolean }[],
+  now: Date = new Date()
+): AppState {
+  const step = state.session ? currentStep(state.session) : null;
+  // Legacy contract: an unanswerable card discards the session. The typed path
+  // rejects and hydration filters the step out before it is reached.
+  if (step && !getWord(step.wordId)) return discardSession(state);
+  return attemptMatch(state, results, now).state;
 }
 
 export function revealAnswer(state: AppState): AppState {
@@ -611,17 +761,30 @@ export function revealAnswer(state: AppState): AppState {
   return { ...state, session: { ...session, revealed: true } };
 }
 
-export function rateReview(state: AppState, rating: Rating, now: Date = new Date()): AppState {
+export function attemptRating(
+  state: AppState,
+  rating: Rating,
+  now: Date = new Date()
+): EngineResult {
   const session = state.session;
-  if (!session || session.finished || session.kind !== 'review') return state;
+  if (!session) return reject(state, 'no-session');
+  if (session.finished) return reject(state, 'session-finished');
+  if (session.kind !== 'review') return reject(state, 'wrong-step');
   const step = currentStep(session);
   // Rating before the answer is revealed would be guessing, not recall.
-  if (!step || step.kind !== 'rate' || !session.revealed) return state;
-  if (!getWord(step.wordId)) return discardSession(state);
+  if (!step || step.kind !== 'rate') return reject(state, 'wrong-step');
+  if (!session.revealed) return reject(state, 'not-revealed');
+  if (!getWord(step.wordId)) return reject(state, 'unknown-word');
+
+  const key = answerKey(session.id, session.index, step.wordId);
+  if (session.answers.some((answer) => keyOfAnswer(session.id, answer) === key)) {
+    return reject(state, 'duplicate-answer');
+  }
 
   const before = state.memory[step.wordId] ?? emptyMemory(now);
   const after = { ...rateMemory(before, rating, now).memory, lastRating: rating };
   const correct = rating >= 3;
+  const reviewId = eventId('review', now);
   const answers: Answer[] = [
     ...session.answers,
     {
@@ -631,12 +794,13 @@ export function rateReview(state: AppState, rating: Rating, now: Date = new Date
       chosen: `rating ${rating}`,
       expected: 'self-rated',
       at: now.toISOString(),
+      key,
     },
   ];
   const reviews = [
     ...state.reviews,
     {
-      id: eventId('review', now),
+      id: reviewId,
       wordId: step.wordId,
       at: now.toISOString(),
       rating,
@@ -652,35 +816,35 @@ export function rateReview(state: AppState, rating: Rating, now: Date = new Date
       ...session,
       answers,
       done: session.done + 1,
-      undo: [...session.undo, { wordId: step.wordId, before, after }],
+      undo: [...session.undo, { wordId: step.wordId, before, after, key, reviewId }],
       revealed: false,
     },
   };
-  return advance(next, next.session as ActiveSession, now);
+  return { ok: true, state: advance(next, next.session as ActiveSession, now) };
 }
 
-export function undoLastReview(state: AppState): AppState {
+/** Legacy shim; the typed result is available through `attemptRating`. */
+export function rateReview(state: AppState, rating: Rating, now: Date = new Date()): AppState {
+  const step = state.session ? currentStep(state.session) : null;
+  if (step && !getWord(step.wordId)) return discardSession(state);
+  return attemptRating(state, rating, now).state;
+}
+
+export function attemptUndo(state: AppState): EngineResult {
   const session = state.session;
-  if (!session || session.kind !== 'review' || session.undo.length === 0) return state;
+  if (!session || session.kind !== 'review') return reject(state, 'wrong-step');
+  if (session.undo.length === 0) return reject(state, 'nothing-to-undo');
   const last = session.undo[session.undo.length - 1];
-  let answerIndex = -1;
-  for (let index = session.answers.length - 1; index >= 0; index -= 1) {
-    const answer = session.answers[index];
-    if (answer.wordId === last.wordId && answer.stepIndex === session.index - 1) {
-      answerIndex = index;
-      break;
-    }
-  }
-  let reviewIndex = -1;
-  for (let index = state.reviews.length - 1; index >= 0; index -= 1) {
-    const review = state.reviews[index];
-    if (review.wordId === last.wordId && review.source === 'review') {
-      reviewIndex = index;
-      break;
-    }
-  }
-  const answers =
-    answerIndex >= 0 ? session.answers.filter((_, index) => index !== answerIndex) : session.answers;
+  // The exact answer and ledger row this step wrote, not the newest row for the
+  // word: two appearances of one card must not be confused.
+  const key = last.key ?? answerKey(session.id, session.index - 1, last.wordId);
+  const answerIndex = session.answers.findIndex(
+    (answer) => keyOfAnswer(session.id, answer) === key
+  );
+  if (answerIndex < 0) return reject(state, 'nothing-to-undo');
+  const reviewIndex = last.reviewId
+    ? state.reviews.findIndex((review) => review.id === last.reviewId)
+    : -1;
   const reviews =
     reviewIndex >= 0 ? state.reviews.filter((_, index) => index !== reviewIndex) : state.reviews;
   const next: AppState = {
@@ -689,7 +853,7 @@ export function undoLastReview(state: AppState): AppState {
     memory: { ...state.memory, [last.wordId]: last.before },
     session: {
       ...session,
-      answers,
+      answers: session.answers.filter((_, index) => index !== answerIndex),
       done: Math.max(0, session.done - 1),
       index: Math.max(0, session.index - 1),
       undo: session.undo.slice(0, -1),
@@ -699,7 +863,12 @@ export function undoLastReview(state: AppState): AppState {
       finished: false,
     },
   };
-  return next;
+  return { ok: true, state: next };
+}
+
+/** Legacy shim; the typed result is available through `attemptUndo`. */
+export function undoLastReview(state: AppState): AppState {
+  return attemptUndo(state).state;
 }
 
 function appendActiveInterval(
@@ -817,6 +986,31 @@ export function sessionStudyEntries(
 
 export function discardSession(state: AppState): AppState {
   return { ...state, session: null };
+}
+
+/**
+ * Drop steps whose word is no longer in the bundled curriculum. Called when a
+ * persisted session is adopted: an interrupted session continues with the cards
+ * it can still show instead of being discarded whole.
+ */
+export function prepareSession(state: AppState): AppState {
+  const session = state.session;
+  if (!session) return state;
+  const steps = session.steps.filter((step) => Boolean(getWord(step.wordId)));
+  if (steps.length === session.steps.length) return state;
+  if (steps.length === 0) return { ...state, session: null };
+  const weight = (step: Step) => (step.kind === 'match' ? step.pairs.length : 1);
+  const total = Math.max(1, steps.reduce((sum, step) => sum + weight(step), 0));
+  return {
+    ...state,
+    session: {
+      ...session,
+      steps,
+      total,
+      index: Math.min(session.index, steps.length - 1),
+      done: Math.min(session.done, total),
+    },
+  };
 }
 
 function finishSession(state: AppState, session: ActiveSession, now: Date = new Date()): AppState {

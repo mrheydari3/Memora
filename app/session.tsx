@@ -180,7 +180,7 @@ export default function SessionScreen() {
       if (typing) return;
       if (step?.kind === 'choice' && !feedback && /^[1-4]$/.test(event.key)) {
         const option = step.options[Number(event.key) - 1];
-        if (option) choose(option.id, option.correct);
+        if (option) choose(option.id);
         return;
       }
       if (step?.kind === 'rate' && session?.revealed && /^[1-4]$/.test(event.key)) {

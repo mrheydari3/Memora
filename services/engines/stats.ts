@@ -33,6 +33,48 @@ export type ForecastPoint = { key: string; label: string; count: number; date: D
 export type ActivityPoint = { key: string; label: string; count: number; target: number };
 export type WeakEntry = { word: VocabWord; memory: Memory; reasons: string[]; score: number };
 
+/**
+ * Scheduling state and the review ledger, reconciled.
+ *
+ * The ledger is the record of what was actually answered, so where the two
+ * disagree the ledger wins: a word whose scheduler says it was reviewed with no
+ * matching row is reported, never averaged away.
+ */
+export type LedgerAudit = {
+  aligned: boolean;
+  /** Words the scheduler has advanced that the ledger has no review for. */
+  unscheduled: number;
+  /** Ledger rows whose word has no scheduling record. */
+  orphaned: number;
+  notes: string[];
+};
+
+export function auditLedger(state: AppState): LedgerAudit {
+  const reviewed = new Set(state.reviews.map((review) => review.wordId));
+  let unscheduled = 0;
+  for (const [wordId, memory] of Object.entries(state.memory)) {
+    if (!getWord(wordId)) continue;
+    const scheduled = memory.reps > 0 || memory.lastReview !== null;
+    if (scheduled && !reviewed.has(wordId)) unscheduled += 1;
+  }
+  let orphaned = 0;
+  for (const wordId of reviewed) {
+    if (!state.memory[wordId]) orphaned += 1;
+  }
+  const notes: string[] = [];
+  if (unscheduled > 0) {
+    notes.push(
+      `${unscheduled} word${unscheduled === 1 ? '' : 's'} scheduled without a review in the ledger; the ledger is authoritative.`
+    );
+  }
+  if (orphaned > 0) {
+    notes.push(
+      `${orphaned} review${orphaned === 1 ? '' : 's'} in the ledger have no scheduling record; the ledger is authoritative.`
+    );
+  }
+  return { aligned: notes.length === 0, unscheduled, orphaned, notes };
+}
+
 export type Overview = {
   streak: number;
   longestStreak: number;
@@ -64,6 +106,8 @@ export type Overview = {
   activity: ActivityPoint[];
   weakness: WeakEntry[];
   levels: LevelProgress[];
+  /** Scheduling and ledger agreement; false means something was reported. */
+  ledger: LedgerAudit;
 };
 
 export type Achievement = {
@@ -260,6 +304,7 @@ export function overview(state: AppState, now: Date = new Date()): Overview {
     activity: activity(state, now),
     weakness,
     levels: LEVELS.map((level) => levelProgress(state, level.code)),
+    ledger: auditLedger(state),
   };
 }
 
