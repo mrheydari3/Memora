@@ -43,6 +43,8 @@ type SnapshotRecord = {
   takenAt: string;
   revision: number;
   writerId: string | null;
+  /** Why the snapshot exists, so an engine undo never spends a normal one. */
+  reason?: 'engine-migration';
   root: StorageV4;
 };
 
@@ -50,6 +52,7 @@ export type RecoveryInfo = {
   takenAt: string;
   words: number;
   reviews: number;
+  reason?: 'engine-migration';
 };
 
 export type RecoveryResult =
@@ -103,7 +106,8 @@ export async function readRecoveryInfo(
   storage: LearningStorage = AsyncStorage
 ): Promise<RecoveryInfo | null> {
   const record = recordOf(await storage.getItem(V4_SNAPSHOT_KEY));
-  return record ? infoOf(record) : null;
+  if (!record) return null;
+  return { ...infoOf(record), ...(record.reason ? { reason: record.reason } : {}) };
 }
 
 async function releaseLease(storage: LearningStorage, key: string | null): Promise<void> {
@@ -126,7 +130,7 @@ async function releaseLease(storage: LearningStorage, key: string | null): Promi
 export async function takeRecoverySnapshot(
   storage: LearningStorage,
   root: StorageV4,
-  options: { now?: Date; writerId?: string } = {}
+  options: { now?: Date; writerId?: string; reason?: 'engine-migration' } = {}
 ): Promise<RecoveryInfo> {
   const now = options.now ?? new Date();
   const previous = recordOf(await storage.getItem(V4_SNAPSHOT_KEY));
@@ -140,6 +144,7 @@ export async function takeRecoverySnapshot(
     takenAt: now.toISOString(),
     revision: rootRevision(root),
     writerId: rootToken(root).writerId,
+    ...(options.reason ? { reason: options.reason } : {}),
     root: { ...root, learning: { ...root.learning, session: null } },
   };
 

@@ -157,6 +157,19 @@ function isRating(value: unknown): boolean {
   return value === 1 || value === 2 || value === 3 || value === 4;
 }
 
+function isEngineStamp(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    value.id === 'FSRS-7' &&
+    isBoundedString(value.model) &&
+    isBoundedString(value.library) &&
+    isBoundedString(value.weights) &&
+    isBoundedString(value.policy) &&
+    isIso(value.migratedAt) &&
+    value.from === 'FSRS-6'
+  );
+}
+
 function isMemory(value: unknown): value is Memory {
   if (!isRecord(value)) return false;
   return (
@@ -175,7 +188,21 @@ function isMemory(value: unknown): value is Memory {
     isInt(value.correct) &&
     isInt(value.wrong) &&
     isNullableIso(value.introducedAt) &&
-    (value.lastRating === null || isRating(value.lastRating))
+    (value.lastRating === null || isRating(value.lastRating)) &&
+    // FSRS-7 fields are optional so an un-migrated store still validates.
+    (value.stabilityFast === undefined ||
+      (isNumber(value.stabilityFast) && value.stabilityFast >= 0)) &&
+    (value.model === undefined ||
+      (isRecord(value.model) &&
+        isBoundedString(value.model.engine) &&
+        isBoundedString(value.model.model) &&
+        isBoundedString(value.model.library) &&
+        isBoundedString(value.model.weights) &&
+        isBoundedString(value.model.policy))) &&
+    (value.legacy === undefined ||
+      (isRecord(value.legacy) &&
+        isBoundedString(value.legacy.reason) &&
+        isIso(value.legacy.at)))
   );
 }
 
@@ -426,6 +453,7 @@ export function isAppState(value: unknown): value is AppState {
     ['state:root', isRecord(value)],
     ['state:version', isRecord(value) && value.version === 1],
     ['state:scenario', isRecord(value) && isBoundedString(value.scenario)],
+    ['state:engine', isRecord(value) && (value.engine === undefined || isEngineStamp(value.engine))],
     ['state:prefs', isRecord(value) && isPrefs(value.prefs)],
     ['state:memory', isRecord(value) && isMemoryMap(value.memory)],
     ['state:reviews', isRecord(value) && isCappedArray(value.reviews, SCHEMA_LIMITS.reviews, isReview)],

@@ -25,6 +25,7 @@
 
 import { DefaultScheduler } from 'ts-fsrs';
 import type { StepUnit } from 'ts-fsrs';
+import { Reschedule } from 'ts-fsrs/reschedule';
 import { createSchedulerAdapter, type SchedulerAdapter, type SchedulerRuntime } from './adapter';
 import { describeCause, engineFailure, type EngineFailure } from './errors';
 import {
@@ -60,6 +61,16 @@ export type SchedulerBootOptions = {
   readonly schedulerFactory?: (policy: ResolvedPolicy) => Promise<RawScheduler>;
 };
 
+export type RescheduleCard = {
+  readonly state: number;
+  readonly stability: number;
+  readonly stabilityFast: number;
+  readonly difficulty: number;
+  readonly scheduledDays: number;
+  readonly learningStep: number;
+  readonly dueAt: Date;
+};
+
 export type BootedEngine = {
   readonly adapter: SchedulerAdapter;
   readonly policy: ResolvedPolicy;
@@ -67,6 +78,13 @@ export type BootedEngine = {
   readonly weights: WeightsProvenance;
   readonly initMs: number;
   readonly attempts: number;
+  /**
+   * The official 6.0.1 replay (`Reschedule`): history in, model state out.
+   * Used by the migration; it never writes and never touches storage.
+   */
+  readonly reschedule: (input: {
+    readonly history: readonly { readonly rating: number; readonly reviewTime: Date }[];
+  }) => RescheduleCard;
 };
 
 export type EngineBoot =
@@ -129,6 +147,7 @@ async function runBoot(policy: ResolvedPolicy, options: SchedulerBootOptions): P
       const fractionalDays = readFractionalDays(scheduler);
       const weights = weightsProvenance(policy.weights, runtimeWeights);
       const identity = createIdentity(policy, weights);
+      const rescheduler = new Reschedule(scheduler as unknown as ConstructorParameters<typeof Reschedule>[0]);
       const adapter = createSchedulerAdapter({
         policy,
         // The adapter describes the library structurally; the real scheduler is
@@ -148,6 +167,27 @@ async function runBoot(policy: ResolvedPolicy, options: SchedulerBootOptions): P
           weights,
           initMs: Date.now() - started,
           attempts: attempt,
+          reschedule: (input: { readonly history: readonly { readonly rating: number; readonly reviewTime: Date }[] }) => {
+            const first = input.history[0]?.reviewTime ?? new Date(0);
+            const initialCard = { ...scheduler.newCard({ now: first }), cardId: 'migration' };
+            const result = rescheduler.reschedule({
+              history: input.history.map((row: { rating: number; reviewTime: Date }) => ({
+                rating: row.rating as never,
+                reviewTime: row.reviewTime,
+              })),
+              initialCard,
+            });
+            const card = result.card;
+            return {
+              state: Number(card.state),
+              stability: Number(card.stability),
+              stabilityFast: Number(card.stabilityFast),
+              difficulty: Number(card.difficulty),
+              scheduledDays: Number(card.scheduledDays),
+              learningStep: Number(card.learningStep),
+              dueAt: card.dueAt as Date,
+            };
+          },
         }),
       });
     } catch (error) {

@@ -1,0 +1,255 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { bootEngine } from '../../services/memory-engin/bootstrap';
+import { planEngineMigration } from '../../services/memory-engin/engine-migration';
+import {
+  migrateStoredEngine,
+  undoEngineMigration,
+  STORAGE_BUDGET_BYTES,
+} from '../../services/storage/engineMigration';
+import { hydrateLearningState, readStoredV4Root } from '../../services/storage/persistence';
+import type { LearningStorage } from '../../services/storage/persistence';
+import { readRecoveryInfo, V4_SNAPSHOT_KEY } from '../../services/storage/recovery';
+import { emptyMemory } from '../../services/engines/memory';
+import { buildFixture, emptyState, type FixtureId } from './fixtures';
+
+const NOW = new Date('2026-03-01T09:00:00.000Z');
+
+class MemoryStorage implements LearningStorage {
+  readonly map = new Map<string, string>();
+  failOn: ((key: string) => boolean) | null = null;
+
+  async getItem(key: string): Promise<string | null> {
+    return this.map.get(key) ?? null;
+  }
+  async setItem(key: string, value: string): Promise<void> {
+    if (this.failOn?.(key)) throw new Error('quota exceeded');
+    this.map.set(key, value);
+  }
+  async removeItem(key: string): Promise<void> {
+    this.map.delete(key);
+  }
+  async getAllKeys(): Promise<string[]> {
+    return [...this.map.keys()];
+  }
+  digest(): string {
+    return JSON.stringify([...this.map.entries()].sort(([a], [b]) => a.localeCompare(b)));
+  }
+}
+
+async function load(id: FixtureId) {
+  const spec = await buildFixture(id, NOW);
+  const storage = new MemoryStorage();
+  for (const [key, value] of Object.entries(spec.entries)) storage.map.set(key, value);
+  const boot = await bootEngine();
+  assert.equal(boot.ok, true);
+  if (!boot.ok) throw new Error('engine did not boot');
+  return { spec, storage, engine: boot.engine };
+}
+
+test('the planner replays history, keeps due dates and preserves counters', async () => {
+  const boot = await bootEngine();
+  assert.ok(boot.ok);
+  const state = emptyState(NOW);
+  state.reviews = [
+    { id: 'r1', wordId: 'alpha', at: '2026-01-01T08:00:00.000Z', rating: 3, correct: true, source: 'review' },
+    { id: 'r2', wordId: 'alpha', at: '2026-01-02T20:00:00.000Z', rating: 3, correct: true, source: 'review' },
+    { id: 'r3', wordId: 'beta', at: '2026-01-03T00:00:00.000Z', rating: 4, correct: true, source: 'review' },
+  ];
+  state.memory = {
+    alpha: {
+      ...emptyMemory(NOW),
+      due: '2026-04-01T00:00:00.000Z',
+      stability: 9,
+      difficulty: 5,
+      state: 'Review',
+      reps: 2,
+      correct: 2,
+      exposures: 2,
+      introducedAt: '2026-01-01T08:00:00.000Z',
+      lastReview: '2026-01-02T20:00:00.000Z',
+      elapsedDays: 1,
+      scheduledDays: 9,
+    },
+    beta: {
+      ...emptyMemory(NOW),
+      due: '2026-05-01T00:00:00.000Z',
+      stability: 3,
+      difficulty: 6,
+      state: 'Learning',
+      reps: 1,
+      correct: 1,
+      exposures: 1,
+      introducedAt: '2026-01-03T00:00:00.000Z',
+      lastReview: '2026-01-03T00:00:00.000Z',
+      learningSteps: 1,
+    },
+    orphan: {
+      ...emptyMemory(NOW),
+      due: '2026-06-01T00:00:00.000Z',
+      state: 'Review',
+      stability: 4,
+      difficulty: 5,
+      reps: 3,
+    },
+  };
+
+  const plan = planEngineMigration(state, {
+    reschedule: (history) => boot.engine.reschedule({ history }),
+    identity: boot.engine.identity,
+    now: NOW,
+  });
+
+  // Due dates are the migration's contract: model-only means they do not move.
+  assert.equal(plan.state.memory.alpha!.due, '2026-04-01T00:00:00.000Z');
+  assert.equal(plan.state.memory.beta!.due, '2026-05-01T00:00:00.000Z');
+  assert.equal(plan.state.memory.alpha!.reps, 2);
+  assert.equal(plan.state.memory.alpha!.correct, 2);
+  assert.equal(plan.state.memory.alpha!.introducedAt, '2026-01-01T08:00:00.000Z');
+
+  // FSRS-7 state comes from the replay, never from the stored FSRS-6 numbers.
+  assert.equal(typeof plan.state.memory.alpha!.stabilityFast, 'number');
+  assert.notEqual(plan.state.memory.alpha!.stability, 9);
+  assert.equal(plan.state.memory.alpha!.model?.model, 'FSRS-7');
+  assert.equal(plan.state.reviews, state.reviews);
+
+  // No history is a labelled legacy record, not a migrated one.
+  assert.equal(plan.state.memory.orphan!.legacy?.reason, 'no-history');
+  assert.equal(plan.state.memory.orphan!.stabilityFast, undefined);
+  assert.equal(plan.diagnostics.migrated, 2);
+  assert.equal(plan.diagnostics.legacy, 1);
+  assert.deepEqual(plan.diagnostics.legacyReasons, { 'no-history': 1 });
+  assert.equal(plan.state.engine?.id, 'FSRS-7');
+
+  // Running the planner again leaves an already-migrated record untouched.
+  const again = planEngineMigration(plan.state, {
+    reschedule: () => {
+      throw new Error('must not replay a migrated record');
+    },
+    identity: boot.engine.identity,
+    now: NOW,
+  });
+  assert.equal(again.diagnostics.migrated, 0);
+  assert.deepEqual(again.state.memory.alpha, plan.state.memory.alpha);
+});
+
+test('a real store migrates, verifies, and is left alone on a second run', async () => {
+  const { spec, storage, engine } = await load('F1');
+  const before = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
+  const result = await migrateStoredEngine({ storage, engine, now: NOW });
+  assert.equal(result.status, 'migrated', JSON.stringify(result));
+
+  const root = (await readStoredV4Root(storage))!;
+  const after = await hydrateLearningState(root, storage);
+  assert.equal(after.engine?.id, 'FSRS-7');
+  assert.deepEqual(after.reviews, before.reviews);
+  for (const [wordId, memory] of Object.entries(before.memory)) {
+    const next = after.memory[wordId]!;
+    assert.equal(next.due, memory.due, `due changed for ${wordId}`);
+    assert.equal(next.reps, memory.reps);
+    assert.equal(next.correct, memory.correct);
+    assert.equal(next.wrong, memory.wrong);
+    assert.equal(next.introducedAt, memory.introducedAt);
+    assert.equal(next.lastReview, memory.lastReview);
+    if (spec.sentinel.notes.includes('no reviews')) continue;
+    assert.equal(typeof next.stabilityFast, 'number', `${wordId} has no fast trace`);
+  }
+
+  const second = await migrateStoredEngine({ storage, engine, now: NOW });
+  assert.equal(second.status, 'already-migrated');
+  assert.deepEqual(await readStoredV4Root(storage), root);
+});
+
+test('undo restores the pre-migration library from the migration snapshot', async () => {
+  const { storage, engine } = await load('F1');
+  const before = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
+  assert.equal((await migrateStoredEngine({ storage, engine, now: NOW })).status, 'migrated');
+  const info = await readRecoveryInfo(storage);
+  assert.equal(info?.reason, 'engine-migration');
+
+  assert.deepEqual(await undoEngineMigration({ storage, now: NOW }), { status: 'undone' });
+  const restored = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
+  assert.equal(restored.engine, undefined);
+  for (const [wordId, memory] of Object.entries(before.memory)) {
+    assert.equal(restored.memory[wordId]!.due, memory.due);
+    assert.equal(restored.memory[wordId]!.stabilityFast, undefined);
+  }
+  assert.deepEqual(await undoEngineMigration({ storage, now: NOW }), { status: 'no-migration' });
+});
+
+test('an empty store has nothing to migrate', async () => {
+  const { storage, engine } = await load('F0');
+  const result = await migrateStoredEngine({ storage, engine, now: NOW });
+  assert.equal(result.status, 'nothing-to-do');
+  assert.equal(storage.map.size, 0);
+});
+
+test('a store without capacity is refused before anything is written', async () => {
+  const { storage, engine } = await load('F1');
+  const digest = storage.digest();
+  storage.map.set('memory:unrelated:blocker', 'x'.repeat(STORAGE_BUDGET_BYTES - 1024));
+  const blocked = storage.digest();
+  const result = await migrateStoredEngine({ storage, engine, now: NOW });
+  assert.equal(result.status, 'insufficient-capacity');
+  assert.equal(storage.digest(), blocked);
+  assert.equal(storage.map.has(V4_SNAPSHOT_KEY), false);
+  assert.notEqual(digest, blocked);
+});
+
+test('a quota refusal leaves the store exactly as it was', async () => {
+  const { storage, engine } = await load('F1');
+  const digest = storage.digest();
+  storage.failOn = (key) => key.includes(':root:tmp');
+  const result = await migrateStoredEngine({ storage, engine, now: NOW });
+  assert.equal(result.status, 'failed');
+  storage.failOn = null;
+  assert.equal(storage.digest(), digest);
+});
+
+test('a cancelled migration writes nothing', async () => {
+  const { storage, engine } = await load('F1');
+  const digest = storage.digest();
+  const controller = new AbortController();
+  controller.abort();
+  const result = await migrateStoredEngine({ storage, engine, now: NOW, signal: controller.signal });
+  assert.equal(result.status, 'aborted');
+  assert.equal(storage.digest(), digest);
+});
+
+test('a migration interrupted before its snapshot is committed leaves no trace', async () => {
+  const { storage, engine } = await load('F1');
+  const digest = storage.digest();
+  storage.failOn = (key) => key === V4_SNAPSHOT_KEY;
+  const result = await migrateStoredEngine({ storage, engine, now: NOW });
+  assert.equal(result.status, 'failed');
+  storage.failOn = null;
+  assert.equal(storage.digest(), digest);
+});
+
+test('an active session keeps its identity and answers across the migration', async () => {
+  const { storage, engine } = await load('F5');
+  const before = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
+  assert.ok(before.session);
+  const result = await migrateStoredEngine({ storage, engine, now: NOW });
+  assert.equal(result.status, 'migrated', JSON.stringify(result));
+  const after = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
+  assert.equal(after.session?.id, before.session?.id);
+  assert.equal(after.session?.index, before.session?.index);
+  assert.deepEqual(after.session?.answers, before.session?.answers);
+  assert.equal(result.status === 'migrated' && result.diagnostics.sessionUndoDropped >= 0, true);
+});
+
+test('a v3-origin store migrates its rated words and labels the reviewless ones', async () => {
+  const { storage, engine } = await load('F9');
+  const before = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
+  const result = await migrateStoredEngine({ storage, engine, now: NOW });
+  assert.equal(result.status, 'migrated', JSON.stringify(result));
+  if (result.status !== 'migrated') return;
+  assert.ok(result.diagnostics.migrated > 0);
+  assert.ok(result.diagnostics.legacy > 0);
+  assert.deepEqual(Object.keys(result.diagnostics.legacyReasons), ['no-history']);
+  const after = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
+  for (const [wordId, memory] of Object.entries(before.memory)) {
+    assert.equal(after.memory[wordId]!.due, memory.due, `due changed for ${wordId}`);
+  }
+});
