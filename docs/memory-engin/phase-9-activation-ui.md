@@ -122,7 +122,9 @@ origins are needed:
   secure context): the same project served through `expo start --web --tunnel
   --port 8091`. The URL it prints (`https://<random>.on.expo.app`) lives only while
   that command runs and changes each time, so ask for the current one or start it
-  yourself and read the first line.
+  yourself and read the first line. At the time of writing the live tunnel is
+  `https://c-centoucen-nfvhix-mxcf3x6mb2wzsxvm.on.expo.app` (it dies with the
+  command).
 
 One caution found while testing: do not leave the tunnel server running from this
 folder while the test suite runs. With both Expo servers up, `phase7.spec.ts`'s
