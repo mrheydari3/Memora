@@ -728,6 +728,15 @@ the register will carry the numbers once they exist. No speedup is claimed anywh
   before and after with the existing `scripts/phase9-perf.mjs` and record both numbers.
 - **Proving test:** perf harness case asserting one `JSON.stringify` per save (instrumented), plus a
   recorded p95 answer-to-save cost on a 2k-word history.
+- **Outcome (Batch 7).** `persistMonolithSynchronously()` now builds the next root once, serialises it
+  once, and uses that string for both the size decision and the write; `writeMonolith` reports the
+  byte count the atomic writer already returns instead of serialising again. Measured by
+  `scripts/perf-batch7.mjs` on a 479,694-byte monolith root with five answers (each answer is a reveal
+  plus a rate, so two saves): full-root serialisations per answer **4 -> 2**, bytes serialised
+  **1,916,704 -> 958,352**, time inside `JSON.stringify` **2.7 ms -> 1.3 ms**, with the stored revision
+  advancing 12, 14, 16, 18, 20 in both builds so both were committing. The interaction itself is noisy
+  at this scale (72 ms before; 64 ms and 89 ms in two after runs); the deterministic halving is the
+  evidence. Details in `docs/audit/phase11/performance-batch-7.md`.
 
 ### D-4.2 — Every answer re-reads and re-parses the root first
 
@@ -754,6 +763,11 @@ the register will carry the numbers once they exist. No speedup is claimed anywh
   the history the app is designed to keep.
 - **Planned fix:** build a `Map<wordId, count>` in one pass, then score.
 - **Proving test:** unit test asserting one pass (counted comparator calls) and identical output.
+- **Outcome (Batch 7).** `weakWordIds` builds the mistake count once and scores from it, so the
+  per-word filter is gone. The same pass is also used by the overview's weakness list, which had its
+  own per-word filter over the same ledger. Scores, ordering and the returned ids are unchanged. The
+  remaining cost of an overview on a 6,080-word / 18,250-review state is recorded in the Batch 7
+  report: 203 ms before, 159 ms after, and 0 ms when the same state and instant are asked again.
 
 ### D-4.4 — A cross-tab storage event re-hydrates everything, undebounced
 

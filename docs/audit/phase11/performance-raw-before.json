@@ -1,0 +1,916 @@
+{
+  "startedAt": "2026-12-06T12:37:19.902Z",
+  "base": "http://127.0.0.1:3198",
+  "runs": 5,
+  "fixture": {
+    "small": {
+      "bytes": 16012
+    },
+    "long": {
+      "bytes": 46113
+    },
+    "large": {
+      "words": 6080,
+      "reviews": 18250,
+      "studyLog": 1825,
+      "practice": 2000,
+      "lessons": 508,
+      "chunkKeys": 244,
+      "bytes": 4435031,
+      "reviewsPerDay": 10,
+      "years": 5
+    }
+  },
+  "cold": {
+    "cold": {
+      "paint": {
+        "p50": 28,
+        "p95": 32,
+        "min": 24,
+        "max": 32,
+        "n": 5
+      },
+      "contentful": {
+        "p50": 28,
+        "p95": 32,
+        "min": 24,
+        "max": 32,
+        "n": 5
+      },
+      "usable": {
+        "p50": 1610,
+        "p95": 1628,
+        "min": 1559,
+        "max": 1628,
+        "n": 5
+      },
+      "fonts": {
+        "p50": 5,
+        "p95": 6,
+        "min": 5,
+        "max": 6,
+        "n": 5
+      },
+      "samples": [
+        {
+          "paint": 24,
+          "contentful": 24,
+          "usable": 1594,
+          "fonts": 6
+        },
+        {
+          "paint": 28,
+          "contentful": 28,
+          "usable": 1559,
+          "fonts": 5
+        },
+        {
+          "paint": 32,
+          "contentful": 32,
+          "usable": 1628,
+          "fonts": 5
+        },
+        {
+          "paint": 28,
+          "contentful": 28,
+          "usable": 1610,
+          "fonts": 5
+        },
+        {
+          "paint": 28,
+          "contentful": 28,
+          "usable": 1620,
+          "fonts": 5
+        }
+      ]
+    },
+    "worker": {
+      "paint": {
+        "p50": 32,
+        "p95": 40,
+        "min": 28,
+        "max": 40,
+        "n": 5
+      },
+      "usable": {
+        "p50": 1626,
+        "p95": 1649,
+        "min": 1612,
+        "max": 1649,
+        "n": 5
+      },
+      "controlled": true,
+      "samples": [
+        {
+          "paint": 40,
+          "usable": 1649,
+          "controlled": true
+        },
+        {
+          "paint": 28,
+          "usable": 1625,
+          "controlled": true
+        },
+        {
+          "paint": 32,
+          "usable": 1626,
+          "controlled": true
+        },
+        {
+          "paint": 32,
+          "usable": 1628,
+          "controlled": true
+        },
+        {
+          "paint": 28,
+          "usable": 1612,
+          "controlled": true
+        }
+      ]
+    }
+  },
+  "throttle": {
+    "slow3g": {
+      "usable": {
+        "p50": 60098,
+        "p95": 60102,
+        "min": 60096,
+        "max": 60102,
+        "n": 3
+      },
+      "fonts": {
+        "p50": 185,
+        "p95": 188,
+        "min": 182,
+        "max": 188,
+        "n": 3
+      },
+      "samples": [
+        {
+          "usable": 60102,
+          "fontsMs": 188,
+          "paints": {
+            "first-paint": 972,
+            "first-contentful-paint": 972
+          }
+        },
+        {
+          "usable": 60096,
+          "fontsMs": 182,
+          "paints": {
+            "first-paint": 964,
+            "first-contentful-paint": 964
+          }
+        },
+        {
+          "usable": 60098,
+          "fontsMs": 185,
+          "paints": {
+            "first-paint": 968,
+            "first-contentful-paint": 968
+          }
+        }
+      ]
+    },
+    "dropped": {
+      "recovered": true,
+      "usableWhileOffline": 1608,
+      "body": "Memora\n\n\nGood afternoon · A1 Beginner\nTODAY'S FOCUS\n\n6 day streak\n4\nwords ready\nAbout 1 min · scheduled by FSRS\n40 review\n0 learning\n546 not started\nReview 4 words\nReviews are due today; clearing t"
+    },
+    "offlineReload": {
+      "controlled": true,
+      "cachedShell": [
+        "memora-v4-shell-2dc54e1bd838",
+        "memora-v4-runtime-2dc54e1bd838"
+      ],
+      "usable": 1531,
+      "body": "Memora\n\n\nGood afternoon · A1 Beginner\nTODAY'S FOCUS\n\n6 day streak\n4\nwords ready\nAbout 1 min · scheduled by FSRS\n40 review\n0 learning\n546 not started\nReview 4 words\nReviews are due today; clearing t"
+    }
+  },
+  "large": {
+    "fixture": {
+      "words": 6080,
+      "reviews": 18250,
+      "studyLog": 1825,
+      "practice": 2000,
+      "lessons": 508,
+      "chunkKeys": 244,
+      "bytes": 4435031,
+      "reviewsPerDay": 10,
+      "years": 5
+    },
+    "boot": 1734,
+    "bootWall": 1720,
+    "afterBoot": {
+      "nodes": 584,
+      "listeners": 358,
+      "heap": {
+        "used": 42100000,
+        "total": 60300000
+      },
+      "perf": {
+        "commits": 66,
+        "mutations": 2524,
+        "saves": 246,
+        "longTasks": 1
+      }
+    },
+    "sessionStart": 242.3,
+    "answer": {
+      "p50": 376,
+      "p95": 444,
+      "min": 368.8,
+      "max": 444.4,
+      "n": 3
+    },
+    "answerSaves": [
+      {
+        "bytes": 493912,
+        "ms": [
+          0.7
+        ]
+      },
+      {
+        "bytes": 493912,
+        "ms": [
+          0.7
+        ]
+      },
+      {
+        "bytes": 493912,
+        "ms": [
+          0.7
+        ]
+      }
+    ],
+    "settingsSave": 14.4,
+    "settingsRootBytes": 0
+  },
+  "nav": {
+    "cycles": [
+      [
+        {
+          "tab": "Learn",
+          "ms": 90.7
+        },
+        {
+          "tab": "Review",
+          "ms": 96.3
+        },
+        {
+          "tab": "Practice",
+          "ms": 98.7
+        },
+        {
+          "tab": "Profile",
+          "ms": 101.6
+        },
+        {
+          "tab": "Home",
+          "ms": 98.1
+        }
+      ],
+      [
+        {
+          "tab": "Learn",
+          "ms": 102.9
+        },
+        {
+          "tab": "Review",
+          "ms": 93.1
+        },
+        {
+          "tab": "Practice",
+          "ms": 102.5
+        },
+        {
+          "tab": "Profile",
+          "ms": 99.2
+        },
+        {
+          "tab": "Home",
+          "ms": 100.3
+        }
+      ],
+      [
+        {
+          "tab": "Learn",
+          "ms": 98.4
+        },
+        {
+          "tab": "Review",
+          "ms": 97.6
+        },
+        {
+          "tab": "Practice",
+          "ms": 99.9
+        },
+        {
+          "tab": "Profile",
+          "ms": 99.3
+        },
+        {
+          "tab": "Home",
+          "ms": 99
+        }
+      ],
+      [
+        {
+          "tab": "Learn",
+          "ms": 96.3
+        },
+        {
+          "tab": "Review",
+          "ms": 99
+        },
+        {
+          "tab": "Practice",
+          "ms": 99.2
+        },
+        {
+          "tab": "Profile",
+          "ms": 100.2
+        },
+        {
+          "tab": "Home",
+          "ms": 99.3
+        }
+      ],
+      [
+        {
+          "tab": "Learn",
+          "ms": 95.2
+        },
+        {
+          "tab": "Review",
+          "ms": 101.8
+        },
+        {
+          "tab": "Practice",
+          "ms": 101
+        },
+        {
+          "tab": "Profile",
+          "ms": 97.5
+        },
+        {
+          "tab": "Home",
+          "ms": 99.1
+        }
+      ],
+      [
+        {
+          "tab": "Learn",
+          "ms": 97.6
+        },
+        {
+          "tab": "Review",
+          "ms": 98.8
+        },
+        {
+          "tab": "Practice",
+          "ms": 100.8
+        },
+        {
+          "tab": "Profile",
+          "ms": 98.1
+        },
+        {
+          "tab": "Home",
+          "ms": 100.1
+        }
+      ],
+      [
+        {
+          "tab": "Learn",
+          "ms": 95.7
+        },
+        {
+          "tab": "Review",
+          "ms": 100.9
+        },
+        {
+          "tab": "Practice",
+          "ms": 99.6
+        },
+        {
+          "tab": "Profile",
+          "ms": 99.1
+        },
+        {
+          "tab": "Home",
+          "ms": 99.2
+        }
+      ],
+      [
+        {
+          "tab": "Learn",
+          "ms": 95.7
+        },
+        {
+          "tab": "Review",
+          "ms": 100
+        },
+        {
+          "tab": "Practice",
+          "ms": 100.6
+        },
+        {
+          "tab": "Profile",
+          "ms": 98.1
+        },
+        {
+          "tab": "Home",
+          "ms": 100.9
+        }
+      ],
+      [
+        {
+          "tab": "Learn",
+          "ms": 96.5
+        },
+        {
+          "tab": "Review",
+          "ms": 100.7
+        },
+        {
+          "tab": "Practice",
+          "ms": 99.2
+        },
+        {
+          "tab": "Profile",
+          "ms": 99
+        },
+        {
+          "tab": "Home",
+          "ms": 100.2
+        }
+      ],
+      [
+        {
+          "tab": "Learn",
+          "ms": 96.6
+        },
+        {
+          "tab": "Review",
+          "ms": 99.6
+        },
+        {
+          "tab": "Practice",
+          "ms": 101.6
+        },
+        {
+          "tab": "Profile",
+          "ms": 98.3
+        },
+        {
+          "tab": "Home",
+          "ms": 99.3
+        }
+      ]
+    ],
+    "perCycle": [
+      485.4,
+      498,
+      494.2,
+      494,
+      494.6,
+      495.4,
+      494.5,
+      495.3,
+      495.6,
+      495.4
+    ],
+    "landmarks": [
+      {
+        "nodes": 2503,
+        "listeners": 540,
+        "heap": 21700000
+      },
+      {
+        "nodes": 2523,
+        "listeners": 601,
+        "heap": 21700000
+      },
+      {
+        "nodes": 2523,
+        "listeners": 663,
+        "heap": 21700000
+      },
+      {
+        "nodes": 2523,
+        "listeners": 725,
+        "heap": 21700000
+      },
+      {
+        "nodes": 2523,
+        "listeners": 787,
+        "heap": 21700000
+      },
+      {
+        "nodes": 2523,
+        "listeners": 849,
+        "heap": 21700000
+      },
+      {
+        "nodes": 2523,
+        "listeners": 911,
+        "heap": 21700000
+      },
+      {
+        "nodes": 2523,
+        "listeners": 973,
+        "heap": 21700000
+      },
+      {
+        "nodes": 2523,
+        "listeners": 1035,
+        "heap": 21700000
+      },
+      {
+        "nodes": 2523,
+        "listeners": 1097,
+        "heap": 21700000
+      }
+    ],
+    "statistics": {
+      "nodes": 514,
+      "listeners": 294,
+      "heap": {
+        "used": 21700000,
+        "total": 39600000
+      },
+      "perf": {
+        "commits": 63,
+        "mutations": 2139,
+        "saves": 0,
+        "longTasks": 0
+      }
+    }
+  },
+  "session": {
+    "heap": [
+      {
+        "answers": 10,
+        "used": 29400000
+      },
+      {
+        "answers": 20,
+        "used": 29400000
+      },
+      {
+        "answers": 30,
+        "used": 29400000
+      },
+      {
+        "answers": 40,
+        "used": 29400000
+      },
+      {
+        "answers": 50,
+        "used": 29400000
+      },
+      {
+        "answers": 60,
+        "used": 29400000
+      },
+      {
+        "answers": 70,
+        "used": 29400000
+      },
+      {
+        "answers": 80,
+        "used": 29400000
+      },
+      {
+        "answers": 90,
+        "used": 29400000
+      },
+      {
+        "answers": 100,
+        "used": 29400000
+      }
+    ],
+    "listeners": [
+      {
+        "answers": 10,
+        "listeners": 695,
+        "nodes": 1606
+      },
+      {
+        "answers": 20,
+        "listeners": 1105,
+        "nodes": 2436
+      },
+      {
+        "answers": 30,
+        "listeners": 1515,
+        "nodes": 3266
+      },
+      {
+        "answers": 40,
+        "listeners": 1925,
+        "nodes": 4096
+      },
+      {
+        "answers": 50,
+        "listeners": 2335,
+        "nodes": 4926
+      },
+      {
+        "answers": 60,
+        "listeners": 586,
+        "nodes": 1404
+      },
+      {
+        "answers": 70,
+        "listeners": 996,
+        "nodes": 2230
+      },
+      {
+        "answers": 80,
+        "listeners": 1406,
+        "nodes": 3060
+      },
+      {
+        "answers": 90,
+        "listeners": 1816,
+        "nodes": 3886
+      },
+      {
+        "answers": 100,
+        "listeners": 2226,
+        "nodes": 4716
+      }
+    ],
+    "commits": [
+      {
+        "answers": 10,
+        "commits": 121
+      },
+      {
+        "answers": 20,
+        "commits": 161
+      },
+      {
+        "answers": 30,
+        "commits": 201
+      },
+      {
+        "answers": 40,
+        "commits": 241
+      },
+      {
+        "answers": 50,
+        "commits": 281
+      },
+      {
+        "answers": 60,
+        "commits": 321
+      },
+      {
+        "answers": 70,
+        "commits": 361
+      },
+      {
+        "answers": 80,
+        "commits": 401
+      },
+      {
+        "answers": 90,
+        "commits": 441
+      },
+      {
+        "answers": 100,
+        "commits": 481
+      }
+    ],
+    "mutations": [
+      {
+        "answers": 10,
+        "mutations": 3025
+      },
+      {
+        "answers": 20,
+        "mutations": 3475
+      },
+      {
+        "answers": 30,
+        "mutations": 3925
+      },
+      {
+        "answers": 40,
+        "mutations": 4375
+      },
+      {
+        "answers": 50,
+        "mutations": 4825
+      },
+      {
+        "answers": 60,
+        "mutations": 5273
+      },
+      {
+        "answers": 70,
+        "mutations": 5721
+      },
+      {
+        "answers": 80,
+        "mutations": 6171
+      },
+      {
+        "answers": 90,
+        "mutations": 6619
+      },
+      {
+        "answers": 100,
+        "mutations": 7063
+      }
+    ],
+    "saves": [
+      {
+        "answers": 10,
+        "ms": [
+          0,
+          0,
+          0,
+          0,
+          0.1,
+          0,
+          0.1,
+          0,
+          0.1,
+          0
+        ]
+      },
+      {
+        "answers": 20,
+        "ms": [
+          0,
+          0.1,
+          0,
+          0.1,
+          0.1,
+          0,
+          0,
+          0,
+          0,
+          0.1
+        ]
+      },
+      {
+        "answers": 30,
+        "ms": [
+          0,
+          0,
+          0,
+          0.1,
+          0,
+          0,
+          0.1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "answers": 40,
+        "ms": [
+          0.1,
+          0,
+          0,
+          0,
+          0,
+          0.1,
+          0.1,
+          0.1,
+          0,
+          0.1
+        ]
+      },
+      {
+        "answers": 50,
+        "ms": [
+          0,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0,
+          0.1,
+          0,
+          0,
+          0.1
+        ]
+      },
+      {
+        "answers": 60,
+        "ms": [
+          0.1,
+          0,
+          0.1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "answers": 70,
+        "ms": [
+          0.1,
+          0,
+          0.1,
+          0,
+          0,
+          0.1,
+          0,
+          0.1,
+          0,
+          0
+        ]
+      },
+      {
+        "answers": 80,
+        "ms": [
+          0,
+          0,
+          0.1,
+          0,
+          0,
+          0.1,
+          0.1,
+          0,
+          0,
+          0.1
+        ]
+      },
+      {
+        "answers": 90,
+        "ms": [
+          0.1,
+          0,
+          0.1,
+          0,
+          0.1,
+          0,
+          0.1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "answers": 100,
+        "ms": [
+          0.1,
+          0,
+          0.1,
+          0,
+          0,
+          0.1,
+          0,
+          0,
+          0.1,
+          0.1
+        ]
+      }
+    ]
+  },
+  "memory": {
+    "answers": [
+      {
+        "answers": 10,
+        "used": 26000000
+      },
+      {
+        "answers": 20,
+        "used": 26000000
+      },
+      {
+        "answers": 30,
+        "used": 26000000
+      },
+      {
+        "answers": 40,
+        "used": 26000000
+      }
+    ],
+    "crashed": false,
+    "errors": [],
+    "eviction": {
+      "deletedCaches": [
+        "memora-v4-shell-2dc54e1bd838",
+        "memora-v4-runtime-2dc54e1bd838"
+      ],
+      "resumed": {
+        "url": "/session",
+        "session": true
+      }
+    }
+  },
+  "note": "cold, throttle and memory were measured in a second pass of the same harness against the same dist, because the offline switch had to be seeded under its own storage key; large, nav and session come from the first pass."
+}
