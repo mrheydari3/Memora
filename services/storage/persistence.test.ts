@@ -15,6 +15,7 @@ import {
 import {
   V4_BACKUP_CARDS_PREFIX,
   V4_BACKUP_KEY,
+  V4_CHUNK_PREFIX,
   V4_ROOT_KEY,
   type StorageV4,
 } from './migrate';
@@ -179,14 +180,18 @@ test('a full 6,080-word root is written as bounded chunks and hydrates exactly',
   const rootRaw = storage.map.get(V4_ROOT_KEY) ?? '';
   assert.ok(rootRaw.length < 10_000);
   const root = JSON.parse(rootRaw) as StorageV4;
-  assert.equal(root.progress?.memory.count, 6080);
-  assert.equal(root.progress?.memory.chunks, 61);
-  assert.equal(root.progress?.reviews.count, 6080);
-  assert.equal(root.progress?.reviews.chunks, 61);
+  assert.equal(root.progress?.version, 2);
+  if (root.progress?.version !== 2) return;
+  assert.equal(root.progress.memory.count, 6080);
+  assert.equal(root.progress.memory.keys.length, 61);
+  assert.equal(root.progress.reviews.count, 6080);
+  assert.equal(root.progress.reviews.keys.length, 61);
   assert.deepEqual(root.learning.memory, {});
   assert.deepEqual(root.learning.reviews, []);
 
-  const chunkKeys = [...storage.map.keys()].filter((key) => key.startsWith(V4_PROGRESS_PREFIX));
+  const chunkKeys = [...storage.map.keys()].filter(
+    (key) => key.startsWith(V4_PROGRESS_PREFIX) || key.startsWith(V4_CHUNK_PREFIX)
+  );
   assert.ok(chunkKeys.length > 100, `expected chunk keys, found ${chunkKeys.length}`);
   for (const key of chunkKeys) {
     assert.ok((storage.map.get(key) ?? '').length < 300_000, `${key} exceeded the key budget`);
@@ -310,7 +315,7 @@ test('a missing chunk fails hydration instead of emptying memory', async () => {
   const root = JSON.parse(storage.map.get(V4_ROOT_KEY) ?? '{}') as StorageV4;
   assert.ok(root.progress);
 
-  storage.map.delete(`${root.progress.memory.prefix}0`);
+  storage.map.delete(root.progress.version === 2 ? root.progress.memory.keys[0] : `${root.progress.memory.prefix}0`);
   await assert.rejects(() => hydrateLearningState(root, storage), /missing/);
 });
 

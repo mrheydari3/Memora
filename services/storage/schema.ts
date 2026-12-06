@@ -458,6 +458,20 @@ export function isAppState(value: unknown): value is AppState {
 /** A chunk descriptor must describe real, bounded chunk ranges. */
 export function isProgressDescriptor(value: unknown): value is V4ProgressDescriptor {
   if (!isRecord(value)) return false;
+  if (value.version === 2) {
+    // Batch 9: explicit immutable keys instead of a per-save prefix.
+    if (!isString(value.id, SCHEMA_LIMITS.shortString)) return false;
+    const refs = (part: unknown) => {
+      if (!isRecord(part)) return false;
+      if (!Array.isArray(part.keys) || !Array.isArray(part.hashes)) return false;
+      if (part.keys.length !== part.hashes.length) return false;
+      if (part.keys.length > SCHEMA_LIMITS.chunks) return false;
+      if (!part.keys.every((key) => isString(key, SCHEMA_LIMITS.shortString))) return false;
+      if (!part.hashes.every((hash) => isString(hash, SCHEMA_LIMITS.shortString))) return false;
+      return isInt(part.count, 0, 1_000_000);
+    };
+    return refs(value.memory) && refs(value.reviews);
+  }
   if (value.version !== 1) return false;
   if (!isString(value.generation, SCHEMA_LIMITS.shortString)) return false;
   if (!isString(value.prefix, SCHEMA_LIMITS.shortString)) return false;

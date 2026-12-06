@@ -69,6 +69,12 @@ export function FloatingHeader({
           style={{
             flex: 1,
             minHeight: heights.pageHeader,
+            // The two material layers above are absolutely positioned; the bar
+            // itself is `overflow: hidden`. WebKit promotes a backdrop-filter
+            // layer to its own compositing layer, and without an explicit level
+            // here that layer can paint over this row in a standalone web app
+            // (the band draws, the mark and the actions do not).
+            zIndex: 1,
             width: '100%',
             maxWidth: column,
             alignSelf: 'center',

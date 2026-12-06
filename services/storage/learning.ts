@@ -8,6 +8,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ensureV4Storage } from './appMigration';
+import { migrateProgressLayout } from './chunkLayout';
 import {
   hydrateLearningState,
   readStoredV4Root,
@@ -68,9 +69,14 @@ export function initialAppState(now: Date = new Date()): AppState {
 export async function loadLearningSnapshot(): Promise<LearningSnapshot> {
   const migration = await ensureV4Storage();
   if ('root' in migration) {
-    const token = rootToken(migration.root);
+    // A batch 7 generation root is moved to the batch 9 layout once, before it
+    // is hydrated for use. The migration takes its snapshot first and verifies
+    // the new layout; if it cannot, the old root stays live and this tab runs
+    // exactly as it did before the upgrade.
+    const layout = await migrateProgressLayout(AsyncStorage, migration.root);
+    const token = rootToken(layout.root);
     return {
-      state: await hydrateLearningState(migration.root, AsyncStorage),
+      state: await hydrateLearningState(layout.root, AsyncStorage),
       revision: token.revision,
       writerId: token.writerId,
     };

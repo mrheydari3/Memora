@@ -1020,3 +1020,61 @@ Recorded after the first reproduction run; the defect entries above are unchange
 3. **`trimStaleProgress` also removes `memory:v4:root:tmp`.** During a swap that temp is the only
    on-disk copy of the incoming root, so a foreign trim deletes the crash-recovery copy — part of
    D-1.2's blast radius.
+
+## Batch 9 addendum — an answer could not be saved at full curriculum size
+
+Found by the batch 7 measurement, fixed and verified in batch 9. Recorded here
+because it was data loss, not a performance cost, and the register is where a
+data-loss entry belongs.
+
+**Symptom.** At 6,080 words and 18,250 reviews (4,033,739 bytes of records), an
+answer never reached storage: the root's `revision` stayed where it was and
+localStorage kept exactly the bytes it already held. The session stayed usable
+in memory, so nothing on screen said the history had stopped growing.
+
+**Cause.** A chunked save wrote a whole new generation — all 61 memory chunks,
+all 61 review chunks, then the root — so one answer wrote 4,050,511 bytes and
+peaked at two full generations (~8.1 MB) inside a 5 MiB area. The quota refused
+the write, the save failed, and the answer lived only in the tab.
+
+**Fix.** Chunks are content-addressed and immutable (`memory:v4:c:<digest>`), the
+root names each chunk key and digest, and a save writes only the chunks its
+change touched plus the root. One answer now writes 61,337 bytes and commits
+inside the same 5 MiB area; batch 7 generation roots migrate once at boot by
+adopting their existing chunk keys, so the migration writes no chunk data.
+
+**Verified by.** `services/storage/incremental.test.ts` (9 tests), including a
+save at full curriculum size inside a 5 MiB cap, an interrupted write, quota on
+the last chunk, a pinned snapshot while chunks are rewritten, and both migration
+paths. Numbers and failure paths: [`performance-batch-9.md`](./performance-batch-9.md).
+
+## Batch 10 — three real-device defects
+
+Found on Hadi's iPhone, comparing the home-screen install (standalone) with
+Safari on the same phone.
+
+**D-10.1 — the app bar drew an empty band in standalone.** The bar is not
+conditionally rendered and nothing branches on `display-mode` to hide it; its
+two material layers are absolutely positioned above the content row and only the
+row's DOM order kept it visible. The row now carries `zIndex: 1`
+(`components/v3/FloatingHeader.tsx`). Chromium in an `--app` window reports
+standalone and renders the bar, so the band itself could not be reproduced off a
+phone — the correction is the layer order, and it is unverified on iOS.
+
+**D-10.2 — the dock covered the end of every scroll.** The body reserved a
+constant 112px while the dock is 70px high and sits `max(insets.bottom, 12)`
+off the bottom edge, so a home-indicator inset left roughly 10px of clearance.
+`components/Screen.tsx` now reserves
+`tabBar.height + max(insets.bottom, floatGap) + spacing.screen`, floored at the
+old constant; all five tabs end 30px above the dock in the export at 390x844 and
+18px with a 34px inset.
+
+**D-10.3 — the greeting named the stored level, not the learner's position.**
+`app/(tabs)/home.tsx` read `state.prefs.level`, so a stale C1 preference
+described an unfinished A1 lesson. It now follows the session lesson, then the
+most recently started lesson, then the preference.
+
+**Verified by.** `tests/boot/phase11-standalone.spec.ts` (3 tests) in the export:
+the standalone signal, the bar with its mark and both actions, every tab at the
+end of its scroll, and a C1 preference over A1 lessons. Details and the limits of
+off-phone emulation: [`batch-10-device-defects.md`](./batch-10-device-defects.md).
