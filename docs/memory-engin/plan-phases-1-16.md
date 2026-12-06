@@ -127,9 +127,9 @@ Batching is built and measured ([phase-6.md](phase-6.md)): F3 activates in **7
 batches** at the floor, F4 does not activate at all because a 50-word batch still
 needs 1,079,702 B against 678,946 B free. The peak includes the **snapshot**,
 which Phases 2 and 5 left out: F4's true one-pass need is 3,884,999 B, not
-3,364,595 B. Whether to ship batched activation now or wait for Phase 7 is open
-([decision-activation-batches.md](decision-activation-batches.md)) and the
-Settings UI stays gated off until it is answered.
+3,364,595 B. The owner decided **Option B**: no activation UI yet, Phase 7 first, batch path
+kept as the gated fallback ([decision-activation-batches.md](decision-activation-batches.md)).
+The Settings UI stays gated off.
 
 ## 7 — Storage integrity: segmented ledger, bounded root
 
@@ -147,6 +147,21 @@ index costs ≈45 B of root per 100 rows (8.3 KB of root for F4's 183 chunks).
 under 64 KB, measured by `npm run baseline:engine`; total bytes at 6,080 words
 and five years published; F7/F8/F9 still hold; recovery path still pins
 generations.
+
+**Done** ([phase-7.md](phase-7.md)). The cold collections (lessons, practice,
+study log, `newByDay`, mistakes, bookmarks, streak skips) moved into a
+content-addressed `progress.records` part, one chunk set each; an old store
+converts on its next ordinary save. Worst case: root **520,422 → 14,963 B**,
+root payload per answer **34.8×** smaller, store **+6,283 B** of framing, free
+bytes **672,570 → 666,287 B**, headroom **≈25 days** with a ledger and **≈62
+days** without (the ledger row is the growth, not the root). One-pass activation
+is **still refused**: 2,874,108 B needed against 673,947 B free. Batching now
+starts on a full store and stops at **3,061/6,080 words**, which is the one
+learner-visible change Phase 7 makes (the refusal copy, not the scheduling). The
+ledger needed no further segmentation: it was already 100-row content-addressed
+chunks, and the binding constraint was the root. IndexedDB was considered and
+rejected against the real budget; it is the recorded option if the floor ever
+binds on a real device, and the only path to F4-shaped one-pass activation.
 
 ## 8 — Projections framework and reconciliation
 

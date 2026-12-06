@@ -1,8 +1,8 @@
 # Decision — batched activation now, or wait for Phase 7's storage rebuild
 
-- **Status:** open, awaiting the owner
+- **Status:** **decided — Option B (no activation UI yet, Phase 7 first)**
 - **Date:** 2026-12-06
-- **Phase:** 6
+- **Phase:** 6, revisited in 7
 - **Blocks:** the Settings confirmation UI (nothing a learner can press is wired
   until this is answered)
 
@@ -126,3 +126,45 @@ instead of 6. That is the new scheduler as published, not a setting.
 Medians and tails behind those words: Good median 0.0 d, p90 +133 d, range
 −11…+166 d; Easy p90 +124 d. First Easy 6.0 d → 49.0 d on that run (53.87 d
 unfuzzed; fuzz puts it in the low 50s).
+
+## Decision (owner, 2026-12-06): Option B
+
+> Option B — no activation UI yet, and we go to Phase 7 first. F4's real one-pass
+> need is 3,884,999 B against 0.68 MB free, so a full store needs ~61 batches.
+> Batching is stepwise progress on a store that cannot activate, not a
+> learner-visible feature. Free the space, then activate in one honest pass. Keep
+> the batch path built and gated off — it stays as the fallback and as Phase 7's
+> worst case.
+
+Recorded and carried out: Phase 7 shipped the partition, the batch path stays
+implemented and unreachable from the UI, and no Settings row exists.
+
+## What Phase 7 found, and how it corrects the reasoning above
+
+Measured in [phase-7.md](phase-7.md), at F4 on the 5 MiB floor:
+
+- The root went from **520,422 B to 14,963 B** — the premise of "free the space"
+  was right about the root.
+- The store went from 4,570,310 B to **4,576,593 B** (+6,283 B of chunk framing),
+  so free bytes went from 672,570 B to **666,287 B**. Moving a collection from the
+  root into chunks does not free a byte; it moves the bytes and adds framing.
+- One-pass activation therefore **still does not fit**: it needs 2,874,108 B with
+  673,947 B free, short by 2,200,161 B. Phase 7 lowered the requirement by 1.01 MB
+  (it no longer rewrites a 520 KB root and no longer pins a 520 KB snapshot) but
+  not by the 2.2 MB that is missing.
+- What changed is where batching stops: before, F4's first 50-word batch was
+  refused (1,079,702 B needed, 678,946 B free). Now it starts and **stops at
+  3,061 of 6,080 words** (13 batches), because each batch's new memory chunks and
+  the pinned snapshot consume the remaining room.
+
+So Option B's intended outcome — "free the space, then activate in one honest
+pass" — is **not achievable by the partition**. Only a larger budget (IndexedDB,
+recorded and rejected in Phase 7) adds room. The decision's other half stands and
+is what ships: nothing is wired, and batching remains the fallback.
+
+**New fact for the owner, before the UI is wired:** on a store at the floor the
+batch path now leaves a **partially switched store** (3,061 of 6,080 words) where
+it previously refused without writing. Every switched word works, the rest stay on
+FSRS-6, the run resumes when space frees, and the snapshot restore is the way
+back — but the refusal copy must read "partly switched", not "nothing was
+changed". The earlier message is only true before the first batch.
