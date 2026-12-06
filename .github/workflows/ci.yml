@@ -16,6 +16,9 @@ concurrency:
 env:
   # Expo and Metro must not wait on a TTY in CI.
   CI: '1'
+  # playwright.boot.config.ts defaults this to node_modules/.local-browsers for
+  # the local workspace; on a runner the cached browsers live here instead.
+  PLAYWRIGHT_BROWSERS_PATH: /home/runner/.cache/ms-playwright
 
 jobs:
   typecheck:
@@ -229,7 +232,19 @@ jobs:
           key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
       - run: npx playwright install --with-deps chromium
       # Every boot spec starts the dist server itself on its own port.
-      - run: npm run test:boot
+      - name: boot and offline specs
+        env:
+          # The suite drives a full Chromium; Linux needs the fontconfig that
+          # ships every face the app renders.
+          FONTCONFIG_FILE: ${{ github.workspace }}/tests/e2e/fontconfig.conf
+        run: npm run test:boot
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: boot-results
+          path: test-results
+          retention-days: 7
+          if-no-files-found: ignore
 
   cross-browser:
     name: cross-browser (chromium, firefox, webkit)

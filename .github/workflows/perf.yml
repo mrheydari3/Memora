@@ -15,6 +15,7 @@ concurrency:
 
 env:
   CI: '1'
+  PLAYWRIGHT_BROWSERS_PATH: /home/runner/.cache/ms-playwright
 
 jobs:
   measure:
