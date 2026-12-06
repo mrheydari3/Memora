@@ -119,10 +119,17 @@ does about history (keep it, or wait for Phase 7). It may not truncate it.
 The activation half is built too ([phase-5.md](phase-5.md)): `activateStoredEngine`
 is the transactional replay plus the switch, `deactivateStoredEngine` is the
 restore with its cost counted. Two constraints it hands this phase: a full web
-store cannot activate in one pass (3,364,595 B needed, 678,946 B free — the
-batch split recorded in [phase-2.md](phase-2.md) is still unimplemented), and a
-learner-facing report must measure due-date movement on realistic spacing, not on
-F4, whose reviews are uniformly Good and whose stored state is seeded.
+store cannot activate in one pass, and a learner-facing report must measure
+due-date movement on realistic spacing, not on F4, whose reviews are uniformly
+Good and whose stored state is seeded.
+
+Batching is built and measured ([phase-6.md](phase-6.md)): F3 activates in **7
+batches** at the floor, F4 does not activate at all because a 50-word batch still
+needs 1,079,702 B against 678,946 B free. The peak includes the **snapshot**,
+which Phases 2 and 5 left out: F4's true one-pass need is 3,884,999 B, not
+3,364,595 B. Whether to ship batched activation now or wait for Phase 7 is open
+([decision-activation-batches.md](decision-activation-batches.md)) and the
+Settings UI stays gated off until it is answered.
 
 ## 7 — Storage integrity: segmented ledger, bounded root
 

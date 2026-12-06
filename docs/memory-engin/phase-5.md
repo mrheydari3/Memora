@@ -100,6 +100,7 @@ records are handed to FSRS-6.
 | measure | value |
 | --- | --- |
 | at the 5 MiB floor | **refused before writing**: needs 3,364,595 B, free 678,946 B |
+| corrected in Phase 6 | that need is the chunk writes plus the new root; the **snapshot** is another 520,405 B, so the true peak is **3,884,999 B** and the refusal is wider than recorded here ([phase-6.md](phase-6.md)) |
 | with room | activated |
 | eligible / replayed / legacy / failed | 6,080 / 6,080 / 0 / 0 |
 | **due dates moved by activation** | **0 of 6,080** |
