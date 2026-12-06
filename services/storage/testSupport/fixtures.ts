@@ -1,0 +1,224 @@
+/**
+ * Fixtures for the storage concurrency tests. TEST-ONLY.
+ *
+ * These build the same on-disk shapes the app writes: a monolithic root, a
+ * chunked root with its generation keys, and the direct writes another tab
+ * would perform. They are deliberately independent of the doubles inside the
+ * existing test files so those files stay untouched.
+ */
+
+import { ALL_WORDS } from '../../engines/curriculum';
+import type { AppState, Memory, ReviewEvent } from '../../engines/types';
+import { PROGRESS_CHUNK_SIZE, V4_PROGRESS_PREFIX } from '../persistence';
+import { V4_ROOT_KEY, type StorageV4, type V4ProgressDescriptor } from '../migrate';
+
+export const NOW = new Date('2026-12-05T12:00:00.000Z');
+
+export function memoryRecord(index: number): Memory {
+  const due = new Date(NOW.getTime() + index * 86_400_000).toISOString();
+  return {
+    due,
+    stability: 31.5,
+    difficulty: 5.2,
+    elapsedDays: 6,
+    scheduledDays: 10,
+    reps: 5,
+    lapses: 1,
+    state: 'Review',
+    lastReview: due,
+    learningSteps: 0,
+    exposures: 5,
+    correct: 4,
+    wrong: 1,
+    introducedAt: due,
+    lastRating: 3,
+  };
+}
+
+export function stateWith(
+  memoryCount: number,
+  reviewCount = memoryCount,
+  overrides: Partial<AppState> = {}
+): AppState {
+  const memory: Record<string, Memory> = {};
+  ALL_WORDS.slice(0, memoryCount).forEach((word, index) => {
+    memory[word.id] = memoryRecord(index);
+  });
+  const reviews: ReviewEvent[] = Array.from({ length: reviewCount }, (_, index) => ({
+    id: `review-${index}`,
+    wordId: ALL_WORDS[index % ALL_WORDS.length].id,
+    at: new Date(NOW.getTime() - index * 60_000).toISOString(),
+    rating: 3,
+    correct: true,
+    source: 'review',
+  }));
+
+  return {
+    version: 1,
+    scenario: 'live',
+    prefs: {
+      level: 'A1',
+      dailyNewGoal: 20,
+      dailyReviewLimit: 80,
+      voice: 'en-US',
+      speechRate: 0.9,
+      autoPronounce: false,
+      sound: true,
+      haptics: true,
+      reducedMotion: false,
+      offlineCache: true,
+      onboardingComplete: true,
+    },
+    memory,
+    reviews,
+    mistakes: [],
+    bookmarks: [],
+    lessons: {},
+    practice: [],
+    session: null,
+    newByDay: {},
+    simulatedOffline: false,
+    studyLog: [],
+    lastResult: null,
+    createdAt: NOW.toISOString(),
+    ...overrides,
+  };
+}
+
+export function rootFor(state: AppState, revision = 0): StorageV4 {
+  return {
+    version: 4,
+    migratedAt: NOW.toISOString(),
+    source: 'v3',
+    library: {
+      decks: [],
+      folders: [],
+      gameRecords: {},
+      cards: { key: 'memory:cards:all', count: 0, deckIds: [] },
+    },
+    learning: state,
+    legacy: { reviewLog: [], streakSkips: [] },
+    settings: null,
+    starterPacks: null,
+    initialized: true,
+    revision,
+    updatedAt: NOW.toISOString(),
+  };
+}
+
+function chunk<T>(items: T[], size = PROGRESS_CHUNK_SIZE): T[][] {
+  const chunks: T[][] = [];
+  for (let index = 0; index < items.length; index += size) {
+    chunks.push(items.slice(index, index + size));
+  }
+  return chunks;
+}
+
+/**
+ * A chunked root plus the generation keys it points at, exactly as
+ * `writeChunked` leaves storage: a shell learning object in the root and the
+ * memory/review records in bounded `memory:v4:progress:<gen>:*` keys.
+ */
+export function chunkedRootFor(
+  state: AppState,
+  options: { revision?: number; generation?: string } = {}
+): { root: StorageV4; chunks: [string, string][] } {
+  const revision = options.revision ?? 0;
+  const generation = options.generation ?? 'g0';
+  const prefix = `${V4_PROGRESS_PREFIX}${generation}:`;
+  const memoryPrefix = `${prefix}m:`;
+  const reviewPrefix = `${prefix}r:`;
+  const memoryChunks = chunk(Object.entries(state.memory));
+  const reviewChunks = chunk(state.reviews);
+
+  const chunks: [string, string][] = [];
+  memoryChunks.forEach((items, index) => {
+    chunks.push([`${memoryPrefix}${index}`, JSON.stringify({ items })]);
+  });
+  reviewChunks.forEach((items, index) => {
+    chunks.push([`${reviewPrefix}${index}`, JSON.stringify({ items })]);
+  });
+
+  const descriptor: V4ProgressDescriptor = {
+    version: 1,
+    generation,
+    prefix,
+    memory: { prefix: memoryPrefix, chunks: memoryChunks.length, count: Object.keys(state.memory).length },
+    reviews: { prefix: reviewPrefix, chunks: reviewChunks.length, count: state.reviews.length },
+  };
+
+  const shell: AppState = { ...state, memory: {}, reviews: [] };
+  const root: StorageV4 = { ...rootFor(shell, revision), progress: descriptor };
+  return { root, chunks };
+}
+
+/** Seed a chunked install into a storage double. */
+export function seedChunkedRoot(
+  storage: { map: Map<string, string> },
+  state: AppState,
+  options: { revision?: number; generation?: string } = {}
+): StorageV4 {
+  const { root, chunks } = chunkedRootFor(state, options);
+  for (const [key, value] of chunks) storage.map.set(key, value);
+  storage.map.set(V4_ROOT_KEY, JSON.stringify(root));
+  return root;
+}
+
+/**
+ * Another tab's monolithic save: a complete root written straight to the map,
+ * bypassing this context's write chain, the way a second JS context would.
+ */
+export function foreignMonolithSave(
+  storage: { map: Map<string, string> },
+  state: AppState,
+  revision: number
+): StorageV4 {
+  const root = rootFor(state, revision);
+  storage.map.set(V4_ROOT_KEY, JSON.stringify(root));
+  return root;
+}
+
+/**
+ * Another tab's chunked save, including the cleanup `writeChunked` performs:
+ * write the new generation, swap the root, then delete the superseded
+ * generation's keys.
+ */
+export function foreignChunkedSave(
+  storage: { map: Map<string, string> },
+  state: AppState,
+  revision: number
+): StorageV4 {
+  const previousRaw = storage.map.get(V4_ROOT_KEY);
+  let previous: StorageV4 | null = null;
+  if (previousRaw) {
+    try {
+      previous = JSON.parse(previousRaw) as StorageV4;
+    } catch {
+      previous = null;
+    }
+  }
+
+  const { root, chunks } = chunkedRootFor(state, {
+    revision,
+    generation: `foreign-${revision}`,
+  });
+  for (const [key, value] of chunks) storage.map.set(key, value);
+  storage.map.set(V4_ROOT_KEY, JSON.stringify(root));
+
+  if (previous?.progress) {
+    for (const key of [...storage.map.keys()]) {
+      if (key.startsWith(previous.progress.prefix)) storage.map.delete(key);
+    }
+  }
+  return root;
+}
+
+export function readRootFromMap(map: Map<string, string>): StorageV4 | null {
+  const raw = map.get(V4_ROOT_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as StorageV4;
+  } catch {
+    return null;
+  }
+}

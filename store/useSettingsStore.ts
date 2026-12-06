@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { Settings } from '../data/types';
 import * as repo from '../data/repository';
 import { createSerialQueue } from '../services/storage/serialQueue';
+import { writeSettingsMerged } from '../services/storage/settingsMerge';
 
 /** What a fresh install starts with, and what Developer restore returns to. */
 export const defaultSettings: Settings = {
@@ -36,6 +37,13 @@ type SettingsStore = {
 /** Serialize writes so two quick edits cannot overwrite each other. */
 const settingsWrites = createSerialQueue();
 
+/**
+ * What this tab last knew storage to hold. A field is this tab's to write only
+ * when it differs from this baseline; everything else belongs to whichever tab
+ * wrote it last (D-1.7).
+ */
+let baseline: Settings | null = null;
+
 export const useSettingsStore = create<SettingsStore>((set, get) => ({
   settings: defaultSettings,
   loaded: false,
@@ -60,11 +68,10 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
       }
       // Merge rather than replace: settings saved by an earlier build lack the
       // newer game toggles, which must keep their defaults instead of undefined.
-      set({
-        settings:
-          read.status === 'valid' ? { ...defaultSettings, ...read.settings } : defaultSettings,
-        loaded: true,
-      });
+      const settings =
+        read.status === 'valid' ? { ...defaultSettings, ...read.settings } : defaultSettings;
+      baseline = settings;
+      set({ settings, loaded: true });
     } catch {
       set({ loadError: 'Your settings could not be read.' });
     }
@@ -75,7 +82,20 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     set({ settings, saveError: null });
     // Read the merged snapshot when the queued task runs, not when it is
     // enqueued: a second edit made before this write starts is included.
-    const save = settingsWrites(() => repo.saveSettings(get().settings));
+    const save = settingsWrites(async () => {
+      const local = get().settings;
+      const merged = await writeSettingsMerged<Settings>(local, baseline, {
+        read: async () => {
+          const read = await repo.readSettings();
+          return read.status === 'valid' ? read.settings : null;
+        },
+        write: (next) => repo.saveSettings(next),
+      });
+      baseline = merged;
+      // Adopt fields another tab changed, unless this tab edited again while the
+      // write was in flight.
+      if (get().settings === local) set({ settings: merged });
+    });
     try {
       await save;
       set({ saveError: null, loadWarning: null });

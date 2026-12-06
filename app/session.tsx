@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useLearningStore } from '../store/useLearningStore';
+import { engineMessage, useLearningStore } from '../store/useLearningStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useAnswerSounds } from '../hooks/useAnswerSounds';
 import {
@@ -75,10 +75,19 @@ export default function SessionScreen() {
   const pause = useLearningStore((store) => store.pause);
   const resume = useLearningStore((store) => store.resume);
   const toggleBookmark = useLearningStore((store) => store.toggleBookmark);
+  const actionError = useLearningStore((store) => store.actionError);
+  const clearActionError = useLearningStore((store) => store.clearActionError);
 
   const session = state.session;
   const step = session ? currentStep(session) : null;
   const word = stepWord(step);
+  // Four FSRS scheduler calls per render, and an answer re-renders this screen
+  // several times (optimistic commit, save result). Memoised on the record it
+  // reads, so the previews cost is paid once per card, not once per render.
+  // Declared before the early returns: a hook after them changes the hook order
+  // between the skeleton render and the session render.
+  const memory = step ? state.memory[step.wordId] : undefined;
+  const previews = useMemo(() => (memory ? intervalPreviews(memory) : []), [memory]);
   const feedback = session?.feedback ?? null;
   const soundEnabled = useSettingsStore((store) => store.settings.soundEnabled !== false);
   const playAnswerSound = useAnswerSounds(soundEnabled);
@@ -134,7 +143,9 @@ export default function SessionScreen() {
 
   useEffect(() => {
     setTyped('');
-  }, [session?.index]);
+    // A refusal belongs to the card it was made on; moving on clears it.
+    clearActionError();
+  }, [session?.index, clearActionError]);
 
   useEffect(() => {
     const previous = lastFeedback.current;
@@ -180,7 +191,7 @@ export default function SessionScreen() {
       if (typing) return;
       if (step?.kind === 'choice' && !feedback && /^[1-4]$/.test(event.key)) {
         const option = step.options[Number(event.key) - 1];
-        if (option) choose(option.id, option.correct);
+        if (option) choose(option.id);
         return;
       }
       if (step?.kind === 'rate' && session?.revealed && /^[1-4]$/.test(event.key)) {
@@ -220,8 +231,6 @@ export default function SessionScreen() {
   const resumed = (startIndex ?? 0) > 0 || (startDone ?? 0) > 0;
   const title =
     session.kind === 'review' ? 'Review' : session.kind === 'practice' ? session.label : session.label;
-  const memory = state.memory[word.id];
-  const previews = memory ? intervalPreviews(memory) : [];
 
   const header = (
     <PageHeader
@@ -269,6 +278,12 @@ export default function SessionScreen() {
               {feedbackDetail(step, word, feedback)}
             </AppText>
           </View>
+        ) : null}
+
+        {actionError ? (
+          <AppText variant="caption" tone="tertiary" align="center">
+            {engineMessage(actionError)}
+          </AppText>
         ) : null}
 
         {step.kind === 'rate' ? (
@@ -427,7 +442,7 @@ function StepView({
   inputRef: React.RefObject<React.ComponentRef<typeof TextInput> | null>;
   saved: boolean;
   onSave: () => void;
-  onChoose: (id: string, correct: boolean) => void;
+  onChoose: (id: string) => void;
   onSubmitText: () => void;
   onContinue: () => void;
   memory?: Memory;
@@ -594,7 +609,7 @@ function StepView({
             return (
               <Pressable
                 key={option.id}
-                onPress={() => onChoose(option.id, option.correct)}
+                onPress={() => onChoose(option.id)}
                 disabled={feedback !== null}
                 accessibilityRole="radio"
                 accessibilityState={{ disabled: feedback !== null }}

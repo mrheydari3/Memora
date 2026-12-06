@@ -10,6 +10,8 @@ import {
 } from './migrate';
 import { createV4Backup, restoreV4Backup } from './backup';
 import { saveLearningStateToStorage } from './persistence';
+import { readRecoveryInfo } from './recovery';
+import { seedChunkedRoot, stateWith } from './testSupport/fixtures';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
 const DAY = 86_400_000;
@@ -175,7 +177,7 @@ test('v4 backup carries every learning field and restores field for field', asyn
   assert.equal(storage.map.has(V4_RESTORE_BACKUP_KEY), false);
 });
 
-test('restore preserves the previous root before replacing it', async () => {
+test('restore preserves the previous root as a recoverable snapshot', async () => {
   const storage = memoryStorage();
   const previous = rootFor(fullState());
   storage.map.set(V4_ROOT_KEY, JSON.stringify(previous));
@@ -185,7 +187,59 @@ test('restore preserves the previous root before replacing it', async () => {
   storage.map.set(V4_ROOT_KEY, JSON.stringify(cleared));
   const restored = await restoreV4Backup(JSON.stringify(backup), { storage, now: NOW });
   assert.equal(restored.status, 'restored');
-  assert.equal(storage.map.get(V4_RESTORE_BACKUP_KEY), JSON.stringify(cleared));
+  // The old key was written and never read; the snapshot is readable, validated
+  // and offered in Settings instead.
+  assert.equal(storage.map.has(V4_RESTORE_BACKUP_KEY), false);
+  const info = await readRecoveryInfo(storage);
+  assert.ok(info);
+  assert.equal(info.takenAt, NOW.toISOString());
+  assert.equal(info.words, Object.keys(cleared.learning.memory).length);
+});
+
+test('D-1.6 a restore collects orphaned chunk generations and keeps the snapshot one', async () => {
+  const storage = memoryStorage();
+  seedChunkedRoot(storage, stateWith(2602, 2602), { revision: 1, generation: 'g0' });
+  // Left behind by an earlier failed save: no root references it and no lease
+  // protects it, so it is exactly what a restore should reclaim.
+  storage.map.set('memory:v4:progress:ghost:m:0', JSON.stringify({ items: [] }));
+
+  const backup = await createV4Backup({ storage, now: NOW });
+  const restored = await restoreV4Backup(JSON.stringify(backup), { storage, now: NOW });
+  assert.equal(restored.status, 'restored');
+
+  const keys = [...storage.map.keys()];
+  assert.equal(
+    keys.some((key) => key.includes(':ghost:')),
+    false,
+    'the unreferenced generation is collected'
+  );
+  assert.ok(
+    keys.some((key) => key.includes(':g0:')),
+    'the snapshot generation is pinned and therefore kept'
+  );
+});
+
+test('D-1.11 a storage read failure makes a restore fail instead of throwing', async () => {
+  const storage = memoryStorage();
+  await saveLearningStateToStorage(stateWith(2, 2), storage);
+  const backup = await createV4Backup({ storage, now: NOW });
+  const blocked = {
+    ...storage,
+    getItem: async () => {
+      throw new Error('storage is blocked');
+    },
+    setItem: async () => {
+      throw new Error('storage is blocked');
+    },
+  };
+
+  await assert.doesNotReject(async () => {
+    const result = await restoreV4Backup(JSON.stringify(backup), {
+      storage: blocked,
+      now: NOW,
+    });
+    assert.equal(result.status, 'failed');
+  });
 });
 
 test('an old version-1 v3 export restores into the v4 root', async () => {

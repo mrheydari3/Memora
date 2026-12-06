@@ -1,35 +1,44 @@
 /**
  * Memora Service Worker — production only.
  *
- * `scripts/stamp-service-worker.mjs` replaces the two placeholders below from
- * the exported build. The cache names therefore change whenever the build
- * changes, and an update installs a complete new shell before it may activate.
+ * `scripts/stamp-service-worker.mjs` replaces the three placeholders below from
+ * the exported build: the content version, the full precache list and the
+ * critical manifest (document, manifest, icons and JS entry points). Cache
+ * names change whenever the build changes.
  *
- * Lifecycle:
- * - install caches the new shell under new names and records their ownership;
- * - it never calls skipWaiting on install, so a page is never a half-old,
- *   half-new mix;
- * - the client activates a waiting worker only on the next launch, then reloads
- *   once onto the new shell;
- * - activation deletes only cache names recorded as this worker's own, plus the
- *   two exact names shipped before v4.
+ * Three rules this file exists to keep:
  *
- * Runtime caching is bounded. Navigation responses are cached by exact URL, so
- * a route never visited (or since evicted) fails with an honest offline page
- * instead of being handed a shell for a different build.
+ * 1. Network success and cache-write success are independent. A response that
+ *    arrived is returned with its real status even if storing it fails; only a
+ *    failed fetch may reach the offline page.
+ * 2. Readiness is integrity, not a count. A build is ready only when every
+ *    critical URL is present under the complete marker and still answers as a
+ *    200 with a non-empty body.
+ * 3. Versions never mix. A build installs its whole shell before it may
+ *    activate; the previous generation's caches are kept for tabs that are
+ *    still running it, and activation does not claim those tabs. Control moves
+ *    on their next navigation, which then loads one coherent shell.
+ *
+ * Lifecycle: install caches and verifies; it never calls skipWaiting. The
+ * client activates a waiting worker on the next launch, then reloads once.
  */
 
 const BUILD_VERSION = '__MEMORA_BUILD__';
 const SHELL_CACHE = `memora-v4-shell-${BUILD_VERSION}`;
 const RUNTIME_CACHE = `memora-v4-runtime-${BUILD_VERSION}`;
 const RUNTIME_LIMIT = 80;
+const CACHE_ROOT = 'memora-v4';
 const LEGACY_CACHES = ['memory-v8', 'memory-runtime'];
 const OWNERSHIP_DB = 'memora-offline-v4';
 const OWNERSHIP_STORE = 'owned-caches';
+const SHELL_MARKER = '/__memora-shell-complete__';
+const OWNER_MARKER = '/__memora-cache-owner__';
+const ACCESS_HEADER = 'x-memora-access';
 
-// Stamped with every existing build path. The template value is never used to
+// Stamped with every existing build path. The template values are never used to
 // install anything because the app refuses to register a worker in dev.
 const PRECACHE_URLS = ['__MEMORA_PRECACHE__'];
+const CRITICAL_URLS = ['__MEMORA_CRITICAL__'];
 
 const OFFLINE_DOCUMENT = `<!doctype html>
 <html lang="en">
@@ -81,24 +90,26 @@ function openOwnership() {
   });
 }
 
-async function ownedCacheNames() {
-  const database = await openOwnership();
-  if (!database) return [];
+function readOwned(database) {
   return new Promise((resolve) => {
+    const entries = [];
     try {
       const request = database
         .transaction(OWNERSHIP_STORE, 'readonly')
         .objectStore(OWNERSHIP_STORE)
-        .getAllKeys();
-      request.onsuccess = () =>
-        resolve(
-          (request.result || []).filter((value) => typeof value === 'string' && value.length > 0)
-        );
-      request.onerror = () => resolve([]);
+        .openCursor();
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) {
+          resolve(entries);
+          return;
+        }
+        entries.push({ name: String(cursor.key), at: Number(cursor.value) || 0 });
+        cursor.continue();
+      };
+      request.onerror = () => resolve(entries);
     } catch {
-      resolve([]);
-    } finally {
-      database.close();
+      resolve(entries);
     }
   });
 }
@@ -111,7 +122,7 @@ async function rememberOwnedCache(name) {
       const request = database
         .transaction(OWNERSHIP_STORE, 'readwrite')
         .objectStore(OWNERSHIP_STORE)
-        .put(true, name);
+        .put(Date.now(), name);
       request.onsuccess = () => resolve();
       request.onerror = () => resolve();
     } catch {
@@ -139,50 +150,214 @@ async function forgetOwnedCache(name) {
   database.close();
 }
 
+function cacheGeneration(name) {
+  const match = /^memora-v4-(?:shell|runtime)-(.+)$/.exec(name);
+  return match ? match[1] : null;
+}
+
+async function ownCacheNamesFromCaches() {
+  try {
+    const names = await caches.keys();
+    return names.filter((name) => cacheGeneration(name) !== null);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Ownership survives losing IndexedDB and is never inferred from a name alone:
+ * the shell cache of a generation carries an owner marker with its creation
+ * time, and its runtime cache belongs to the same generation. A cache that only
+ * looks like ours (another app on this origin using a similar name) has no
+ * marker and is left alone.
+ */
+async function ownedCacheEntries() {
+  const names = await ownCacheNamesFromCaches();
+  const indexed = new Set();
+  const database = await openOwnership();
+  if (database) {
+    for (const entry of await readOwned(database)) indexed.add(entry.name);
+    database.close();
+  }
+
+  const marked = new Map();
+  for (const name of names) {
+    if (!name.startsWith(`${CACHE_ROOT}-shell-`)) continue;
+    try {
+      const cache = await caches.open(name);
+      const marker = await cache.match(OWNER_MARKER);
+      if (marker) {
+        marked.set(cacheGeneration(name), Number(await marker.text()) || 0);
+      }
+    } catch {
+      // An unreadable cache is not proof of ownership.
+    }
+  }
+
+  const entries = [];
+  for (const name of names) {
+    const generation = cacheGeneration(name);
+    if (!generation) continue;
+    if (indexed.has(name)) {
+      entries.push({ name, at: marked.get(generation) ?? 0 });
+      continue;
+    }
+    if (marked.has(generation)) entries.push({ name, at: marked.get(generation) });
+  }
+  return entries;
+}
+
+async function ownedCacheNames() {
+  return (await ownedCacheEntries()).map((entry) => entry.name);
+}
+
+function accessStamp(response) {
+  const headers = new Headers(response.headers);
+  headers.set(ACCESS_HEADER, String(Date.now()));
+  return response.arrayBuffer().then(
+    (body) =>
+      new Response(body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers,
+      })
+  );
+}
+
+function isMarkerKey(key) {
+  try {
+    const pathname = new URL(key.url).pathname;
+    return pathname === SHELL_MARKER || pathname === OWNER_MARKER;
+  } catch {
+    return false;
+  }
+}
+
+/** Evict the least recently used entries, by the stamp every write carries. */
 async function trimRuntime(cache) {
-  const keys = await cache.keys();
+  const keys = (await cache.keys()).filter((key) => !isMarkerKey(key));
   const excess = keys.length - RUNTIME_LIMIT;
   if (excess <= 0) return;
+  const stamped = [];
+  for (const key of keys) {
+    const hit = await cache.match(key);
+    const at = hit ? Number(hit.headers.get(ACCESS_HEADER)) || 0 : 0;
+    stamped.push({ key, at });
+  }
+  stamped.sort((left, right) => left.at - right.at);
   for (let index = 0; index < excess; index += 1) {
-    await cache.delete(keys[index]);
+    await cache.delete(stamped[index].key);
+  }
+}
+
+async function ensureRuntimeCache() {
+  // No marker here: the runtime cache belongs to its shell generation, and the
+  // budget below counts real entries only.
+  return caches.open(RUNTIME_CACHE);
+}
+
+function isStorable(response) {
+  return Boolean(response) && response.status === 200 && response.type !== 'opaque';
+}
+
+async function isUsable(response) {
+  if (!response) return false;
+  if (response.status !== 200 || response.type === 'opaque') return false;
+  try {
+    const body = await response.clone().arrayBuffer();
+    return body.byteLength > 0;
+  } catch {
+    return false;
   }
 }
 
 async function precacheShell() {
-  await rememberOwnedCache(SHELL_CACHE);
-  await rememberOwnedCache(RUNTIME_CACHE);
+  if (await caches.has(SHELL_CACHE)) {
+    const existing = await caches.open(SHELL_CACHE);
+    if (await existing.match(SHELL_MARKER)) return;
+    // A previous attempt died part way through. Never install on top of it.
+    await caches.delete(SHELL_CACHE);
+  }
 
   const cache = await caches.open(SHELL_CACHE);
-  const urls = Array.from(new Set(['/', '/index.html', ...PRECACHE_URLS]));
-  for (const url of urls) {
-    const critical = url === '/' || url === '/index.html';
-    try {
-      const response = await fetch(new Request(url, { cache: 'reload', credentials: 'same-origin' }));
-      if (!response.ok || response.type === 'opaque') throw new Error(`precache failed: ${url}`);
-      await cache.put(url, response.clone());
-    } catch (error) {
-      // The document is mandatory. An icon or optional font failing must not
-      // prevent a fresh shell from installing, but a missing document would
-      // leave a damaged offline app.
-      if (critical) throw error;
+  const critical = new Set(CRITICAL_URLS);
+  try {
+    const urls = Array.from(new Set(['/', '/index.html', ...PRECACHE_URLS]));
+    for (const url of urls) {
+      const required = critical.has(url) || url === '/' || url === '/index.html';
+      try {
+        const target = new URL(url, self.location.origin).href;
+        const response = await fetch(
+          new Request(target, { cache: 'reload', credentials: 'same-origin' })
+        );
+        if (!isStorable(response)) {
+          throw new Error(`precache failed: ${url} (${response.status})`);
+        }
+        await cache.put(url, response.clone());
+        if (required && !(await isUsable(await cache.match(url)))) {
+          throw new Error(`precache left no usable copy: ${url}`);
+        }
+      } catch (error) {
+        // Only the critical manifest is fatal: a missing icon or an optional
+        // font must not stop a shell that can still boot and look right.
+        if (required) throw error;
+      }
     }
+    await cache.put(OWNER_MARKER, new Response(String(Date.now())));
+    await cache.put(SHELL_MARKER, new Response(String(Date.now())));
+    await ensureRuntimeCache();
+    await rememberOwnedCache(SHELL_CACHE);
+    await rememberOwnedCache(RUNTIME_CACHE);
+  } catch (error) {
+    // Leave nothing behind, so the next attempt repairs instead of resuming.
+    await caches.delete(SHELL_CACHE);
+    throw error;
   }
 }
 
+/**
+ * Delete every generation except this build and the one it replaced, and report
+ * whether a previous generation was kept. That pair is the whole version story:
+ * a tab that stayed open across the update still has its own assets, and the
+ * next activation removes them.
+ */
 async function deleteSupersededCaches() {
-  const keep = new Set([SHELL_CACHE, RUNTIME_CACHE]);
-  const owned = await ownedCacheNames();
-  for (const name of owned) {
-    if (keep.has(name)) continue;
-    await caches.delete(name);
-    await forgetOwnedCache(name);
+  const entries = await ownedCacheEntries();
+  const newest = new Map();
+  for (const entry of entries) {
+    const generation = cacheGeneration(entry.name);
+    if (!generation) continue;
+    newest.set(generation, Math.max(newest.get(generation) ?? 0, entry.at));
   }
-  // These exact names were created by Memora before the v4 ownership index.
-  // No prefix sweep: similarly named caches from another app are left alone.
+  newest.set(BUILD_VERSION, Number.MAX_SAFE_INTEGER);
+
+  const ranked = [...newest.entries()].sort((left, right) => right[1] - left[1]);
+  const keep = new Set([BUILD_VERSION]);
+  const previous = ranked.find(([generation, at]) => generation !== BUILD_VERSION && at > 0);
+  if (previous) keep.add(previous[0]);
+
+  for (const entry of entries) {
+    const generation = cacheGeneration(entry.name);
+    if (!generation || keep.has(generation)) continue;
+    await caches.delete(entry.name);
+    await forgetOwnedCache(entry.name);
+  }
+  // These exact names were created by Memora before the v4 cache root. No
+  // prefix sweep beyond our own names: another app's caches are left alone.
   for (const name of LEGACY_CACHES) {
-    if (keep.has(name)) continue;
     await caches.delete(name);
   }
+  return Boolean(previous);
+}
+
+async function shellReadiness() {
+  const cache = await caches.open(SHELL_CACHE);
+  const complete = await cache.match(SHELL_MARKER);
+  const missing = [];
+  for (const url of CRITICAL_URLS) {
+    if (!(await isUsable(await cache.match(url)))) missing.push(url);
+  }
+  return { ready: Boolean(complete) && missing.length === 0, missing };
 }
 
 self.addEventListener('install', (event) => {
@@ -192,8 +367,10 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      await deleteSupersededCaches();
-      await self.clients.claim();
+      const previousKept = await deleteSupersededCaches();
+      // Never claim tabs that are still on the previous build: their next
+      // navigation is what moves them onto one coherent shell.
+      if (!previousKept) await self.clients.claim();
     })()
   );
 });
@@ -209,9 +386,10 @@ self.addEventListener('message', (event) => {
       (async () => {
         const shell = await caches.open(SHELL_CACHE);
         const runtime = await caches.open(RUNTIME_CACHE);
-        const [shellEntries, runtimeEntries] = await Promise.all([
+        const [shellEntries, runtimeEntries, readiness] = await Promise.all([
           shell.keys().then((keys) => keys.length),
-          runtime.keys().then((keys) => keys.length),
+          runtime.keys().then((keys) => keys.filter((key) => !isMarkerKey(key)).length),
+          shellReadiness(),
         ]);
         event.ports[0].postMessage({
           version: BUILD_VERSION,
@@ -220,6 +398,9 @@ self.addEventListener('message', (event) => {
           shellEntries,
           runtimeEntries,
           runtimeLimit: RUNTIME_LIMIT,
+          ready: readiness.ready,
+          missing: readiness.missing.length,
+          critical: CRITICAL_URLS.length,
         });
       })()
     );
@@ -236,44 +417,68 @@ function offlineResponse() {
   });
 }
 
+function plainOffline() {
+  return new Response('Offline', {
+    status: 503,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
+}
+
 async function cacheFor(request, response) {
-  if (response.status !== 200 || response.type === 'opaque') return;
+  if (!isStorable(response)) return;
   if (request.headers.get('range')) return;
-  const cache = await caches.open(RUNTIME_CACHE);
-  await cache.put(request, response.clone());
+  const cache = await ensureRuntimeCache();
+  await cache.put(request, await accessStamp(response));
   await trimRuntime(cache);
 }
 
-async function handleRequest(request) {
+async function touchRuntime(cache, request, response) {
+  await cache.put(request, await accessStamp(response));
+  await trimRuntime(cache);
+}
+
+async function handleRequest(request, event) {
   const url = new URL(request.url);
   const navigation = request.mode === 'navigate';
 
+  let response = null;
   try {
-    const response = await fetch(request);
-    await cacheFor(request, response);
-    return response;
+    response = await fetch(request);
   } catch {
-    const runtime = await caches.open(RUNTIME_CACHE);
-    const exact = await runtime.match(request);
-    if (exact) return exact;
-
-    if (navigation) {
-      if (url.pathname === '/' || url.pathname === '/index.html') {
-        const shell = await caches.open(SHELL_CACHE);
-        const document = await shell.match('/');
-        if (document) return document;
-      }
-      return offlineResponse();
-    }
-
-    const shell = await caches.open(SHELL_CACHE);
-    const precached = await shell.match(request);
-    if (precached) return precached;
-    return new Response('Offline', {
-      status: 503,
-      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
-    });
+    response = null;
   }
+
+  if (response) {
+    // The response is the network's, whatever the cache does with it. A quota
+    // error is logged and dropped; it is never allowed to become a 503.
+    try {
+      await cacheFor(request, response.clone());
+    } catch (error) {
+      console.warn('Memora cache write failed:', error);
+    }
+    return response;
+  }
+
+  const runtime = await ensureRuntimeCache();
+  const exact = await runtime.match(request);
+  if (exact) {
+    event.waitUntil(touchRuntime(runtime, request, exact.clone()).catch(() => undefined));
+    return exact;
+  }
+
+  if (navigation) {
+    if (url.pathname === '/' || url.pathname === '/index.html') {
+      const shell = await caches.open(SHELL_CACHE);
+      const document = await shell.match('/');
+      if (document) return document;
+    }
+    return offlineResponse();
+  }
+
+  const shell = await caches.open(SHELL_CACHE);
+  const precached = await shell.match(request);
+  if (precached) return precached;
+  return plainOffline();
 }
 
 self.addEventListener('fetch', (event) => {
@@ -285,5 +490,5 @@ self.addEventListener('fetch', (event) => {
   // from a cache would make the next update impossible.
   if (url.pathname === '/sw.js' || url.pathname === '/sw-meta.json') return;
 
-  event.respondWith(handleRequest(request));
+  event.respondWith(handleRequest(request, event));
 });

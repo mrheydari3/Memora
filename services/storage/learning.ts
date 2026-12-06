@@ -12,17 +12,26 @@ import {
   hydrateLearningState,
   readStoredV4Root,
   rootRevision,
+  rootToken,
   saveLearningStateToStorage,
   type LearningSaveResult,
   type LearningStorage,
+  type RootExpectation,
+  type RootToken,
+  type SaveOptions,
 } from './persistence';
 import { V4_ROOT_KEY } from './migrate';
 import type { AppState } from '../engines/types';
 
-export type { LearningSaveResult, SaveErrorDetail } from './persistence';
-export { flushLearningWrites } from './persistence';
+export type { LearningSaveResult, SaveErrorDetail, RootToken, RootExpectation } from './persistence';
+export { flushLearningWrites, rootToken, sameToken } from './persistence';
 
-export type LearningSnapshot = { state: AppState; revision: number };
+/** A hydrated snapshot and the exact root it came from. */
+export type LearningSnapshot = {
+  state: AppState;
+  revision: number;
+  writerId: string | null;
+};
 
 export function initialAppState(now: Date = new Date()): AppState {
   return {
@@ -59,12 +68,16 @@ export function initialAppState(now: Date = new Date()): AppState {
 export async function loadLearningSnapshot(): Promise<LearningSnapshot> {
   const migration = await ensureV4Storage();
   if ('root' in migration) {
+    const token = rootToken(migration.root);
     return {
       state: await hydrateLearningState(migration.root, AsyncStorage),
-      revision: rootRevision(migration.root),
+      revision: token.revision,
+      writerId: token.writerId,
     };
   }
-  if (migration.status === 'fresh') return { state: initialAppState(), revision: 0 };
+  if (migration.status === 'fresh') {
+    return { state: initialAppState(), revision: 0, writerId: null };
+  }
   throw new Error(
     migration.status === 'failed' ? migration.reason : 'The learning root is unavailable.'
   );
@@ -76,7 +89,12 @@ export async function readLatestLearningState(
 ): Promise<LearningSnapshot | null> {
   const root = await readStoredV4Root(storage);
   if (!root) return null;
-  return { state: await hydrateLearningState(root, storage), revision: rootRevision(root) };
+  const token = rootToken(root);
+  return {
+    state: await hydrateLearningState(root, storage),
+    revision: token.revision,
+    writerId: token.writerId,
+  };
 }
 
 /**
@@ -106,7 +124,8 @@ export function subscribeToLearningRoot(
 export function saveLearningState(
   state: AppState,
   storage: LearningStorage = AsyncStorage,
-  expectedRevision?: number
+  expected?: RootExpectation,
+  options?: SaveOptions
 ): Promise<LearningSaveResult> {
-  return saveLearningStateToStorage(state, storage, expectedRevision);
+  return saveLearningStateToStorage(state, storage, expected, options);
 }

@@ -21,9 +21,11 @@ review or completed goal) → saved-word or level shortcut as applicable.
 **Data:** `recommendation(state)`, `overview(state)`, `levelProgress`.
 
 **States:** first run (first lesson), due reviews, overdue, lesson continuation,
-goal complete (“Done for today” + Practice), nothing due (Learn), inactive,
-offline preference, loading skeleton, read error with retry. Resume after reload
-returns to the saved session step.
+goal met (“Goal met · N new words today” with the next lesson still offered as
+“Keep learning”), nothing due (Learn), inactive, offline preference, loading
+skeleton, read error with retry. Resume after reload returns to the saved
+session step. The daily new-word goal never removes a path: “Done for today”
+appears only when the course itself has no next lesson (D-2.4).
 
 **Actions:** start/resume a session, open Learn, open Dictionary.
 

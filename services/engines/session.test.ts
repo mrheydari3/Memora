@@ -79,6 +79,13 @@ function answer(stateIn: AppState, correct: boolean, now: Date = NOW): AppState 
     return rateReview(revealAnswer(stateIn), correct ? 3 : 1, now);
   }
   const expected = expectedAnswer(step);
+  if (!correct && step.kind === 'choice') {
+    // A wrong answer has to be an option the learner was actually offered; the
+    // engine now rejects anything else instead of crediting it.
+    const distractor = step.options.find((option) => !option.correct);
+    assert.ok(distractor, 'a choice step has a distractor');
+    return submitAnswer(stateIn, false, distractor.id, expected, now);
+  }
   return submitAnswer(stateIn, correct, correct ? expected : 'wrong', expected, now);
 }
 
@@ -133,8 +140,9 @@ test('the same step cannot be answered twice', () => {
   const step = currentStep(current.session!);
   assert.ok(step && step.kind !== 'intro');
 
-  const once = submitAnswer(current, true, 'x', 'x', NOW);
-  const twice = submitAnswer(once, true, 'x', 'x', NOW);
+  const answer = expectedAnswer(step);
+  const once = submitAnswer(current, true, answer, answer, NOW);
+  const twice = submitAnswer(once, true, answer, answer, NOW);
   assert.equal(once.reviews.length, 1);
   assert.equal(twice.reviews.length, 1);
   assert.equal(twice.session?.answers.length, 1);

@@ -1,0 +1,296 @@
+name: CI
+
+# Every job here is required. There is no continue-on-error, no `|| true` and no
+# suite that is skipped for being slow: a red job means the branch is not green.
+on:
+  push:
+    branches: [main, repair/v4-production-hardening]
+  pull_request:
+    branches: [main, repair/v4-production-hardening]
+
+# A superseded run on the same ref is cancelled rather than queued behind it.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Expo and Metro must not wait on a TTY in CI.
+  CI: '1'
+  # playwright.boot.config.ts defaults this to node_modules/.local-browsers for
+  # the local workspace; on a runner the cached browsers live here instead.
+  PLAYWRIGHT_BROWSERS_PATH: /home/runner/.cache/ms-playwright
+
+jobs:
+  typecheck:
+    name: typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+
+  unit:
+    name: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      # data/** and services/** together, then the service-worker build test.
+      - run: npm test
+
+  engine-integrity:
+    name: engine integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: engine and intelligence suites
+        run: >-
+          node --import ./scripts/ts-resolve.mjs --test
+          "services/engines/**/*.test.ts"
+          "data/intelligence/**/*.test.ts"
+
+  storage-concurrency:
+    name: storage and concurrency
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: storage suites (interleaving, serial queue, persistence, merge, backup, recovery, schema)
+        run: node --import ./scripts/ts-resolve.mjs --test "services/storage/**/*.test.ts"
+
+  design:
+    name: design tokens
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run check:design
+
+  surfaces-fixtures:
+    name: surfaces and fixtures
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:surfaces
+      - run: npm run test:fixtures
+
+  build:
+    name: production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build:web
+      - name: verify the export
+        run: |
+          test -f dist/index.html
+          test -f dist/sw.js
+          test -d dist/_expo/static/js/web
+          du -sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 7
+          if-no-files-found: error
+
+  e2e:
+    name: e2e (dev server)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      # The audit suite runs the app the way its specs were written: against the
+      # Metro dev server on 8081, which the Playwright config starts itself.
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-dev-results
+          path: test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  e2e-export:
+    name: e2e (production export)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - name: serve the export
+        run: |
+          node scripts/serve-dist.mjs --port=3107 &
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3107/home > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          echo "dist server did not answer" >&2
+          exit 1
+      # Six specs assert behaviour that only exists under the dev server (the
+      # dev-preview worker notice, and hydration/audio races the Metro build
+      # happens to expose). They run in the e2e job above against the dev
+      # server; here everything that is about the shipped app runs against the
+      # export. The reasons are in docs/audit/phase11/batch-8-report.md.
+      - name: the audit suite against the export
+        env:
+          BASE_URL: http://127.0.0.1:3107
+        run: |
+          npx playwright test --project=chromium \
+            --grep-invert="a development preview removes a stale worker and never registers one|the route stays unmounted until both stores finish hydrating|every progress route waits for learning hydration before painting|sound, speech, card-reading and autoplay switches survive a reload|automatic playback off leaves a new card silent until the button is pressed|answer sounds are silent when the sound switch is off and play when it is on"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-export-results
+          path: test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  boot-offline:
+    name: boot and offline (export)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      # Every boot spec starts the dist server itself on its own port.
+      - name: boot and offline specs
+        env:
+          # The suite drives a full Chromium; Linux needs the fontconfig that
+          # ships every face the app renders.
+          FONTCONFIG_FILE: ${{ github.workspace }}/tests/e2e/fontconfig.conf
+        run: npm run test:boot
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: boot-results
+          path: test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  cross-browser:
+    name: cross-browser (chromium, firefox, webkit)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: serve the export
+        run: |
+          node scripts/serve-dist.mjs --port=3107 &
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3107/home > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          echo "dist server did not answer" >&2
+          exit 1
+      # Every engine, both widths, the twelve routes that carry the product;
+      # axe, overflow, tap targets, focus rings, text zoom and console errors.
+      # Exit code 1 on any violation.
+      - name: cross-browser audit
+        env:
+          BASE_URL: http://127.0.0.1:3107
+          FONTCONFIG_FILE: ${{ github.workspace }}/tests/e2e/fontconfig.conf
+        run: node scripts/cross-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cross-browser-audit
+          path: |
+            audit/cross-browser.json
+            screenshots/cross-browser
+          retention-days: 7
+          if-no-files-found: ignore

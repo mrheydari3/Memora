@@ -99,13 +99,17 @@ test('nothing due with the goal open recommends the next lesson', async ({ page 
   await expect(page.getByRole('button', { name: 'Continue learning' })).toBeVisible();
 });
 
-test('a completed day says so instead of inventing more work', async ({ page }) => {
+test('a met goal stays honest and still offers more learning', async ({ page }) => {
   await seedV4(page, { due: 0, newToday: 20 });
   await openV4(page, '/home');
 
-  await expect(page.getByText('Done for today', { exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Your day is complete' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Practise for fun' })).toBeVisible();
+  // D-2.4: the daily goal is a target, not a gate. The count is reported as
+  // met (never "20 of 20" plus hidden work) and the next lesson is still here.
+  await expect(page.getByText(/^20 new words today ·/)).toBeVisible();
+  await expect(page.getByText('Goal met', { exact: true })).toBeVisible();
+  await expect(page.getByText('The goal is a target, not a limit — keep going if you have time.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Keep learning' })).toBeVisible();
+  await expect(page.getByText('Done for today', { exact: true })).toHaveCount(0);
 });
 
 test('returning to Home from another tab keeps the ready recommendation mounted', async ({

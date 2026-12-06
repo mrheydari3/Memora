@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { goBackOr, pushOnce } from '../../services/navigation';
@@ -9,7 +9,17 @@ import { useOfflineStore } from '../../store/useOfflineStore';
 import { useLearningStore } from '../../store/useLearningStore';
 import { useToday } from '../../hooks/useToday';
 import { overview } from '../../services/engines/stats';
-import { createV4Backup, restoreV4Backup } from '../../services/storage/backup';
+import {
+  createV4Backup,
+  inspectV4Backup,
+  restoreV4Backup,
+  type BackupSummary,
+} from '../../services/storage/backup';
+import {
+  readRecoveryInfo,
+  recoverSnapshot,
+  type RecoveryInfo,
+} from '../../services/storage/recovery';
 import { pickJsonFile } from '../../services/import';
 import { exportJson } from '../../services/export';
 import { MaterialIcons } from '../../components/Icon';
@@ -26,6 +36,13 @@ import { v3 } from '../../theme/v3';
 const APP_VERSION = Constants.expoConfig?.version;
 
 const formatCount = (value: number) => value.toLocaleString('en-US');
+const formatWhen = (iso: string) =>
+  new Date(iso).toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 
 /**
  * Settings — v3 "Nocturne Focus".
@@ -54,6 +71,26 @@ export default function SettingsScreen() {
   const nowValue = useToday();
   const now = useMemo(() => new Date(nowValue), [nowValue]);
   const [dataNotice, setDataNotice] = useState<string | null>(null);
+  const [snapshot, setSnapshot] = useState<RecoveryInfo | null>(null);
+  const [dataBusy, setDataBusy] = useState(false);
+  const [pending, setPending] = useState<
+    | { kind: 'restore'; raw: string; summary: BackupSummary }
+    | { kind: 'recover'; info: RecoveryInfo }
+    | null
+  >(null);
+
+  const refreshSnapshot = async () => {
+    try {
+      setSnapshot(await readRecoveryInfo());
+    } catch {
+      setSnapshot(null);
+    }
+  };
+
+  // The recovery row exists only when there is something to recover.
+  useEffect(() => {
+    void refreshSnapshot();
+  }, []);
 
   // Settings can be the first route after a refresh; hydrate the v4 state so
   // the ledger describes the current course, never the migrated v3 shelf.
@@ -79,28 +116,83 @@ export default function SettingsScreen() {
     }
   };
 
-  const handleRestoreBackup = async () => {
+  // Picking never applies anything: it validates the file and opens the
+  // confirmation. The storage layer owns the snapshot; Settings only asks.
+  const handlePickBackup = async () => {
     try {
-      const raw = await pickJsonFile();
-      if (raw === null) return;
-      if (
-        Platform.OS === 'web' &&
-        typeof window !== 'undefined' &&
-        !window.confirm('Restore this backup? It will replace the library on this device after preserving the current root.')
-      ) {
+      const picked = await pickJsonFile();
+      if (picked.status === 'cancelled') return;
+      if (picked.status === 'too-large') {
+        setPending(null);
+        const mb = (bytes: number) => `${Math.round((bytes / (1024 * 1024)) * 10) / 10} MB`;
+        setDataNotice(
+          `That file is ${mb(picked.bytes)}. The largest backup Memora accepts is ${mb(picked.limit)}.`
+        );
         return;
       }
-      const result = await restoreV4Backup(raw);
-      if (result.status === 'restored') {
-        setDataNotice('Backup restored. Reloading…');
-        if (typeof window !== 'undefined') window.location.reload();
-      } else {
-        setDataNotice(result.reason);
-      }
+      const summary = inspectV4Backup(picked.text);
+      setDataNotice(null);
+      setPending({ kind: 'restore', raw: picked.text, summary });
     } catch (error) {
-      setDataNotice(error instanceof Error ? error.message : 'The backup could not be restored.');
+      setPending(null);
+      setDataNotice(
+        error instanceof Error ? error.message : 'That file is not a backup Memora can restore.'
+      );
     }
   };
+
+  const applyPending = async () => {
+    if (!pending || dataBusy) return;
+    setDataBusy(true);
+    try {
+      const result =
+        pending.kind === 'restore' ? await restoreV4Backup(pending.raw) : await recoverSnapshot();
+      if (result.status === 'restored') {
+        setPending(null);
+        setDataNotice(
+          pending.kind === 'restore'
+            ? 'Backup restored. Reloading…'
+            : 'Previous progress recovered. Reloading…'
+        );
+        if (typeof window !== 'undefined') {
+          window.location.reload();
+          return;
+        }
+        // Native has no reload: rehydrate the store so it never keeps the
+        // pre-restore state and tries to save it back over the new root.
+        await loadLearning();
+        await refreshSnapshot();
+        return;
+      }
+      setDataNotice(
+        result.status === 'none'
+          ? 'There is no recovery snapshot on this device.'
+          : result.reason
+      );
+      await refreshSnapshot();
+    } catch (error) {
+      setDataNotice(
+        error instanceof Error ? error.message : 'Nothing was changed on this device.'
+      );
+    } finally {
+      setDataBusy(false);
+    }
+  };
+
+  const confirmText =
+    pending === null
+      ? ''
+      : pending.kind === 'restore'
+        ? `This backup holds ${formatCount(pending.summary.words)} words and ${formatCount(
+            pending.summary.reviews
+          )} reviews. Your current progress is saved first as a recovery snapshot, so you can put it back from this screen.${
+            snapshot ? ` The snapshot from ${formatWhen(snapshot.takenAt)} is replaced.` : ''
+          }`
+        : `Return to ${formatWhen(
+            pending.info.takenAt
+          )} · ${formatCount(pending.info.words)} words and ${formatCount(
+            pending.info.reviews
+          )} reviews. Lessons and reviews made since then are replaced.`;
 
   // Settings is a Profile drill-down now: a refreshed page has no history to
   // pop, so Back returns to the hub that owns it rather than Home.
@@ -226,15 +318,57 @@ export default function SettingsScreen() {
                 subtitle="Complete v4 progress, history and legacy data"
                 onPress={handleExportAll}
               />
+              {snapshot ? (
+                <SettingsLine
+                  icon="history"
+                  title="Recover previous progress"
+                  subtitle={`Snapshot from ${formatWhen(snapshot.takenAt)} · ${formatCount(
+                    snapshot.words
+                  )} words`}
+                  onPress={() => setPending({ kind: 'recover', info: snapshot })}
+                />
+              ) : null}
               <SettingsLine
                 icon="download"
                 title="Restore backup"
                 subtitle="Import a Memora v4 or older v3 JSON backup"
-                onPress={handleRestoreBackup}
+                onPress={handlePickBackup}
                 last
               />
             </Chapter>
           </RevealItem>
+
+          {pending ? (
+            <RevealItem index={5}>
+              <Chapter
+                label={pending.kind === 'restore' ? 'Confirm restore' : 'Confirm recovery'}
+              >
+                <View style={{ paddingHorizontal: 16, paddingVertical: 14 }}>
+                  <AppText variant="bodySm" tone="muted">
+                    {confirmText}
+                  </AppText>
+                </View>
+                <SettingsLine
+                  icon="warning"
+                  tone={colors.warning}
+                  title={
+                    pending.kind === 'restore'
+                      ? 'Replace my progress with this backup'
+                      : 'Go back to this snapshot'
+                  }
+                  subtitle={dataBusy ? 'Working…' : 'Nothing is applied until you confirm'}
+                  onPress={applyPending}
+                />
+                <SettingsLine
+                  icon="close"
+                  title="Keep my current progress"
+                  subtitle="Nothing is changed"
+                  onPress={() => setPending(null)}
+                  last
+                />
+              </Chapter>
+            </RevealItem>
+          ) : null}
 
           {settingsWarning || settingsSaveError || dataNotice ? (
             <View

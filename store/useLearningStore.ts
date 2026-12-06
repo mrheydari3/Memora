@@ -1,35 +1,35 @@
 import { create } from 'zustand';
 import {
+  attemptAnswer,
+  attemptMatch,
+  attemptRating,
+  attemptUndo,
   buildLessonSession,
   buildPracticeSession,
   buildReviewSession,
   continueSession,
   discardSession,
-  evaluateText,
-  expectedAnswer,
-  currentStep,
   noteSessionActivity,
   pauseSession,
-  rateReview,
+  prepareSession,
   revealAnswer,
   resumeSession,
-  submitAnswer,
-  submitMatchRound,
-  undoLastReview,
+  type EngineFailure,
+  type EngineResult,
 } from '../services/engines/session';
-import type {
-  AppState,
-  LevelCode,
-  PracticeMode as Mode,
-  Rating,
-} from '../services/engines/types';
+import type { AppState, LevelCode, PracticeMode as Mode, Rating } from '../services/engines/types';
 import {
   initialAppState,
   loadLearningSnapshot,
   readLatestLearningState,
   saveLearningState,
   subscribeToLearningRoot,
+  type LearningSaveResult,
+  type LearningSnapshot,
+  type RootExpectation,
+  type RootToken,
 } from '../services/storage/learning';
+import { mergeLearningStates } from '../services/storage/merge';
 
 export type SaveNotice = {
   kind: 'quota' | 'unavailable' | 'trimmed' | 'conflict';
@@ -40,16 +40,28 @@ type LearningStore = {
   state: AppState;
   loaded: boolean;
   loadError: string | null;
+  /**
+   * The last answer, rating, match or undo the engine refused. The screen can
+   * show it; the state it refused was left exactly as it was.
+   */
+  actionError: EngineFailure | null;
+  clearActionError: () => void;
   /** Quiet, non-blocking banner state; null while saves are durable. */
   saveNotice: SaveNotice | null;
   /** Revision of the root this tab last loaded or wrote. */
   storageRevision: number;
+  /**
+   * The exact root this tab's state is built on. A save carries it, so a foreign
+   * commit is detected even when the other tab happened to compute the same
+   * revision number.
+   */
+  storageToken: RootToken;
   load: () => Promise<void>;
   adoptExternal: () => Promise<void>;
   startLesson: (lessonId: string) => boolean;
   startReview: () => boolean;
   startPractice: (mode: Mode, scope?: LevelCode | 'ALL') => boolean;
-  choose: (optionId: string, correct: boolean) => void;
+  choose: (optionId: string) => void;
   answerText: (typed: string) => void;
   next: () => void;
   reveal: () => void;
@@ -69,18 +81,103 @@ type LearningStore = {
 let loadedOnce = false;
 let pendingSaves = 0;
 
+/** User-facing text for a refused engine call. */
+const ENGINE_MESSAGES: Record<EngineFailure, string> = {
+  'no-session': 'There is no active session.',
+  'session-finished': 'This session has already finished.',
+  'wrong-step': 'This screen is out of date. Reopen the session.',
+  'unknown-word': 'That word is no longer in the course.',
+  'invalid-option': 'That answer was not one of the choices.',
+  'invalid-answer': 'Type an answer first.',
+  'duplicate-answer': 'That answer was already recorded.',
+  'round-incomplete': 'Match every pair before finishing the round.',
+  'round-invalid': 'That round did not match the pairs on screen.',
+  'not-revealed': 'Reveal the answer before rating it.',
+  'nothing-to-undo': 'There is nothing to undo.',
+};
+
+export function engineMessage(reason: EngineFailure): string {
+  return ENGINE_MESSAGES[reason];
+}
+
 /** A restored session starts paused; its screen opens the clock explicitly. */
 function restoredState(state: AppState): AppState {
-  if (!state.session?.activeSince) return state;
-  return { ...state, session: { ...state.session, activeSince: null } };
+  // Drop cards whose word is no longer bundled before the session is resumed,
+  // so an interrupted session continues instead of being discarded whole.
+  const prepared = prepareSession(state);
+  if (!prepared.session?.activeSince) return prepared;
+  return { ...prepared, session: { ...prepared.session, activeSince: null } };
 }
 
 export const useLearningStore = create<LearningStore>((set, get) => {
   let stopExternal: (() => void) | null = null;
 
-  const adopt = (snapshot: { state: AppState; revision: number }) => {
-    if (snapshot.revision <= get().storageRevision) return;
-    set({ state: restoredState(snapshot.state), storageRevision: snapshot.revision, loaded: true });
+  const adopt = (snapshot: LearningSnapshot) => {
+    const current = get().storageToken;
+    const token: RootToken = { revision: snapshot.revision, writerId: snapshot.writerId };
+    if (token.revision === current.revision && token.writerId === current.writerId) return;
+    // An older revision from this same writer is our own late write arriving
+    // after a newer one; never move backwards. A different writer is always
+    // adopted, including a restore that reset the revision to a lower number.
+    if (token.revision < current.revision && token.writerId === current.writerId) return;
+    set({
+      state: restoredState(snapshot.state),
+      storageRevision: token.revision,
+      storageToken: token,
+      loaded: true,
+    });
+  };
+
+  /** Quiet notice text for a save that had to reclaim space. */
+  const trimNotice = (trimmed: { progressKeys: number; backup: boolean }): string | null => {
+    if (trimmed.progressKeys === 0 && !trimmed.backup) return null;
+    const parts: string[] = [];
+    if (trimmed.progressKeys > 0) parts.push('old cached chunks');
+    if (trimmed.backup) parts.push('the v3 rollback backup');
+    return `Storage was full. Memora removed ${parts.join(' and ')} to keep saving; your current progress is intact.`;
+  };
+
+  const MAX_CONFLICT_RETRIES = 3;
+
+  /**
+   * Save, and on a revision conflict merge instead of overwriting.
+   *
+   * A conflict means another tab committed while this tab was editing, so the
+   * stored root is no longer the one this snapshot was built on. Writing anyway
+   * would delete that tab's answers. This re-reads, merges both states field by
+   * field (`mergeLearningStates`), and retries against the newer token a bounded
+   * number of times. The bound matters: a permanently contended tab must not
+   * spin forever, and when the retries run out the merged state stays in memory
+   * and a quiet banner says the answers are not durable yet. Visible, never
+   * silently dropped.
+   */
+  const saveWithMerge = async (snapshot: AppState): Promise<LearningSaveResult> => {
+    let pending = snapshot;
+    let expected: RootExpectation = get().storageToken;
+    let result = await saveLearningState(pending, undefined, expected);
+
+    for (
+      let attempt = 0;
+      attempt < MAX_CONFLICT_RETRIES && !result.ok && result.conflict;
+      attempt += 1
+    ) {
+      let latest: LearningSnapshot | null = null;
+      try {
+        latest = await readLatestLearningState();
+      } catch {
+        latest = null;
+      }
+      if (!latest) break;
+      pending = mergeLearningStates(latest.state, pending);
+      expected = { revision: latest.revision, writerId: latest.writerId };
+      set({
+        state: mergeLearningStates(latest.state, get().state),
+        storageRevision: latest.revision,
+        storageToken: expected,
+      });
+      result = await saveLearningState(pending, undefined, expected);
+    }
+    return result;
   };
 
   const commit = (nextState: AppState) => {
@@ -91,62 +188,70 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     // Commit to memory first. A failed storage write must never roll back the
     // answer the learner just gave or interrupt the session.
     set({ state: next });
-    // Local saves are queued on top of one another, so each expects the
-    // revision the previous queued write will produce.
-    const expected = get().storageRevision + pendingSaves;
     pendingSaves += 1;
-    void saveLearningState(next, undefined, expected).then((result) => {
-      pendingSaves = Math.max(0, pendingSaves - 1);
-      if (!result.ok && result.conflict) {
-        set({
-          saveNotice: {
-            kind: 'conflict',
-            message: 'Another tab saved newer progress. This tab adopted it to avoid overwriting it.',
-          },
-        });
-        void get().adoptExternal();
-        return;
-      }
-      if (result.ok) {
-        set({ storageRevision: result.revision });
-        if (result.trimmed.backup || result.trimmed.progressKeys > 0) {
-          const parts: string[] = [];
-          if (result.trimmed.progressKeys > 0) parts.push('old cached chunks');
-          if (result.trimmed.backup) parts.push('the v3 rollback backup');
+    void saveWithMerge(next)
+      .then((result) => {
+        if (result.ok) {
+          set({
+            storageRevision: result.token.revision,
+            storageToken: result.token,
+          });
+          const trimmed = trimNotice(result.trimmed);
+          set({ saveNotice: trimmed ? { kind: 'trimmed', message: trimmed } : null });
+          return;
+        }
+        if (result.conflict) {
           set({
             saveNotice: {
-              kind: 'trimmed',
-              message: `Storage was full. Memora removed ${parts.join(' and ')} to keep saving; your current progress is intact.`,
+              kind: 'conflict',
+              message:
+                'Another tab keeps saving this library. Your answers are kept in this tab and will be merged when the other tab is closed.',
             },
           });
-        } else {
-          set({ saveNotice: null });
+          return;
         }
-        return;
-      }
-      const message = result.error.quotaExceeded
-        ? 'Storage is full. Progress isn’t being saved in this browser; this session will continue.'
-        : 'Progress isn’t being saved in this browser. This session will continue.';
-      if (get().saveNotice?.message === message) return;
-      set({
-        saveNotice: {
-          kind: result.error.quotaExceeded ? 'quota' : 'unavailable',
-          message,
-        },
+        const message = result.error.quotaExceeded
+          ? 'Storage is full. Progress isn’t being saved in this browser; this session will continue.'
+          : 'Progress isn’t being saved in this browser. This session will continue.';
+        if (get().saveNotice?.message === message) return;
+        set({
+          saveNotice: {
+            kind: result.error.quotaExceeded ? 'quota' : 'unavailable',
+            message,
+          },
+        });
+      })
+      .finally(() => {
+        pendingSaves = Math.max(0, pendingSaves - 1);
       });
-    });
   };
 
   const run = (fn: (state: AppState) => AppState) => {
     commit(fn(get().state));
   };
 
+  /**
+   * Adopt an engine result. Accepted work is committed once; a refusal commits
+   * nothing and only exposes the reason, so the screen can show it without the
+   * progress having moved.
+   */
+  const apply = (result: EngineResult) => {
+    if (result.ok) {
+      set({ actionError: null });
+      commit(result.state);
+      return;
+    }
+    set({ actionError: result.reason });
+  };
+
   return {
     state: initialAppState(),
     loaded: false,
     loadError: null,
+    actionError: null,
     saveNotice: null,
     storageRevision: 0,
+    storageToken: { revision: 0, writerId: null },
 
     load: async () => {
       if (loadedOnce) {
@@ -166,7 +271,12 @@ export const useLearningStore = create<LearningStore>((set, get) => {
         }
         const snapshot = await loadLearningSnapshot();
         loadedOnce = true;
-        set({ state: restoredState(snapshot.state), storageRevision: snapshot.revision, loaded: true });
+        set({
+          state: restoredState(snapshot.state),
+          storageRevision: snapshot.revision,
+          storageToken: { revision: snapshot.revision, writerId: snapshot.writerId },
+          loaded: true,
+        });
         if (!stopExternal) {
           stopExternal = subscribeToLearningRoot((external) => {
             // While this tab has saves queued, let those finish; a stale write
@@ -213,36 +323,17 @@ export const useLearningStore = create<LearningStore>((set, get) => {
       return true;
     },
 
-    choose: (optionId, correct) => {
-      const state = get().state;
-      const step = state.session ? currentStep(state.session) : null;
-      if (!step || step.kind !== 'choice') return;
-      const option = step.options.find((entry) => entry.id === optionId);
-      const chosen = option?.text ?? optionId;
-      const expected = expectedAnswer(step);
-      run((current) =>
-        current.session
-          ? submitAnswer(current, correct, chosen, expected)
-          : current
-      );
-    },
+    clearActionError: () => set({ actionError: null }),
 
-    answerText: (typed) => {
-      const state = get().state;
-      const step = state.session ? currentStep(state.session) : null;
-      if (!step || (step.kind !== 'spell' && step.kind !== 'cloze')) return;
-      const correct = evaluateText(step, typed);
-      const expected = expectedAnswer(step);
-      run((current) =>
-        current.session ? submitAnswer(current, correct, typed.trim(), expected) : current
-      );
-    },
+    choose: (optionId) => apply(attemptAnswer(get().state, { kind: 'option', optionId })),
+
+    answerText: (typed) => apply(attemptAnswer(get().state, { kind: 'text', text: typed })),
 
     next: () => run((state) => (state.session ? continueSession(state) : state)),
     reveal: () => run((state) => (state.session ? revealAnswer(state) : state)),
-    rate: (rating) => run((state) => (state.session ? rateReview(state, rating) : state)),
-    undo: () => run((state) => (state.session ? undoLastReview(state) : state)),
-    match: (results) => run((state) => (state.session ? submitMatchRound(state, results) : state)),
+    rate: (rating) => apply(attemptRating(get().state, rating)),
+    undo: () => apply(attemptUndo(get().state)),
+    match: (results) => apply(attemptMatch(get().state, results)),
     pause: () => run((state) => (state.session ? pauseSession(state) : state)),
     resume: () => run((state) => (state.session ? resumeSession(state) : state)),
     discard: () => run((state) => discardSession(state)),

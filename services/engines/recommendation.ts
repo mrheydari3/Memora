@@ -10,8 +10,9 @@
  *   2. Overdue scheduled reviews: they are the highest-value memory work.
  *   3. Reviews due today.
  *   4. Returning after a gap: a deliberately small plan instead of a queue.
- *   5. New words while the daily goal has room.
- *   6. Targeted practice when the goal is met and real weaknesses exist.
+ *   5. New words, whether or not the daily goal has room. The goal is advisory
+ *      (D-2.4): reaching it never removes the way to keep learning.
+ *   6. Targeted practice when there is no next lesson and real weaknesses exist.
  *   7. A completed day.
  *
  * Offline is a modifier, not a competing recommendation: the same plan, with
@@ -128,16 +129,22 @@ export function recommend(state: AppState, view: Overview): Recommendation {
     };
   }
 
-  if (!view.goalComplete && lessonId) {
+  if (lessonId) {
+    // The daily new-word goal is a target, not a gate: once it is met the next
+    // lesson is still the recommendation, framed as extra rather than required.
     return {
       kind: 'learn',
       eyebrow: 'Continue your path',
-      title: `${view.goalRemaining} new ${view.goalRemaining === 1 ? 'word' : 'words'} today`,
+      title: view.goalComplete
+        ? `Goal met · ${view.newToday} new ${view.newToday === 1 ? 'word' : 'words'} today`
+        : `${view.goalRemaining} new ${view.goalRemaining === 1 ? 'word' : 'words'} today`,
       meta: lessonLabel,
-      cta: 'Continue learning',
+      cta: view.goalComplete ? 'Keep learning' : 'Continue learning',
       action: 'lesson',
       lessonId,
-      reason: 'No reviews are due and the daily new-word goal still has room.',
+      reason: view.goalComplete
+        ? 'The daily goal is met; anything more is yours to choose.'
+        : 'No reviews are due and the daily new-word goal still has room.',
     };
   }
 

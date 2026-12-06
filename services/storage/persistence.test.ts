@@ -7,6 +7,7 @@ import {
   V4_PROGRESS_PREFIX,
   V4_ROOT_TEMP_KEY,
   hydrateLearningState,
+  resetLearningSaveBackoff,
   saveLearningStateToStorage,
   trimStaleProgress,
   type LearningStorage,
@@ -387,6 +388,70 @@ test('the synchronous monolith save lands before the caller yields', async () =>
   } finally {
     (globalThis as { window?: unknown }).window = previousWindow;
   }
+});
+
+test('D-1.10 a failed synchronous swap does not leave the temp root behind', async () => {
+  // The async path must fail too, otherwise it succeeds and the temp is moot.
+  const storage = memoryStorage({}, { failRootWrites: true });
+  const map = new Map<string, string>();
+  const syncStorage = {
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      // The temp write succeeds; the swap to the root key is what fails.
+      if (key === V4_ROOT_KEY) throw quotaError();
+      map.set(key, value);
+    },
+    removeItem: (key: string) => {
+      map.delete(key);
+    },
+  };
+  const previousWindow = (globalThis as { window?: unknown }).window;
+  (globalThis as { window?: unknown }).window = { localStorage: syncStorage };
+  try {
+    const result = await saveLearningStateToStorage(stateWith(2, 0), storage);
+    assert.equal(result.ok, false);
+    assert.equal(
+      map.has(V4_ROOT_TEMP_KEY),
+      false,
+      'the temp value does not survive a failed swap'
+    );
+  } finally {
+    (globalThis as { window?: unknown }).window = previousWindow;
+  }
+});
+
+test('D-1.8 repeated storage failures stop attempting the full serialisation', async () => {
+  resetLearningSaveBackoff();
+  const storage = memoryStorage({}, { failRootWrites: true });
+  let attempts = 0;
+  const counted = {
+    ...storage,
+    setItem: async (key: string, value: string) => {
+      attempts += 1;
+      return storage.setItem(key, value);
+    },
+  };
+  const state = stateWith(30, 30);
+
+  for (let index = 0; index < 3; index += 1) {
+    const result = await saveLearningStateToStorage(state, counted);
+    assert.equal(result.ok, false);
+  }
+  const attemptsAtPause = attempts;
+  assert.ok(attemptsAtPause > 0);
+
+  for (let index = 0; index < 3; index += 1) {
+    const result = await saveLearningStateToStorage(state, counted);
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.equal(result.error.stage, 'backoff');
+  }
+  assert.equal(attempts, attemptsAtPause, 'paused saves do not touch storage');
+
+  // A smaller payload is worth one more attempt: the learner may have freed
+  // space or removed data, and the goal of the pause is to stop doomed work.
+  await saveLearningStateToStorage(stateWith(1, 1), counted);
+  assert.ok(attempts > attemptsAtPause, 'a smaller state resumes trying');
+  resetLearningSaveBackoff();
 });
 
 test('a chunked answer save is also durable before the next render', async () => {
