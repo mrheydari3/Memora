@@ -1,0 +1,411 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "@expo/fingerprint": {
+      "name": "@expo/fingerprint",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": [
+        "minimatch"
+      ],
+      "effects": [
+        "expo"
+      ],
+      "range": ">=0.11.12-canary-20250303-4dba60e",
+      "nodes": [
+        "node_modules/@expo/fingerprint"
+      ],
+      "fixAvailable": {
+        "name": "expo",
+        "version": "52.0.49",
+        "isSemVerMajor": true
+      }
+    },
+    "cross-spawn": {
+      "name": "cross-spawn",
+      "severity": "critical",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 1250823,
+          "name": "cross-spawn",
+          "dependency": "cross-spawn",
+          "title": "cross-spawn: Command injection on Windows when spawning batch files",
+          "url": "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+          "severity": "critical",
+          "cwe": [
+            "CWE-78"
+          ],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": ">=7.0.0 <7.1.0"
+        },
+        {
+          "source": 1251546,
+          "name": "cross-spawn",
+          "dependency": "cross-spawn",
+          "title": "cross-spawn: Argument injection on Windows via backslashes before a double quote",
+          "url": "https://github.com/advisories/GHSA-m6qr-m48x-3xhh",
+          "severity": "high",
+          "cwe": [
+            "CWE-88"
+          ],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": ">=7.0.4 <7.1.0"
+        },
+        {
+          "source": 1251581,
+          "name": "cross-spawn",
+          "dependency": "cross-spawn",
+          "title": "cross-spawn: Command injection on Windows when the command is not a plain program name or path",
+          "url": "https://github.com/advisories/GHSA-w3gc-668g-rf8f",
+          "severity": "high",
+          "cwe": [
+            "CWE-78"
+          ],
+          "cvss": {
+            "score": 8.1,
+            "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          },
+          "range": ">=7.0.0 <7.1.1"
+        }
+      ],
+      "effects": [],
+      "range": "7.0.0 - 7.1.0",
+      "nodes": [
+        "node_modules/cross-spawn"
+      ],
+      "fixAvailable": true
+    },
+    "expo": {
+      "name": "expo",
+      "severity": "moderate",
+      "isDirect": true,
+      "via": [
+        "@expo/fingerprint"
+      ],
+      "effects": [],
+      "range": ">=53.0.0-canary-20241211-61c49bd",
+      "nodes": [
+        "node_modules/expo"
+      ],
+      "fixAvailable": {
+        "name": "expo",
+        "version": "52.0.49",
+        "isSemVerMajor": true
+      }
+    },
+    "glob": {
+      "name": "glob",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 1250742,
+          "name": "glob",
+          "dependency": "glob",
+          "title": "Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal",
+          "url": "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-400"
+          ],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": ">=9.0.0 <13.0.7"
+        },
+        {
+          "source": 1250818,
+          "name": "glob",
+          "dependency": "glob",
+          "title": "Glob : `ignore` patterns lack the braceExpandMax limit applied to `pattern`",
+          "url": "https://github.com/advisories/GHSA-qxr8-q827-836c",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-400",
+            "CWE-405",
+            "CWE-770"
+          ],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": ">=13.0.5 <=14.0.5"
+        },
+        {
+          "source": 1251594,
+          "name": "glob",
+          "dependency": "glob",
+          "title": "Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces",
+          "url": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-20",
+            "CWE-693"
+          ],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": "<=14.0.5"
+        },
+        "minimatch"
+      ],
+      "effects": [],
+      "range": "<=14.0.5",
+      "nodes": [
+        "node_modules/glob"
+      ],
+      "fixAvailable": true
+    },
+    "minimatch": {
+      "name": "minimatch",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 1244623,
+          "name": "minimatch",
+          "dependency": "minimatch",
+          "title": "minimatch has potential denial of service via globparts amplification",
+          "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-405"
+          ],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": ">=7.0.0 <11.0.1"
+        },
+        {
+          "source": 1251034,
+          "name": "minimatch",
+          "dependency": "minimatch",
+          "title": "minimatch: minimatch.escape() output matches more or less than the literal input",
+          "url": "https://github.com/advisories/GHSA-c859-jr93-m5j4",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-116"
+          ],
+          "cvss": {
+            "score": 5.4,
+            "vectorString": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N"
+          },
+          "range": ">=7.4.0 <=11.0.7"
+        }
+      ],
+      "effects": [
+        "@expo/fingerprint",
+        "glob"
+      ],
+      "range": "7.0.0 - 11.0.7",
+      "nodes": [
+        "node_modules/minimatch"
+      ],
+      "fixAvailable": {
+        "name": "expo",
+        "version": "52.0.49",
+        "isSemVerMajor": true
+      }
+    },
+    "node-forge": {
+      "name": "node-forge",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 1246031,
+          "name": "node-forge",
+          "dependency": "node-forge",
+          "title": "Forge: Ed25519 signature verification accepts small-order public keys",
+          "url": "https://github.com/advisories/GHSA-6889-vf6x-f3g5",
+          "severity": "low",
+          "cwe": [
+            "CWE-347"
+          ],
+          "cvss": {
+            "score": 3.7,
+            "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N"
+          },
+          "range": "<=1.4.2"
+        },
+        {
+          "source": 1246032,
+          "name": "node-forge",
+          "dependency": "node-forge",
+          "title": "Forge: TLS client crash on an unsupported ServerHello compression method",
+          "url": "https://github.com/advisories/GHSA-w4xr-hqv8-ch44",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-20",
+            "CWE-248"
+          ],
+          "cvss": {
+            "score": 5.9,
+            "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H"
+          },
+          "range": "<=1.4.2"
+        },
+        {
+          "source": 1246034,
+          "name": "node-forge",
+          "dependency": "node-forge",
+          "title": "Forge: TLS client crash on a handshake record received without a session",
+          "url": "https://github.com/advisories/GHSA-j8rw-jp99-435v",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-476"
+          ],
+          "cvss": {
+            "score": 5.9,
+            "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H"
+          },
+          "range": "<=1.4.2"
+        },
+        {
+          "source": 1250778,
+          "name": "node-forge",
+          "dependency": "node-forge",
+          "title": "Forge: ReDoS in forge.http response header and cookie trimming",
+          "url": "https://github.com/advisories/GHSA-6cv4-p8m7-4r25",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-1333"
+          ],
+          "cvss": {
+            "score": 5.9,
+            "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H"
+          },
+          "range": ">=0.1.2 <=1.4.2"
+        },
+        {
+          "source": 1251036,
+          "name": "node-forge",
+          "dependency": "node-forge",
+          "title": "Forge: RSA multi-prime private keys are read as two-prime keys, and signatures leak a factor of the modulus",
+          "url": "https://github.com/advisories/GHSA-w73w-hhm4-q25p",
+          "severity": "low",
+          "cwe": [
+            "CWE-20",
+            "CWE-325"
+          ],
+          "cvss": {
+            "score": 3.7,
+            "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N"
+          },
+          "range": "<=1.4.3"
+        }
+      ],
+      "effects": [],
+      "range": "<=1.4.3",
+      "nodes": [
+        "node_modules/node-forge"
+      ],
+      "fixAvailable": true
+    },
+    "terser": {
+      "name": "terser",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 1251040,
+          "name": "terser",
+          "dependency": "terser",
+          "title": "Terser: Input sourcemap sourcesContent leaks, revealing input source code",
+          "url": "https://github.com/advisories/GHSA-6jpm-p5cq-9q44",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-540"
+          ],
+          "cvss": {
+            "score": 5.3,
+            "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N"
+          },
+          "range": ">=5.0.0 <5.51.3"
+        }
+      ],
+      "effects": [],
+      "range": "5.0.0 - 5.51.2",
+      "nodes": [
+        "node_modules/terser"
+      ],
+      "fixAvailable": true
+    },
+    "ws": {
+      "name": "ws",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 1251030,
+          "name": "ws",
+          "dependency": "ws",
+          "title": "ws: Memory exhaustion DoS via unbounded automatic pong responses",
+          "url": "https://github.com/advisories/GHSA-37g9-w4hg-h9qr",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-770"
+          ],
+          "cvss": {
+            "score": 7.5,
+            "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+          },
+          "range": ">=8.0.0 <8.23.0"
+        },
+        {
+          "source": 1251031,
+          "name": "ws",
+          "dependency": "ws",
+          "title": "ws: Memory exhaustion DoS via unbounded automatic pong responses",
+          "url": "https://github.com/advisories/GHSA-37g9-w4hg-h9qr",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-770"
+          ],
+          "cvss": {
+            "score": 7.5,
+            "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+          },
+          "range": ">=7.0.0 <7.5.14"
+        }
+      ],
+      "effects": [],
+      "range": "7.0.0 - 7.5.13 || 8.0.0 - 8.22.2",
+      "nodes": [
+        "node_modules/expo/node_modules/ws",
+        "node_modules/ws"
+      ],
+      "fixAvailable": true
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 6,
+      "high": 1,
+      "critical": 1,
+      "total": 8
+    },
+    "dependencies": {
+      "prod": 609,
+      "dev": 5,
+      "optional": 34,
+      "peer": 26,
+      "peerOptional": 0,
+      "total": 673
+    }
+  }
+}

@@ -804,6 +804,20 @@ the register will carry the numbers once they exist. No speedup is claimed anywh
 - **Proving test:** `services/storage/backup-schema.test.ts` — a table of malformed roots (nulls,
   strings where arrays belong, absurd numbers, prototype keys, 10^7-length arrays); every one returns
   `status: 'failed'` and leaves the live root byte-identical.
+- **Outcome (Batch 6).** `services/storage/schema.ts` is the gate: hand-written guards, no dependency.
+  It validates version, the library manifest (decks, folders, game records, cards descriptor), the
+  full learning state (prefs, every memory record, every review, mistakes, bookmarks, lessons,
+  practice, the active session and every step kind, study log, last result, `newByDay`, createdAt), the
+  legacy rows, settings field by field, and the chunk descriptor with chunk ranges. It rejects null
+  where an object is expected, wrong primitives, unknown versions, non-arrays, prototype keys and
+  exotic prototypes at any depth, and caps every collection. Curriculum-shaped ids that do not exist
+  are refused; custom v3 card ids are accepted where the data legitimately names one. Wired into boot
+  (`inspectStoredV4Root` -> every hydrate/migrate path), import and restore (`parsePayload`,
+  `resolveBackup`, including the assembled v3 branch), recovery (snapshot records) and settings
+  (`parseSettingsValue`). A rejected root leaves the previous good root in place and the migration
+  returns a reason instead of replacing it. Proof: `services/storage/schema.test.ts`, 32 cases,
+  including the malformed table over `readStorageV4`, the restore table asserting the live root stays
+  byte-identical, settings, session and collection caps.
 
 ### D-5.2 — No size or depth limit on an imported JSON file
 
@@ -815,9 +829,16 @@ the register will carry the numbers once they exist. No speedup is claimed anywh
   `file.size`, and nothing limits depth after parsing.
 - **Root cause:** the file input has no `size` guard and the parser trusts the document.
 - **Why it matters:** on iOS this is an OOM risk in a flow the user reaches deliberately.
-- **Planned fix:** reject files above a stated cap (the largest legitimate backup plus headroom) with a
-  clear message, and bound total records after parse.
+- **Planned fix:** reject files above a stated cap (the largest legitimate backup plus headroom) with
+  a clear message, and bound total records after parse.
 - **Proving test:** unit test with a synthetic oversized `File` that must be refused before `text()`.
+- **Outcome (Batch 6).** `services/import.ts` checks `file.size` against `MAX_BACKUP_BYTES` (12 MiB)
+  before reading and never calls `text()` on an oversized file; the Settings flow turns a refusal into
+  a readable notice. `parsePayload` refuses a string above the same cap before `JSON.parse`, so the
+  browser is never asked to parse a hostile document. Collections are bounded by the schema caps.
+  Proof: `schema.test.ts` — a synthetic oversized file whose `text()` is never called, a real oversized
+  file on disk, an oversized string refused before parsing, and the truncated/wrong-shape/array/
+  prototype table with the live root unchanged.
 
 ### D-5.3 — 8 npm advisories; 3 only "fixable" by downgrading Expo
 
@@ -848,6 +869,16 @@ the register will carry the numbers once they exist. No speedup is claimed anywh
   `npm ls <pkg>` before and after and confirm no runtime path.
 - **Proving test:** `npm audit` output captured before/after in `docs/audit/phase11/`, plus a lockfile
   diff limited to the five packages, plus the full gate suite.
+- **Outcome (Batch 6).** Before: 8 advisories (1 critical, 1 high, 6 moderate). After `npm install`
+  (which also dropped `nace-sdk`) and `npm audit fix`: **3 advisories, all moderate, all in the Expo
+  tree** (`expo`, `@expo/fingerprint`, `minimatch`), whose only offered fix is `expo@52`. No override
+  was needed: five advisories cleared inside their majors. Changed: `cross-spawn` 7.0.x -> 7.1.2,
+  `ws` 7.5.x -> 7.5.14 and 8.22.x -> 8.23.1, `node-forge` <=1.4.3 -> 1.4.4, `terser` 5.51.2 -> 5.51.4,
+  `glob` -> 10/13.0.7 line. Expo moved *within SDK 58* (`expo` 58.0.22 -> 58.0.26 and its matching
+  sub-packages), which is not the downgrade the brief forbids. Raw output kept as
+  `docs/audit/phase11/npm-audit-before.json` and `npm-audit-after.json`. Every one of the remaining
+  three is build tooling (Metro/Expo CLI), absent from the exported bundle; `npm ls` paths confirm it.
+  The full gate suite ran after the lockfile change, including a rebuilt export.
 
 ### D-5.4 — `services/nace.ts` and `nace-sdk` are dead weight
 
@@ -866,6 +897,9 @@ the register will carry the numbers once they exist. No speedup is claimed anywh
   documented script if it is wanted), and correct the release record. Confirm the bundle size and the
   lockfile diff.
 - **Proving test:** build output shows no `nace` chunk; `npm ls nace-sdk` empty; gates pass.
+- **Outcome (Batch 6).** `services/nace.ts`, `services/nace.test.ts` and `nace-sdk` are gone; no importer
+  existed. The built export contains no `nace` string or `console.nace.ai` reference, and `npm ls
+  nace-sdk` is empty. The app now has exactly one outbound-request module set (none).
 
 ### D-5.5 — `index.html` canonical/og:url name a different origin
 
@@ -879,6 +913,12 @@ the register will carry the numbers once they exist. No speedup is claimed anywh
 - **Planned fix:** point both at the deployed origin (or drop them), and ship the preview image as an
   asset.
 - **Proving test:** e2e/build assertion on the exported `index.html` head.
+- **Outcome (Batch 6).** `rel="canonical"` and `og:url` name `https://memora-hazel-nine.vercel.app`;
+  `og:image` and `twitter:image` are the local `/icon-512-v5.png`, so a share card has no third-party
+  dependency. Proof: `services/pwaHead.test.ts`, 4 cases, asserting the origin, the local images, that
+  the head loads no third-party script/style/font, and that the manifest declares no permissions or
+  handlers (`permissions`, `host_permissions`, `protocol_handlers`, `share_target`, `shortcuts`,
+  `related_applications` all absent).
 
 ---
 
