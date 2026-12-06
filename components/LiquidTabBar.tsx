@@ -48,6 +48,19 @@ type Slot = { x: number; width: number };
 /** How far the lens sits inside its tab's box, so neighbours keep a gap. */
 const LENS_INSET = 3;
 
+/**
+ * The phone dock's side inset and ceiling.
+ *
+ * The dock used to leave a 12px gutter, which read as a bar pinned to the page
+ * edges rather than a floating pill. A 28px inset at 390 gives it clear air on
+ * both sides, and the 340px ceiling stops it stretching on a wide phone (430)
+ * where the viewport alone would keep growing it. Height, padding, the pill
+ * radius and the cell layout are untouched, so only the horizontal reading
+ * changes.
+ */
+const PHONE_DOCK_INSET = 28;
+const PHONE_DOCK_MAX_WIDTH = 340;
+
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 /**
@@ -161,13 +174,13 @@ export function LiquidTabBar({ state, descriptors, navigateToTab, insets }: Liqu
   const rtl = useRtl();
   const { width: viewportWidth, phone } = useResponsive();
   const { largeText } = useTextScale();
-  // The dock is sized by the phone, not by a fixed 300px. At 390 it gets the
-  // full 360px ceiling; at 320 it keeps a 12px gutter. Tablet and desktop keep
-  // the original 300px dock so their frozen layout does not move. Four 200%
-  // captions cannot share the 360px ceiling either — Profile and Settings
-  // touch — so every large-text reader gets the icon-only form and name.
+  // The dock is sized by the phone, not by a fixed width: it keeps a 28px
+  // gutter either side and a 340px ceiling, so it floats instead of reaching
+  // the edges and stops growing past a wide phone. Tablet and desktop keep the
+  // fixed five-cell dock so their frozen layout does not move. A 200% text
+  // reader still gets the icon-only form and its accessible name.
   const dockWidth = phone
-    ? Math.min(tabBar.maxWidth, viewportWidth - 24)
+    ? Math.min(PHONE_DOCK_MAX_WIDTH, viewportWidth - PHONE_DOCK_INSET * 2)
     : tabBar.cell * count + tabBar.padding * 2;
   const iconOnly = largeText;
 

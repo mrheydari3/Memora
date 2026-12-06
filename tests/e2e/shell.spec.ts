@@ -74,6 +74,56 @@ test('the drawn tab icons keep the five destinations, roles and accessible names
   );
 });
 
+test('the phone dock floats inside its gutter, keeps a width ceiling and its height', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, '/practice');
+
+  const dock = page.getByRole('tablist');
+  const box = await dock.boundingBox();
+  expect(box).not.toBeNull();
+
+  // Narrower than the viewport minus a gutter on each side: a floating pill.
+  expect(box!.width).toBeLessThanOrEqual(390 - 28 * 2 + 0.5);
+  expect(box!.x).toBeGreaterThanOrEqual(28 - 0.5);
+  expect(390 - (box!.x + box!.width)).toBeGreaterThanOrEqual(28 - 0.5);
+  // The width change must not move the approved height (68 token + 2px rim).
+  expect(Math.round(box!.height)).toBe(70);
+
+  // The five destinations still hold five targets of at least 44x44.
+  const tabs = page.getByRole('tab');
+  await expect(tabs).toHaveCount(5);
+  for (const tab of await tabs.all()) {
+    const target = await tab.boundingBox();
+    expect(target!.width).toBeGreaterThanOrEqual(44);
+    expect(target!.height).toBeGreaterThanOrEqual(44);
+  }
+
+  // On the widest phone the ceiling stops the dock growing.
+  await page.setViewportSize({ width: 430, height: 844 });
+  await page.waitForTimeout(200);
+  const capped = await dock.boundingBox();
+  expect(Math.round(capped!.width)).toBe(340);
+
+  // On the tightest phone every caption must still be whole.
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.waitForTimeout(200);
+  const tight = await dock.boundingBox();
+  expect(Math.round(tight!.width)).toBe(264);
+  const clipped = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('[role="tab"]')).map((tab) =>
+      Array.from(tab.querySelectorAll('div, span')).some(
+        (node) =>
+          node.children.length === 0 &&
+          (node.textContent ?? '').trim().length > 0 &&
+          node.scrollWidth > Math.ceil(node.getBoundingClientRect().width) + 1
+      )
+    )
+  );
+  expect(clipped).toEqual([false, false, false, false, false]);
+});
+
 test('Settings is reached from Profile and survives back and refresh', async ({ page }) => {
   await open(page, '/profile');
   await expect(page.getByRole('tab', { name: 'Settings', exact: true })).toHaveCount(0);

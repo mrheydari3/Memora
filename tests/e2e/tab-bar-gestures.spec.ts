@@ -31,6 +31,16 @@ async function lensTargetX(page: Page, index: number) {
   return tabX - rowX + 3;
 }
 
+/**
+ * The lens must sit on the destination tab. Narrower cells leave fractional
+ * edges, so the parked transform can differ from the measured box by up to a
+ * pixel; the assertion keeps that sub-pixel tolerance and still fails if the
+ * lens lands on a neighbouring tab.
+ */
+async function expectLensParked(page: Page, index: number) {
+  expect(Math.abs((await lensX(page)) - (await lensTargetX(page, index)))).toBeLessThanOrEqual(1);
+}
+
 async function startTabDrag(page: Page, startIndex = 0, targetIndex = 4) {
   const tabs = page.getByRole('tab');
   const start = await tabs.nth(startIndex).boundingBox();
@@ -95,7 +105,7 @@ test('release outside the dock commits the tab and parks the lens there', async 
   await expect(page).toHaveURL(/\/profile$/);
   await expect(tabs.nth(4)).toHaveAttribute('aria-selected', 'true');
 
-  expect(await lensX(page)).toBeCloseTo(await lensTargetX(page, 4), 0);
+  await expectLensParked(page, 4);
 });
 
 test('canceling a drag from an inactive tab restores the selected tab', async ({ page }) => {
@@ -144,7 +154,7 @@ test('drag beginning on an inactive tab uses that tab as its origin in RTL', asy
 
   await expect(page).toHaveURL(/\/profile$/);
   await expect(tabs.nth(4)).toHaveAttribute('aria-selected', 'true');
-  expect(await lensX(page)).toBeCloseTo(await lensTargetX(page, 4), 0);
+  await expectLensParked(page, 4);
 });
 
 test('drag beginning on an inactive tab uses that tab as its origin', async ({ page }) => {
@@ -162,5 +172,5 @@ test('drag beginning on an inactive tab uses that tab as its origin', async ({ p
   await expect(page).toHaveURL(/\/profile$/);
   await expect(tabs.nth(4)).toHaveAttribute('aria-selected', 'true');
 
-  expect(await lensX(page)).toBeCloseTo(await lensTargetX(page, 4), 0);
+  await expectLensParked(page, 4);
 });
