@@ -372,6 +372,50 @@ real iOS Safari install, and an entry-count rather than byte-count cache budget.
 **Acceptance:** route matrix, zoom/clipping checks, keyboard flow, and axe suite
 pass without weakened assertions.
 
+**Outcome:** the exported production build was driven through the complete
+matrix: 22 routes × 8 widths (320–1920) × 3 text scales (100/150/200%) = **528
+cells**. A purpose-built harness seeds the real v4 root and sets the root font
+size before first paint. The first pass had a harness defect that left every
+scale at 100%; after fixing that, the first *valid* run found **21 failing
+cells** at 320/375/390/430 and 150/200%. The final run is **528/528, 0
+failures**.
+
+Real defects fixed rather than waived:
+
+- the Today goal badge and the 320px overdue chip could sit outside the phone
+  viewport at large text;
+- the hidden large-text page heading leaked its scroll height into the app bar;
+- Learn and Level unit rows squeezed due/complete badges and split metadata
+  mid-word; they now stack at large text;
+- the Profile greeting and the Practice/Statistics long tags overflowed;
+- Statistics labels broke inside words at 200%; they use one full-width row
+  per statistic when text is large;
+- the 404 page was a fixed, non-scrollable frame that clipped at 200%;
+- a TTS failure widened the session action row and pushed Saved off-screen.
+  Session, Home and Word now put the message in an in-flow alert below the
+  action row; header-only controls keep a compact icon-attached notice;
+- axe found two accessible-name/content mismatches (Word of the day and
+  Profile “See all”), both corrected without hiding visible text;
+- the exported document now opts into `viewport-fit=cover`, screens carry
+  left/right safe edges and fixed footers carry the bottom inset.
+
+Navigation/history, cold deep links (lesson, word, session, Settings
+subpage), tab restoration, sheet focus trap/initial focus/Escape/return and
+background scroll lock, Persian RTL isolation and punctuation, reduced motion,
+44px targets on all 22 routes at 390 and 1440, zero axe violations at both
+widths, and corrupt-root preservation with a retry were verified in
+`tests/e2e/phase8.spec.ts`. The approved choice rows, typing layout, matching
+grid, centered session cards and Nocturne Focus palette/type/tab bar were not
+changed.
+
+Final Phase Eight gates: `tsc` exit 0; unit **377/377**; surfaces **11/11**;
+fixtures **13/13**; design clean (**62 files**); e2e **118/118** (was 103);
+boot **15/15**; `build:web` exit 0. Chromium cannot emulate a real iOS notch or
+home-indicator `env()` value, so safe-area evidence is the exported meta tag,
+the inset code path, and a no-overflow 844×390 landscape check; real-device
+safe areas remain unverified. The floating tab bar intentionally overlays
+mid-scroll content; end-of-scroll clearance keeps every control reachable.
+
 ## Phase Nine — Performance and architecture cleanup
 
 **Scope:** BUG-33 plus the repository audit findings.
@@ -422,5 +466,6 @@ evidence; green Phase One tests do not establish v4 release readiness.
 
 ## Current next task
 
-Phase Three: implement BUG-03, 09, 11, 12, 24, and 25 on `repair/v4-audit`,
-with a separate commit for each coherent group and no merge or deploy.
+Phase Nine: BUG-33 plus the repository audit findings listed above on
+`repair/v4-audit`, with a separate commit for each coherent group and no merge
+or deploy.

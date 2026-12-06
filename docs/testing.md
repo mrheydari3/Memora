@@ -23,7 +23,7 @@ Measured on the 4.0 tree:
 | Types | `npx tsc --noEmit` | 0 errors |
 | Unit/domain | `npm test` | 377 passing |
 | Surfaces | `npm run test:surfaces` | 54 surfaces / 22 routes |
-| Browser | `npm run test:e2e` | 103/103 |
+| Browser | `npm run test:e2e` | 118/118 |
 | Production boot | `npm run test:boot` | 15/15 |
 | Export | `npm run build:web` | exit 0 |
 | Design tokens | `npm run check:design` | clean (62 files) |
@@ -129,7 +129,8 @@ Config:
 | `phase5.spec.ts` | 2 | 16 overdue plus 8 due today reads 24 on Home, Review and the Today forecast; lesson answers earn no scheduled-review figures |
 | `phase6.spec.ts` | 7 | v4 Settings ledger, persisted sound/TTS/whole-card/autoplay switches, Persian fallback, mute, autoplay-off silence, answer sounds and visible async failure |
 | `phase7.spec.ts` | 1 | a Metro preview removes a stale service worker and leaves no owned cache behind |
-| **Total** | **103** | |
+| `phase8.spec.ts` | 15 | 22-route axe/44px at 390 and 1440, 320/200% first-paint text, history and cold deep links, sheet focus/Escape/restore, RTL isolation, reduced motion, safe-area meta and landscape, corrupt root, empty states and keyboard rings |
+| **Total** | **118** | |
 
 `tests/e2e/v4.ts` is the only seeding helper. It writes a valid v4 root with
 reviewed/learning/due words so a test never depends on a previous test’s run.
@@ -193,6 +194,8 @@ timer. The selection must remain active, proving the timer was cancelled.
 
 The suite is not only axe:
 
+- `phase8.spec.ts` repeats axe and the 44×44 measurement on all 22 routes at
+  both 390 and 1440, not only on the primary surfaces;
 - every interactive control is measured for a 44×44 CSS px box;
 - visible labels and accessible names are compared on Learn, Practice,
   Dictionary and Lesson;
@@ -200,6 +203,21 @@ The suite is not only axe:
   `rgb(124, 187, 255)` outline at every focus stop;
 - 200% text is applied on six surfaces and checked for clipping/overflow;
 - responsive widths 320/390/768/1024/1440 are checked on the primary surfaces.
+
+The exhaustive Phase Eight geometry sweep is separate from Playwright because
+it is too slow for every run:
+
+```bash
+node --import ./scripts/ts-resolve.mjs scripts/phase8-audit.mjs \
+  --base=http://127.0.0.1:3107 --workers=8
+```
+
+It drives the exported production build through **22 routes × 8 widths × 3 text
+scales = 528 cells**, setting the root font size before first paint and seeding
+the real v4 root. It reports horizontal overflow, text clipped by a fixed box,
+overlapping controls, undersized targets, and routes whose output is not
+scrollable. The final Phase Eight run was **528/528, 0 failures**; the JSON
+evidence is written under `audit/phase8/` (gitignored).
 
 `npm run check:design` checks the token boundary: **clean (62 files)**, zero
 violations. The former 45 route-level reports were fixed in the routes and v4
