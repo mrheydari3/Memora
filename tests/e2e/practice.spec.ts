@@ -177,11 +177,29 @@ async function answer(page: Page, step: Step, correct: boolean, keyboardTyping =
   }
 }
 
-async function leaveAndResume(page: Page): Promise<void> {
+/**
+ * The X closes a practice run for good.
+ *
+ * Practice never writes the schedule and owns no progress, so an abandoned run
+ * is ended here instead of being left "active" — the stored state that used to
+ * block Review from starting (see `review-start.spec.ts`). A lesson or a
+ * scheduled review keeps its answers and is still resumable.
+ */
+async function leaveEndsRun(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Close session' }).click();
   await expect(page).toHaveURL(/\/home$/);
-  await page.getByRole('button', { name: 'Resume session' }).click();
+  expect(await currentSession(page)).toBeNull();
+  await expect(page.getByRole('button', { name: 'Resume session' })).toHaveCount(0);
+}
+
+/** Start the same mode again after a run was closed. */
+async function restart(page: Page, mode: PracticeMode): Promise<void> {
+  await page.goto('/practice');
+  await waitForLaunch(page);
+  await page.getByRole('button', { name: new RegExp(TITLES[mode]) }).click();
   await expect(page).toHaveURL(/\/session$/);
+  await expect(page.getByText('Practice session', { exact: true })).toBeVisible();
+  await expect.poll(async () => (await currentSession(page))?.mode ?? null).toBe(mode);
 }
 
 function scheduling(memory: Memory) {
@@ -338,15 +356,13 @@ for (const mode of MODES) {
     }
   });
 
-  test(`${mode}: wrong, unanswered, leave and manual Results cannot corrupt the session`, async ({
+  test(`${mode}: wrong, unanswered, closing and manual Results cannot corrupt the session`, async ({
     page,
   }) => {
     await start(page, mode);
     const before = await learning(page);
     const initial = await currentSession(page);
     expect(initial).not.toBeNull();
-    const total = initial!.total;
-    const first = await currentStep(page);
 
     // An unanswered scored item cannot be advanced.
     await page.keyboard.press('Enter');
@@ -355,9 +371,21 @@ for (const mode of MODES) {
     expect(skipped?.index).toBe(0);
     expect(skipped?.done).toBe(0);
 
-    // Leaving before the first answer keeps the same session.
-    await leaveAndResume(page);
+    // Closing before the first answer ends the run without writing anything:
+    // no practice result, no last result, no review row. Leaving it active
+    // instead is what swallowed the Review button.
+    await leaveEndsRun(page);
+    const abandoned = await learning(page);
+    expect(abandoned.practice).toHaveLength(before.practice.length);
+    expect(abandoned.lastResult).toBeNull();
+    expect(abandoned.reviews).toEqual(before.reviews);
+
+    // A fresh run starts at the first card.
+    await restart(page, mode);
+    const total = (await currentSession(page))!.total;
+    const first = await currentStep(page);
     expect((await currentSession(page))?.index).toBe(0);
+    expect((await currentSession(page))?.done).toBe(0);
 
     // A wrong first item is counted once; the denominator stays fixed.
     await answer(page, first, false);
@@ -386,11 +414,6 @@ for (const mode of MODES) {
     expect(last).not.toBeNull();
     expect(last!.index).toBe(last!.steps.length - 1);
     const doneBeforeLast = last!.done;
-
-    await leaveAndResume(page);
-    await expect(page.getByText('Resumed', { exact: true })).toBeVisible();
-    expect((await currentSession(page))?.done).toBe(doneBeforeLast);
-    expect((await currentSession(page))?.index).toBe(last!.index);
 
     // A manual Results visit before the final item must not finish or score it.
     await page.goto('/results');
@@ -500,12 +523,15 @@ test('reverse choice feedback states the answer once', async ({ page }) => {
   expect(correct).toBeGreaterThanOrEqual(0);
 
   await page.getByRole('radio').nth(correct).click();
-  const alert = page.getByRole('alert');
-  await expect(alert).toBeVisible();
-  const feedback = await alert.innerText();
+  // The verdict is written in the option row now (the footer panel that used to
+  // carry it covered the fourth option). It must still name the answer once:
+  // the Persian prompt and one English option, never the same word twice.
+  const marked = page.getByRole('radio', { name: /— Correct$/ });
+  await expect(marked).toHaveCount(1);
+  const feedback = await marked.innerText();
   expect(feedback).toContain('Correct');
-  expect(feedback).not.toContain('answer:');
   expect(feedback.split(word!.en).length - 1).toBe(1);
+  await expect(page.locator('[data-testid="session-footer"]')).not.toContainText(word!.en);
 });
 
 test('matching: a stale wrong-pair timer cannot clear the next round selection', async ({

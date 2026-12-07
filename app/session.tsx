@@ -30,6 +30,7 @@ import {
   Tag,
   colors,
   fills,
+  iconSize,
   radii,
 } from '../components/v4';
 import { Screen } from '../components/Screen';
@@ -75,6 +76,7 @@ export default function SessionScreen() {
   const match = useLearningStore((store) => store.match);
   const pause = useLearningStore((store) => store.pause);
   const resume = useLearningStore((store) => store.resume);
+  const discard = useLearningStore((store) => store.discard);
   const toggleBookmark = useLearningStore((store) => store.toggleBookmark);
   const actionError = useLearningStore((store) => store.actionError);
   const clearActionError = useLearningStore((store) => store.clearActionError);
@@ -198,6 +200,19 @@ export default function SessionScreen() {
     if (step?.kind === 'rate' && !session?.revealed) reveal();
   };
 
+  /**
+   * The X is "close this session", and for practice it means what it says: the
+   * run ends here. Practice never writes the schedule and owns no progress, so
+   * leaving it behind as an "active" session only blocked the next one — most
+   * visibly the Review button, which then looked dead. A lesson or a scheduled
+   * review keeps its answers (and its due-date work) and can be resumed.
+   */
+  const closeSession = () => {
+    if (session?.kind === 'practice') discard();
+    else pause();
+    router.replace('/home');
+  };
+
   const submitText = () => {
     if (!step || (step.kind !== 'spell' && step.kind !== 'cloze') || !typed.trim() || feedback) return;
     answerText(typed);
@@ -257,7 +272,7 @@ export default function SessionScreen() {
   const header = (
     <PageHeader
       title={title}
-      leading={<HeaderIcon icon="close" label="Close session" onPress={() => { pause(); router.replace('/home'); }} />}
+      leading={<HeaderIcon icon="close" label="Close session" onPress={closeSession} />}
       actions={
         session.kind === 'review' && session.undo.length > 0 ? (
           <HapticPressable
@@ -289,7 +304,10 @@ export default function SessionScreen() {
       }}
     >
       <View style={{ width: '100%', maxWidth: 760, gap: 10 }}>
-        {feedback ? (
+        {/* Choice outcomes are written inside the option rows themselves. A
+            fixed panel here grew by ~100px and pushed the fourth option under
+            it on a phone — the one thing it must never cover. */}
+        {feedback && step.kind !== 'choice' ? (
           <View
             accessibilityRole="alert"
             style={{
@@ -602,6 +620,8 @@ function StepView({
                   : option.id === feedback.chosen || option.text === feedback.chosen
                     ? 'wrong'
                     : 'dim';
+            const outcome =
+              state === 'correct' ? 'Correct' : state === 'wrong' ? 'Not quite' : null;
             const bg =
               state === 'correct'
                 ? colors.successSoft
@@ -620,7 +640,7 @@ function StepView({
                   feedback !== null &&
                   (option.id === feedback.chosen || option.text === feedback.chosen)
                 }
-                accessibilityLabel={`${index + 1}. ${option.text}`}
+                accessibilityLabel={`${index + 1}. ${option.text}${outcome ? ` — ${outcome}` : ''}`}
                 style={({ pressed }) => ({
                   flex: 1,
                   width: '100%',
@@ -654,19 +674,42 @@ function StepView({
                       flexShrink: 0,
                     }}
                   >
-                    <AppText variant="caption" tone="tertiary">
-                      {index + 1}
-                    </AppText>
+                    {outcome ? (
+                      <MaterialIcons
+                        name={state === 'correct' ? 'check' : 'close'}
+                        size={iconSize.sm}
+                        color={state === 'correct' ? colors.success : colors.warning}
+                      />
+                    ) : (
+                      <AppText variant="caption" tone="tertiary">
+                        {index + 1}
+                      </AppText>
+                    )}
                   </View>
-                  <AppText
-                    variant="body"
-                    weight="medium"
-                    align="center"
-                    style={{ flex: 1 }}
-                    language={step.direction === 'en-fa' ? 'fa' : 'en'}
-                  >
-                    {option.text}
-                  </AppText>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <AppText
+                      variant="body"
+                      weight="medium"
+                      align="center"
+                      language={step.direction === 'en-fa' ? 'fa' : 'en'}
+                    >
+                      {option.text}
+                    </AppText>
+                    {outcome ? (
+                      /* Same tokens as the rest of Nocturne Focus: the verdict
+                         sits in the row it belongs to, where nothing can cover
+                         another option. Announced as the result of the answer. */
+                      <AppText
+                        variant="caption"
+                        weight="semibold"
+                        align="center"
+                        tone={state === 'correct' ? 'success' : 'warning'}
+                        accessibilityRole="alert"
+                      >
+                        {outcome}
+                      </AppText>
+                    ) : null}
+                  </View>
                   {/* Balances the badge column so the answer stays centered in the row. */}
                   <View aria-hidden style={{ width: 24, height: 24, flexShrink: 0 }} />
                 </View>
