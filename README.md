@@ -189,13 +189,14 @@ there is no separate expected table.
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Unit / domain | `npm test` | **582 / 582 passing** (+ 3 / 3 service-worker build) |
+| Unit / domain | `npm test` | **575 / 575 passing** |
 | Surfaces | `npm run test:surfaces` | **56 surfaces / 24/24 routes mapped**; 11/11 assertions |
-| Browser | `npm run test:e2e` | **154 / 154** on Chromium |
-| Production boot | `npm run test:boot` | **33 / 33** against the production export, production flow included |
-| Cross-browser smoke | `playwright test --config playwright.cross-browser.config.ts` | **26 / 26** (Chromium 13 / WebKit 13, shell + statistics) |
+| Fixtures | `npm run test:fixtures` | **13 / 13 passing** |
+| Engine suite | `npm run test:engine` | **158 / 158 passing** |
+| Browser | `npm run test:e2e` | **150 / 150 passing** on Chromium (dev server) |
+| Production boot | `npm run test:boot` | **34 / 34 passing** against the production export, production flow included |
+| Cross-browser | `playwright test --config playwright.cross-browser.config.ts tests/e2e/shell.spec.ts tests/e2e/statistics.spec.ts`; CI runs `scripts/cross-browser.mjs` | **WebKit 13/13** on the smoke; CI audit **Chromium + WebKit, 24 route-widths each**: 0 axe nodes, 0 tiny targets, 0 overflow, 0 focus misses, 0 console errors |
 | Design tokens | `npm run check:design` | **clean (72 files checked)** |
-| Accessibility | axe in the route sweep | **0 violations in the axe route sweep** |
 
 Chromium carries the full browser suite; the Chromium + WebKit smoke covers
 navigation and statistics against the export. Firefox is out of scope for this

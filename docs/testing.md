@@ -21,15 +21,16 @@ Measured on the 4.0 tree:
 | Gate | Command | Result |
 | --- | --- | ---: |
 | Types | `npx tsc --noEmit` | 0 errors |
-| Unit/domain | `npm test` | 507 passing |
-| Surfaces | `npm run test:surfaces` | 55 surfaces / 23 routes |
+| Unit/domain | `npm test` | 575 passing |
+| Surfaces | `npm run test:surfaces` | 56 surfaces / 24 routes |
 | Fixtures | `npm run test:fixtures` | 13 passing |
 | Engine suite | `npm run test:engine` | 158 passing |
-| Browser | `npm run test:e2e` | 148 passing |
-| Production boot + flow | `npm run test:boot` | 33 passing |
+| Browser | `npm run test:e2e` | 150 passing |
+| Production boot + flow | `npm run test:boot` | 34 passing |
 | Export | `npm run build:web` | exit 0 |
-| Design tokens | `npm run check:design` | clean (62 files) |
-| Chromium / WebKit smoke | cross-browser config | 26/26 (shell + statistics) |
+| Design tokens | `npm run check:design` | clean (72 files) |
+| WebKit smoke | cross-browser config | WebKit 13/13 |
+| Cross-browser audit | `node scripts/cross-browser.mjs` | Chromium + WebKit, 24 route-widths each: 0 axe, 0 tiny targets, 0 overflow, 0 focus misses, 0 console errors |
 
 `test:e2e` starts Expo on `http://localhost:8081` when `BASE_URL` is unset and
 reuses an already-running server. In CI, set `BASE_URL` to the reserved preview
@@ -90,7 +91,7 @@ npm run test:surfaces   # tests/ui/route-parity.test.ts
 npm run test:fixtures   # tests/ui/fixtures.test.ts
 ```
 
-`test:surfaces` asserts the manifest has **55 surfaces / 23 routes**, that every
+`test:surfaces` asserts the manifest has **56 surfaces / 24 routes**, that every
 surface points at a known route and that no removed `/deck`, `/study`, `/quiz`,
 `/discover`, `/library` shelf or `/streak` surface has returned.
 
@@ -136,12 +137,18 @@ Config:
 | `startup.spec.ts` | 2 | both stores hydrate before a route mounts; five cold-load progress routes |
 | `phase4.spec.ts` | 1 | day-level review allowance: 8 offered, 8 served, then the 20/20 limit panel |
 | `phase5.spec.ts` | 2 | 16 overdue plus 8 due today reads 24 on Home, Review and the Today forecast; lesson answers earn no scheduled-review figures |
-| `phase6.spec.ts` | 7 | v4 Settings ledger, persisted sound/TTS/whole-card/autoplay switches, Persian fallback, mute, autoplay-off silence, answer sounds and visible async failure |
+| `phase6.spec.ts` | 8 | v4 Settings ledger, persisted sound/TTS/whole-card/autoplay switches, Persian fallback, mute, autoplay-off silence, answer sounds and visible async failure |
 | `tts-iphone.spec.ts` | 4 | speech on an iPhone: the utterance is issued inside the tap, a paused engine is resumed first, the settings preview reads front then back, and a muted profile still says nothing — under a modelled WebKit speech engine |
 | `phase7.spec.ts` | 1 | a Metro preview removes a stale service worker and leaves no owned cache behind |
 | `phase8.spec.ts` | 15 | 22-route axe/44px at 390 and 1440, 320/200% first-paint text, history and cold deep links, sheet focus/Escape/restore, RTL isolation, reduced motion, safe-area meta and landscape, corrupt root, empty states and keyboard rings |
 | `phase9.spec.ts` | 1 | 1,000-word / 2,000-review history renders without rewriting it |
-| **Total** | **121** | |
+| `phase9-activation.spec.ts` | 5 | fresh install and stored library on FSRS-7, opt-out that survives reload, an incomplete switch, and the refusal copy |
+| `phase9-scale.spec.ts` | 3 | IndexedDB writes and reads back 10,000 / 50,000 / 100,000 records |
+| `phase9-storage.spec.ts` | 2 | chunks move to IndexedDB and read back after reload |
+| `haptics-lab.spec.ts` | 10 | the interaction lab: switch states, previews and persistence |
+| `haptics-preference.spec.ts` | 2 | the persisted haptics preference reaches the app |
+| `interaction-navigation.spec.ts` | 2 | interaction settings survive navigation and the shell keeps its destinations |
+| **Total** | **150** | |
 
 `tests/e2e/v4.ts` is the only seeding helper. It writes a valid v4 root with
 reviewed/learning/due words so a test never depends on a previous test’s run.
@@ -150,7 +157,7 @@ scheduled-review figures.
 
 ### Production boot and offline
 
-`npm run test:boot` runs **33 tests against `dist/`**. Besides the launch and
+`npm run test:boot` runs **34 tests against `dist/`**. Besides the launch and
 deep link checks, it drives the real Settings → Offline switch, reloads while
 online, cold-loads under a browser offline context, reloads `/home`, `/review`
 and `/settings` from the cached shell with the network cut, checks that a non-app
@@ -160,7 +167,7 @@ stale/standalone/iOS install states, and runs a two-build waiting-update flow
 that removes the previous cache set. Its
 `production-flow.spec.ts` adds three tests against the export: fresh install,
 lesson/review/reload/Results/Statistics/Settings, a cold deep link and an offline
-cold load. The full 148-test suite remains the dev-server gate because two specs
+cold load. The full 150-test suite remains the dev-server gate because two specs
 use the development-only hydration seam.
 
 ### Practice modes
