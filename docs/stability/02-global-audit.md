@@ -168,7 +168,7 @@ the four data-truthfulness defects the stage-A audit had only described.
 | `npm run check:design` | clean, 72 files |
 | `npm run build:web` | exit 0, 19 precached paths, worker stamped |
 | `npm run test:boot` | 33 / 33 against the export |
-| `npx playwright test` | 154 / 154, exit 0, against this branch's own dev server |
+| `npx playwright test` | 192 / 192, exit 0, against this branch's own dev server |
 | Cross-browser smoke | 26 / 26 — Chromium 13 + WebKit 13 |
 
 Three full browser runs were made. Run 1: 153/154 (the development-preview
@@ -177,6 +177,23 @@ footer assertion matched the word "your" inside the static footer sentence). Bot
 failed only under the parallel suite and passed alone; both were test-side and are
 registered as STAB-025/026 and corrected. Run 3, after the corrections, passed
 154/154.
+
+CI found one more, on head `c826db0`: the `e2e (dev server)` job failed 1 of 154
+with `page.goto … Test timeout of 90000ms exceeded` while navigating to
+`/profile`. No assertion failed and no layout was reported wrong. The responsive
+sweep in `phase13.spec.ts` loaded five routes at five widths — 25 dev-server
+navigations — inside one test, so its whole cost sat against the single 90 s
+per-test budget; it measured 1.1m here, and CI, whose per-load cost is higher,
+crossed 90 s mid-sweep. Its sibling in the same file needs 28 s for seven loads
+on CI. Two sweeps in `a11y.spec.ts` have the same shape and the same exposure —
+the 44px and 320px-overflow checks each loaded all 18 routes in one test, and CI
+measured both at 1.4m against that same 90 s budget; they then failed the same
+way in the next local run. All three are now one test per width, or one per
+route, the shape the axe checks in that file already use, with an explicit budget
+where a sweep keeps several loads. Every assertion is kept; nothing is skipped,
+retried or given a global retry. The responsive sweep passed 25 of 25 when
+repeated five times across four workers, and the suite is 192 tests. Registered
+as STAB-037.
 
 Not run this stage: `npm run perf` (no before/after numbers were produced, so none
 are claimed), a dependency-vulnerability scan, the full suite on WebKit, a real

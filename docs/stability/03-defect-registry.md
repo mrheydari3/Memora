@@ -12,7 +12,7 @@ Baseline: `3aa7e85` (main). Branch: `fix/global-stability`.
 | P0 — data loss / unusable app | 0 | 0 | 0 | 0 | 0 |
 | P1 — core loop or availability | 5 | 4 | 0 | 0 | 1 |
 | P2 — wrong behaviour, contained | 15 | 0 | 4 | 11 | 0 |
-| P3 — polish / documentation drift | 9 | 0 | 2 | 7 | 0 |
+| P3 — polish / documentation drift | 10 | 0 | 3 | 7 | 0 |
 
 Priorities follow the brief: data integrity and availability first. A P2 that
 touches the truthfulness of stored learning data is called out as such even where
@@ -230,6 +230,7 @@ it is not user-blocking.
 | STAB-036 | `engines/memory.ts` | `sanitizeMemory` keeps `stabilityFast`/`model` on a record it forces back to New, leaving a hybrid record for a later reader. (Unrelated to STAB-013: the repair now keeps counters, but the hybrid fields are still there until a real rating overwrites them.) | Clear model fields when the state is reset |
 | STAB-025 | `tests/e2e/practice.spec.ts` | The reverse-feedback test asserted the footer does not contain the answer's letters; the static footer sentence ends in "your review schedule", and "your" is a curriculum word, so the test failed for that word alone depending on the shuffled step. Product was correct. | Compare the footer against the feedback phrase (`— Correct`, `answer:`), not the word's letters — corrected in stage B — FIXED |
 | STAB-026 | `tests/e2e/phase7.spec.ts` | The development-preview service-worker test polled for 10 s after reload; under four workers sharing one Metro server the app's asynchronous unregister had not finished, so the full suite failed 1 of 154 while the spec passed alone. Product was correct. | Poll for 30 s and say why — corrected in stage B — FIXED |
+| STAB-037 | `tests/e2e/phase13.spec.ts`, `tests/e2e/a11y.spec.ts` | Three sweeps did many dev-server page loads inside a single test, so their whole cost sat against the one 90 s per-test budget: the responsive sweep loaded five routes at five widths (25 navigations, 1.1m here) and the 44px and 320px-overflow sweeps loaded all 18 routes each (1.4m on CI, 84–89 s of a 90 s budget). CI failed `e2e (dev server)` on the responsive sweep with `page.goto … Test timeout of 90000ms exceeded` navigating to `/profile`; no assertion failed and no layout was ever reported wrong. | One test per width, and one per route, the shape the axe checks in the same file already use, with an explicit budget where a sweep keeps several loads — corrected in stage B — FIXED |
 
 ## Not defects, recorded so they are not re-opened
 

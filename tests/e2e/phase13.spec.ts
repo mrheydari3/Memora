@@ -212,15 +212,24 @@ test('200% text at 390 keeps all six surfaces readable', async ({ page }) => {
   expect(await layoutIssues(page), '/session at 200% text').toEqual([]);
 });
 
-test('320 / 390 / 768 / 1024 / 1440 have no responsive breaks', async ({ page }) => {
-  await seedV4(page, { due: 4, overdue: 4, lastResult: reviewResult() });
+const WIDTHS = [320, 390, 768, 1024, 1440];
 
-  for (const width of [320, 390, 768, 1024, 1440]) {
+// One test per width, the way the phase 8 sweeps below the phone breakpoint are
+// written. Each width loads all five routes on the dev server, so the whole
+// sweep was 25 navigations inside one 90 s test budget: 1.1m on a cold local
+// server, and past 90 s on CI, which reported it as "page.goto ... Test timeout
+// of 90000ms exceeded" mid-navigation with no assertion failing. One width is
+// five loads, and the budget below leaves room for a slow first compile.
+for (const width of WIDTHS) {
+  test(`${width}px has no responsive breaks`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await seedV4(page, { due: 4, overdue: 4, lastResult: reviewResult() });
     await page.setViewportSize({ width, height: 900 });
+
     for (const route of ROUTES) {
       await page.goto(route);
       await waitForLaunch(page);
       expect(await layoutIssues(page), `${route} at ${width}px`).toEqual([]);
     }
-  }
-});
+  });
+}
