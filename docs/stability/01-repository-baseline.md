@@ -68,7 +68,9 @@ the measured values are 56 / 24 and 154. The drift is recorded as STAB-033.
 | `1ccbd39` | Learning steps exempt from the daily review allowance (STAB-002) |
 | `85fed77` | Offline shell for every navigation — **reverted**, see below |
 | `06a5445` | Chunk writes stay in the bulk store; a paused save retries (STAB-003, STAB-004) |
-| this commit | Revert of `85fed77`, cross-browser scope (Chromium + WebKit), README claims, `docs/stability/01–03` |
+| `3c553da` | Revert of `85fed77` after the production boot suite showed it contradicted a tested contract |
+| `737d92a` | Cross-browser gate scoped to Chromium + WebKit |
+| `7f8c18e` | README claims and `docs/stability/01–03` |
 
 ## Gates after the fixes
 

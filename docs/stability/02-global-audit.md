@@ -66,7 +66,7 @@ reproduced, and what is still unaudited. It is not a plan: the findings are in
 
 ## Findings
 
-Counts at the end of stage A: **0 P0, 4 open P1 (all fixed this stage), 14 P2,
+Counts at the end of stage A: **0 P0, 4 open P1 (all fixed this stage), 15 P2,
 7 P3.** One P1 candidate was withdrawn as intentional behaviour. Full detail is
 in the registry.
 
