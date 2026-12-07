@@ -6,7 +6,7 @@ same seed and the same real presses:
 | Build | Commit | What it is |
 | --- | --- | --- |
 | before | `3aa7e85` | the live build Hadi tested on his iPhone 15 Pro |
-| after | `54945ea` | this branch: animated icons removed, remaining motion lightened |
+| after | `bc3485c` | this branch: animated icons removed, remaining motion lightened |
 
 Harness: `scripts/motion-cost.mjs`. It serves one `dist/`, seeds the v4 root the
 e2e suite uses (40 words introduced, 4 due, 28 recorded reviews), and drives the
@@ -45,13 +45,13 @@ they count only work the interaction caused. Durations in milliseconds.
 | Scenario | Frames | Layouts | Layout ms | Style recalcs | Style ms | Script ms |
 | --- | --- | --- | --- | --- | --- | --- |
 | `dock` before | 131 | **122** | 16.1 | 132 | 24.5 | 148.5 |
-| `dock` after | 128 | **13** | 5.4 | 111 | 19.8 | 122.7 |
+| `dock` after | 130 | **13** | 5.7 | 113 | 19.6 | 125.0 |
 | `screen` before | 89 | 3 | 2.1 | 42 | 7.2 | 51.8 |
-| `screen` after | 89 | 3 | 2.9 | **20** | 4.0 | 39.9 |
+| `screen` after | 89 | 3 | 2.3 | **21** | 3.4 | 35.8 |
 | `session` before | 113 | **34** | 5.3 | 65 | 10.1 | 107.9 |
-| `session` after | 113 | **7** | 2.9 | 58 | 9.1 | 102.9 |
+| `session` after | 112 | **7** | 2.7 | 58 | 8.9 | 95.8 |
 | `settings` before | 84 | 5 | 2.0 | 44 | 8.0 | 60.0 |
-| `settings` after | 84 | 4 | 1.9 | **32** | 5.4 | 48.7 |
+| `settings` after | 84 | 4 | 2.0 | **32** | 5.7 | 47.0 |
 
 What moved, and why:
 
@@ -59,7 +59,7 @@ What moved, and why:
   `width`, a layout property that cannot run on the native driver, so each frame
   of every lens move forced a layout pass. The lens now travels as `translateX`
   and its width is written once, behind a ref guard so a drag does not rewrite it.
-- **Screen style recalcs: 42 → 20 (−52%).** The full-screen body no longer
+- **Screen style recalcs: 42 → 21 (−50%).** The full-screen body no longer
   translates on entrance — it fades — and it no longer replays that entrance on
   every focus, only on mount.
 - **Session layouts: 34 → 7 (−79%).** The animated glyphs registered a controller
@@ -77,18 +77,20 @@ not.
 Same harness, same build, `--engine=webkit`, because Safari is what Hadi runs.
 CDP counters do not exist here, so this table is frames only.
 
-| Scenario | Frames before | Long frames before | Max gap before | Frames after | Long frames after | Max gap after |
-| --- | --- | --- | --- | --- | --- | --- |
-| `dock` | 141 | 4 | 52 ms | 141 | **3** | 58 ms |
-| `screen` | 91 | 2 | 34 ms | 90 | **1** | 34 ms |
-| `session` | 118 | 3 | 49 ms | 119 | **2** | 51 ms |
-| `settings` | 90 | 2 | 40 ms | 89 | 2 | 44 ms |
+| Scenario | Long frames before | Long frames after (two runs) |
+| --- | --- | --- |
+| `dock` | 4 | 3, 4 |
+| `screen` | 2 | 1, 2 |
+| `session` | 3 | 2, 3 |
+| `settings` | 2 | 2, 2 |
 
-Read this honestly: on a desktop WebKit the gain is a dropped frame or two per
-path, not a transformation. The layout work the Chromium table shows is real and
-engine-independent, but a desktop WebKit run cannot reproduce an iPhone 15 Pro's
-thermal state or its GPU. **The phone remains the only device that can confirm
-the feel**, which is why the PR asks Hadi to walk the same four paths on it.
+Read this honestly: **desktop WebKit shows no reproducible difference.** The
+second run on the final build landed on the baseline numbers, so the run-to-run
+variation (±1–2 long frames on this machine) is as large as the effect. The
+layout work the Chromium table shows is real and engine-independent, but a
+desktop WebKit run cannot reproduce an iPhone 15 Pro's CPU, thermal state or GPU.
+**The phone remains the only device that can confirm the feel**, which is why the
+PR asks Hadi to walk the same four paths on it.
 
 ## What was not measured
 
