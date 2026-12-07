@@ -79,11 +79,17 @@ export async function loadLearningSnapshot(): Promise<LearningSnapshot> {
   const storage = currentLearningStorage();
   const migration = await ensureV4Storage(storage);
   if ('root' in migration) {
+    // Read the live root rather than the one the migration cache remembers:
+    // a restore, an engine move or another tab may have committed since this
+    // process first looked, and hydrating the cached root would hand back the
+    // library as it was before that commit.
+    const live = await readStoredV4Root(storage);
+    const root = live ?? migration.root;
     // A batch 7 generation root is moved to the batch 9 layout once, before it
     // is hydrated for use. The migration takes its snapshot first and verifies
     // the new layout; if it cannot, the old root stays live and this tab runs
     // exactly as it did before the upgrade.
-    const layout = await migrateProgressLayout(storage, migration.root);
+    const layout = await migrateProgressLayout(storage, root);
     const token = rootToken(layout.root);
     return {
       state: await hydrateLearningState(layout.root, storage),

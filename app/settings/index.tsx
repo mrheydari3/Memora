@@ -528,13 +528,15 @@ export default function SettingsScreen() {
                   </AppText>
                 </View>
               ) : null}
-              {engineCounts.withState > 0 ? (
+              {/* The app runs FSRS-7 by default, so the chapter reports the state
+                  it is in rather than offering the opt-in it used to be. */}
+              {learning.engine?.id === 'FSRS-7' ? (
                 <SettingsLine
                   icon="memory"
                   title="New scheduler"
-                  subtitle={`${formatCount(engineCounts.withState)} of ${formatCount(
+                  subtitle={`FSRS-7 · ${formatCount(engineCounts.withState)} of ${formatCount(
                     engineCounts.words
-                  )} words use it; any others keep their old schedule`}
+                  )} words use it${engineCounts.legacy > 0 ? `; ${formatCount(engineCounts.legacy)} keep their old schedule` : ''}`}
                   value={engineCounts.legacy === 0 ? 'On' : 'Partly'}
                 />
               ) : null}
@@ -550,7 +552,7 @@ export default function SettingsScreen() {
                 <SettingsLine
                   icon="auto-awesome"
                   title="Switch to the new scheduler"
-                  subtitle="Same words, same progress, same due dates — each word's memory is rebuilt once"
+                  subtitle="FSRS-7 is the default; Memora tried at launch and can try again — same words, same due dates"
                   onPress={() => setEngineStep({ kind: 'confirm-switch' })}
                   last
                 />

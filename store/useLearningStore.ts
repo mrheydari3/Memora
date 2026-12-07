@@ -31,6 +31,8 @@ import {
 } from '../services/storage/learning';
 import { mergeLearningStates } from '../services/storage/merge';
 import { ensureSchedulingEngine } from '../services/memory-engin/install';
+import { currentLearningStorage } from '../services/storage/backend';
+import { ensureDefaultEngine, isEngineSetupProblem } from '../services/storage/engineDefault';
 
 export type SaveNotice = {
   kind: 'quota' | 'unavailable' | 'trimmed' | 'conflict';
@@ -53,6 +55,12 @@ type LearningStore = {
    * fallback to the previous engine.
    */
   engineIssue: string | null;
+  /**
+   * What the one-time move onto FSRS-7 is doing, or why it did not happen.
+   * Shown as a notice so the first launch of an older library is never silent,
+   * and so a refusal reaches a learner without a console.
+   */
+  engineNotice: string | null;
   /** Quiet, non-blocking banner state; null while saves are durable. */
   saveNotice: SaveNotice | null;
   /** Revision of the root this tab last loaded or wrote. */
@@ -264,6 +272,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     loadError: null,
     actionError: null,
     engineIssue: null,
+    engineNotice: null,
     saveNotice: null,
     storageRevision: 0,
     storageToken: { revision: 0, writerId: null },
@@ -291,8 +300,31 @@ export const useLearningStore = create<LearningStore>((set, get) => {
         if (Number.isFinite(testDelay) && testDelay > 0) {
           await new Promise((resolve) => setTimeout(resolve, testDelay));
         }
-        const snapshot = await loadLearningSnapshot();
+        let snapshot = await loadLearningSnapshot();
         loadedOnce = true;
+        // FSRS-7 is the default: a library that is still on the old record is
+        // moved once, here, before the first screen reads a due date. The move
+        // is the same all-or-nothing migration Settings offers, so a library it
+        // cannot complete is left exactly as it was and the reason is shown.
+        let engineNotice: string | null = null;
+        try {
+          const setup = await ensureDefaultEngine({
+            storage: currentLearningStorage(),
+            onStatus: (text) => set({ engineNotice: text }),
+          });
+          if (setup.status === 'activated' || setup.status === 'rolled-back') {
+            // Read the root that was just written, not the one hydration started
+            // from: the storage layer caches the process's first root, so asking
+            // it again would hand back the pre-move library.
+            snapshot = (await readLatestLearningState(currentLearningStorage())) ?? snapshot;
+          }
+          if (isEngineSetupProblem(setup)) {
+            engineNotice = 'message' in setup ? setup.message : null;
+          }
+        } catch {
+          engineNotice =
+            'The new scheduler could not be set up, so your library is unchanged and keeps working. Reopen Memora to try again.';
+        }
         // An activated store schedules on FSRS-7; installing the engine is part
         // of hydration, so a failure shows before the first answer, not after it.
         const installed = await ensureSchedulingEngine(snapshot.state);
@@ -301,6 +333,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
           storageRevision: snapshot.revision,
           storageToken: { revision: snapshot.revision, writerId: snapshot.writerId },
           engineIssue: installed.ok ? null : installed.message,
+          engineNotice,
           loaded: true,
         });
         if (!stopExternal) {
