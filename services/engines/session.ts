@@ -41,6 +41,7 @@ import type {
   AppState,
   LevelCode,
   Memory,
+  MemoryState,
   PracticeMode,
   Rating,
   SessionResult,
@@ -159,6 +160,12 @@ export function buildLessonSession(lessonId: string, now: Date = new Date()): Ac
   });
 }
 
+/** An unreadable due date is due now, so it sorts before real dates. */
+function dueOrder(due: string): number {
+  const parsed = Date.parse(due);
+  return Number.isFinite(parsed) ? parsed : Number.NEGATIVE_INFINITY;
+}
+
 /** Every introduced word that is due, soonest first. */
 export function reviewQueue(state: AppState, now: Date = new Date()): string[] {
   return Object.entries(state.memory)
@@ -166,7 +173,7 @@ export function reviewQueue(state: AppState, now: Date = new Date()): string[] {
       ([wordId, memory]) =>
         Boolean(getWord(wordId)) && memory.introducedAt !== null && isDue(memory, now)
     )
-    .sort((a, b) => Date.parse(a[1].due) - Date.parse(b[1].due))
+    .sort((a, b) => dueOrder(a[1].due) - dueOrder(b[1].due))
     .map(([wordId]) => wordId);
 }
 
@@ -191,9 +198,16 @@ export function reviewPlan(state: AppState, now: Date = new Date()): ReviewPlan 
   const queue = reviewQueue(state, now);
   const limit = Math.max(1, state.prefs.dailyReviewLimit);
   const today = localDateKey(now);
-  const used = state.reviews.filter(
-    (review) => review.source === 'review' && localDateKey(review.at) === today
-  ).length;
+  const used = state.reviews.filter((review) => {
+    if (review.source !== 'review' || localDateKey(review.at) !== today) return false;
+    // A card in Learning or Relearning is repeating an FSRS step, not being
+    // reviewed on its schedule. Those steps are exempt from the day's review
+    // allowance (the rule `data/session.ts` states for deck queues); otherwise a
+    // fresh lesson can spend the whole limit on two-minute steps and leave a
+    // due card unreachable until tomorrow. Rows written before `stateBefore`
+    // existed cannot be classified, so they keep counting.
+    return review.stateBefore === undefined || review.stateBefore === 'Review';
+  }).length;
   const allowance = Math.max(0, limit - used);
   const sessionSize = Math.min(queue.length, allowance);
   const overdue = queue.filter((wordId) => isOverdue(state.memory[wordId], now)).length;
@@ -348,6 +362,8 @@ const PRACTICE_LABELS_TITLE: Record<PracticeMode, string> = {
 type MemoryUpdate = {
   memory: Memory;
   firstIntroduction: boolean;
+  /** The stored schedule was unreadable and was repaired, history kept. */
+  repaired?: boolean;
 };
 
 /**
@@ -375,6 +391,7 @@ function recordAnswer(
         wrong: current.wrong + (correct ? 0 : 1),
       },
       firstIntroduction: false,
+      repaired: false,
     };
   }
 
@@ -382,7 +399,9 @@ function recordAnswer(
   // The scheduler owns the exposure and correct/wrong counters. Building them
   // here as well double-counted every scored answer. Which engine schedules is
   // decided in `services/memory-engin/live.ts`, not here.
-  const scheduled = scheduleAnswer({ state, wordId, memory: current, rating, now });
+  // The raw record, not the sanitised copy: `scheduleAnswer` must be able to see
+  // that the stored schedule was corrupt before it repairs it.
+  const scheduled = scheduleAnswer({ state, wordId, memory, rating, now });
   if (!scheduled.ok) {
     // An activated store whose engine is not installed records the answer and
     // its counters, but does not advance a schedule with the wrong model: the
@@ -395,12 +414,19 @@ function recordAnswer(
         wrong: current.wrong + (correct ? 0 : 1),
       },
       firstIntroduction,
+      repaired: false,
     };
   }
   return {
     memory: { ...scheduled.memory, lastRating: rating },
     firstIntroduction,
+    repaired: scheduled.repaired,
   };
+}
+
+/** The state a word is in before this rating, for the allowance rule. */
+function stateBeforeOf(memory: Memory | undefined, now: Date): MemoryState {
+  return sanitizeMemory(memory ?? emptyMemory(now), now).state;
 }
 
 function withAnswer(
@@ -470,7 +496,12 @@ export type EngineFailure =
   | 'engine-unavailable';
 
 export type EngineResult =
-  | { ok: true; state: AppState }
+  | {
+      ok: true;
+      state: AppState;
+      /** Set when this answer repaired an unreadable schedule; history was kept. */
+      repairedWordId?: string;
+    }
   | { ok: false; reason: EngineFailure; state: AppState };
 
 /**
@@ -574,6 +605,7 @@ export function attemptAnswer(
   const correct = resolved.correct;
   const chosen = resolved.chosen;
   const expected = resolved.expected;
+  const stateBefore = stateBeforeOf(state.memory[step.wordId], now);
   const rating = (correct ? 3 : 1) as Rating;
   // A lesson answer writes the review row it always wrote; a practice answer
   // writes only the ledger row. Both carry one id, which is what lets the audit
@@ -590,6 +622,7 @@ export function attemptAnswer(
             rating,
             correct,
             source: 'lesson' as const,
+            stateBefore,
           },
         ]
       : state.reviews;
@@ -627,6 +660,7 @@ export function attemptAnswer(
   return {
     ok: true,
     state: withAnswer(next, answers, [{ wordId: step.wordId, memory: update.memory }]),
+    ...(update.repaired ? { repairedWordId: step.wordId } : {}),
   };
 }
 
@@ -744,6 +778,7 @@ export function attemptMatch(
     // pair: the ledger counts matched pairs, not rounds.
     const reviewId = scored ? eventId('review', now) : null;
     const rating = (result.correct ? 3 : 1) as Rating;
+    const stateBefore = stateBeforeOf(state.memory[result.wordId], now);
     if (reviewId !== null) {
       reviews = [
         ...reviews,
@@ -754,6 +789,7 @@ export function attemptMatch(
           rating,
           correct: result.correct,
           source: 'lesson',
+          stateBefore,
         },
       ];
     }
@@ -839,7 +875,11 @@ export function attemptRating(
   const scheduled = scheduleAnswer({ state, wordId: step.wordId, memory: before, rating, now });
   if (!scheduled.ok) return reject(state, 'engine-unavailable');
   const after = { ...scheduled.memory, lastRating: rating };
-  const correct = rating >= 3;
+  // Hard is a successful recall, and both schedulers already counted it as one
+  // (`correct = rating === 1 ? 0 : 1`). The stored row said otherwise, so
+  // accuracy read from `correct` disagreed with the counters for the same event.
+  // Existing rows are not rewritten; the grade itself was always in `rating`.
+  const correct = rating > 1;
   const reviewId = eventId('review', now);
   const answers: Answer[] = [
     ...session.answers,
@@ -862,6 +902,7 @@ export function attemptRating(
       rating,
       correct,
       source: 'review' as const,
+      stateBefore: stateBeforeOf(before, now),
     },
   ];
   const next: AppState = {
@@ -888,7 +929,11 @@ export function attemptRating(
       revealed: false,
     },
   };
-  return { ok: true, state: advance(next, next.session as ActiveSession, now) };
+  return {
+    ok: true,
+    state: advance(next, next.session as ActiveSession, now),
+    ...(scheduled.repaired ? { repairedWordId: step.wordId } : {}),
+  };
 }
 
 /** Legacy shim; the typed result is available through `attemptRating`. */

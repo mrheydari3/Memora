@@ -27,7 +27,7 @@ Measured on the 4.0 tree:
 | Production boot + flow | `npm run test:boot` | 18/18 |
 | Export | `npm run build:web` | exit 0 |
 | Design tokens | `npm run check:design` | clean (62 files) |
-| Firefox / WebKit smoke | cross-browser config | 22/22 |
+| Chromium / WebKit smoke | cross-browser config | 26/26 (shell + statistics) |
 
 `test:e2e` starts Expo on `http://localhost:8081` when `BASE_URL` is unset and
 reuses an already-running server. In CI, set `BASE_URL` to the reserved preview
@@ -105,8 +105,9 @@ npm run test:flows
 Config:
 
 - Chromium for the full gate, viewport 390×844, dark scheme.
-- `playwright.cross-browser.config.ts` adds Firefox and WebKit for the
+- `playwright.cross-browser.config.ts` adds Chromium and WebKit for the
   navigation/statistics smoke; it is separate so the full gate stays one browser.
+  Firefox is out of scope for this project.
 - `fullyParallel`, 4 workers by default (`PLAYWRIGHT_WORKERS`).
 - 90s per test, 10s expect timeout.
 - Screenshot diff threshold 2% for the committed statistics baselines.
@@ -257,8 +258,8 @@ not from a bundler estimate.
 
 ## 6. What is not covered
 
-- **Firefox and WebKit** ran an 11-test navigation/statistics smoke against the
-  export (22/22), not the full 121-test suite. WebKit desktop is not iOS Safari.
+- **Chromium and WebKit** ran a 13-test navigation/statistics smoke against the
+  export (26/26), not the full suite. WebKit desktop is not iOS Safari.
 - **Native Android/iOS** apps are not part of the web/PWA release and are not
   run in this repository. The migration test uses a Node storage double and
   validates the web path.

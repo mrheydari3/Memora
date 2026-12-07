@@ -147,6 +147,29 @@ export function sanitizeMemory(memory: Memory, now: Date = new Date()): Memory {
   };
 }
 
+/**
+ * A stored schedule that cannot be believed: a state this build does not know,
+ * or a non-New record without the stability/difficulty FSRS needs. `sanitizeMemory`
+ * repairs it; callers use this to notice the repair instead of losing the
+ * learner's counters with it.
+ */
+export function isCorruptSchedule(memory: Memory): boolean {
+  if (!MEMORY_STATES.includes(memory.state)) return true;
+  return memory.state !== 'New' && (finite(memory.stability) <= 0 || finite(memory.difficulty) <= 0);
+}
+
+/**
+ * FSRS refuses a review earlier than the card's own last review. A device clock
+ * that stepped backwards would otherwise make a due card unratable, or send it
+ * through the fallback below and reset it. The scheduler runs at the last review
+ * instant instead; the caller's time is still the true one.
+ */
+function reviewInstant(memory: Memory, now: Date): Date {
+  if (!memory.lastReview) return now;
+  const last = new Date(memory.lastReview).getTime();
+  return Number.isFinite(last) && now.getTime() < last ? new Date(last) : now;
+}
+
 function toCard(memory: Memory, now: Date = new Date()): Card {
   const safe = sanitizeMemory(memory, now);
   return {
@@ -183,11 +206,13 @@ export function rateMemory(
   memory: Memory,
   rating: Rating,
   now: Date = new Date()
-): { memory: Memory; log: ReviewLog } {
+): { memory: Memory; log: ReviewLog; repaired: boolean } {
+  const repaired = isCorruptSchedule(memory);
   const safe = sanitizeMemory(memory, now);
+  const at = reviewInstant(safe, now);
   let result: { card: Card; log: ReviewLog };
   try {
-    result = scheduler.next(toCard(safe, now), now, RATING_ENUM[rating]) as {
+    result = scheduler.next(toCard(safe, at), at, RATING_ENUM[rating]) as {
       card: Card;
       log: ReviewLog;
     };
@@ -202,13 +227,18 @@ export function rateMemory(
   const next: Memory = {
     ...safe,
     ...fromCard(result.card),
+    // Repair is not amnesia: a corrupt schedule starts a new one, but the
+    // learner's counters and first-introduction date survive it. `repaired`
+    // tells the caller, so the repair is visible instead of silent.
+    reps: repaired ? Math.max(result.card.reps, safe.reps + 1) : result.card.reps,
+    lapses: repaired ? Math.max(result.card.lapses, safe.lapses) : result.card.lapses,
     exposures: safe.exposures + 1,
     introducedAt: safe.introducedAt ?? now.toISOString(),
     correct: safe.correct + (rating === 1 ? 0 : 1),
     wrong: safe.wrong + (rating === 1 ? 1 : 0),
     lastRating: rating,
   };
-  return { memory: next, log: result.log };
+  return { memory: next, log: result.log, repaired };
 }
 
 export type Preview = { rating: Rating; label: string; due: string };
@@ -283,7 +313,11 @@ export function isMastered(memory: Memory | undefined): boolean {
 export function isDue(memory: Memory | undefined, now: Date = new Date()): boolean {
   if (!memory || memory.state === 'New') return false;
   const due = new Date(memory.due).getTime();
-  return Number.isFinite(due) && due <= now.getTime();
+  // An unreadable due date belongs to a card that was scheduled once and can
+  // still be answered. Treating it as "not due" made it unreachable forever;
+  // treating it as due lets the next answer repair the record.
+  if (!Number.isFinite(due)) return true;
+  return due <= now.getTime();
 }
 
 export function isOverdue(memory: Memory | undefined, now: Date = new Date()): boolean {

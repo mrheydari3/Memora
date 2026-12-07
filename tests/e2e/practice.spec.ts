@@ -531,7 +531,13 @@ test('reverse choice feedback states the answer once', async ({ page }) => {
   const feedback = await marked.innerText();
   expect(feedback).toContain('Correct');
   expect(feedback.split(word!.en).length - 1).toBe(1);
-  await expect(page.locator('[data-testid="session-footer"]')).not.toContainText(word!.en);
+  // The footer must not repeat the verdict. Compare against the feedback itself,
+  // not the word's letters: the static footer sentence ("Practice never changes
+  // your review schedule") contains ordinary words such as "your", which is also
+  // a curriculum word — a substring check failed for exactly that word.
+  const footer = page.locator('[data-testid="session-footer"]');
+  await expect(footer).not.toContainText('— Correct');
+  await expect(footer).not.toContainText('answer:');
 });
 
 test('matching: a stale wrong-pair timer cannot clear the next round selection', async ({

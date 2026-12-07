@@ -1,14 +1,17 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * Phase Ten cross-browser smoke.
+ * Cross-browser smoke: Chromium and WebKit.
  *
- * The main `playwright.config.ts` stays Chromium-only so the full 119-test gate
- * remains one browser. This config runs a representative read/navigation subset
- * on Firefox and WebKit against the exported build (or a supplied BASE_URL).
+ * Firefox is out of scope for this project. The gate is the two engines Memora
+ * actually ships to: Chromium, and WebKit as the closest stand-in for iOS Safari.
+ *
+ * The main `playwright.config.ts` uses Chromium for the full Chromium suite. This
+ * config runs a representative read/navigation subset on both engines against a
+ * supplied BASE_URL.
  *
  * Browser binaries are installed under the project with:
- *   PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install chromium firefox webkit
+ *   PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install chromium webkit
  */
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= '0';
 
@@ -28,8 +31,8 @@ export default defineConfig({
   },
   projects: [
     {
-      name: 'firefox',
-      use: { ...devices['Desktop Firefox'], viewport: { width: 390, height: 844 } },
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } },
     },
     {
       name: 'webkit',

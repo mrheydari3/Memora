@@ -27,20 +27,27 @@ test('a development preview removes a stale worker and never registers one', asy
   await waitForLaunch(page);
   await expect(page.getByText('Only online in this preview', { exact: true })).toBeVisible();
 
+  // The preview unregisters owned workers after hydration, asynchronously. Ten
+  // seconds was enough alone but not with four workers competing for one Metro
+  // server; the unicorn is a slower first paint, not a live registration.
   await expect
-    .poll(() =>
-      page.evaluate(async () => {
-        if (!('serviceWorker' in navigator)) return 0;
-        return (await navigator.serviceWorker.getRegistrations()).length;
-      })
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          if (!('serviceWorker' in navigator)) return 0;
+          return (await navigator.serviceWorker.getRegistrations()).length;
+        }),
+      { timeout: 30_000 }
     )
     .toBe(0);
   await expect
-    .poll(() =>
-      page.evaluate(async () => {
-        if (typeof caches === 'undefined') return 0;
-        return (await caches.keys()).filter((name) => name.startsWith('memora-v4')).length;
-      })
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          if (typeof caches === 'undefined') return 0;
+          return (await caches.keys()).filter((name) => name.startsWith('memora-v4')).length;
+        }),
+      { timeout: 30_000 }
     )
     .toBe(0);
 });

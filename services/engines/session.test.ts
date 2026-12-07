@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildReviewSession, dueCount, reviewPlan } from './session';
+import { attemptRating, buildReviewSession, dueCount, reviewPlan, reviewQueue } from './session';
 import { emptyMemory, rateMemory } from './memory';
 import {
   buildLessonSession,
   buildPracticeSession,
   continueSession,
   currentStep,
+  discardSession,
   expectedAnswer,
   noteSessionActivity,
   pauseSession,
@@ -20,7 +21,7 @@ import {
   submitMatchRound,
   undoLastReview,
 } from './session';
-import type { ActiveSession, AppState, Prefs, Step } from './types';
+import type { ActiveSession, AppState, Memory, Prefs, Step } from './types';
 import { localDateKey } from './format';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
@@ -471,6 +472,77 @@ test('the daily review limit is a day-level allowance across sessions', () => {
   assert.equal(buildReviewSession(afterFirstSession, NOW), null);
 });
 
+test('learning steps do not consume the daily review allowance', () => {
+  const wordId = 'en-a1-0001';
+  const learning: Memory = {
+    ...dueMemory(new Date(NOW.getTime() - DAY)),
+    state: 'Learning',
+    due: new Date(NOW.getTime() - 60_000).toISOString(),
+    stability: 0.4,
+    difficulty: 5,
+  };
+  const rows = (stateBefore?: 'Learning' | 'Review') =>
+    Array.from({ length: 20 }, (_, index) => ({
+      id: `step-${index}`,
+      wordId,
+      at: new Date(NOW.getTime() - index * 1000).toISOString(),
+      rating: 3 as const,
+      correct: true,
+      source: 'review' as const,
+      ...(stateBefore ? { stateBefore } : {}),
+    }));
+
+  // Twenty scheduled reviews today: the allowance is spent, so a Review card
+  // waits until tomorrow — that is the limit working.
+  const blocked = state({
+    prefs: { ...PREFS, dailyReviewLimit: 20 },
+    memory: { [wordId]: learning },
+    reviews: rows('Review'),
+  });
+  assert.equal(reviewPlan(blocked, NOW).used, 20);
+  assert.equal(reviewPlan(blocked, NOW).sessionSize, 0);
+
+  // Rows written before the pre-review state existed cannot be classified, so
+  // they keep counting: no library loses reviews it already had.
+  const legacy = state({
+    prefs: { ...PREFS, dailyReviewLimit: 20 },
+    memory: { [wordId]: learning },
+    reviews: rows(),
+  });
+  assert.equal(reviewPlan(legacy, NOW).used, 20);
+
+  // A card repeating a Learning step is honouring its 1m/10m schedule. It must
+  // stay reachable after the scheduled-review allowance is spent.
+  const exempt = state({
+    prefs: { ...PREFS, dailyReviewLimit: 20 },
+    memory: { [wordId]: learning },
+    reviews: rows('Learning'),
+  });
+  const plan = reviewPlan(exempt, NOW);
+  assert.equal(plan.used, 0);
+  assert.equal(plan.allowance, 20);
+  assert.equal(plan.sessionSize, 1);
+  const built = buildReviewSession(exempt, NOW);
+  assert.ok(built);
+  assert.equal(built.steps.length, 1);
+});
+
+test('a rating records the state it replaced', () => {
+  const wordId = 'en-a1-0001';
+  const memory = {
+    [wordId]: {
+      ...dueMemory(new Date(NOW.getTime() - DAY)),
+      state: 'Review' as const,
+    },
+  };
+  const started = state({ memory });
+  const session = buildReviewSession(started, NOW);
+  assert.ok(session);
+  const after = rateReview({ ...started, session: { ...session, revealed: true } }, 3, NOW);
+  assert.equal(after.reviews.length, 1);
+  assert.equal(after.reviews[0].stateBefore, 'Review');
+});
+
 test('practice over unseen words changes exposure but not introduction or FSRS state', () => {
   const started = state({ newByDay: { '2026-12-05': 3 } });
   const session = buildPracticeSession(started, 'quick', NOW, 'A1');
@@ -559,4 +631,102 @@ test('the engine keeps a stable step type for every step', () => {
   const kinds = new Set(session.steps.map((step: Step) => step.kind));
   assert.ok(kinds.has('intro'));
   assert.ok(kinds.size >= 2);
+});
+
+test('a Hard rating is recorded as a successful recall and keeps its grade', () => {
+  const wordId = 'en-a1-0001';
+  const memory = { [wordId]: dueMemory(new Date(NOW.getTime() - DAY)) };
+  const started = state({ memory });
+  const built = buildReviewSession(started, NOW);
+  assert.ok(built);
+  const result = attemptRating(revealAnswer({ ...started, session: built }), 2, NOW);
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+
+  const review = result.state.reviews.at(-1);
+  assert.ok(review);
+  // Hard is a successful recall. The row used to say `correct: false` while both
+  // schedulers counted it as a success, so accuracy and the counters disagreed
+  // about the same event. The grade itself is still `rating: 2`.
+  assert.equal(review.rating, 2);
+  assert.equal(review.correct, true);
+  const rated = result.state.memory[wordId];
+  assert.ok(rated);
+  assert.equal(rated.correct, memory[wordId].correct + 1);
+  assert.equal(rated.wrong, memory[wordId].wrong);
+});
+
+test('an Again rating is still a failed recall', () => {
+  const wordId = 'en-a1-0001';
+  const memory = { [wordId]: dueMemory(new Date(NOW.getTime() - DAY)) };
+  const started = state({ memory });
+  const built = buildReviewSession(started, NOW);
+  assert.ok(built);
+  const result = attemptRating(revealAnswer({ ...started, session: built }), 1, NOW);
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  const review = result.state.reviews.at(-1);
+  assert.equal(review?.correct, false);
+  assert.equal(result.state.memory[wordId]?.wrong, memory[wordId].wrong + 1);
+});
+
+test('a corrupt schedule is repaired in the session, reported, and its history kept', () => {
+  const wordId = 'en-a1-0001';
+  const base = dueMemory(new Date(NOW.getTime() - DAY));
+  const corrupt: Memory = { ...base, state: 'Learning', stability: 0, difficulty: 0, reps: 12, lapses: 1 };
+  const started = state({ memory: { [wordId]: corrupt } });
+  const built = buildReviewSession(started, NOW);
+  assert.ok(built);
+  const result = attemptRating(revealAnswer({ ...started, session: built }), 3, NOW);
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.equal(result.repairedWordId, wordId);
+  const after = result.state.memory[wordId];
+  assert.ok(after);
+  assert.equal(after.reps, 13);
+  assert.equal(after.lapses, 1);
+  assert.equal(after.introducedAt, corrupt.introducedAt);
+});
+
+test('a card with an unreadable due date is still in the review queue', () => {
+  const wordId = 'en-a1-0001';
+  const memory = { [wordId]: { ...dueMemory(new Date(NOW.getTime() - DAY)), due: 'not-a-date' } };
+  assert.deepEqual(reviewQueue(state({ memory }), NOW), [wordId]);
+});
+
+test('closing a practice run changes no schedule, and Review still opens immediately', () => {
+  const ids = Array.from({ length: 12 }, (_, index) => `en-a1-${String(index + 1).padStart(4, '0')}`);
+  const memory = Object.fromEntries(ids.map((id) => [id, dueMemory(new Date(NOW.getTime() - DAY))]));
+  const started = state({ memory });
+  const practice = buildPracticeSession(started, 'quick', NOW, 'A1');
+  assert.ok(practice);
+  const step = currentStep(practice);
+  assert.ok(step && step.kind === 'choice');
+
+  // Answer wrong, then close the run — the path PR #20 repaired.
+  const answered = { ...started, session: practice };
+  const wrong = practice.steps.find((s) => s.kind === 'choice')!;
+  const after = answer(
+    { ...answered, session: { ...practice, steps: practice.steps, index: practice.steps.indexOf(wrong) } },
+    false
+  );
+  const closed = discardSession(after);
+  assert.equal(closed.session, null);
+
+  // Practice is exposure only: no review row, no scheduling field moved.
+  assert.equal(closed.reviews.length, 0);
+  for (const id of ids) {
+    const before = memory[id];
+    const afterWord = closed.memory[id];
+    assert.ok(afterWord);
+    // Exposure counters may move; the schedule must not.
+    for (const field of ['due', 'stability', 'difficulty', 'reps', 'lapses', 'state', 'lastReview'] as const) {
+      assert.deepEqual(afterWord[field], before[field], `${field} of ${id}`);
+    }
+  }
+
+  // Review opens from the same state, and the practiced card is still due.
+  const review = buildReviewSession(closed, NOW);
+  assert.ok(review);
+  assert.notEqual(review.steps.length, 0);
 });

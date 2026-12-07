@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>A local-first flashcard and spaced-repetition app for learning Persian.</strong><br />
-  English UI, Persian RTL cards, a 6,080-word CEFR curriculum and FSRS-6 review.
+  English UI, Persian RTL cards, a 6,080-word CEFR curriculum and FSRS-7 review.
 </p>
 
 <p align="center">
@@ -48,11 +48,10 @@ normalisation.
 
 ## Scheduling
 
-The app schedules with **FSRS-6** through **`ts-fsrs` 5.4.1**, installed under
-the npm alias `ts-fsrs-v5` so the newer engine can be developed beside it.
-`ts-fsrs` itself is pinned to **6.0.1**, which the Memory Engin 7.0 scheduler
-foundation in `services/memory-engin/` uses (FSRS-7). The app does not schedule
-through it yet; Phase 2 moves the two legacy call sites onto its adapter.
+The app schedules with **FSRS-7** through **`ts-fsrs` 6.0.1**, behind the single
+seam in `services/memory-engin/`. FSRS-6 (`ts-fsrs` 5.4.1, installed under the npm
+alias `ts-fsrs-v5`) remains for the records the one-time migration could not
+replay; no new code schedules through it.
 See [Memory Engin 7.0](docs/memory-engin/README.md).
 
 - Target retention: **0.90**
@@ -131,17 +130,19 @@ Current checks on this tree after the 4.0 audit repair merged into `main`.
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Unit / domain | `npm test` | **377 / 377 passing** |
-| Surfaces | `npm run test:surfaces` | **54 surfaces / 22/22 routes mapped**; 11/11 assertions |
-| Browser | `npm run test:e2e` | **119 / 119** on Chromium |
-| Production boot | `npm run test:boot` | **18 / 18** against the production export, production flow included |
-| Cross-browser smoke | `playwright test --config playwright.cross-browser.config.ts` | **22 / 22** (Firefox 11 / WebKit 11) against the export |
-| Design tokens | `npm run check:design` | **clean (61 files checked)** |
-| Accessibility | axe in the route sweep | **0 violations across 18 routes** |
+| Unit / domain | `npm test` | **582 / 582 passing** (+ 3 / 3 service-worker build) |
+| Surfaces | `npm run test:surfaces` | **56 surfaces / 24/24 routes mapped**; 11/11 assertions |
+| Browser | `npm run test:e2e` | **154 / 154** on Chromium |
+| Production boot | `npm run test:boot` | **33 / 33** against the production export, production flow included |
+| Cross-browser smoke | `playwright test --config playwright.cross-browser.config.ts` | **26 / 26** (Chromium 13 / WebKit 13, shell + statistics) |
+| Design tokens | `npm run check:design` | **clean (72 files checked)** |
+| Accessibility | axe in the route sweep | **0 violations in the axe route sweep** |
 
-Chromium is the verified browser; Firefox and WebKit pass the navigation and
-statistics smoke against the export but are not fully verified. No native
-device, real screen-reader or throttled-network run is claimed.
+Chromium carries the full browser suite; the Chromium + WebKit smoke covers
+navigation and statistics against the export. Firefox is out of scope for this
+project. No native device, real screen-reader or throttled-network run is
+claimed: physical iPhone 15 Pro / iOS Safari / installed-PWA checks are pending,
+and they are tracked in `docs/stability/`.
 
 ## Getting started
 

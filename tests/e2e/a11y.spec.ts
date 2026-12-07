@@ -105,8 +105,11 @@ test('five-destination navigation and Profile drill-down are named', async ({ pa
   await expect(page.getByRole('tab', { name: 'Statistics' })).toHaveCount(0);
 });
 
-test('every interactive control is at least 44x44 CSS px', async ({ page }) => {
-  for (const route of ROUTES) {
+// One test per route, like the axe block above: this sweep loaded all 18 routes
+// inside one 90 s test budget, and CI measured it at 1.4m — one slower runner
+// from a red build with every assertion still passing.
+for (const route of ROUTES) {
+  test(`${route.label} keeps 44x44 CSS px targets`, async ({ page }) => {
     await page.goto(route.path);
     await settle(page);
 
@@ -130,8 +133,8 @@ test('every interactive control is at least 44x44 CSS px', async ({ page }) => {
     });
 
     expect(undersized, `${route.label}: ${JSON.stringify(undersized)}`).toEqual([]);
-  }
-});
+  });
+}
 
 test('keyboard focus draws a ring, including the search field', async ({ page }) => {
   await page.goto('/review');
@@ -171,9 +174,11 @@ test('200% text zoom doubles the type scale', async ({ page }) => {
   expect(growth.after).toBeGreaterThanOrEqual(growth.before * 1.9);
 });
 
-test('no horizontal overflow at 320px', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 780 });
-  for (const route of ROUTES) {
+// Same shape for the same reason (CI: 1.4m for 18 routes). The viewport is set
+// per test because each route now owns its page.
+for (const route of ROUTES) {
+  test(`${route.label} has no horizontal overflow at 320px`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 780 });
     await page.goto(route.path);
     await settle(page);
     const overflow = await page.evaluate(
@@ -182,5 +187,5 @@ test('no horizontal overflow at 320px', async ({ page }) => {
         window.innerWidth
     );
     expect(overflow, `${route.label} overflows by ${overflow}px`).toBeLessThanOrEqual(1);
-  }
-});
+  });
+}

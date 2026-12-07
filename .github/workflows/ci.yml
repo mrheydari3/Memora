@@ -275,7 +275,7 @@ jobs:
           if-no-files-found: ignore
 
   cross-browser:
-    name: cross-browser (chromium, firefox, webkit)
+    name: cross-browser (chromium, webkit)
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -295,7 +295,7 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
-      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npx playwright install --with-deps chromium webkit
       - name: serve the export
         run: |
           node scripts/serve-dist.mjs --port=3107 &

@@ -75,6 +75,14 @@ export type ReviewEvent = {
   correct: boolean;
   /** Only lesson and scheduled review may affect FSRS; practice never does. */
   source: 'lesson' | 'review';
+  /**
+   * The scheduler state the word was in before this rating. A Learning or
+   * Relearning repeat is an FSRS intra-day step, not a scheduled review, so it
+   * must not consume the day's review allowance — the same rule the deck queue
+   * applies. Absent on rows written before this field existed; those keep
+   * counting as scheduled reviews.
+   */
+  stateBefore?: MemoryState;
 };
 
 /**

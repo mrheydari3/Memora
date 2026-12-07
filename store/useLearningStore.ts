@@ -34,6 +34,14 @@ import { ensureSchedulingEngine } from '../services/memory-engin/install';
 import { currentLearningStorage } from '../services/storage/backend';
 import { ensureDefaultEngine, isEngineSetupProblem } from '../services/storage/engineDefault';
 
+/**
+ * Shown when an answer repaired an unreadable stored schedule. The repair keeps
+ * the learner's counters and first-introduction date, but it changes the card's
+ * schedule, so it is never silent.
+ */
+export const REPAIR_NOTICE =
+  "One word's saved schedule was unreadable. Its review history was kept and the word was rescheduled.";
+
 export type SaveNotice = {
   kind: 'quota' | 'unavailable' | 'trimmed' | 'conflict';
   message: string;
@@ -61,6 +69,12 @@ type LearningStore = {
    * and so a refusal reaches a learner without a console.
    */
   engineNotice: string | null;
+  /**
+   * One line, once, when an answer had to repair an unreadable schedule. The
+   * counters and introduction date were kept; the learner is told instead of the
+   * repair happening silently. Cleared when a new session starts.
+   */
+  repairNotice: string | null;
   /** Quiet, non-blocking banner state; null while saves are durable. */
   saveNotice: SaveNotice | null;
   /** Revision of the root this tab last loaded or wrote. */
@@ -259,7 +273,10 @@ export const useLearningStore = create<LearningStore>((set, get) => {
    */
   const apply = (result: EngineResult) => {
     if (result.ok) {
-      set({ actionError: null });
+      set({
+        actionError: null,
+        ...(result.repairedWordId ? { repairNotice: REPAIR_NOTICE } : {}),
+      });
       commit(result.state);
       return;
     }
@@ -273,6 +290,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     actionError: null,
     engineIssue: null,
     engineNotice: null,
+    repairNotice: null,
     saveNotice: null,
     storageRevision: 0,
     storageToken: { revision: 0, writerId: null },
@@ -370,6 +388,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
       if (get().state.session) return false;
       const session = buildLessonSession(lessonId);
       if (!session) return false;
+      set({ repairNotice: null });
       commit({ ...get().state, session, lastResult: null });
       return true;
     },
@@ -378,6 +397,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
       if (get().state.session) return false;
       const session = buildReviewSession(get().state);
       if (!session) return false;
+      set({ repairNotice: null });
       commit({ ...get().state, session, lastResult: null });
       return true;
     },
@@ -386,6 +406,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
       if (get().state.session) return false;
       const session = buildPracticeSession(get().state, mode, new Date(), scope);
       if (!session) return false;
+      set({ repairNotice: null });
       commit({ ...get().state, session, lastResult: null });
       return true;
     },

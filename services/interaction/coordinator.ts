@@ -220,19 +220,31 @@ export function createCoordinator({
         ? 'press-incomplete'
         : decisions.haptic.reason;
 
+    // A press that is still down has earned nothing yet — not a tick, not a
+    // motion and not a colour. Every channel waits for acceptance, otherwise one
+    // tap plays the destination animation twice: the icon restarts mid-flight on
+    // release, which reads as a stutter rather than as feedback.
+    const pressIncomplete = phase === 'pressed';
+    const motionReason: SuppressionReason | null = duplicate
+      ? 'duplicate'
+      : pressIncomplete && decisions.motion.status === 'allowed'
+        ? 'press-incomplete'
+        : decisions.motion.reason;
+    const colourReason: SuppressionReason | null = duplicate
+      ? 'duplicate'
+      : pressIncomplete && decisions.colour.status === 'allowed'
+        ? 'press-incomplete'
+        : decisions.colour.reason;
+
     const channels: DeliveryResult['channels'] = {
       haptic: { status: 'suppressed', reason: hapticReason, owner: decisions.haptic.owner },
-      motion: { status: 'suppressed', reason: duplicate ? 'duplicate' : decisions.motion.reason, owner: decisions.motion.owner },
-      colour: { status: 'suppressed', reason: duplicate ? 'duplicate' : decisions.colour.reason, owner: decisions.colour.owner },
+      motion: { status: 'suppressed', reason: motionReason, owner: decisions.motion.owner },
+      colour: { status: 'suppressed', reason: colourReason, owner: decisions.colour.owner },
     };
 
-    if (!duplicate) {
-      // Tactile cue: only an accepted (or outcome) event may produce one, so a
-      // still-down press can never buzz twice on the way to its own acceptance.
-      if (phase !== 'pressed') {
-        const delivery = hapticChannel.deliver(event, decisions.haptic);
-        channels.haptic = { status: delivery.status, reason: delivery.reason, owner: delivery.owner };
-      }
+    if (!duplicate && !pressIncomplete) {
+      const delivery = hapticChannel.deliver(event, decisions.haptic);
+      channels.haptic = { status: delivery.status, reason: delivery.reason, owner: delivery.owner };
 
       const motionDelivery = motion.deliver(event, decisions.motion);
       channels.motion = { status: motionDelivery.status, reason: motionDelivery.reason, owner: null };

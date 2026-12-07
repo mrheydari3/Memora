@@ -132,6 +132,30 @@ test('a press that is still down gets no tactile cue yet', () => {
   assert.equal(accepted.event.parentId, pressed.event.id);
 });
 
+test('a press that is still down starts no animation; acceptance plays it once', () => {
+  const { coordinator, motionCalls } = harness({ environment: ANDROID_WEB });
+
+  const pressed = coordinator.deliver({
+    intent: 'nav.goto',
+    target: 'tab:home',
+    modality: 'touch',
+    phase: 'pressed',
+  });
+  assert.equal(motionCalls.length, 0, 'press-in must not start the destination animation');
+  assert.equal(pressed.channels.motion.reason, 'press-incomplete');
+
+  const accepted = coordinator.deliver({
+    intent: 'nav.goto',
+    target: 'tab:home',
+    modality: 'touch',
+    parentId: pressed.event.id,
+  });
+  assert.equal(accepted.duplicate, false);
+  assert.equal(accepted.channels.motion.status, 'dispatched');
+  assert.equal(motionCalls.length, 1, 'one tap plays one animation, not one per phase');
+  assert.equal(motionCalls[0].target, 'tab:home');
+});
+
 test('a second delivery inside the cooldown is a duplicate and dispatches nothing', () => {
   const { coordinator, hapticCalls, diagnostics, advance } = harness({ environment: ANDROID_WEB });
 

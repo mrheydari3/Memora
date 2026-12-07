@@ -172,6 +172,7 @@ until the owner decides and a real iPhone/Safari/PWA check is run; see
 a web/PWA build. No Android device, native package or store submission is
 required.
 
-Firefox and WebKit passed a navigation/statistics smoke against the export;
-their full suite, a real screen reader and a physical iPhone were not run. The
+Chromium and WebKit passed a navigation/statistics smoke against the export;
+neither engine has had its full suite run here, and a real screen reader and a
+physical iPhone were not run. Firefox is out of scope for this project. The
 current b-amooz glosses are provisional and will be rewritten and edited.
