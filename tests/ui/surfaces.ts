@@ -34,7 +34,7 @@ export const FIXTURES = ['F0', 'F1', 'F2', 'F3', 'F5', 'F6'] as const;
 
 export type FixtureId = (typeof FIXTURES)[number];
 
-export const EXPECTED_SURFACE_COUNT = 55;
+export const EXPECTED_SURFACE_COUNT = 56;
 
 export const ROUTE_PATTERNS = [
   '/',
@@ -45,6 +45,7 @@ export const ROUTE_PATTERNS = [
   '/settings/offline',
   '/settings/tts',
   '/haptics-lab',
+  '/interaction-lab',
   '/profile',
   '/statistics',
   '/practice',
@@ -165,6 +166,19 @@ export const SURFACES: readonly Surface[] = [
     'G12',
   ], {
     trigger: 'a development server, or an export built with EXPO_PUBLIC_MEMORA_HAPTIC_LAB=1',
+  }),
+
+  // ---- Unified interaction lab (development only) -----------------------------
+  s('IU-01', 'Interaction lab: canonical events, live diagnostics, duplicate counters', '/interaction-lab', ['F0'], [
+    'G1',
+    'G2',
+    'G4',
+    'G5',
+    'G7',
+    'G8',
+    'G12',
+  ], {
+    trigger: 'a development server, or an export built with EXPO_PUBLIC_MEMORA_INTERACTION_LAB=1',
   }),
 
   // ---- Statistics ------------------------------------------------------------
