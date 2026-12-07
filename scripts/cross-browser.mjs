@@ -1,5 +1,5 @@
 /**
- * Cross-browser audit — the same assertions in Chromium, Firefox and WebKit.
+ * Cross-browser audit — the same assertions in Chromium and WebKit.
  *
  *   node scripts/cross-browser.mjs                 # all engines
  *   node scripts/cross-browser.mjs --engine=webkit # one engine
@@ -14,12 +14,14 @@
  *
  * Exit code is 1 if any engine reports a violation, so it can gate a release.
  */
-import { chromium, firefox, webkit } from '@playwright/test';
+import { chromium, webkit } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8081';
-const ENGINES = { chromium, firefox, webkit };
+// Firefox is out of scope for this project: the gate is the engines Memora
+// ships to, Chromium and WebKit (the closest stand-in for iOS Safari).
+const ENGINES = { chromium, webkit };
 const only = process.argv.find((a) => a.startsWith('--engine='))?.split('=')[1];
 const engines = only ? [only] : Object.keys(ENGINES);
 
