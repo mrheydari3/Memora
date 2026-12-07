@@ -1,17 +1,11 @@
 import { useMemo } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Animated, StyleSheet, View } from 'react-native';
 import type { ViewStyle } from 'react-native';
 import { MaterialIcons } from './Icon';
 import { AppText } from './AppText';
 import { colors, fills, heights, iconSize, shadow, veil } from '../theme/tokens';
 import { usePressFeedback } from '../motion';
-import { HapticsEngine } from '../services/haptics';
+import { HapticPressable } from './haptics/HapticPressable';
 
 type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
 
@@ -117,7 +111,8 @@ export function Button({
   return (
     <View className={className} style={{ maxWidth: '100%', minWidth: 0 }}>
       <Animated.View style={press.style}>
-        <Pressable
+        <HapticPressable
+          haptic="selection"
           className="w-full flex-row items-center justify-center rounded-md px-5"
           style={[
             // A minimum, not a fixed height: at 200% text size the label wraps
@@ -129,14 +124,7 @@ export function Button({
             depth,
             isQuiet && { overflow: 'hidden' },
           ]}
-          onPress={
-            onPress
-              ? () => {
-                  HapticsEngine.selection();
-                  onPress();
-                }
-              : undefined
-          }
+          onPress={onPress}
           onPressIn={press.onPressIn}
           onPressOut={press.onPressOut}
           disabled={disabled || loading}
@@ -174,7 +162,7 @@ export function Button({
               </AppText>
             </>
           )}
-        </Pressable>
+        </HapticPressable>
       </Animated.View>
     </View>
   );

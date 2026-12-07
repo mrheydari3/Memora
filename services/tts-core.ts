@@ -184,8 +184,9 @@ export function createTtsController({
     });
   };
 
+  // Opt-in, not opt-out: an absent preference is as silent as an off one.
   const checkEnabled = (): TtsResult | null =>
-    getSettings().ttsEnabled === false ? disabledResult() : null;
+    getSettings().ttsEnabled === true ? null : disabledResult();
 
   const speak = async (request: TtsSpeakRequest): Promise<TtsResult> => {
     const blocked = checkEnabled();

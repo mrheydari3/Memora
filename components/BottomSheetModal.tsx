@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import type { LayoutChangeEvent, ScrollViewProps, ViewStyle } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useViewportInsets } from '../hooks/useViewportInsets';
 import { TABLET_MIN_WIDTH } from '../hooks/useResponsive';
 import { AppText } from './AppText';
 import { IconButton } from './IconButton';
@@ -241,7 +241,7 @@ export function BottomSheetModal({
   const { mounted, value } = usePresence(visible, { duration: motion.base });
   const { largeText } = useTextScale();
   const { height: measuredHeight, width: measuredWidth } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+  const viewport = useViewportInsets();
   const isTablet = tabletLayout && measuredWidth >= TABLET_MIN_WIDTH;
 
   // One soft tick when a sheet surfaces and one when it is dismissed. The
@@ -426,7 +426,7 @@ export function BottomSheetModal({
             minHeight: 0,
             paddingBottom: Math.max(
               compact ? 20 : 32,
-              insets.bottom + (compact ? 12 : 16)
+              viewport.bottom + (compact ? 12 : 16)
             ),
           }}
         >

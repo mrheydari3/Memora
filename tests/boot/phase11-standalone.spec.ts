@@ -17,8 +17,10 @@ import { seedV4, waitForLaunch } from '../e2e/v4';
  * then reports the standalone media query). A headless CI runner cannot open
  * one, so there the same signal is delivered through the media query the app
  * reads (`services/install.ts`) and `real` records which path ran. What neither
- * path can supply is iOS itself: the notch and home-indicator insets, WebKit's
- * compositing, and the status-bar overlay. See the report for that limit.
+ * path can supply is iOS itself: WebKit's compositing, the status-bar paint and
+ * the home indicator. The insets those paint over are supplied separately, by
+ * `stubStandaloneInsets`, which is the same value the platform gives the app.
+ * See the report for that limit.
  */
 
 const PORT = Number(process.env.STANDALONE_PORT ?? '3113');
@@ -93,6 +95,124 @@ async function openStandalone(base: string): Promise<StandaloneWindow> {
 async function closeStandalone(app: StandaloneWindow): Promise<void> {
   await app.context.close();
   rmSync(app.dir, { recursive: true, force: true });
+}
+
+/**
+ * The two numbers an installed iOS window supplies and a browser tab does not.
+ *
+ * Playwright cannot put a page into iOS's `display-mode: standalone` and it
+ * cannot paint iOS's status-bar overlay. What it can do is supply the only
+ * value the display mode changes for this app: the platform's
+ * `env(safe-area-inset-*)`. `react-native-safe-area-context` reads those from a
+ * fixed probe element it appends to the body, so overriding that element's
+ * computed padding is the same input the OS hands it on a 15 Pro in a
+ * home-screen window (top 59, bottom 34). This proves geometry, not pixels: the
+ * overlay itself, and WebKit's compositing, still need the device.
+ */
+const STANDALONE_INSETS = { top: 59, bottom: 34 };
+
+function stubStandaloneInsets(insets: { top: number; bottom: number }): void {
+  const original = window.getComputedStyle.bind(window);
+  window.getComputedStyle = function (element: Element, pseudo?: string | null) {
+    const computed = original(element, pseudo);
+    if (
+      element instanceof HTMLElement &&
+      element.style.position === 'fixed' &&
+      element.style.zIndex === '-1'
+    ) {
+      return new Proxy(computed, {
+        get(target, property: string | symbol) {
+          if (property === 'paddingTop') return `${insets.top}px`;
+          if (property === 'paddingBottom') return `${insets.bottom}px`;
+          if (property === 'paddingLeft' || property === 'paddingRight') return '0px';
+          const value = Reflect.get(target, property);
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+      }) as CSSStyleDeclaration;
+    }
+    return computed;
+  };
+}
+
+type InsetGeometry = {
+  /** How many `env(safe-area-inset-*)` probes the app mounted. */
+  probes: number;
+  barTop: number | null;
+  markTop: number | null;
+  /** Distance from the dock's bottom edge to the bottom of the window. */
+  dockGap: number | null;
+  /** The body's bottom clearance, the pad the last row scrolls above. */
+  paddingBottom: string | null;
+};
+
+function measureInsetGeometry(): InsetGeometry {
+  const round = (element: Element | null | undefined, edge: 'top' | 'bottom') => {
+    if (!element) return null;
+    const rect = element.getBoundingClientRect();
+    return Math.round(edge === 'top' ? rect.top : window.innerHeight - rect.bottom);
+  };
+  const bar = document.querySelector('[data-testid="page-header-bar"]');
+  const mark = document.querySelector('[data-testid="brand-mark"]');
+  const dock = document.querySelector('[role="tablist"]');
+  const column = document.querySelector('[data-testid="screen-scroll"]')?.firstElementChild ?? null;
+  return {
+    probes: document.querySelectorAll('body > div[style*="z-index: -1"]').length,
+    barTop: round(bar, 'top'),
+    markTop: round(mark, 'top'),
+    dockGap: round(dock, 'bottom'),
+    paddingBottom: column ? getComputedStyle(column).paddingBottom : null,
+  };
+}
+
+/** One fresh window, with the platform insets this test wants it to report. */
+async function openWithInsets(
+  base: string,
+  insets: { top: number; bottom: number } | null
+): Promise<{ context: BrowserContext; page: Page; dir: string }> {
+  const dir = mkdtempSync(join(tmpdir(), 'memora-insets-'));
+  const context = await chromium.launchPersistentContext(dir, {
+    headless: true,
+    viewport: PHONE,
+  });
+  if (insets) await context.addInitScript(stubStandaloneInsets, insets);
+  const page = context.pages()[0] ?? (await context.newPage());
+  await page.goto(`${base}/home`, { waitUntil: 'domcontentloaded' });
+  await waitForLaunch(page);
+  return { context, page, dir };
+}
+
+/**
+ * A window shaped like the installed one Hadi's screenshot measures: the layout
+ * viewport stops short of the physical screen, and the platform reports no
+ * `env()` insets at all.
+ *
+ * Playwright can shape the viewport/screen pair, which is exactly the input
+ * WebKit's installed-window bugs supply. 301994 reports a zero top inset while
+ * an opaque status bar covers the page's first band; 313800 reserves a
+ * status-bar-sized band at the bottom that no page pixel can reach. The
+ * screenshot measured both — a 793pt page in an 852pt screen, zero insets — and
+ * this is that box.
+ */
+async function openShapedWindow(
+  base: string,
+  shape: {
+    viewportHeight: number;
+    screenHeight: number;
+    insets: { top: number; bottom: number } | null;
+  }
+): Promise<{ context: BrowserContext; page: Page; dir: string }> {
+  const dir = mkdtempSync(join(tmpdir(), 'memora-band-'));
+  const context = await chromium.launchPersistentContext(dir, {
+    headless: true,
+    viewport: { width: PHONE.width, height: shape.viewportHeight },
+    screen: { width: PHONE.width, height: shape.screenHeight },
+  });
+  await context.addInitScript(stubStandalone);
+  if (shape.insets) await context.addInitScript(stubStandaloneInsets, shape.insets);
+  const page = context.pages()[0] ?? (await context.newPage());
+  await page.goto(`${base}/home`, { waitUntil: 'domcontentloaded' });
+  await waitForLaunch(page);
+  return { context, page, dir };
 }
 
 /** Run one route and leave its scroll body at the true maximum. */
@@ -194,6 +314,173 @@ test.describe('a standalone app window', () => {
       ).toBeGreaterThanOrEqual(8);
     }
   });
+
+  /**
+   * The installed window runs under the status bar and the home indicator; a
+   * Safari tab does not. Both bugs Hadi reported from the home-screen copy — a
+   * header he could not see and a dock that read short — are one missing number:
+   * expo-router's web provider hands the shell ZERO_INSETS, so `Screen`'s top
+   * padding, the dock's bottom offset and the clearance under the last row were
+   * all zero, and the 64px band was painted behind the clock, the Dynamic
+   * Island and the battery.
+   */
+  test('the app bar and dock follow the inset a standalone window supplies', async () => {
+    const installed = await openWithInsets(base, STANDALONE_INSETS);
+    try {
+      // The provider measures in an effect, one frame after mount.
+      await expect
+        .poll(async () => (await installed.page.evaluate(measureInsetGeometry)).barTop, {
+          timeout: 15_000,
+        })
+        .toBe(STANDALONE_INSETS.top);
+      const measured = await installed.page.evaluate(measureInsetGeometry);
+
+      expect(
+        measured.probes,
+        'the shell mounted no env(safe-area-inset-*) probe: it is reading constant zero insets, so the bar sits under the status bar'
+      ).toBeGreaterThan(0);
+      expect(measured.barTop, 'the bar must start below the status-bar inset').toBe(
+        STANDALONE_INSETS.top
+      );
+      expect(
+        measured.markTop,
+        'the brand mark must clear the status-bar inset, not sit behind the clock'
+      ).toBeGreaterThanOrEqual(STANDALONE_INSETS.top);
+      expect(measured.dockGap, 'the dock must float the home-indicator inset off the edge').toBe(
+        STANDALONE_INSETS.bottom
+      );
+      // 68px dock + 34px inset + 20px screen pad, the shell's own clearance.
+      expect(measured.paddingBottom).toBe('122px');
+    } finally {
+      await installed.context.close();
+      rmSync(installed.dir, { recursive: true, force: true });
+    }
+  });
+
+  /**
+   * The band the screenshot measured: the page is 54pt shorter than the screen
+   * and every inset reads 0. Nothing may invent a top inset from that band, and
+   * the dock must float its own gap above the edge the page actually has.
+   */
+  test('a reserved band is not paid twice: the dock sits on the page’s own edge', async () => {
+    const shaped = await openShapedWindow(base, {
+      viewportHeight: 790,
+      screenHeight: 844,
+      insets: null,
+    });
+    try {
+      const box = await shaped.page.evaluate(() => ({
+        layout: window.innerHeight,
+        screen: window.screen.height,
+        root: document.documentElement.clientHeight,
+        rootBox: Math.round(
+          (document.querySelector('#root') as HTMLElement | null)?.getBoundingClientRect().height ??
+            -1
+        ),
+      }));
+      expect(box.screen - box.layout, 'the window must reserve a band').toBe(54);
+      // One sizing mechanism: the root box is the layout viewport itself, which
+      // only `height: 100%` gives. `vh`/`dvh`/`-webkit-fill-available` all have
+      // to resolve to that same box, and per 254868 the last two subtract the
+      // inset instead, which is a second, worse answer to the same question.
+      expect(box.root, 'the document root must be the layout viewport').toBe(box.layout);
+      expect(box.rootBox, 'the app root must fill the layout viewport').toBe(box.layout);
+
+      const measured = await shaped.page.evaluate(measureInsetGeometry);
+      expect(measured.barTop, 'a zero top inset keeps the bar at y=0').toBe(0);
+      expect(
+        measured.dockGap,
+        'the dock floats the design gap off the page’s own edge, not off the unreachable band'
+      ).toBe(12);
+      expect(measured.paddingBottom).toBe('112px');
+    } finally {
+      await shaped.context.close();
+      rmSync(shaped.dir, { recursive: true, force: true });
+    }
+  });
+
+  /**
+   * The same window, but reporting its insets too. The reserved band already
+   * covers the home indicator, so the dock must not float both.
+   */
+  test('a reported inset the viewport already excluded is not added again', async () => {
+    const shaped = await openShapedWindow(base, {
+      viewportHeight: 790,
+      screenHeight: 844,
+      insets: { top: 59, bottom: 34 },
+    });
+    try {
+      await expect
+        .poll(async () => (await shaped.page.evaluate(measureInsetGeometry)).barTop, {
+          timeout: 15_000,
+        })
+        .toBe(59);
+      const measured = await shaped.page.evaluate(measureInsetGeometry);
+      expect(
+        measured.dockGap,
+        'the 54px band already covers the 34px home indicator, so the dock keeps its 12px float'
+      ).toBe(12);
+      expect(measured.paddingBottom).toBe('112px');
+    } finally {
+      await shaped.context.close();
+      rmSync(shaped.dir, { recursive: true, force: true });
+    }
+  });
+
+  /**
+   * The window the 19:42 screenshot measures, now that the status bar is the
+   * platform's own region: 793pt of page on an 852pt screen, with 59 reported
+   * at the top and nothing at the bottom. The band is exactly the top inset the
+   * same window honours, so the two numbers are one measurement, not two
+   * defects: the bar starts at 59 and the dock keeps its 12px float off the
+   * page's edge instead of paying that 59 again. No element can end lower —
+   * the document root is the layout viewport — so this is the whole of what the
+   * shell controls in this shape.
+   */
+  test('the installed window’s own box keeps the bar under the status bar and the dock on the page edge', async () => {
+    const shaped = await openShapedWindow(base, {
+      viewportHeight: 793,
+      screenHeight: 852,
+      insets: { top: 59, bottom: 0 },
+    });
+    try {
+      await expect
+        .poll(async () => (await shaped.page.evaluate(measureInsetGeometry)).barTop, {
+          timeout: 15_000,
+        })
+        .toBe(59);
+      const box = await shaped.page.evaluate(() => ({
+        layout: window.innerHeight,
+        screen: window.screen.height,
+        root: document.documentElement.clientHeight,
+      }));
+      expect(box.screen - box.layout, 'the band is the status bar’s own height').toBe(59);
+      expect(box.root, 'the document root is the short layout viewport').toBe(box.layout);
+
+      const measured = await shaped.page.evaluate(measureInsetGeometry);
+      expect(
+        measured.dockGap,
+        'the band already holds the dock off the screen edge, so only the design float is paid'
+      ).toBe(12);
+      expect(measured.paddingBottom).toBe('112px');
+    } finally {
+      await shaped.context.close();
+      rmSync(shaped.dir, { recursive: true, force: true });
+    }
+  });
+
+  test('a browser tab keeps the approved geometry at zero insets', async () => {
+    const tab = await openWithInsets(base, null);
+    try {
+      const measured = await tab.page.evaluate(measureInsetGeometry);
+      expect(measured.barTop, 'a tab has no status-bar inset, so the bar is welded to y=0').toBe(0);
+      expect(measured.dockGap, 'a tab floats the dock its usual 12px').toBe(12);
+      expect(measured.paddingBottom).toBe('112px');
+    } finally {
+      await tab.context.close();
+      rmSync(tab.dir, { recursive: true, force: true });
+    }
+  });
 });
 
 test('the greeting names the lesson level, not the stored preference', async () => {
@@ -207,7 +494,14 @@ test('the greeting names the lesson level, not the stored preference', async () 
     await page.goto(`${base}/home`, { waitUntil: 'domcontentloaded' });
     await waitForLaunch(page);
 
-    const greeting = page.locator('[data-testid="screen-body"]').getByText(/Good (morning|afternoon|evening)/).first();
+    // Before 05:00 the app says "Still up?" instead of a part of the day, so a
+    // location that only knows the three daytime greetings fails the whole
+    // suite for anyone running it after midnight. This is about the level name
+    // that follows the greeting, not about the hour.
+    const greeting = page
+      .locator('[data-testid="screen-body"]')
+      .getByText(/Good (morning|afternoon|evening)|Still up\?/)
+      .first();
     await expect(greeting).toContainText('A1 Beginner');
     await expect(greeting).not.toContainText('C1');
 

@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useViewportInsets } from '../hooks/useViewportInsets';
 import { Surface } from './v3/Surface';
 import { FloatingHeader } from './v3/FloatingHeader';
 import {
@@ -55,7 +55,7 @@ export function launchVariant(pathname: string): LaunchVariant {
  * layout jump.
  */
 export function LaunchSkeleton({ pathname = '/' }: { pathname?: string }) {
-  const insets = useSafeAreaInsets();
+  const viewport = useViewportInsets();
   const variant = launchVariant(pathname);
   const tabRoute =
     variant === 'home' ||
@@ -65,7 +65,7 @@ export function LaunchSkeleton({ pathname = '/' }: { pathname?: string }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background, overflow: 'hidden' }}>
-      <View style={{ paddingTop: insets.top, backgroundColor: colors.background }}>
+      <View style={{ paddingTop: viewport.top, backgroundColor: colors.background }}>
         <LaunchTopBar variant={variant} />
       </View>
 
@@ -73,7 +73,7 @@ export function LaunchSkeleton({ pathname = '/' }: { pathname?: string }) {
         <LaunchBody variant={variant} />
       </View>
 
-      {tabRoute && <LaunchDock bottom={Math.max(insets.bottom, v3.appBar.floatGap)} />}
+      {tabRoute && <LaunchDock bottom={Math.max(viewport.bottom, v3.appBar.floatGap)} />}
     </View>
   );
 }

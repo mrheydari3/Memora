@@ -4,18 +4,26 @@ import * as repo from '../data/repository';
 import { createSerialQueue } from '../services/storage/serialQueue';
 import { writeSettingsMerged } from '../services/storage/settingsMerge';
 
-/** What a fresh install starts with, and what Developer restore returns to. */
+/**
+ * What a fresh install starts with, and what Developer restore returns to.
+ *
+ * Memora is silent until the learner asks for sound: answering a card plays no
+ * cue, and nothing speaks a word aloud. Both are one switch away in Settings —
+ * `soundEnabled` for the answer cues and `ttsEnabled` for speech — and these
+ * defaults are also what a stored profile lacking the fields resolves to, so an
+ * install that predates an opt-in never starts talking on its own.
+ */
 export const defaultSettings: Settings = {
-  ttsEnabled: true,
+  ttsEnabled: false,
   ttsReadWholeCard: false,
-  ttsAutoPlay: true,
+  ttsAutoPlay: false,
   // The shipped course is English → Persian, so a new install reads the front
   // in English and the back in the language it is actually written in.
   ttsFrontVoiceLang: 'en-US',
   ttsBackVoiceLang: 'fa-IR',
   offlineCacheEnabled: false,
   pwaInstalled: false,
-  soundEnabled: true,
+  soundEnabled: false,
   hapticsEnabled: true,
   librarySort: 'manual',
 };

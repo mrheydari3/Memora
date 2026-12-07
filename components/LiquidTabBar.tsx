@@ -21,8 +21,10 @@ import {
 } from '../motion';
 import { useRtl } from '../services/direction';
 import { HapticsEngine } from '../services/haptics';
+import { HapticPressable } from './haptics/HapticPressable';
 import { useTextScale } from '../hooks/useTextScale';
 import { useResponsive } from '../hooks/useResponsive';
+import { useViewportInsets } from '../hooks/useViewportInsets';
 
 type TabBarState = {
   index: number;
@@ -99,9 +101,12 @@ function TabItem({
   const webFocusProps: object = Platform.OS === 'web' ? { tabIndex: 0 } : {};
 
   return (
-    <Pressable
+    <HapticPressable
       {...webFocusProps}
       ref={buttonRef}
+      // Re-pressing the tab you are already on is not a navigation, so it must
+      // not ask the engine for a navigation cue — exactly as before.
+      haptic={focused ? null : 'navigation'}
       onPress={onPress}
       onLayout={(event: LayoutChangeEvent) => {
         const { x, width } = event.nativeEvent.layout;
@@ -147,7 +152,7 @@ function TabItem({
           </AppText>
         ) : null}
       </View>
-    </Pressable>
+    </HapticPressable>
   );
 }
 
@@ -169,7 +174,10 @@ function TabItem({
  * over it, and in a right-to-left document (where the row mirrors) the lens is
  * still on the selected tab instead of on the opposite side of the bar.
  */
-export function LiquidTabBar({ state, descriptors, navigateToTab, insets }: LiquidTabBarProps) {
+export function LiquidTabBar({ state, descriptors, navigateToTab }: LiquidTabBarProps) {
+  // The navigator's own inset is the platform's report; the viewport model is
+  // the one that knows whether the layout viewport already excludes that band.
+  const viewport = useViewportInsets();
   const count = state.routes.length;
   const rtl = useRtl();
   const { width: viewportWidth, phone } = useResponsive();
@@ -538,7 +546,7 @@ export function LiquidTabBar({ state, descriptors, navigateToTab, insets }: Liqu
   return (
     <Animated.View
       pointerEvents="box-none"
-      style={[styles.dock, { bottom: Math.max(insets.bottom, v3.appBar.floatGap) }, dockStyle]}
+      style={[styles.dock, { bottom: Math.max(viewport.bottom, v3.appBar.floatGap) }, dockStyle]}
     >
       <View
         ref={(node) => {
@@ -606,9 +614,10 @@ export function LiquidTabBar({ state, descriptors, navigateToTab, insets }: Liqu
                 }}
                 onMeasure={(slot) => reportSlot(index, slot)}
                 iconOnly={iconOnly}
+                // The tick is the tab's own intent, fired once by the shared
+                // press layer; the parent only decides whether to navigate.
                 onPress={() => {
                   if (dragging.current || index === state.index) return;
-                  HapticsEngine.navigation();
                   navigateToTab(route.key);
                 }}
               />

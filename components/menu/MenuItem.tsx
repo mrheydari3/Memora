@@ -1,12 +1,13 @@
 import { useId, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import type { Pressable } from 'react-native';
 import type { AccessibilityState, ViewStyle } from 'react-native';
 import { MaterialIcons } from '../Icon';
 import { AppText } from '../AppText';
 import { useMenuContext } from './MenuContext';
 import type { AnchorRect, IconName, WebFocusable } from './types';
 import { colors, fills, heights, iconSize, menu, radii } from '../../theme/tokens';
-import { HapticsEngine } from '../../services/haptics';
+import { HapticPressable } from '../haptics/HapticPressable';
 import { useTextScale } from '../../hooks/useTextScale';
 
 /** The host node exposes these on web; text files stay free of DOM types. */
@@ -116,14 +117,14 @@ export function MenuItem({
     finish({ x: 0, y: 0, width: 0, height: 0 });
   };
 
+  // The tick belongs to the row's own press intent, so the shared press layer
+  // owns it: opening a submenu is an overlay cue, everything else a selection.
   const activate = () => {
     if (disabled) return;
     if (hasSubmenu) {
-      HapticsEngine.modalOpen();
       openSubmenu();
       return;
     }
-    HapticsEngine.selection();
     if (!keepOpen) menuContext.closeAll();
     onPress?.();
   };
@@ -156,9 +157,10 @@ export function MenuItem({
 
   return (
     <View ref={itemRef} collapsable={false} style={{ width: '100%' }}>
-      <Pressable
+      <HapticPressable
         ref={pressableRef}
         testID={testID}
+        haptic={hasSubmenu ? 'modalOpen' : 'selection'}
         // `menuitemradio` is a valid ARIA role but is not in React Native's
         // Role union; a web spread keeps the DOM semantic without a cast in
         // every call site.
@@ -224,8 +226,8 @@ export function MenuItem({
             <MaterialIcons name="check" size={iconSize.lg} color={colors.primary} />
           ) : hasSubmenu ? (
             <MaterialIcons name="chevron-right" size={iconSize.md} color={colors.outline} />
-          ) : null)}
-      </Pressable>
+          ) : null        )}
+      </HapticPressable>
     </View>
   );
 }

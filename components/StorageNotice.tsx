@@ -6,7 +6,7 @@
  * pointer events, and disappears on the first successful save.
  */
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useViewportInsets } from '../hooks/useViewportInsets';
 import { AppText } from './AppText';
 import { MaterialIcons } from './Icon';
 import { useLearningStore } from '../store/useLearningStore';
@@ -15,7 +15,7 @@ import { colors, heights, iconSize, radii, spacing } from '../theme/tokens';
 export function StorageNotice() {
   const saveNotice = useLearningStore((store) => store.saveNotice);
   const engineIssue = useLearningStore((store) => store.engineIssue);
-  const insets = useSafeAreaInsets();
+  const viewport = useViewportInsets();
   // A scheduler that could not load is louder than a save notice: it is why a
   // due date is not moving, so it takes the row while it lasts.
   const notice = engineIssue
@@ -35,7 +35,7 @@ export function StorageNotice() {
       pointerEvents="none"
       style={{
         position: 'absolute',
-        top: insets.top + heights.appbar + spacing.row,
+        top: viewport.top + heights.appbar + spacing.row,
         left: spacing.screen,
         right: spacing.screen,
         zIndex: 100,
