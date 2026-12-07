@@ -229,6 +229,11 @@ export type DeactivationOutcome =
 export async function deactivateStoredEngine(input: {
   storage: LearningStorage;
   now?: Date;
+  /**
+   * Persist the learner's choice so launch does not migrate the library again.
+   * True for the Settings control; false for an automatic rollback.
+   */
+  recordOptOut?: boolean;
 }): Promise<DeactivationOutcome> {
   const root = await readStoredV4Root(input.storage);
   if (!root) return { status: 'not-active' };
@@ -257,7 +262,11 @@ export async function deactivateStoredEngine(input: {
     ? (state.ledger ?? []).filter((row) => row.kind === 'answer' && Date.parse(row.at) >= since).length
     : 0;
 
-  const undone = await undoEngineMigration({ storage: input.storage, now: input.now });
+  const undone = await undoEngineMigration({
+    storage: input.storage,
+    now: input.now,
+    recordOptOut: input.recordOptOut ?? true,
+  });
   if (undone.status === 'undone') {
     let restored: AppState | null = null;
     try {
@@ -600,7 +609,7 @@ export async function activateStoredEngineAllOrNothing(input: {
     // exact split the plan forbids; restore the copy from before the switch
     // rather than calling it active.
     if (counts.legacy > 0) {
-      const undo = await deactivateStoredEngine({ storage: input.storage });
+      const undo = await deactivateStoredEngine({ storage: input.storage, recordOptOut: false });
       const restored = undo.status === 'deactivated';
       return {
         status: 'rolled-back',

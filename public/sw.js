@@ -424,6 +424,21 @@ function plainOffline() {
   });
 }
 
+/**
+ * A URL the app itself answers with its one document: an SPA route, not a file.
+ *
+ * Expo Router moves the browser to /home, /review, /settings and so on, and all
+ * of them are rendered by the same shell. Only checking `/` and `/index.html`
+ * meant a reload of any in-app route offline fell through to the fallback even
+ * though the shell, and every bundle it needs, was cached.
+ */
+function isAppDocumentPath(pathname) {
+  const path = pathname.replace(/\/+$/, '');
+  if (path === '' || path === '/index.html') return true;
+  const last = path.slice(path.lastIndexOf('/') + 1);
+  return last.length > 0 && !last.includes('.');
+}
+
 async function cacheFor(request, response) {
   if (!isStorable(response)) return;
   if (request.headers.get('range')) return;
@@ -467,7 +482,7 @@ async function handleRequest(request, event) {
   }
 
   if (navigation) {
-    if (url.pathname === '/' || url.pathname === '/index.html') {
+    if (isAppDocumentPath(url.pathname)) {
       const shell = await caches.open(SHELL_CACHE);
       const document = await shell.match('/');
       if (document) return document;

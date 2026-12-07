@@ -50,8 +50,9 @@ Two deliberate deferrals:
   library. The copy the move relies on holds no running session (the recovery
   contract), so restoring it mid-session would drop the learner's place. The move
   waits for the next launch without one.
-- **Nothing stored yet.** An empty library gets the marker written directly: the
-  first answer schedules on FSRS-7 from the start.
+- **Nothing stored yet.** An empty library needs no launch write: it is FSRS-7 by
+  default, the scheduler loads when the first session starts, and the marker is
+  written with the first saved answer.
 
 Deactivation still exists and is still honest about what it is: Settings →
 Memory engine → **Return to the previous scheduler** restores the copy saved

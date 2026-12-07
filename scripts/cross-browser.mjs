@@ -1,7 +1,7 @@
 /**
  * Cross-browser audit — the same assertions in Chromium and WebKit.
  *
- *   node scripts/cross-browser.mjs                 # all engines
+ *   node scripts/cross-browser.mjs                 # both engines
  *   node scripts/cross-browser.mjs --engine=webkit # one engine
  *
  * Per engine and route it measures:

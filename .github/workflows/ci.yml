@@ -305,9 +305,9 @@ jobs:
           done
           echo "dist server did not answer" >&2
           exit 1
-      # Every engine, both widths, the twelve routes that carry the product;
-      # axe, overflow, tap targets, focus rings, text zoom and console errors.
-      # Exit code 1 on any violation.
+      # Chromium and WebKit, both widths, the twelve routes that carry the
+      # product; axe, overflow, tap targets, focus rings, text zoom and console
+      # errors. Exit code 1 on any violation.
       - name: cross-browser audit
         env:
           BASE_URL: http://127.0.0.1:3107

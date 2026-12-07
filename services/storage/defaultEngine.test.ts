@@ -12,7 +12,17 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ensureDefaultEngine } from './engineDefault';
+import { defaultEngineMarker, ensureDefaultEngine } from './engineDefault';
+import { deactivateStoredEngine } from './engineActivation';
+import { bootEngine } from '../memory-engin/bootstrap';
+import {
+  installSchedulingEngine,
+  isActivated,
+  isNewLibrary,
+  scheduleAnswer,
+  schedulingModeFor,
+} from '../memory-engin/live';
+import { initialAppState } from './learning';
 import { V4_ROOT_KEY } from './migrate';
 import { hydrateLearningState, type LearningStorage } from './persistence';
 import { buildFixture, type FixtureId } from '../../tests/memory-engin/fixtures';
@@ -115,7 +125,7 @@ test('a library with no room is left exactly as it was, and says the bytes', asy
   }
 });
 
-test('an empty library is marked, so the first answer schedules on FSRS-7', async (t) => {
+test('an empty stored library is left untouched and stays on the default scheduler', async (t) => {
   const storage = await load('F1', false);
   let state = await hydrate(storage);
   state = { ...state, memory: {}, reviews: [], ledger: [], session: null };
@@ -126,8 +136,80 @@ test('an empty library is marked, so the first answer schedules on FSRS-7', asyn
   assert.equal(saved.ok, true, JSON.stringify(saved));
 
   const outcome = await ensureDefaultEngine({ storage, now: NOW });
-  assert.equal(outcome.status, 'activated', JSON.stringify(outcome));
-  t.diagnostic(`empty library marked: ${outcome.status}`);
+  assert.equal(outcome.status, 'nothing-stored', JSON.stringify(outcome));
+  t.diagnostic(`empty library: ${outcome.status}`);
   const after = await hydrate(storage);
-  assert.equal(after.engine?.id, 'FSRS-7');
+  assert.equal(after.engine?.id, undefined, 'launch writes no marker for a library with no word');
+  assert.equal(isNewLibrary(after), true);
+});
+
+test('a brand-new install schedules its first card on FSRS-7', async (t) => {
+  // The regression: a new origin has no root at launch, so `nothing-stored`
+  // returned before any marker existed. The first session recorded FSRS-6 state
+  // with `model: null`, and only the *second* launch moved it. Launch now writes
+  // nothing — there is nothing to move — but the empty library is FSRS-7 by
+  // default, and the marker lands with the answer that records the first word.
+  const storage = new MemoryStorage();
+  const outcome = await ensureDefaultEngine({ storage, now: NOW });
+  assert.equal(outcome.status, 'nothing-stored', JSON.stringify(outcome));
+  assert.equal(storage.map.size, 0, 'launch writes nothing for a library with no words');
+  t.diagnostic(`fresh install at launch: ${outcome.status}, nothing written`);
+
+  const fresh = initialAppState(NOW);
+  assert.equal(isNewLibrary(fresh), true);
+  assert.equal(schedulingModeFor(fresh, undefined), 'fsrs-7');
+
+  const boot = await bootEngine();
+  assert.equal(boot.ok, true);
+  if (!boot.ok) return;
+  installSchedulingEngine(boot.engine);
+  try {
+    const answer = scheduleAnswer({
+      state: fresh,
+      wordId: 'en-a1-0001',
+      memory: undefined,
+      rating: 3,
+      now: NOW,
+    });
+    assert.equal(answer.ok, true);
+    if (!answer.ok) return;
+    assert.equal(answer.mode, 'fsrs-7', 'the very first answer is scheduled by FSRS-7');
+    assert.equal(answer.memory.model?.model, 'FSRS-7');
+
+    // The store writes the marker with that first answer; the next launch reads
+    // the library as activated rather than new.
+    const saved = {
+      ...fresh,
+      engine: defaultEngineMarker(boot.engine, NOW),
+      memory: { 'en-a1-0001': answer.memory },
+    };
+    assert.equal(isActivated(saved), true);
+    assert.equal(isNewLibrary(saved), false);
+    assert.equal(schedulingModeFor(saved, saved.memory['en-a1-0001']), 'fsrs-7');
+  } finally {
+    installSchedulingEngine(null);
+  }
+});
+
+test('returning to the previous scheduler survives the next launch', async (t) => {
+  const storage = await load('F3');
+  assert.equal((await ensureDefaultEngine({ storage, now: NOW })).status, 'activated');
+
+  const returned = await deactivateStoredEngine({ storage, now: NOW });
+  assert.equal(returned.status, 'deactivated', JSON.stringify(returned));
+  const afterReturn = await hydrate(storage);
+  assert.equal(afterReturn.engine, undefined, 'the marker is gone');
+  assert.ok(afterReturn.engineOptOut?.at, 'the learner’s choice is stored');
+
+  const digest = storage.digest();
+  const relaunch = await ensureDefaultEngine({ storage, now: NOW });
+  assert.equal(relaunch.status, 'opted-out', JSON.stringify(relaunch));
+  assert.equal(storage.digest(), digest, 'launch writes nothing for an opt-out');
+
+  const after = await hydrate(storage);
+  assert.equal(after.engine, undefined, 'no forced re-migration');
+  for (const record of Object.values(after.memory)) {
+    assert.equal(record.stabilityFast, undefined, 'no word is put back on FSRS-7');
+  }
+  t.diagnostic(`opt-out honoured at launch: ${relaunch.status}`);
 });

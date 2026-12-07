@@ -21,13 +21,17 @@ Measured on the 4.0 tree:
 | Gate | Command | Result |
 | --- | --- | ---: |
 | Types | `npx tsc --noEmit` | 0 errors |
-| Unit/domain | `npm test` | 377 passing |
-| Surfaces | `npm run test:surfaces` | 54 surfaces / 22 routes |
-| Browser | `npm run test:e2e` | 121/121 |
-| Production boot + flow | `npm run test:boot` | 18/18 |
+| Unit/domain | `npm test` | 604 passing (+ 3 service-worker) |
+| Surfaces | `npm run test:surfaces` | 56 surfaces / 24 routes |
+| Fixtures | `npm run test:fixtures` | 13 passing |
+| Engine suite | `npm run test:engine` | 169 passing |
+| Browser | `npm run test:e2e` | 194 passing (dev server) |
+| Browser (export) | `npm run test:e2e` on `dist/` | 178 passed, 10 skipped |
+| Production boot + flow | `npm run test:boot` | 34 passing |
 | Export | `npm run build:web` | exit 0 |
-| Design tokens | `npm run check:design` | clean (62 files) |
+| Design tokens | `npm run check:design` | clean (72 files) |
 | Chromium / WebKit smoke | cross-browser config | 26/26 (shell + statistics) |
+| Cross-browser audit | `node scripts/cross-browser.mjs` | Chromium + WebKit, 24 route-widths each: 0 axe, 0 tiny targets, 0 overflow, 0 focus misses, 0 console errors |
 
 `test:e2e` starts Expo on `http://localhost:8081` when `BASE_URL` is unset and
 reuses an already-running server. In CI, set `BASE_URL` to the reserved preview
@@ -53,7 +57,9 @@ The ones that protect this release:
 | Suite | Covers |
 | --- | --- |
 | `services/engines/session.test.ts` | fixed denominator, double-answer rejection, practice non-scheduling, reveal-before-rate, undo, reload/resume, matching and Results |
-| `services/engines/memory.test.ts` | FSRS 0.90/`1m`+`10m` preset, previews against actual grades, New first intervals, overdue retention, corrupt-record sanitisation |
+| `services/engines/memory.test.ts` | the FSRS-6 record path: 0.90/`1m`+`10m` preset, previews against actual grades, New first intervals, overdue retention, corrupt-record sanitisation |
+| `tests/memory-engin/*.test.ts` | the FSRS-7 scheduler: adapter, replay migration, ledger, mastery, partition, policy and projections |
+| `services/storage/defaultEngine.test.ts` | FSRS-7 is the default: a stored library moves at launch, a second launch is a no-op, a refusal writes nothing, a brand-new install schedules its first card on FSRS-7 and writes the marker with that answer, and an explicit return survives the next launch |
 | `services/engines/persian.test.ts` | Arabic/Persian letter, ZWNJ, tatweel, digit and diacritic pairs; genuinely different words stay different |
 | `services/engines/curriculum.test.ts` | 6,080 words, 508 lessons, 130 units, unique ids, valid lesson/unit links |
 | `services/engines/insights.test.ts` | overview, level progress, forecast and derived values |
@@ -86,7 +92,7 @@ npm run test:surfaces   # tests/ui/route-parity.test.ts
 npm run test:fixtures   # tests/ui/fixtures.test.ts
 ```
 
-`test:surfaces` asserts the manifest has **54 surfaces / 22 routes**, that every
+`test:surfaces` asserts the manifest has **56 surfaces / 24 routes**, that every
 surface points at a known route and that no removed `/deck`, `/study`, `/quiz`,
 `/discover`, `/library` shelf or `/streak` surface has returned.
 
@@ -118,12 +124,12 @@ Config:
 
 | Spec | Tests | Protects |
 | --- | ---: | --- |
-| `a11y.spec.ts` | 24 | axe on 18 routes, accessible names, selected states, 44px targets, keyboard focus ring, 200% text |
+| `a11y.spec.ts` | 58 | axe on 18 routes, accessible names, selected states, 44px targets, keyboard focus ring, 200% text |
 | `flows.spec.ts` | 6 | Home → review → Results, reload resume, lesson denominator, practice, dictionary persistence, quota-failure session completion |
 | `home-experience.spec.ts` | 10 | recommendation states and 320/1280 layout |
 | `shell.spec.ts` | 9 | five tabs, Settings drill-down, deep links, refresh, back, 1440 rail, drawn tab icons, dock width/height contract |
 | `tab-bar-gestures.spec.ts` | 5 | drag, cancel, release outside, RTL origin |
-| `phase13.spec.ts` | 3 | session-write/reload race and post-session state |
+| `phase13.spec.ts` | 7 | session-write/reload race and post-session state; one responsive test per width |
 | `quiz-result.spec.ts` | 3 | Results route, direct reload, empty state |
 | `statistics.spec.ts` | 4 | stored totals, post-session update, empty and responsive |
 | `skeleton.spec.ts` | 3 | launch skeleton variants, busy/decorative state and reduced motion |
@@ -132,12 +138,20 @@ Config:
 | `startup.spec.ts` | 2 | both stores hydrate before a route mounts; five cold-load progress routes |
 | `phase4.spec.ts` | 1 | day-level review allowance: 8 offered, 8 served, then the 20/20 limit panel |
 | `phase5.spec.ts` | 2 | 16 overdue plus 8 due today reads 24 on Home, Review and the Today forecast; lesson answers earn no scheduled-review figures |
-| `phase6.spec.ts` | 7 | v4 Settings ledger, persisted sound/TTS/whole-card/autoplay switches, Persian fallback, mute, autoplay-off silence, answer sounds and visible async failure |
+| `phase6.spec.ts` | 8 | v4 Settings ledger, persisted sound/TTS/whole-card/autoplay switches, Persian fallback, mute, autoplay-off silence, answer sounds and visible async failure |
 | `tts-iphone.spec.ts` | 4 | speech on an iPhone: the utterance is issued inside the tap, a paused engine is resumed first, the settings preview reads front then back, and a muted profile still says nothing — under a modelled WebKit speech engine |
 | `phase7.spec.ts` | 1 | a Metro preview removes a stale service worker and leaves no owned cache behind |
 | `phase8.spec.ts` | 15 | 22-route axe/44px at 390 and 1440, 320/200% first-paint text, history and cold deep links, sheet focus/Escape/restore, RTL isolation, reduced motion, safe-area meta and landscape, corrupt root, empty states and keyboard rings |
 | `phase9.spec.ts` | 1 | 1,000-word / 2,000-review history renders without rewriting it |
-| **Total** | **121** | |
+| `phase9-activation.spec.ts` | 5 | fresh install and stored library on FSRS-7, opt-out that survives reload, an incomplete switch, and the refusal copy |
+| `phase9-scale.spec.ts` | 3 | IndexedDB writes and reads back 10,000 / 50,000 / 100,000 records |
+| `phase9-storage.spec.ts` | 2 | chunks move to IndexedDB and read back after reload |
+| `haptics-lab.spec.ts` | 10 | the interaction lab: switch states, previews and persistence |
+| `haptics-preference.spec.ts` | 2 | the persisted haptics preference reaches the app |
+| `interaction-navigation.spec.ts` | 2 | interaction settings survive navigation and the shell keeps its destinations |
+| `practice-feedback.spec.ts` | 2 | the outcome is written in the option row; a wrong answer names the correct row |
+| `review-start.spec.ts` | 4 | closing a practice run unblocks Review, an older build's run cannot swallow it, lesson replacement asks first, and nothing due is said plainly |
+| **Total** | **194** | |
 
 `tests/e2e/v4.ts` is the only seeding helper. It writes a valid v4 root with
 reviewed/learning/due words so a test never depends on a previous test’s run.
@@ -146,16 +160,18 @@ scheduled-review figures.
 
 ### Production boot and offline
 
-`npm run test:boot` runs **18/18** against `dist/`. Besides the launch and deep
-link checks, it drives the real Settings → Offline switch, reloads while online,
-cold-loads under a browser offline context, opens a never-visited route (503),
-turns the cache off and checks registration/cache cleanup, bounds the runtime
-cache at 80 entries, checks stale/standalone/iOS install states, and runs a
-two-build waiting-update flow that removes the previous cache set. Its
+`npm run test:boot` runs **34 tests against `dist/`**. Besides the launch and
+deep link checks, it drives the real Settings → Offline switch, reloads while
+online, cold-loads under a browser offline context, reloads `/home`, `/review`
+and `/settings` from the cached shell with the network cut, checks that a non-app
+file URL still gets the honest 503, turns the cache off and checks
+registration/cache cleanup, bounds the runtime cache at 80 entries, checks
+stale/standalone/iOS install states, and runs a two-build waiting-update flow
+that removes the previous cache set. Its
 `production-flow.spec.ts` adds three tests against the export: fresh install,
 lesson/review/reload/Results/Statistics/Settings, a cold deep link and an offline
-cold load. The full 121-test suite remains the dev-server gate because two specs
-use the development-only hydration seam.
+cold load. The full 194-test suite remains the dev-server gate because a few
+specs use the development-only hydration seam and the dev-preview worker path.
 
 ### Practice modes
 
@@ -230,7 +246,7 @@ overlapping controls, undersized targets, and routes whose output is not
 scrollable. The final Phase Eight run was **528/528, 0 failures**; the JSON
 evidence is written under `audit/phase8/` (gitignored).
 
-`npm run check:design` checks the token boundary: **clean (62 files)**, zero
+`npm run check:design` checks the token boundary: **clean (72 files)**, zero
 violations. The former 45 route-level reports were fixed in the routes and v4
 primitives rather than allowlisted. The guard's §10 component exceptions remain limited to the
 documented shared focus/rim/sheet primitives; no route exception list exists.

@@ -257,6 +257,10 @@ export function planEngineMigration(
     ...state,
     memory,
     session,
+    // An explicit activation is the learner choosing FSRS-7 again, so the
+    // persisted opt-out no longer applies. `undefined` is dropped on save, so
+    // the stored root carries no stale choice.
+    engineOptOut: undefined,
     ...(diagnostics.migrated > 0
       ? {
           engine: {

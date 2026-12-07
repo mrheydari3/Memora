@@ -2,8 +2,9 @@
  * A quiet, non-blocking storage notice.
  *
  * This is deliberately not an alert dialog: the session must keep working when
- * localStorage is full or blocked. It sits above the page, does not accept
- * pointer events, and disappears on the first successful save.
+ * localStorage is full or blocked. It sits above the shell's bottom edge — never
+ * over a page header — does not accept pointer events, and disappears on the
+ * first successful save.
  *
  * The scheduler adds a second source of rows: the one-time move onto FSRS-7 says
  * what it is doing, and says why it could not finish. That row keeps its own
@@ -15,7 +16,7 @@ import { useViewportInsets } from '../hooks/useViewportInsets';
 import { AppText } from './AppText';
 import { MaterialIcons } from './Icon';
 import { useLearningStore } from '../store/useLearningStore';
-import { colors, heights, iconSize, radii, spacing } from '../theme/tokens';
+import { colors, iconSize, radii, spacing, tabBar } from '../theme/tokens';
 
 type Notice = { id: string; kind: string; message: string };
 
@@ -57,7 +58,10 @@ export function StorageNotice() {
       pointerEvents="none"
       style={{
         position: 'absolute',
-        top: viewport.top + heights.appbar + spacing.row,
+        // Anchored to the shell's bottom edge, above the floating dock. The
+        // previous top anchor covered the first page header — the Settings hero
+        // on a refusal — so a notice could hide the very page it was about.
+        bottom: viewport.bottom + tabBar.height + spacing.row,
         left: spacing.screen,
         right: spacing.screen,
         zIndex: 100,

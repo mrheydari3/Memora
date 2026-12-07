@@ -1,7 +1,8 @@
 # Memory Engin 7.0
 
 This folder holds the engineering record for Memory Engin 7.0: the memory engine
-that replaces the FSRS-6 scheduling path described in
+the app schedules with. FSRS-6 remains only for a word whose stored answers
+cannot be replayed, as described in
 [../learning-engine.md](../learning-engine.md).
 
 The engine has its own version, **7.0.0**. The app stays **4.0.0**. The two are
@@ -14,6 +15,7 @@ design tokens or the curriculum.
 | --- | --- |
 | [phase-0-baseline.md](phase-0-baseline.md) | The measured starting state: git, environment, bundle, runtime, storage, gates and the FSRS-6 behaviour as the code actually is. |
 | [phase-1-scheduler-foundation.md](phase-1-scheduler-foundation.md) | The FSRS-7 seam: dependency and Node 24, one bootstrap, the adapter surface, policy, record and card kinds, the measured export delta and the runtime proof. |
+| [phase-10-default-engine.md](phase-10-default-engine.md) | FSRS-7 as the default: the launch move for a stored library, the default for an empty one, the all-or-nothing move, and the persisted return to the previous scheduler. |
 | [adr/0001-engine-versioning-independence.md](adr/0001-engine-versioning-independence.md) | Why the engine has a version of its own. |
 | [adr/0002-fsrs-7-adoption.md](adr/0002-fsrs-7-adoption.md) | Why FSRS-7 through `ts-fsrs` 6.0.1, and why FSRS-6 state cannot be converted into it. |
 | [adr/0003-replay-migration.md](adr/0003-replay-migration.md) | How existing installations move: replay through the official scheduler, due dates preserved, `stabilityFast` never invented. |
@@ -27,9 +29,11 @@ design tokens or the curriculum.
 
 | Phase | State |
 | --- | --- |
-| 0 — baseline, fixtures, ADRs | Complete (this branch) |
-| 1 — FSRS-7 scheduler foundation | Complete (this branch); the app still schedules on 5.4.1 |
-| 2–16 | Planned, not started |
+| 0 — baseline, fixtures, ADRs | Complete |
+| 1 — FSRS-7 scheduler foundation | Complete |
+| 2–9 — adapter, replay migration, ledger, activation and storage | Complete; see `phase-2.md` … `phase-9-activation-ui.md` |
+| 10 — FSRS-7 is the default scheduler | Complete and merged |
+| 11–16 | Planned, not started |
 
 ## Rules this programme keeps
 
@@ -48,7 +52,7 @@ design tokens or the curriculum.
 The reproducible fixtures live in `tests/memory-engin/`:
 
 ```bash
-npm run test:engine          # 65 tests: 13 fixtures + the scheduler foundation
+npm run test:engine          # 158 tests: fixtures, the scheduler foundation and the launch default
 npm run test:engine:runtime  # serves dist/ and proves FSRS-7 executes in the export
 npm run baseline:engine      # storage baseline, writes docs/memory-engin/phase-0/baselines/
 ```

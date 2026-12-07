@@ -467,10 +467,22 @@ function emptyState(now: Date): AppState {
 export async function undoEngineMigration(input: {
   storage: LearningStorage;
   now?: Date;
+  /**
+   * Record the learner's decision to stay on the previous scheduler. The
+   * Settings control passes true; an automatic rollback passes false, because
+   * it did not choose anything and the next launch may try again.
+   */
+  recordOptOut?: boolean;
 }): Promise<{ status: 'undone' } | { status: 'no-migration' } | { status: 'failed'; reason: string }> {
   const info = await readRecoveryInfo(input.storage);
   if (!info || info.reason !== 'engine-migration') return { status: 'no-migration' };
-  const result = await recoverSnapshot(input.storage, { now: input.now });
+  const now = input.now ?? new Date();
+  const result = await recoverSnapshot(input.storage, {
+    now,
+    ...(input.recordOptOut
+      ? { learningPatch: { engineOptOut: { at: now.toISOString(), from: 'FSRS-7' as const } } }
+      : {}),
+  });
   if (result.status === 'restored') return { status: 'undone' };
   if (result.status === 'none') return { status: 'no-migration' };
   return { status: 'failed', reason: result.reason };
