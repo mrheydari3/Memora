@@ -2,11 +2,12 @@ import { usePathname, useRouter } from 'expo-router';
 import type { Href } from 'expo-router';
 import { View } from 'react-native';
 import { AppText } from './AppText';
-import { TabIcon, type TabIconName } from './TabIcon';
+import { DestinationIcon } from './icons/DestinationIcon';
+import type { DestinationIconName } from './icons/registry';
 import { colors, fills, iconSize, radii, spacing } from '../theme/tokens';
 import { HapticPressable } from './haptics/HapticPressable';
 
-const ITEMS: Array<{ href: Href; label: string; icon: TabIconName }> = [
+const ITEMS: Array<{ href: Href; label: string; icon: DestinationIconName }> = [
   { href: '/home', label: 'Home', icon: 'home' },
   { href: '/learn', label: 'Learn', icon: 'learn' },
   { href: '/review', label: 'Review', icon: 'review' },
@@ -72,7 +73,8 @@ export function NavRail() {
           <HapticPressable
             key={item.label}
             role="link"
-            haptic="selection"
+            intent="nav.goto"
+            target={`tab:${item.icon}`}
             aria-current={active ? 'page' : undefined}
             accessibilityRole="link"
             accessibilityLabel={item.label}
@@ -87,9 +89,9 @@ export function NavRail() {
               backgroundColor: active ? fills.control : pressed ? fills.inset : 'transparent',
             })}
           >
-            {/* The wide layout's form of the same five-destination tab bar, so
-                it carries the same drawn set at the rail's existing 20px. */}
-            <TabIcon
+            {/* The wide layout's form of the same five destinations, from the
+                same registry the dock uses, so the two surfaces cannot drift. */}
+            <DestinationIcon
               name={item.icon}
               size={iconSize.lg}
               color={active ? colors.primary : colors.outline}

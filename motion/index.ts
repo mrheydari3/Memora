@@ -345,6 +345,58 @@ export function usePressFeedback(options: PressOptions = {}) {
 }
 
 /**
+ * A one-shot progress run, for a control that animates itself once per press.
+ *
+ * The animated destination icons need three properties the other helpers do not
+ * describe: the value must rewind to 0 on every play, stopping must leave it at
+ * the settled end state rather than wherever it happened to be, and a second call
+ * while one is in flight must replace it instead of stacking. Returning a handle
+ * makes that explicit, and keeps every `Animated.timing` in this file — which is
+ * what the design gate's raw-animation rule is protecting.
+ *
+ * Reduce motion resolves on the same tick: the value jumps to 1 and the caller's
+ * artwork is drawn at its settled state, never at a different one.
+ */
+export type OneShotHandle = { stop: () => void };
+
+export function playOneShot(
+  value: Animated.Value,
+  options: {
+    duration: number;
+    /** False pins the value at its settled state and plays nothing. */
+    enabled?: boolean;
+    easing?: (progress: number) => number;
+  }
+): OneShotHandle {
+  const { duration, enabled = true, easing = Easing.inOut(Easing.ease) } = options;
+
+  if (!enabled || prefersReducedMotion()) {
+    value.setValue(1);
+    return { stop: () => value.setValue(1) };
+  }
+
+  value.setValue(0);
+  const animation = Animated.timing(value, {
+    toValue: 1,
+    duration,
+    easing,
+    useNativeDriver: USE_NATIVE_DRIVER,
+  });
+
+  const settle = () => {
+    animation.stop();
+    value.setValue(1);
+  };
+
+  animation.start(({ finished }) => {
+    // An interrupted run must still end at the stable drawing.
+    if (!finished) value.setValue(1);
+  });
+
+  return { stop: settle };
+}
+
+/**
  * Stagger — the delay for the nth member of an entrance group.
  *
  * Short and capped: four steps of 24ms is enough to read as a cascade, while a
