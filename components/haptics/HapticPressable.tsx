@@ -1,56 +1,74 @@
 /**
- * HapticPressable — the one press primitive that owns the haptic.
+ * HapticPressable — the interaction boundary.
  *
- * Before this file, eight components each called `HapticsEngine.selection()`
- * inside their own `onPress`. That scattered the policy across the UI and, more
- * importantly, described a feeeedback the web could not produce: on iOS the
- * engine's only web driver is the Vibration API, which Safari does not have. The
- * app was correct and silent.
+ * A press states one intent (`intent="review.rate"`). This component turns it into
+ * exactly one canonical interaction event, hands it to the engine, and then runs
+ * the app's `onPress`. It is the only place in the UI that asks for feedback, so
+ * "who owns the tick for this gesture" has one answer per control.
  *
- * A press now states its intent once (`haptic="reviewGood"`), and this component
- * decides how that intent reaches hardware:
+ * The defect this rewrite removes, at the source:
  *
- *   - web, iOS, layer mounted → the native switch overlay ticks; the semantic
- *     engine stays out of it, so the press feels one tick, not two;
- *   - web, anywhere else        → the semantic engine, exactly as before;
- *   - native iOS / Android      → the same semantic engine, unchanged.
+ *   The old component mounted the iOS switch overlay whenever the layer was
+ *   available and the control was not disabled — it never looked at the intent.
+ *   `haptic={null}` was documented as "action without feedback", yet the overlay
+ *   still mounted and the system still ticked: the already-selected dock tab, and
+ *   every action pill that opted out, buzzed on iOS anyway.
  *
- * It renders a normal `Pressable` and adds nothing else when the layer is off:
- * same role, same name, same focus, same disabled state, same press handlers,
- * same geometry. The overlay is absolutely positioned, so nothing shifts.
+ * Now the overlay exists only when the *policy* answers that this intent's haptic
+ * owner is the switch. A silent intent resolves to owner `none`, so there is
+ * nothing to mount — not a condition that might be forgotten, but a state that
+ * cannot be reached.
+ *
+ * The lifecycle this drives:
+ *
+ *   pressIn  → `pressed`  (reversible; no physical cue yet)
+ *   press    → `accepted` (exactly one cue, then the command)
+ *   unmount  → the ref is dropped; the coordinator's dedupe entry expires
+ *
+ * The command runs after the cue is *requested*, never after it completes: the
+ * engine's dispatch is fire-and-forget, so a device that refuses haptics cannot
+ * delay or cancel a navigation, a rating or a save.
  */
-import { useCallback, useMemo } from 'react';
+import { useCallback, useId, useMemo, useRef } from 'react';
 import { Platform, Pressable } from 'react-native';
 import type { PressableProps } from 'react-native';
-import { HapticsEngine } from '../../services/haptics';
-import type { HapticEvent } from '../../services/haptics-core';
+import type { InteractionIntent } from '../../services/interaction/contract';
+import { modalityFromPointer } from '../../services/interaction/contract';
+import { deliverInteraction, shouldMountSwitch } from '../../services/interaction-runtime';
+import { useSettingsStore } from '../../store/useSettingsStore';
+import { useHapticLab } from './HapticLabContext';
+import { NativeSwitchOverlay } from './NativeSwitchOverlay';
 import {
   HAPTIC_SWITCH_ROLLOUT,
   currentWebHapticProbe,
   decideSwitchLayer,
   type SwitchLayerDecision,
 } from '../../services/haptics-web';
-import { useSettingsStore } from '../../store/useSettingsStore';
-import { useHapticLab } from './HapticLabContext';
-import { NativeSwitchOverlay } from './NativeSwitchOverlay';
 
-/** `null` means "action without feedback", not "default feedback". */
-export type HapticIntent = HapticEvent | null;
-
-export type HapticPressableProps = Omit<PressableProps, 'onPress' | 'children'> & {
+export type InteractionPressableProps = Omit<PressableProps, 'onPress' | 'children'> & {
+  /** The one thing this control does. `none` is a real, silent choice. */
+  intent?: InteractionIntent;
+  /**
+   * A local identifier from a closed namespace (`tab:home`, `rating:3`). Defaults
+   * to a stable per-instance id, which makes dedupe mean "this control again"
+   * without ever putting content into an event.
+   */
+  target?: string;
   onPress?: PressableProps['onPress'];
-  haptic?: HapticIntent;
   /** Always content, never Pressable's render-prop form: the overlay is a child. */
   children?: React.ReactNode;
   /** Forwarded to the `Pressable`, so focus management keeps working. */
   ref?: React.Ref<React.ComponentRef<typeof Pressable>>;
 };
 
-/** The live decision for this press. Exported so the lab can print it. */
+/**
+ * The environment-level layer decision, as the lab prints it.
+ *
+ * This answers "may this build mount the overlay at all". It is not the per-press
+ * answer — that is `shouldMountSwitch(intent)`, which also consults the intent.
+ */
 export function useHapticSwitchLayer(): SwitchLayerDecision {
   const inLab = useHapticLab();
-  // `hapticsEnabled` is read from the store at render time, so flipping the
-  // switch in the lab mounts or unmounts the layer on the next press.
   const enabled = useSettingsStore((state) => state.settings.hapticsEnabled !== false);
 
   return useMemo(
@@ -66,32 +84,79 @@ export function useHapticSwitchLayer(): SwitchLayerDecision {
   );
 }
 
+/** A pointer's own description of how it arrived, if the platform supplies one. */
+function readPointer(event: unknown): { pointerType?: string; detail?: number } {
+  const native = (event as { nativeEvent?: { pointerType?: string; detail?: number } } | null)?.nativeEvent;
+  return { pointerType: native?.pointerType, detail: native?.detail };
+}
+
 export function HapticPressable({
-  haptic = null,
+  intent = 'none',
+  target,
   onPress,
+  onPressIn,
   disabled = false,
   children,
   ref,
   ...rest
-}: HapticPressableProps) {
-  const layer = useHapticSwitchLayer();
+}: InteractionPressableProps) {
+  // Re-render on a preference flip so the overlay appears or disappears on the
+  // next press rather than on the next reload.
+  const hapticsEnabled = useSettingsStore((state) => state.settings.hapticsEnabled !== false);
+  useHapticSwitchLayer();
+
+  // Stable, instance-local, and legal in the contract's closed namespace. A
+  // control that repeated itself is deduped; two different controls never are.
+  const generated = useId().toLowerCase().replace(/[^a-z0-9]/g, '');
+  const localTarget = target ?? `control:${generated || 'x'}`;
+
+  const pressedId = useRef<string | null>(null);
+
+  const handlePressIn = useCallback<NonNullable<PressableProps['onPressIn']>>(
+    (event) => {
+      if (!disabled) {
+        const pointer = readPointer(event);
+        const result = deliverInteraction({
+          intent,
+          target: localTarget,
+          modality: modalityFromPointer({ ...pointer, platform: Platform.OS }),
+          phase: 'pressed',
+          dedupe: false,
+        });
+        pressedId.current = result.rejected ? null : result.event.id;
+      }
+      onPressIn?.(event);
+    },
+    [disabled, intent, localTarget, onPressIn]
+  );
 
   const handlePress = useCallback<NonNullable<PressableProps['onPress']>>(
     (event) => {
       if (disabled) return;
-      // Exactly one feedback path per press. When the switch overlay is mounted
-      // the system has already ticked; asking the engine too would be the
-      // double buzz this layer exists to avoid.
-      if (haptic && !layer.active) HapticsEngine.play(haptic);
+      const pointer = readPointer(event);
+      deliverInteraction({
+        intent,
+        target: localTarget,
+        modality: modalityFromPointer({ ...pointer, platform: Platform.OS }),
+        phase: 'accepted',
+        parentId: pressedId.current,
+        disabled,
+      });
+      pressedId.current = null;
       onPress?.(event);
     },
-    [disabled, haptic, layer.active, onPress]
+    [disabled, intent, localTarget, onPress]
   );
 
+  // The one thing the old component got wrong: the overlay is a consequence of
+  // the intent's resolved owner, never of the layer's mere availability.
+  const mountOverlay =
+    Platform.OS === 'web' && hapticsEnabled && !disabled && shouldMountSwitch(intent, disabled);
+
   return (
-    <Pressable {...rest} ref={ref} disabled={disabled} onPress={handlePress}>
+    <Pressable {...rest} ref={ref} disabled={disabled} onPressIn={handlePressIn} onPress={handlePress}>
       {children}
-      {layer.active && !disabled ? <NativeSwitchOverlay /> : null}
+      {mountOverlay ? <NativeSwitchOverlay /> : null}
     </Pressable>
   );
 }

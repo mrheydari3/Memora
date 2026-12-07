@@ -20,6 +20,7 @@
  *     a header control, and the four review ratings;
  *   - enabled and disabled states, side by side;
  *   - the haptics preference, which must silence everything when off;
+ *   - the detected capability, so the page states which path this device has;
  *   - a counter per control and the live layer decision, so a press that fires
  *     twice is visible instead of felt.
  */
@@ -44,7 +45,7 @@ import {
   describeSwitchLayer,
   isIosWeb,
 } from '../services/haptics-web';
-import { HAPTICS_REPAIR_MODE } from '../services/haptics';
+import { interactionCapability } from '../services/interaction-runtime';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { colors, fills, radii, spacing } from '../theme/tokens';
 
@@ -159,8 +160,8 @@ function HapticLab() {
                 {layer.reason}
               </AppText>
               <AppText variant="caption" tone="tertiary">
-                iOS web {String(isIosWeb(probe))} · rollout {HAPTIC_SWITCH_ROLLOUT} · repair mode{' '}
-                {String(HAPTICS_REPAIR_MODE)}
+                iOS web {String(isIosWeb(probe))} · rollout {HAPTIC_SWITCH_ROLLOUT} · capability{' '}
+                {interactionCapability()}
               </AppText>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>

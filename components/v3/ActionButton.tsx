@@ -58,7 +58,10 @@ export function ActionButton({
     <Animated.View style={[press.style, fullWidth ? { width: '100%' } : null]}>
       <HapticPressable
         testID={testID}
-        haptic={haptic ? 'selection' : null}
+        // `none` is the contract's explicit silence. On iOS web this is what
+        // keeps the switch overlay off an opt-out pill; passing null used to
+        // mount it anyway.
+        intent={haptic ? 'action.activate' : 'none'}
         onPress={onPress}
         disabled={disabled}
         onPressIn={disabled ? undefined : press.onPressIn}

@@ -3,6 +3,7 @@ import { Animated, View } from 'react-native';
 import { alpha, colors, fills, heights } from '../theme/tokens';
 import { springTo } from '../motion';
 import { HapticPressable } from './haptics/HapticPressable';
+import type { InteractionIntent } from '../services/interaction/contract';
 
 type ToggleSwitchProps = {
   value: boolean;
@@ -10,6 +11,12 @@ type ToggleSwitchProps = {
   accessibilityLabel?: string;
   /** Locks the control while keeping its state readable to assistive tech. */
   disabled?: boolean;
+  /**
+   * What this switch changes. A settings row is `setting.toggle`; the haptics
+   * preference itself is `preference.change`, so the lab can tell a preference
+   * edit from an ordinary setting.
+   */
+  intent?: InteractionIntent;
 };
 
 const KNOB = 20;
@@ -32,6 +39,7 @@ export function ToggleSwitch({
   onToggle,
   accessibilityLabel = 'Toggle',
   disabled = false,
+  intent = 'setting.toggle',
 }: ToggleSwitchProps) {
   const on = useRef(new Animated.Value(value ? 1 : 0)).current;
 
@@ -41,7 +49,7 @@ export function ToggleSwitch({
 
   return (
     <HapticPressable
-      haptic={value ? 'toggleOff' : 'toggleOn'}
+      intent={intent}
       style={{
         width: heights.toggleWidth,
         height: heights.hit,

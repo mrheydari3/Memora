@@ -1,7 +1,6 @@
 import { View } from 'react-native';
 import { AppText } from './AppText';
 import { HapticPressable } from './haptics/HapticPressable';
-import type { HapticEvent } from '../services/haptics-core';
 import type { Rating } from '../services/engines/types';
 import { colors, fills, radii } from '../theme/tokens';
 
@@ -26,14 +25,6 @@ export const RATING_LABELS: Record<Rating, string> = {
   4: 'Easy',
 };
 
-/** The rating's own semantic event, so the weight follows the answer. */
-export const RATING_HAPTICS: Record<Rating, HapticEvent> = {
-  1: 'reviewAgain',
-  2: 'reviewHard',
-  3: 'reviewGood',
-  4: 'reviewEasy',
-};
-
 export type RatingPreview = { rating: Rating; label: string };
 
 export function RatingButtons({
@@ -56,7 +47,11 @@ export function RatingButtons({
           <HapticPressable
             key={value}
             testID={`${testID}-${value}`}
-            haptic={RATING_HAPTICS[value]}
+            // One intent for the family; the target carries which of the four
+            // was chosen, and the engine maps that to its calibrated weight
+            // (`RATING_HAPTICS` in the interaction contract).
+            intent="review.rate"
+            target={`rating:${value}`}
             disabled={disabled}
             onPress={() => onRate(value)}
             accessibilityRole="button"

@@ -160,7 +160,7 @@ export function MenuItem({
       <HapticPressable
         ref={pressableRef}
         testID={testID}
-        haptic={hasSubmenu ? 'modalOpen' : 'selection'}
+        intent={hasSubmenu ? 'chooser.open' : 'action.activate'}
         // `menuitemradio` is a valid ARIA role but is not in React Native's
         // Role union; a web spread keeps the DOM semantic without a cast in
         // every call site.
