@@ -170,7 +170,7 @@ test('review, Statistics, Settings and a cold deep link render from the export',
   await desktop.context().close();
 });
 
-test('the installed shell reopens a never-visited route with the network cut', async ({ page, context }) => {
+test('the installed shell reopens in-app routes with the network cut', async ({ page, context }) => {
   await seed(page, { introduced: 40, due: 4, overdue: 4 });
   await page.goto(`${base}/settings/offline`, { waitUntil: 'domcontentloaded' });
   await waitForLaunch(page);
@@ -197,10 +197,18 @@ test('the installed shell reopens a never-visited route with the network cut', a
     await expect(page.getByText('Cached on this device', { exact: true })).toBeVisible();
     await shot(page, '14-offline-cold-390');
 
-    // A route that was never visited must fail honestly, not render stale data
-    // or a blank screen behind a successful HTTP response.
-    const response = await page.goto(`${base}/statistics`, { waitUntil: 'domcontentloaded' });
-    expect(response?.status()).toBe(503);
+    // An in-app route reopens from the cached shell even when this exact URL was
+    // never loaded as a document: the SPA resolves it offline as it does online.
+    const appRoute = await page.goto(`${base}/statistics`, { waitUntil: 'domcontentloaded' });
+    expect(appRoute?.status()).toBe(200);
+    await waitForLaunch(page);
+    await expect(page.getByText('This page isn’t available offline.', { exact: true })).toHaveCount(0);
+    await shot(page, '15-offline-app-route-390');
+
+    // A URL that is not an app route has no shell to fall back to, so it still
+    // fails honestly instead of rendering a blank screen behind a 200.
+    const missing = await page.goto(`${base}/not-an-app-route.html`, { waitUntil: 'domcontentloaded' });
+    expect(missing?.status()).toBe(503);
     await expect(page.getByText('This page isn’t available offline.', { exact: true })).toBeVisible();
     await expect(page.getByText(/Reconnect once to open it/)).toBeVisible();
     await shot(page, '15-offline-never-visited-390');

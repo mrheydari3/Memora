@@ -143,13 +143,60 @@ test('the real switch registers once, survives reload and reopens with no networ
     await expect(page.getByText('Cached on this device', { exact: true })).toBeVisible();
     await page.screenshot({ path: 'screenshots/phase7-offline-cold-settings.png' });
 
-    const response = await page.goto(`${base}/lesson/phase7-never-visited`, {
+    // An app-owned URL is the same document offline as online, even when it was
+    // never loaded as a document: the SPA resolves it, here to its own not-found
+    // state. The old rule answered only `/` and `/index.html`, so a reload of
+    // any other in-app route fell through to the fallback.
+    const appRoute = await page.goto(`${base}/lesson/phase7-never-visited`, {
       waitUntil: 'domcontentloaded',
     });
-    expect(response?.status()).toBe(503);
+    expect(appRoute?.status()).toBe(200);
+    await expect(page.getByText('That lesson does not exist')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('This page isn’t available offline.', { exact: true })).toHaveCount(0);
+
+    // A URL that is not an app route has no shell to fall back to, so the honest
+    // offline page is still served.
+    const fileRoute = await page.goto(`${base}/phase7-never-visited.html`, {
+      waitUntil: 'domcontentloaded',
+    });
+    expect(fileRoute?.status()).toBe(503);
     await expect(page.getByText('This page isn’t available offline.', { exact: true })).toBeVisible();
     await expect(page.getByText(/Reconnect once to open it/)).toBeVisible();
     await page.screenshot({ path: 'screenshots/phase7-offline-never-visited.png' });
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+test('the cached shell reloads every in-app route with no network', async ({ page, context }) => {
+  await openOffline(page);
+  await enableAndWait(page);
+  // The registration activates on a reload, as in the test above.
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await waitForLaunch(page);
+
+  // Visit the routes the way a learner does: Home is where the app moves
+  // itself, Review is a tab tap and Settings is reached from Profile. None of
+  // these is a document fetch, so none is cached as a page by URL.
+  await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+  await waitForLaunch(page);
+  await expect(page).toHaveURL(/\/home$/);
+  await page.getByRole('tab', { name: 'Review', exact: true }).click();
+  await expect(page).toHaveURL(/\/review$/);
+  await page.getByRole('tab', { name: 'Profile', exact: true }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await page.getByRole('button', { name: /Open Settings/ }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+
+  await context.setOffline(true);
+  try {
+    for (const path of ['/home', '/review', '/settings']) {
+      const response = await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
+      expect(response?.status()).toBe(200);
+      await waitForLaunch(page);
+      await expect(page.getByText('This page isn’t available offline.', { exact: true })).toHaveCount(0);
+      expect(page.url()).toContain(path);
+    }
   } finally {
     await context.setOffline(false);
   }
