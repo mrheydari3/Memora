@@ -189,14 +189,17 @@ there is no separate expected table.
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Unit / domain | `npm test` | **575 / 575 passing** |
+| Unit / domain | `npm test` | **604 / 604 passing** (+ 3 / 3 service-worker build) |
 | Surfaces | `npm run test:surfaces` | **56 surfaces / 24/24 routes mapped**; 11/11 assertions |
 | Fixtures | `npm run test:fixtures` | **13 / 13 passing** |
-| Engine suite | `npm run test:engine` | **158 / 158 passing** |
-| Browser | `npm run test:e2e` | **150 / 150 passing** on Chromium (dev server) |
+| Engine suite | `npm run test:engine` | **169 / 169 passing** |
+| Browser | `npm run test:e2e` | **194 / 194** on Chromium (dev server) |
+| Browser (export) | `npm run test:e2e` with `BASE_URL` on `dist/` | **178 passed, 10 skipped** (haptic lab is production-only) |
 | Production boot | `npm run test:boot` | **34 / 34 passing** against the production export, production flow included |
-| Cross-browser | `playwright test --config playwright.cross-browser.config.ts tests/e2e/shell.spec.ts tests/e2e/statistics.spec.ts`; CI runs `scripts/cross-browser.mjs` | **WebKit 13/13** on the smoke; CI audit **Chromium + WebKit, 24 route-widths each**: 0 axe nodes, 0 tiny targets, 0 overflow, 0 focus misses, 0 console errors |
+| Cross-browser smoke | `playwright test --config playwright.cross-browser.config.ts tests/e2e/shell.spec.ts tests/e2e/statistics.spec.ts` | **26 / 26** (Chromium 13 / WebKit 13, shell + statistics) |
+| Cross-browser audit | `node scripts/cross-browser.mjs`; CI runs it against the export | **Chromium + WebKit, 24 route-widths each**: 0 axe nodes, 0 tiny targets, 0 overflow, 0 focus misses, 0 console errors |
 | Design tokens | `npm run check:design` | **clean (72 files checked)** |
+| Accessibility | axe in the route sweep | **0 violations in the axe route sweep** |
 
 Chromium carries the full browser suite; the Chromium + WebKit smoke covers
 navigation and statistics against the export. Firefox is out of scope for this

@@ -21,15 +21,16 @@ Measured on the 4.0 tree:
 | Gate | Command | Result |
 | --- | --- | ---: |
 | Types | `npx tsc --noEmit` | 0 errors |
-| Unit/domain | `npm test` | 575 passing |
+| Unit/domain | `npm test` | 604 passing (+ 3 service-worker) |
 | Surfaces | `npm run test:surfaces` | 56 surfaces / 24 routes |
 | Fixtures | `npm run test:fixtures` | 13 passing |
-| Engine suite | `npm run test:engine` | 158 passing |
-| Browser | `npm run test:e2e` | 150 passing |
+| Engine suite | `npm run test:engine` | 169 passing |
+| Browser | `npm run test:e2e` | 194 passing (dev server) |
+| Browser (export) | `npm run test:e2e` on `dist/` | 178 passed, 10 skipped |
 | Production boot + flow | `npm run test:boot` | 34 passing |
 | Export | `npm run build:web` | exit 0 |
 | Design tokens | `npm run check:design` | clean (72 files) |
-| WebKit smoke | cross-browser config | WebKit 13/13 |
+| Chromium / WebKit smoke | cross-browser config | 26/26 (shell + statistics) |
 | Cross-browser audit | `node scripts/cross-browser.mjs` | Chromium + WebKit, 24 route-widths each: 0 axe, 0 tiny targets, 0 overflow, 0 focus misses, 0 console errors |
 
 `test:e2e` starts Expo on `http://localhost:8081` when `BASE_URL` is unset and
@@ -123,12 +124,12 @@ Config:
 
 | Spec | Tests | Protects |
 | --- | ---: | --- |
-| `a11y.spec.ts` | 24 | axe on 18 routes, accessible names, selected states, 44px targets, keyboard focus ring, 200% text |
+| `a11y.spec.ts` | 58 | axe on 18 routes, accessible names, selected states, 44px targets, keyboard focus ring, 200% text |
 | `flows.spec.ts` | 6 | Home → review → Results, reload resume, lesson denominator, practice, dictionary persistence, quota-failure session completion |
 | `home-experience.spec.ts` | 10 | recommendation states and 320/1280 layout |
 | `shell.spec.ts` | 9 | five tabs, Settings drill-down, deep links, refresh, back, 1440 rail, drawn tab icons, dock width/height contract |
 | `tab-bar-gestures.spec.ts` | 5 | drag, cancel, release outside, RTL origin |
-| `phase13.spec.ts` | 3 | session-write/reload race and post-session state |
+| `phase13.spec.ts` | 7 | session-write/reload race and post-session state; one responsive test per width |
 | `quiz-result.spec.ts` | 3 | Results route, direct reload, empty state |
 | `statistics.spec.ts` | 4 | stored totals, post-session update, empty and responsive |
 | `skeleton.spec.ts` | 3 | launch skeleton variants, busy/decorative state and reduced motion |
@@ -148,7 +149,9 @@ Config:
 | `haptics-lab.spec.ts` | 10 | the interaction lab: switch states, previews and persistence |
 | `haptics-preference.spec.ts` | 2 | the persisted haptics preference reaches the app |
 | `interaction-navigation.spec.ts` | 2 | interaction settings survive navigation and the shell keeps its destinations |
-| **Total** | **150** | |
+| `practice-feedback.spec.ts` | 2 | the outcome is written in the option row; a wrong answer names the correct row |
+| `review-start.spec.ts` | 4 | closing a practice run unblocks Review, an older build's run cannot swallow it, lesson replacement asks first, and nothing due is said plainly |
+| **Total** | **194** | |
 
 `tests/e2e/v4.ts` is the only seeding helper. It writes a valid v4 root with
 reviewed/learning/due words so a test never depends on a previous test’s run.
@@ -167,8 +170,8 @@ stale/standalone/iOS install states, and runs a two-build waiting-update flow
 that removes the previous cache set. Its
 `production-flow.spec.ts` adds three tests against the export: fresh install,
 lesson/review/reload/Results/Statistics/Settings, a cold deep link and an offline
-cold load. The full 150-test suite remains the dev-server gate because two specs
-use the development-only hydration seam.
+cold load. The full 194-test suite remains the dev-server gate because a few
+specs use the development-only hydration seam and the dev-preview worker path.
 
 ### Practice modes
 
@@ -243,7 +246,7 @@ overlapping controls, undersized targets, and routes whose output is not
 scrollable. The final Phase Eight run was **528/528, 0 failures**; the JSON
 evidence is written under `audit/phase8/` (gitignored).
 
-`npm run check:design` checks the token boundary: **clean (67 files)**, zero
+`npm run check:design` checks the token boundary: **clean (72 files)**, zero
 violations. The former 45 route-level reports were fixed in the routes and v4
 primitives rather than allowlisted. The guard's §10 component exceptions remain limited to the
 documented shared focus/rim/sheet primitives; no route exception list exists.
