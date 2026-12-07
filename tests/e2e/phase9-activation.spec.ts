@@ -26,7 +26,10 @@ test('a brand-new install is on the new scheduler from its first screen', async 
   await openV4(page, '/settings');
 
   await expect(page.getByText(/FSRS-7 · starts every new word on it/)).toBeVisible();
-  await expect(page.getByText('On', { exact: true })).toBeVisible();
+  // Scoped to the scheduler row: Settings also reports the interaction
+  // switches (speech, animated icons), so a bare "On" is ambiguous.
+  const schedulerRow = page.getByText('New scheduler', { exact: true }).locator('xpath=../..');
+  await expect(schedulerRow.getByText('On', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Switch to the new scheduler/ })).toHaveCount(0);
 
   // Nothing is written until the first answer: an empty library is FSRS-7 by
