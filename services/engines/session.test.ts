@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildReviewSession, dueCount, reviewPlan } from './session';
+import { attemptRating, buildReviewSession, dueCount, reviewPlan, reviewQueue } from './session';
 import { emptyMemory, rateMemory } from './memory';
 import {
   buildLessonSession,
   buildPracticeSession,
   continueSession,
   currentStep,
+  discardSession,
   expectedAnswer,
   noteSessionActivity,
   pauseSession,
@@ -630,4 +631,102 @@ test('the engine keeps a stable step type for every step', () => {
   const kinds = new Set(session.steps.map((step: Step) => step.kind));
   assert.ok(kinds.has('intro'));
   assert.ok(kinds.size >= 2);
+});
+
+test('a Hard rating is recorded as a successful recall and keeps its grade', () => {
+  const wordId = 'en-a1-0001';
+  const memory = { [wordId]: dueMemory(new Date(NOW.getTime() - DAY)) };
+  const started = state({ memory });
+  const built = buildReviewSession(started, NOW);
+  assert.ok(built);
+  const result = attemptRating(revealAnswer({ ...started, session: built }), 2, NOW);
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+
+  const review = result.state.reviews.at(-1);
+  assert.ok(review);
+  // Hard is a successful recall. The row used to say `correct: false` while both
+  // schedulers counted it as a success, so accuracy and the counters disagreed
+  // about the same event. The grade itself is still `rating: 2`.
+  assert.equal(review.rating, 2);
+  assert.equal(review.correct, true);
+  const rated = result.state.memory[wordId];
+  assert.ok(rated);
+  assert.equal(rated.correct, memory[wordId].correct + 1);
+  assert.equal(rated.wrong, memory[wordId].wrong);
+});
+
+test('an Again rating is still a failed recall', () => {
+  const wordId = 'en-a1-0001';
+  const memory = { [wordId]: dueMemory(new Date(NOW.getTime() - DAY)) };
+  const started = state({ memory });
+  const built = buildReviewSession(started, NOW);
+  assert.ok(built);
+  const result = attemptRating(revealAnswer({ ...started, session: built }), 1, NOW);
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  const review = result.state.reviews.at(-1);
+  assert.equal(review?.correct, false);
+  assert.equal(result.state.memory[wordId]?.wrong, memory[wordId].wrong + 1);
+});
+
+test('a corrupt schedule is repaired in the session, reported, and its history kept', () => {
+  const wordId = 'en-a1-0001';
+  const base = dueMemory(new Date(NOW.getTime() - DAY));
+  const corrupt: Memory = { ...base, state: 'Learning', stability: 0, difficulty: 0, reps: 12, lapses: 1 };
+  const started = state({ memory: { [wordId]: corrupt } });
+  const built = buildReviewSession(started, NOW);
+  assert.ok(built);
+  const result = attemptRating(revealAnswer({ ...started, session: built }), 3, NOW);
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.equal(result.repairedWordId, wordId);
+  const after = result.state.memory[wordId];
+  assert.ok(after);
+  assert.equal(after.reps, 13);
+  assert.equal(after.lapses, 1);
+  assert.equal(after.introducedAt, corrupt.introducedAt);
+});
+
+test('a card with an unreadable due date is still in the review queue', () => {
+  const wordId = 'en-a1-0001';
+  const memory = { [wordId]: { ...dueMemory(new Date(NOW.getTime() - DAY)), due: 'not-a-date' } };
+  assert.deepEqual(reviewQueue(state({ memory }), NOW), [wordId]);
+});
+
+test('closing a practice run changes no schedule, and Review still opens immediately', () => {
+  const ids = Array.from({ length: 12 }, (_, index) => `en-a1-${String(index + 1).padStart(4, '0')}`);
+  const memory = Object.fromEntries(ids.map((id) => [id, dueMemory(new Date(NOW.getTime() - DAY))]));
+  const started = state({ memory });
+  const practice = buildPracticeSession(started, 'quick', NOW, 'A1');
+  assert.ok(practice);
+  const step = currentStep(practice);
+  assert.ok(step && step.kind === 'choice');
+
+  // Answer wrong, then close the run — the path PR #20 repaired.
+  const answered = { ...started, session: practice };
+  const wrong = practice.steps.find((s) => s.kind === 'choice')!;
+  const after = answer(
+    { ...answered, session: { ...practice, steps: practice.steps, index: practice.steps.indexOf(wrong) } },
+    false
+  );
+  const closed = discardSession(after);
+  assert.equal(closed.session, null);
+
+  // Practice is exposure only: no review row, no scheduling field moved.
+  assert.equal(closed.reviews.length, 0);
+  for (const id of ids) {
+    const before = memory[id];
+    const afterWord = closed.memory[id];
+    assert.ok(afterWord);
+    // Exposure counters may move; the schedule must not.
+    for (const field of ['due', 'stability', 'difficulty', 'reps', 'lapses', 'state', 'lastReview'] as const) {
+      assert.deepEqual(afterWord[field], before[field], `${field} of ${id}`);
+    }
+  }
+
+  // Review opens from the same state, and the practiced card is still due.
+  const review = buildReviewSession(closed, NOW);
+  assert.ok(review);
+  assert.notEqual(review.steps.length, 0);
 });

@@ -5,6 +5,7 @@ import {
   FSRS_PRESET,
   emptyMemory,
   intervalPreviews,
+  isDue,
   isOverdue,
   rateMemory,
   retrievability,
@@ -148,4 +149,42 @@ test('unknown states and dates degrade through a complete preview', () => {
     assert.doesNotThrow(() => intervalPreviews(corrupt, NOW));
     assert.doesNotThrow(() => rateMemory(corrupt, 1, NOW));
   }
+});
+
+test('an unreadable due date stays reachable, and the next answer repairs it', () => {
+  const memory: Memory = {
+    ...seededMemory({ state: 'Review', stability: 6, difficulty: 5, dueInDays: -1, reps: 5, now: NOW }),
+    due: 'not-a-date',
+  };
+  // A card that was scheduled once is still answerable. Treating its unreadable
+  // due date as "not due" made it disappear from every queue forever.
+  assert.equal(isDue(memory, NOW), true);
+
+  const after = rateMemory(memory, 3, NOW).memory;
+  assert.equal(Number.isFinite(Date.parse(after.due)), true);
+  assert.equal(after.reps, memory.reps + 1);
+});
+
+test('a corrupt schedule is repaired with its counters and history kept', () => {
+  const corrupt: Memory = {
+    ...seededMemory({ state: 'Learning', stability: 5, difficulty: 5, dueInDays: -1, reps: 12, now: NOW }),
+    stability: 0,
+    difficulty: 0,
+    lapses: 1,
+    introducedAt: new Date(NOW.getTime() - 30 * 86_400_000).toISOString(),
+  };
+
+  const result = rateMemory(corrupt, 3, NOW);
+  assert.equal(result.repaired, true);
+  // Repair starts a new schedule; it does not erase that the learner reviewed
+  // this word twelve times, and the first-introduction date is still theirs.
+  assert.equal(result.memory.reps, 13);
+  assert.equal(result.memory.lapses, 1);
+  assert.equal(result.memory.introducedAt, corrupt.introducedAt);
+  assert.equal(result.memory.stability > 0, true);
+});
+
+test('a valid record is never reported as repaired', () => {
+  const healthy = seededMemory({ state: 'Review', stability: 10, difficulty: 5, dueInDays: -1, reps: 4, now: NOW });
+  assert.equal(rateMemory(healthy, 3, NOW).repaired, false);
 });

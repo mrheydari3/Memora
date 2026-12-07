@@ -160,6 +160,12 @@ export function buildLessonSession(lessonId: string, now: Date = new Date()): Ac
   });
 }
 
+/** An unreadable due date is due now, so it sorts before real dates. */
+function dueOrder(due: string): number {
+  const parsed = Date.parse(due);
+  return Number.isFinite(parsed) ? parsed : Number.NEGATIVE_INFINITY;
+}
+
 /** Every introduced word that is due, soonest first. */
 export function reviewQueue(state: AppState, now: Date = new Date()): string[] {
   return Object.entries(state.memory)
@@ -167,7 +173,7 @@ export function reviewQueue(state: AppState, now: Date = new Date()): string[] {
       ([wordId, memory]) =>
         Boolean(getWord(wordId)) && memory.introducedAt !== null && isDue(memory, now)
     )
-    .sort((a, b) => Date.parse(a[1].due) - Date.parse(b[1].due))
+    .sort((a, b) => dueOrder(a[1].due) - dueOrder(b[1].due))
     .map(([wordId]) => wordId);
 }
 
@@ -356,6 +362,8 @@ const PRACTICE_LABELS_TITLE: Record<PracticeMode, string> = {
 type MemoryUpdate = {
   memory: Memory;
   firstIntroduction: boolean;
+  /** The stored schedule was unreadable and was repaired, history kept. */
+  repaired?: boolean;
 };
 
 /**
@@ -383,6 +391,7 @@ function recordAnswer(
         wrong: current.wrong + (correct ? 0 : 1),
       },
       firstIntroduction: false,
+      repaired: false,
     };
   }
 
@@ -390,7 +399,9 @@ function recordAnswer(
   // The scheduler owns the exposure and correct/wrong counters. Building them
   // here as well double-counted every scored answer. Which engine schedules is
   // decided in `services/memory-engin/live.ts`, not here.
-  const scheduled = scheduleAnswer({ state, wordId, memory: current, rating, now });
+  // The raw record, not the sanitised copy: `scheduleAnswer` must be able to see
+  // that the stored schedule was corrupt before it repairs it.
+  const scheduled = scheduleAnswer({ state, wordId, memory, rating, now });
   if (!scheduled.ok) {
     // An activated store whose engine is not installed records the answer and
     // its counters, but does not advance a schedule with the wrong model: the
@@ -403,11 +414,13 @@ function recordAnswer(
         wrong: current.wrong + (correct ? 0 : 1),
       },
       firstIntroduction,
+      repaired: false,
     };
   }
   return {
     memory: { ...scheduled.memory, lastRating: rating },
     firstIntroduction,
+    repaired: scheduled.repaired,
   };
 }
 
@@ -483,7 +496,12 @@ export type EngineFailure =
   | 'engine-unavailable';
 
 export type EngineResult =
-  | { ok: true; state: AppState }
+  | {
+      ok: true;
+      state: AppState;
+      /** Set when this answer repaired an unreadable schedule; history was kept. */
+      repairedWordId?: string;
+    }
   | { ok: false; reason: EngineFailure; state: AppState };
 
 /**
@@ -642,6 +660,7 @@ export function attemptAnswer(
   return {
     ok: true,
     state: withAnswer(next, answers, [{ wordId: step.wordId, memory: update.memory }]),
+    ...(update.repaired ? { repairedWordId: step.wordId } : {}),
   };
 }
 
@@ -856,7 +875,11 @@ export function attemptRating(
   const scheduled = scheduleAnswer({ state, wordId: step.wordId, memory: before, rating, now });
   if (!scheduled.ok) return reject(state, 'engine-unavailable');
   const after = { ...scheduled.memory, lastRating: rating };
-  const correct = rating >= 3;
+  // Hard is a successful recall, and both schedulers already counted it as one
+  // (`correct = rating === 1 ? 0 : 1`). The stored row said otherwise, so
+  // accuracy read from `correct` disagreed with the counters for the same event.
+  // Existing rows are not rewritten; the grade itself was always in `rating`.
+  const correct = rating > 1;
   const reviewId = eventId('review', now);
   const answers: Answer[] = [
     ...session.answers,
@@ -906,7 +929,11 @@ export function attemptRating(
       revealed: false,
     },
   };
-  return { ok: true, state: advance(next, next.session as ActiveSession, now) };
+  return {
+    ok: true,
+    state: advance(next, next.session as ActiveSession, now),
+    ...(scheduled.repaired ? { repairedWordId: step.wordId } : {}),
+  };
 }
 
 /** Legacy shim; the typed result is available through `attemptRating`. */

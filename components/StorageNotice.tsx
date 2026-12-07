@@ -23,6 +23,7 @@ export function StorageNotice() {
   const saveNotice = useLearningStore((store) => store.saveNotice);
   const engineIssue = useLearningStore((store) => store.engineIssue);
   const engineNotice = useLearningStore((store) => store.engineNotice);
+  const repairNotice = useLearningStore((store) => store.repairNotice);
   const viewport = useViewportInsets();
 
   // A scheduler that could not load is louder than a save notice: it is why a
@@ -35,6 +36,9 @@ export function StorageNotice() {
   if (saveNotice) {
     notices.push({ id: 'storage-save-notice', kind: saveNotice.kind, message: saveNotice.message });
   }
+  if (repairNotice) {
+    notices.push({ id: 'storage-repair-notice', kind: 'repaired', message: repairNotice });
+  }
   if (notices.length === 0) return null;
 
   const iconFor = (notice: Notice) =>
@@ -44,7 +48,9 @@ export function StorageNotice() {
         ? 'auto-delete'
         : notice.kind === 'conflict'
           ? 'sync'
-          : 'cloud-off';
+          : notice.kind === 'repaired'
+            ? 'healing'
+            : 'cloud-off';
 
   return (
     <View

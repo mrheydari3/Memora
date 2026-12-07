@@ -34,6 +34,7 @@ import {
   emptyMemory,
   formatDueIn,
   intervalPreviews as legacyPreviews,
+  isCorruptSchedule,
   rateMemory,
   retrievability as legacyRetrievability,
   sanitizeMemory,
@@ -192,7 +193,13 @@ export function fromEngineRecord(
 export type SchedulingRefusal = 'engine-unavailable';
 
 export type ScheduleOutcome =
-  | { readonly ok: true; readonly memory: Memory; readonly mode: SchedulingMode }
+  | {
+      readonly ok: true;
+      readonly memory: Memory;
+      readonly mode: SchedulingMode;
+      /** The stored schedule was unreadable and was repaired; history was kept. */
+      readonly repaired: boolean;
+    }
   | { readonly ok: false; readonly reason: SchedulingRefusal };
 
 /**
@@ -208,10 +215,24 @@ export function scheduleAnswer(input: {
   rating: Rating;
   now: Date;
 }): ScheduleOutcome {
+  // Corruption is noticed before sanitising, because sanitising is what hides
+  // it: the repaired record has a valid shape, and the learner's counters would
+  // be the only trace left of the card that was there before.
+  const corrupt = input.memory ? isCorruptSchedule(input.memory) : false;
   const current = sanitizeMemory(input.memory ?? emptyMemory(input.now), input.now);
+  // A repaired schedule starts fresh; the history does not start over with it.
+  const keepHistory = (memory: Memory): Memory =>
+    corrupt
+      ? {
+          ...memory,
+          reps: Math.max(memory.reps, current.reps + 1),
+          lapses: Math.max(memory.lapses, current.lapses),
+          introducedAt: current.introducedAt ?? input.now.toISOString(),
+        }
+      : memory;
   const mode = schedulingModeFor(input.state, current);
   if (mode === 'fsrs-6') {
-    return { ok: true, memory: rateMemory(current, input.rating, input.now).memory, mode };
+    return { ok: true, memory: keepHistory(rateMemory(current, input.rating, input.now).memory), mode, repaired: corrupt };
   }
 
   const engine = installedEngine;
@@ -222,8 +243,9 @@ export function scheduleAnswer(input: {
   if (!rated.ok) return { ok: false, reason: 'engine-unavailable' };
   return {
     ok: true,
-    memory: fromEngineRecord(rated.record, current, input.rating, input.now),
+    memory: keepHistory(fromEngineRecord(rated.record, current, input.rating, input.now)),
     mode,
+    repaired: corrupt,
   };
 }
 

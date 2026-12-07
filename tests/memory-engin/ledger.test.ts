@@ -162,8 +162,12 @@ test('a scheduled review writes one row carrying the grade the learner gave', ()
   assert.equal(after.ledger?.length, 1);
   const row = after.ledger![0];
   assert.equal(row.source, 'review');
-  assert.equal(row.rating, 2);
-  assert.equal(row.correct, false, 'Hard is a grade, and the row says what it was');
+  assert.equal(row.rating, 2, 'Hard is a grade, and the row says which one');
+  // Hard is a successful recall (both schedulers already counted it as one);
+  // `correct` used to say false here, which made accuracy disagree with the
+  // counters for the same event. The grade itself is never lost: rating is 2.
+  assert.equal(row.correct, true);
+  assert.equal(after.reviews[0].correct, true);
   assert.equal(row.exercise, 'rate');
   assert.equal(row.id, after.reviews[0].id);
 });

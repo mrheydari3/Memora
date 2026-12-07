@@ -234,6 +234,19 @@ function isValidDate(value: unknown): value is Date {
   return value instanceof Date && Number.isFinite(value.getTime());
 }
 
+/**
+ * The instant the scheduler may use. FSRS refuses a review before the card's own
+ * last review, so a device clock that steps backwards (or a record written by a
+ * device whose clock ran ahead) must not make a due card unratable. The engine
+ * runs at the last review instant and its event records that instant; the review
+ * row keeps the device's true time.
+ */
+function schedulingInstant(record: EngineRecord, now: Date): Date {
+  if (record.lastReviewAt === null) return now;
+  const last = Date.parse(record.lastReviewAt);
+  return Number.isFinite(last) && now.getTime() < last ? new Date(last) : now;
+}
+
 function finiteNumber(value: unknown): number {
   const number = Number(value);
   if (!Number.isFinite(number)) throw new Error('The scheduler returned a non-finite number.');
@@ -452,9 +465,10 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
       };
     }
     try {
+      const at = schedulingInstant(record, now);
       const result = scheduler.review({
         card: record.schedule === null ? freshCard(record.wordId, now) : cardFromRecord(record),
-        now,
+        now: at,
         grade: rating,
       });
       const next = recordFromCard(result.card, {
@@ -476,10 +490,10 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
       const event: ReviewEvent = Object.freeze({
         kind: 'review' as const,
         wordId: record.wordId,
-        at: now.toISOString(),
+        at: at.toISOString(),
         rating,
         dueAt: next.dueAt as string,
-        intervalDays: intervalDays(now, due),
+        intervalDays: intervalDays(at, due),
         model: identity,
       });
       return {
@@ -515,9 +529,10 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
     }
     try {
       const items: PreviewItem[] = [];
+      const at = schedulingInstant(record, now);
       const iterator = scheduler.preview({
         card: record.schedule === null ? freshCard(record.wordId, now) : cardFromRecord(record),
-        now,
+        now: at,
       });
       for (const item of iterator) {
         const code = Number(item.card.state);
@@ -528,7 +543,7 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
           Object.freeze({
             rating: Number(item.grade) as EngineRating,
             dueAt,
-            intervalDays: intervalDays(now, new Date(dueAt)),
+            intervalDays: intervalDays(at, new Date(dueAt)),
             scheduledDays: nonNegative(item.card.scheduledDays),
             state,
           }),
