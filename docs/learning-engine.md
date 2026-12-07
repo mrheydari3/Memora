@@ -7,7 +7,8 @@ network calls.
 
 ## 1. Memory model
 
-Memora 4.0 uses **FSRS-6** through `ts-fsrs@5.4.1`. A reviewed word keeps:
+Memora 4.0 schedules with **FSRS-7** through `ts-fsrs` 6.0.1. A reviewed word
+on the current engine keeps:
 
 ```ts
 {
@@ -21,9 +22,17 @@ Memora 4.0 uses **FSRS-6** through `ts-fsrs@5.4.1`. A reviewed word keeps:
 been answered is absent from the memory map, not stored as a `New` row; this is
 why it does not appear in the review queue.
 
+A word that still carries an FSRS-6 record — because its stored answers could
+not be replayed — keeps `ts-fsrs@5.4.1`, is tagged `legacy.reason`, and is never
+given FSRS-7 state by conversion. A new install is on FSRS-7 before it has
+a marker: an empty library is the default FSRS-7 library, the scheduler loads
+when the first session starts, and the marker is written with the first saved
+answer — so it has no FSRS-6 session at all. See
+[Memory Engin 7.0](memory-engin/README.md).
+
 ### Preset
 
-The v4 course uses one fixed FSRS preset in `services/engines/memory.ts`:
+The v4 course uses one fixed policy in `services/memory-engin/policy.ts`:
 
 | Parameter | Value |
 | --- | ---: |
@@ -33,9 +42,12 @@ The v4 course uses one fixed FSRS preset in `services/engines/memory.ts`:
 | Short-term scheduling | on |
 | Learning steps | 1m, 10m |
 | Relearning steps | 10m |
+| Graduating interval | 1 day |
+| Model overrides the steps | off |
 
-The older per-deck preset module remains for migrated v3 data and tests; the
-shipping v4 session uses the fixed preset above.
+The same values describe the FSRS-6 preset in `services/engines/memory.ts`,
+which is now used only for labelled legacy records. The older per-deck preset
+module remains for migrated v3 data and tests.
 
 ### Ratings
 

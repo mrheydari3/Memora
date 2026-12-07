@@ -21,10 +21,12 @@ Measured on the 4.0 tree:
 | Gate | Command | Result |
 | --- | --- | ---: |
 | Types | `npx tsc --noEmit` | 0 errors |
-| Unit/domain | `npm test` | 377 passing |
-| Surfaces | `npm run test:surfaces` | 54 surfaces / 22 routes |
-| Browser | `npm run test:e2e` | 121/121 |
-| Production boot + flow | `npm run test:boot` | 18/18 |
+| Unit/domain | `npm test` | 498 passing |
+| Surfaces | `npm run test:surfaces` | 55 surfaces / 23 routes |
+| Fixtures | `npm run test:fixtures` | 13 passing |
+| Engine suite | `npm run test:engine` | 158 passing |
+| Browser | `npm run test:e2e` | 144 passing |
+| Production boot + flow | `npm run test:boot` | 33 passing |
 | Export | `npm run build:web` | exit 0 |
 | Design tokens | `npm run check:design` | clean (62 files) |
 | Chromium / WebKit smoke | cross-browser config | 26/26 (shell + statistics) |
@@ -53,7 +55,9 @@ The ones that protect this release:
 | Suite | Covers |
 | --- | --- |
 | `services/engines/session.test.ts` | fixed denominator, double-answer rejection, practice non-scheduling, reveal-before-rate, undo, reload/resume, matching and Results |
-| `services/engines/memory.test.ts` | FSRS 0.90/`1m`+`10m` preset, previews against actual grades, New first intervals, overdue retention, corrupt-record sanitisation |
+| `services/engines/memory.test.ts` | the FSRS-6 record path: 0.90/`1m`+`10m` preset, previews against actual grades, New first intervals, overdue retention, corrupt-record sanitisation |
+| `tests/memory-engin/*.test.ts` | the FSRS-7 scheduler: adapter, replay migration, ledger, mastery, partition, policy and projections |
+| `services/storage/defaultEngine.test.ts` | FSRS-7 is the default: a stored library moves at launch, a second launch is a no-op, a refusal writes nothing, a brand-new install schedules its first card on FSRS-7 and writes the marker with that answer, and an explicit return survives the next launch |
 | `services/engines/persian.test.ts` | Arabic/Persian letter, ZWNJ, tatweel, digit and diacritic pairs; genuinely different words stay different |
 | `services/engines/curriculum.test.ts` | 6,080 words, 508 lessons, 130 units, unique ids, valid lesson/unit links |
 | `services/engines/insights.test.ts` | overview, level progress, forecast and derived values |
@@ -86,7 +90,7 @@ npm run test:surfaces   # tests/ui/route-parity.test.ts
 npm run test:fixtures   # tests/ui/fixtures.test.ts
 ```
 
-`test:surfaces` asserts the manifest has **54 surfaces / 22 routes**, that every
+`test:surfaces` asserts the manifest has **55 surfaces / 23 routes**, that every
 surface points at a known route and that no removed `/deck`, `/study`, `/quiz`,
 `/discover`, `/library` shelf or `/streak` surface has returned.
 
@@ -146,15 +150,17 @@ scheduled-review figures.
 
 ### Production boot and offline
 
-`npm run test:boot` runs **18/18** against `dist/`. Besides the launch and deep
-link checks, it drives the real Settings → Offline switch, reloads while online,
-cold-loads under a browser offline context, opens a never-visited route (503),
-turns the cache off and checks registration/cache cleanup, bounds the runtime
-cache at 80 entries, checks stale/standalone/iOS install states, and runs a
-two-build waiting-update flow that removes the previous cache set. Its
+`npm run test:boot` runs **33 tests against `dist/`**. Besides the launch and
+deep link checks, it drives the real Settings → Offline switch, reloads while
+online, cold-loads under a browser offline context, reloads `/home`, `/review`
+and `/settings` from the cached shell with the network cut, checks that a non-app
+file URL still gets the honest 503, turns the cache off and checks
+registration/cache cleanup, bounds the runtime cache at 80 entries, checks
+stale/standalone/iOS install states, and runs a two-build waiting-update flow
+that removes the previous cache set. Its
 `production-flow.spec.ts` adds three tests against the export: fresh install,
 lesson/review/reload/Results/Statistics/Settings, a cold deep link and an offline
-cold load. The full 121-test suite remains the dev-server gate because two specs
+cold load. The full 144-test suite remains the dev-server gate because two specs
 use the development-only hydration seam.
 
 ### Practice modes
@@ -230,7 +236,7 @@ overlapping controls, undersized targets, and routes whose output is not
 scrollable. The final Phase Eight run was **528/528, 0 failures**; the JSON
 evidence is written under `audit/phase8/` (gitignored).
 
-`npm run check:design` checks the token boundary: **clean (62 files)**, zero
+`npm run check:design` checks the token boundary: **clean (67 files)**, zero
 violations. The former 45 route-level reports were fixed in the routes and v4
 primitives rather than allowlisted. The guard's §10 component exceptions remain limited to the
 documented shared focus/rim/sheet primitives; no route exception list exists.

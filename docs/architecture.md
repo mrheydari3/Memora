@@ -83,11 +83,17 @@ The engines are pure and unit-tested:
 | --- | --- |
 | `curriculum.ts` | Builds levels, units, lessons and indexes from `data/englishVocab/*`. |
 | `session.ts` | One state machine for lesson, review and practice; fixed denominators, answers, undo, results. |
-| `memory.ts` / `schedulers/fsrs.ts` | FSRS-6 state, due dates, interval previews and ratings. |
+| `memory.ts` / `schedulers/fsrs.ts` | The FSRS-6 path. It now schedules only a word whose stored answers cannot be replayed, labelled `legacy`. |
 | `exercises.ts` | Choice, spelling, cloze, listening and matching step builders. |
 | `persian.ts` | Persian normalisation and dictionary search. |
 | `stats.ts` | Overview, level progress, achievements and forecasts derived from the log. |
 | `format.ts` | Dates, counts, percentages, durations and stable event ids. |
+
+`services/memory-engin/` is the shipping scheduler: FSRS-7 through `ts-fsrs`
+6.0.1, with one boot, one adapter and one policy. `memory-engin/live.ts` decides
+per word which engine schedules it; `storage/engineDefault.ts` marks a new
+library at launch and moves an existing one by replay, once, or leaves it
+untouched and says why. Practice never reaches either engine.
 
 The engine never imports React. Given the same state, time and input, it produces
 the same next state.
@@ -123,7 +129,13 @@ prunes the v3 backup and retries once. See
 4. `loadLearningState()` calls `ensureV4Storage()` once.
 5. A valid root is returned; a v3 install is backed up and migrated; no install
    is seeded by the app’s initial state path.
-6. The screen renders; loading placeholders occupy the final layout until the
+6. `ensureDefaultEngine()` moves a stored library by replaying its answers once;
+   a brand-new or empty library writes nothing — it is FSRS-7 by default
+   (`isNewLibrary`), the scheduler is installed when a session starts, and the
+   marker is written with the library's first saved answer. The marker is a
+   field on the root, and an explicit return to the previous scheduler is stored
+   beside it.
+7. The screen renders; loading placeholders occupy the final layout until the
    state arrives.
 
 ### Answering
@@ -149,8 +161,9 @@ visit shows the last result or an honest empty state.
 
 - No account or network API is required to learn.
 - State survives refresh through browser storage.
-- The optional service worker caches the app shell and runtime assets; disabling
-  it does not remove the local learning data.
+- The optional service worker caches the app shell and runtime assets, and
+  answers every in-app URL from that shell offline. Disabling it does not remove
+  the local learning data.
 - Export produces a JSON backup. Clearing site data removes the course progress.
 - The 6,080-card payload is never copied into every root write.
 
@@ -168,6 +181,9 @@ visit shows the last result or an honest empty state.
 
 ## Verification boundaries
 
-Chromium is the verified browser. Firefox and WebKit are unverified. Memora 4.0
-ships as web/PWA; no native build is required. See [testing.md](testing.md) and
+Chromium is the verified browser. Firefox and WebKit pass the navigation and
+statistics smoke against the export but are not fully verified. The owner runs
+the live build on an iPhone 15 Pro (iOS 27.2.1) in Safari and as an installed
+PWA; no automated run covers that device. Memora 4.0 ships as web/PWA; no native
+build is required. See [testing.md](testing.md) and
 [release-gate.md](release-gate.md).

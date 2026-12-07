@@ -1,9 +1,12 @@
 # Deployment
 
-Memora deploys as a static web application: an exported Expo bundle served by a
-small Cloudflare Worker that forwards assets and returns the SPA document for
-deep links. There is no application server, API origin, secret or environment
-variable in the shipped app.
+Memora deploys as a static web application: an exported Expo bundle. The live
+build is on **Vercel** at <https://memora-hazel-nine.vercel.app>; `vercel.json`
+publishes `dist/` and rewrites extensionless navigations to `index.html`, so a
+deep link or a refresh resolves. `worker.mjs` is the same contract for a
+self-hosted static host: assets plus the SPA document for extensionless GET
+navigations. Neither runs application code, and the shipped app has no
+application server, API origin, secret or environment variable.
 
 ## Prerequisites
 
@@ -21,11 +24,14 @@ Run the release gate before producing an artifact:
 
 ```bash
 npx tsc --noEmit
-npm test -- --run
+npm test
 npm run test:surfaces
-npm run test:e2e
-npm run test:boot
+npm run test:fixtures
+npm run test:engine
+npm run check:design
 npm run build:web
+npm run test:boot
+npm run test:e2e
 ```
 
 The measured 4.0 results are in [testing.md](testing.md). Release status,
@@ -58,6 +64,17 @@ npm run serve:dist
 `serve-dist.mjs` listens on **127.0.0.1:3107**, serves every response
 `no-store`, and falls back to `index.html` for extensionless routes so a refresh
 on `/lesson/l-a1-01` resolves. It is a check server, not the production host.
+
+## 2a. Live deployment
+
+Production: **<https://memora-hazel-nine.vercel.app>**, a Vercel static deploy of
+`dist/` with the SPA rewrite above. A push is published by Vercel's own build
+(`npm ci` then `npm run build:web`). The optional service worker is served from
+that export: when the learner turns on Settings → Offline & install, the cached
+shell answers every in-app URL offline, including `/home`, `/review` and
+`/settings`; only a non-app URL gets the offline fallback page. The owner tests
+this build on an iPhone 15 Pro (iOS 27.2.1) in Safari and as an installed PWA;
+the automated browser is Chromium.
 
 ## 3. Prepare the upload
 

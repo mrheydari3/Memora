@@ -15,7 +15,8 @@
 Memora 4.0.0 is a web/PWA vocabulary course for English speakers learning
 Persian. It runs entirely in the browser: there is no account, no server and no
 cloud database. Your learning state lives in browser storage; clearing site data
-removes it.
+removes it. The scheduler is **Memory Engin 7.0.0** (FSRS-7); the app and the
+engine have separate versions.
 
 ## What is in the app
 
@@ -23,7 +24,7 @@ removes it.
 | --- | --- |
 | **Home** | Recommends the next useful action: review due words, continue a lesson, resume a session or practise. |
 | **Learn** | The A1–C1 path: 5 levels → 130 units → 508 lessons → 6,080 words, plus an offline dictionary. |
-| **Review** | A scheduled FSRS-6 queue with reveal, Again/Hard/Good/Easy ratings and Results. |
+| **Review** | A scheduled FSRS-7 queue with reveal, Again/Hard/Good/Easy ratings and Results. |
 | **Practice** | Nine unscored exercise modes. Practice never changes a review date. |
 | **Profile** | Level progress, streak, statistics, achievements, saved words, difficult words and Settings. |
 
@@ -48,20 +49,42 @@ normalisation.
 
 ## Scheduling
 
-The app schedules with **FSRS-7** through **`ts-fsrs` 6.0.1**, behind the single
-seam in `services/memory-engin/`. FSRS-6 (`ts-fsrs` 5.4.1, installed under the npm
-alias `ts-fsrs-v5`) remains for the records the one-time migration could not
+Memora schedules with **FSRS-7** through **`ts-fsrs` 6.0.1** (Memory Engin
+**7.0.0**). FSRS-7 is the default on a new install: an empty library needs no
+marker to be on it, the scheduler loads when the first session starts, and the
+marker is written with the first saved answer. Settings reads **New scheduler —
+On** from day one, without a tap. FSRS-6 (`ts-fsrs` 5.4.1, installed under the
+npm alias `ts-fsrs-v5`) remains for the records the one-time migration could not
 replay; no new code schedules through it.
 See [Memory Engin 7.0](docs/memory-engin/README.md).
 
-- Target retention: **0.90**
+An existing library is moved once, at launch, by replaying each word's stored
+answers through the official scheduler:
+
+- **every word or none.** A library with even one word that cannot be rebuilt
+  from its answers is left exactly as it was, and the notice says why;
+- due dates, counters, review rows, lessons and bookmarks are preserved; only
+  the model state of each word is re-derived;
+- an FSRS-6 stability is never converted into FSRS-7 state. A word whose
+  answers cannot be replayed keeps its FSRS-6 record and is labelled as such.
+
+Settings → Memory engine → **Return to the previous scheduler** restores the
+copy saved before the switch and says how many answers given since are not in
+it. That choice is stored with the library and honoured at launch: Memora does
+not migrate the library back on the next reload. Switching to the new scheduler
+again clears it.
+
+- Desired retention: **0.90**
 - Maximum interval: **36,500 days**
-- Learning steps: **1m, 10m**; relearning: **10m**
+- Learning steps: **1m, 10m**; relearning: **10m**; graduating interval **1 day**
+- Short-term scheduling and fuzz: **on**; the model overriding the steps: **off**
 - Ratings: **Again / Hard / Good / Easy**
 
-Practice records exposure and mistakes but never calls FSRS. See
-[Learning engine](docs/learning-engine.md) for the memory model, session
-invariants, undo and Results.
+`ts-fsrs` 5.4.1 is installed beside 6.0.1 under the npm alias `ts-fsrs-v5` for
+the labelled FSRS-6 records above and for the v3 migration path. Practice
+records exposure and mistakes but never calls the scheduler. See
+[Learning engine](docs/learning-engine.md) and
+[Memory Engin 7.0](docs/memory-engin/README.md).
 
 ## Practice modes
 
@@ -82,18 +105,53 @@ Memora is local-first.
   quota pressure the save path **prunes that backup and retries once**; if
   storage is still unavailable, the session continues in memory behind a quiet
   notice.
+- The engine marker and an explicit return to the previous scheduler are fields
+  on the same root, so both survive a reload with the library they describe.
 - No account, network API or application server is required to learn.
 
 See [Storage and v4 migration](docs/storage-v4-migration.md).
 
-## Platform
+## Settings
+
+Configuration is a Profile drill-down; Settings has no tab of its own.
+
+| Chapter | What ships |
+| --- | --- |
+| **Study** | **Text-to-Speech** — off by default; English front voice, Persian back voice, read the front, the back or the whole card, and optionally auto-play. |
+| **Interaction** | **Haptic feedback** — on by default; tactile cues for navigation, actions and learning interactions where the browser exposes them. `HAPTICS_REPAIR_MODE` is `false` in the shipped state. |
+| **Review** | **Sound effects** — off by default; one switch for the correct/wrong answer cues. |
+| **Memory engine** | Reports the scheduler the library is on — FSRS-7, how many words carry the new state, **On** or **Partly** — and offers the way back or the way forward. |
+| **Data** | **Offline & install**, export backup, recover previous progress and restore backup. |
+
+Nothing speaks or makes a sound until the learner turns it on. The saved
+preference is read when the cue would play, so a toggle applies on the next
+interaction. See [iOS PWA button haptics](docs/ios-pwa-button-haptics.md).
+
+## Platform and offline
 
 **Web / PWA only.** Android is out of scope.
 
-The production build is a static Expo web export. `worker.mjs` serves the assets
-and returns the SPA document for extensionless navigation; it runs no
-application code. PWA install and the optional service worker are available from
-Settings.
+The production build is a static Expo web export. The live build is on
+**Vercel**: `vercel.json` rewrites extensionless navigations to `index.html`, so
+a deep link or a refresh resolves. `worker.mjs` is the equivalent contract for
+self-hosting. Neither runs application code.
+
+Offline support is an opt-in switch: Settings → Offline & install → **Offline
+cache** (off by default). When it is on, the service worker precaches the app
+shell and keeps the **80** most recently used runtime responses. With no
+network:
+
+- `/home`, `/review`, `/settings` and every other in-app URL reload from the
+  cached shell; the SPA resolves the route itself, whether the page was opened
+  as a document before or reached with an in-app tap;
+- a URL that is not an app route (for example a file path) shows the honest
+  offline page instead of a blank screen;
+- the cache and the learning data are separate: turning the cache off removes
+  only Memora-owned caches, never progress stored in browser storage.
+
+The same screen installs the PWA. On iPhone, Safari's Share → **Add to Home
+Screen** opens the standalone app, and the installed window honours the
+safe-area insets. Clearing site data removes the progress.
 
 ## Screenshots
 
@@ -126,7 +184,8 @@ personal account.
 
 ## Verification
 
-Current checks on this tree after the 4.0 audit repair merged into `main`.
+Current checks on this tree. Each row was produced by the command beside it;
+there is no separate expected table.
 
 | Check | Command | Result |
 | --- | --- | --- |
@@ -150,6 +209,9 @@ Requires **Node.js >= 24.0.0** and npm with the committed lockfile. The version
 is forced by the pinned `ts-fsrs` 6.0.1, whose `engines` field declares
 `node >= 24.0.0`; the legacy 5.4.1 alias runs on it unchanged. Chromium is
 needed for the Playwright suites.
+
+The app runs **Expo SDK 58** (`expo ~58.0.22`) with **React Native 0.88.1**,
+**React 19.3.0** and **expo-router ~58.0.29**.
 
 ```bash
 npm ci
@@ -175,9 +237,11 @@ npx tsc --noEmit
 npm test
 npm run test:surfaces
 npm run test:fixtures
+npm run test:engine
 npm run check:design
-npm run test:e2e
+npm run build:web
 npm run test:boot
+npm run test:e2e
 ```
 
 Prepare the upload bundle:
@@ -191,11 +255,13 @@ npm run deploy:prepare
 - [Architecture](docs/architecture.md)
 - [Curriculum](docs/curriculum.md)
 - [Learning engine](docs/learning-engine.md)
+- [Memory Engin 7.0](docs/memory-engin/README.md)
 - [Testing](docs/testing.md)
 - [Deployment](docs/deployment.md)
 - [Design system — Nocturne Focus](docs/design-system.md)
 - [Storage and v4 migration](docs/storage-v4-migration.md)
 - [Navigation](docs/navigation-v4.md)
+- [iOS PWA button haptics](docs/ios-pwa-button-haptics.md)
 - [Final report](docs/audit/final-report.md)
 - [Release gate](docs/release-gate.md)
 
