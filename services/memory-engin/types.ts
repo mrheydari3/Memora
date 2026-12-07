@@ -1,0 +1,116 @@
+/**
+ * Public types for the Memory Engin 7.0 scheduler foundation.
+ *
+ * The record is deliberately narrower than a `ts-fsrs` card: it stores only
+ * what survives a save/load boundary, keeps every timestamp as an exact ISO
+ * string, and carries the model stamp that produced the schedule. Nothing here
+ * imports the library, so the record can be read by storage, UI and tests
+ * without pulling the scheduler into their module graph.
+ */
+
+export type EngineRating = 1 | 2 | 3 | 4;
+
+export const ENGINE_RATINGS: readonly EngineRating[] = Object.freeze([1, 2, 3, 4]);
+
+/** Again / Hard / Good / Easy, in that order. */
+export function isEngineRating(value: unknown): value is EngineRating {
+  return value === 1 || value === 2 || value === 3 || value === 4;
+}
+
+/** The model's own states. "Never studied" and "introduced" are record kinds. */
+export type ScheduledCardState = 'learning' | 'review' | 'relearning';
+
+/**
+ * Every card is in exactly one of these kinds — they are never collapsed:
+ *
+ *   never-studied  no record at all; the word has not been shown
+ *   introduced     a record exists but the model has never seen a rating
+ *   learning       first-time learning steps
+ *   review         graduated, scheduled by the model
+ *   relearning     a review card that lapsed and is back in steps
+ *   invalid        the stored record cannot be trusted and is not rescheduled
+ */
+export type RecordKind =
+  | 'never-studied'
+  | 'introduced'
+  | 'learning'
+  | 'review'
+  | 'relearning'
+  | 'invalid';
+
+/**
+ * The model identity stored on every record: which engine, which model, which
+ * library build, which weights, which policy. `weights` and `policy` are short
+ * tokens (`s:<checksum>`, `p<checksum>`); the full provenance is available from
+ * `parameterSets()`.
+ */
+export type ModelIdentity = {
+  readonly engine: string;
+  readonly model: string;
+  readonly library: string;
+  readonly weights: string;
+  readonly policy: string;
+};
+
+export type ScheduleState = {
+  readonly stability: number;
+  readonly stabilityFast: number;
+  readonly difficulty: number;
+  readonly state: ScheduledCardState;
+  /** Fractional days: a 10-minute step is 0.00694, not 1. */
+  readonly scheduledDays: number;
+  readonly learningStep: number;
+};
+
+/**
+ * One word's scheduling state, as stored.
+ *
+ * `introducedAt` is the first exposure (lesson or practice reveal).
+ * `lastReviewAt` is the last *rated* answer, never a practice exposure.
+ * `dueAt` is the model's due timestamp; null until the first rating.
+ */
+export type EngineRecord = {
+  readonly wordId: string;
+  readonly introducedAt: string | null;
+  readonly lastReviewAt: string | null;
+  readonly dueAt: string | null;
+  readonly reps: number;
+  readonly lapses: number;
+  readonly schedule: ScheduleState | null;
+  readonly model: ModelIdentity;
+};
+
+/**
+ * The only shape in which a review may enter the ledger. `rate()` returns one on
+ * success and nothing at all on failure, which is what makes "a failed
+ * scheduler adds no review event" structural rather than a convention.
+ */
+export type ReviewEvent = {
+  readonly kind: 'review';
+  readonly wordId: string;
+  readonly at: string;
+  readonly rating: EngineRating;
+  readonly dueAt: string;
+  readonly intervalDays: number;
+  readonly model: ModelIdentity;
+};
+
+/**
+ * The pre-review snapshot the library needs to undo a rating. It is not an
+ * event: Phase 3 owns the ledger, and this is the payload it will store next to
+ * the event so a rollback stays exact.
+ */
+export type ReviewLog = {
+  readonly cardId: string;
+  readonly rating: number;
+  readonly reviewedAt: string;
+  readonly state: number;
+  readonly scheduleStatus: string;
+  readonly dueAt: string;
+  readonly lastReviewAt: string | null;
+  readonly stability: number;
+  readonly stabilityFast: number;
+  readonly difficulty: number;
+  readonly scheduledDays: number;
+  readonly learningStep: number;
+};

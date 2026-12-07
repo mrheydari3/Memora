@@ -16,6 +16,7 @@ import {
 import { count, greeting, percent } from '../../services/engines/format';
 import { isDue } from '../../services/engines/memory';
 import { recommend } from '../../services/engines/recommendation';
+import { masteryOf } from '../../services/memory-engin/projections';
 import {
   nextLessonId,
   pickNextLesson,
@@ -527,6 +528,7 @@ export default function HomeScreen() {
                     key={word.id}
                     word={word}
                     memory={state.memory[word.id]}
+                    master={masteryOf(state, word.id).mastered}
                     onPress={() => pushOnce(router, `/word/${word.id}`)}
                   />
                 ))}

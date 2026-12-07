@@ -48,7 +48,12 @@ normalisation.
 
 ## Scheduling
 
-Lessons and scheduled reviews use **FSRS-6** through **`ts-fsrs` 5.4.1**.
+The app schedules with **FSRS-6** through **`ts-fsrs` 5.4.1**, installed under
+the npm alias `ts-fsrs-v5` so the newer engine can be developed beside it.
+`ts-fsrs` itself is pinned to **6.0.1**, which the Memory Engin 7.0 scheduler
+foundation in `services/memory-engin/` uses (FSRS-7). The app does not schedule
+through it yet; Phase 2 moves the two legacy call sites onto its adapter.
+See [Memory Engin 7.0](docs/memory-engin/README.md).
 
 - Target retention: **0.90**
 - Maximum interval: **36,500 days**
@@ -140,7 +145,9 @@ device, real screen-reader or throttled-network run is claimed.
 
 ## Getting started
 
-Requires **Node.js >= 22.13.0** and npm with the committed lockfile. Chromium is
+Requires **Node.js >= 24.0.0** and npm with the committed lockfile. The version
+is forced by the pinned `ts-fsrs` 6.0.1, whose `engines` field declares
+`node >= 24.0.0`; the legacy 5.4.1 alias runs on it unchanged. Chromium is
 needed for the Playwright suites.
 
 ```bash

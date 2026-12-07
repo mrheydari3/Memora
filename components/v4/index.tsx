@@ -489,16 +489,25 @@ export function WordRow({
   word,
   memory,
   saved,
+  master,
   onPress,
 }: {
   word: VocabWord;
   memory?: Memory;
   saved?: boolean;
+  /**
+   * The Phase 9 verdict, computed by the screen from the word's evidence. It is
+   * passed in rather than recomputed here: mastery is one definition in one
+   * place, and a row must not disagree with the filter that showed it.
+   * Absent means the caller had no state to consult, and the row falls back to
+   * the stored record rather than inventing an answer.
+   */
+  master?: boolean;
   onPress: () => void;
 }) {
   const status = !memory?.introducedAt
     ? 'New'
-    : isMastered(memory)
+    : (master ?? isMastered(memory))
       ? 'Mastered'
       : isDue(memory)
         ? 'Due'

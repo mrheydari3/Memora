@@ -7,6 +7,7 @@ import { pushOnce } from '../../services/navigation';
 import { overview } from '../../services/engines/stats';
 import { getWord } from '../../services/engines/curriculum';
 import { reviewPlan } from '../../services/engines/session';
+import { masteryOf } from '../../services/memory-engin/projections';
 import { count, percent } from '../../services/engines/format';
 import {
   AppText,
@@ -147,6 +148,7 @@ export default function ReviewScreen() {
                 key={word.id}
                 word={word}
                 memory={state.memory[word.id]}
+                master={masteryOf(state, word.id).mastered}
                 onPress={() => pushOnce(router, `/word/${word.id}`)}
               />
             ))}

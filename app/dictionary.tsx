@@ -6,6 +6,7 @@ import { pushOnce } from '../services/navigation';
 import { ALL_WORDS } from '../services/engines/curriculum';
 import { count } from '../services/engines/format';
 import { isMastered } from '../services/engines/memory';
+import { masteryOf } from '../services/memory-engin/projections';
 import { searchCurriculum } from '../services/engines/persian';
 import type { LevelCode } from '../services/engines/types';
 import {
@@ -53,13 +54,13 @@ export default function DictionaryScreen() {
       .filter((word) => {
         if (level !== 'ALL' && word.level !== level) return false;
         const memory = state.memory[word.id];
-        if (filter === 'learning') return Boolean(memory?.introducedAt) && !isMastered(memory);
-        if (filter === 'mastered') return isMastered(memory);
+        if (filter === 'learning') return Boolean(memory?.introducedAt) && !masteryOf(state, word.id).mastered;
+        if (filter === 'mastered') return masteryOf(state, word.id).mastered;
         if (filter === 'saved') return state.bookmarks.includes(word.id);
         return true;
       })
       .slice(0, MAX_RESULTS);
-  }, [query, filter, level, state.memory, state.bookmarks]);
+  }, [query, filter, level, state.memory, state.bookmarks, state.ledger]);
 
   if (!loaded) {
     return (
@@ -138,6 +139,7 @@ export default function DictionaryScreen() {
                 key={word.id}
                 word={word}
                 memory={state.memory[word.id]}
+                master={masteryOf(state, word.id).mastered}
                 saved={state.bookmarks.includes(word.id)}
                 onPress={() => pushOnce(router, `/word/${word.id}`)}
               />

@@ -19,5 +19,7 @@ test('Vercel has an explicit, reproducible static build contract', () => {
   expect(config.outputDirectory).toBe('dist');
   expect(config.rewrites?.[0]?.destination).toBe('/index.html');
   expect(config.rewrites?.[0]?.source).toContain('(?!.*');
-  expect(pkg.engines?.node).toMatch(/(?:>=|\^|~)?\s*22\.13/);
+  // Node 24 is pinned by `ts-fsrs` 6.0.1, whose engines field requires
+  // `node >= 24.0.0` (see docs/memory-engin/phase-1-scheduler-foundation.md).
+  expect(pkg.engines?.node).toMatch(/(?:>=|\^|~)?\s*24\.0\.0/);
 });

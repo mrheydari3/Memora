@@ -31,7 +31,9 @@ import {
   type Rng,
 } from './exercises';
 import { eventId, localDateKey, startOfDay } from './format';
-import { emptyMemory, isDue, isOverdue, rateMemory, sanitizeMemory } from './memory';
+import { appendLedger, undoLedger, type LedgerAnswer } from './ledger';
+import { emptyMemory, isDue, isOverdue, sanitizeMemory } from './memory';
+import { scheduleAnswer } from '../memory-engin/live';
 import { answerMatches } from './persian';
 import type {
   ActiveSession,
@@ -353,6 +355,8 @@ type MemoryUpdate = {
  * a lucky guess in a casual mode must never move a due date.
  */
 function recordAnswer(
+  state: AppState,
+  wordId: string,
   memory: Memory | undefined,
   correct: boolean,
   now: Date,
@@ -375,9 +379,24 @@ function recordAnswer(
   }
 
   const rating: Rating = correct ? 3 : 1;
-  // rateMemory owns the exposure and correct/wrong counters. Building them here
-  // as well double-counted every scored answer.
-  const scheduled = rateMemory(current, rating, now);
+  // The scheduler owns the exposure and correct/wrong counters. Building them
+  // here as well double-counted every scored answer. Which engine schedules is
+  // decided in `services/memory-engin/live.ts`, not here.
+  const scheduled = scheduleAnswer({ state, wordId, memory: current, rating, now });
+  if (!scheduled.ok) {
+    // An activated store whose engine is not installed records the answer and
+    // its counters, but does not advance a schedule with the wrong model: the
+    // word stays due and the next answer schedules it once the engine is back.
+    return {
+      memory: {
+        ...current,
+        exposures: current.exposures + 1,
+        correct: current.correct + (correct ? 1 : 0),
+        wrong: current.wrong + (correct ? 0 : 1),
+      },
+      firstIntroduction,
+    };
+  }
   return {
     memory: { ...scheduled.memory, lastRating: rating },
     firstIntroduction,
@@ -447,7 +466,8 @@ export type EngineFailure =
   | 'round-incomplete'
   | 'round-invalid'
   | 'not-revealed'
-  | 'nothing-to-undo';
+  | 'nothing-to-undo'
+  | 'engine-unavailable';
 
 export type EngineResult =
   | { ok: true; state: AppState }
@@ -537,7 +557,7 @@ export function attemptAnswer(
   }
 
   const scored = session.kind !== 'practice';
-  const update = recordAnswer(state.memory[step.wordId], resolved.correct, now, scored);
+  const update = recordAnswer(state, step.wordId, state.memory[step.wordId], resolved.correct, now, scored);
   const answers: Answer[] = [
     ...session.answers,
     {
@@ -554,21 +574,37 @@ export function attemptAnswer(
   const correct = resolved.correct;
   const chosen = resolved.chosen;
   const expected = resolved.expected;
-
+  const rating = (correct ? 3 : 1) as Rating;
+  // A lesson answer writes the review row it always wrote; a practice answer
+  // writes only the ledger row. Both carry one id, which is what lets the audit
+  // pair the two collections row for row.
+  const reviewId = session.kind === 'lesson' && scored ? eventId('review', now) : null;
   const reviews =
-    session.kind === 'lesson' && scored
+    reviewId !== null
       ? [
           ...state.reviews,
           {
-            id: eventId('review', now),
+            id: reviewId,
             wordId: step.wordId,
             at: now.toISOString(),
-            rating: (correct ? 3 : 1) as Rating,
+            rating,
             correct,
             source: 'lesson' as const,
           },
         ]
       : state.reviews;
+  const ledger = appendLedger(state, [
+    {
+      id: reviewId ?? eventId('answer', now),
+      key,
+      wordId: step.wordId,
+      at: now.toISOString(),
+      source: session.kind === 'lesson' ? 'lesson' : 'practice',
+      rating: scored ? rating : null,
+      correct,
+      exercise: step.kind,
+    },
+  ]);
 
   const mistakes = correct
     ? state.mistakes
@@ -577,6 +613,7 @@ export function attemptAnswer(
   const next: AppState = {
     ...state,
     reviews,
+    ...ledger,
     mistakes,
     newByDay: bumpNewDay(state, now, update.firstIntroduction ? 1 : 0),
     session: {
@@ -684,12 +721,13 @@ export function attemptMatch(
   const scored = session.kind !== 'practice';
   const answers: Answer[] = [...session.answers];
   const updates: { wordId: string; memory: Memory }[] = [];
+  const ledgerAnswers: LedgerAnswer[] = [];
   let reviews = state.reviews;
   let mistakes = state.mistakes;
   let firstIntroductions = 0;
 
   for (const result of results) {
-    const update = recordAnswer(state.memory[result.wordId], result.correct, now, scored);
+    const update = recordAnswer(state, result.wordId, state.memory[result.wordId], result.correct, now, scored);
     updates.push({ wordId: result.wordId, memory: update.memory });
     if (update.firstIntroduction) firstIntroductions += 1;
     answers.push({
@@ -701,19 +739,34 @@ export function attemptMatch(
       at: now.toISOString(),
       key: answerKey(session.id, session.index, result.wordId),
     });
-    if (scored) {
+    const key = answerKey(session.id, session.index, result.wordId);
+    // A matching round credits one answer per pair, so it writes one row per
+    // pair: the ledger counts matched pairs, not rounds.
+    const reviewId = scored ? eventId('review', now) : null;
+    const rating = (result.correct ? 3 : 1) as Rating;
+    if (reviewId !== null) {
       reviews = [
         ...reviews,
         {
-          id: eventId('review', now),
+          id: reviewId,
           wordId: result.wordId,
           at: now.toISOString(),
-          rating: (result.correct ? 3 : 1) as Rating,
+          rating,
           correct: result.correct,
           source: 'lesson',
         },
       ];
     }
+    ledgerAnswers.push({
+      id: reviewId ?? eventId('answer', now),
+      key,
+      wordId: result.wordId,
+      at: now.toISOString(),
+      source: scored ? 'lesson' : 'practice',
+      rating: scored ? rating : null,
+      correct: result.correct,
+      exercise: 'match',
+    });
     if (!result.correct) {
       // Append to the in-progress list: a round can miss more than one pair,
       // and using the original state would keep only the last mistake.
@@ -724,6 +777,7 @@ export function attemptMatch(
   const next: AppState = {
     ...state,
     reviews,
+    ...appendLedger(state, ledgerAnswers),
     mistakes,
     newByDay: bumpNewDay(state, now, firstIntroductions),
     session: {
@@ -782,7 +836,9 @@ export function attemptRating(
   }
 
   const before = state.memory[step.wordId] ?? emptyMemory(now);
-  const after = { ...rateMemory(before, rating, now).memory, lastRating: rating };
+  const scheduled = scheduleAnswer({ state, wordId: step.wordId, memory: before, rating, now });
+  if (!scheduled.ok) return reject(state, 'engine-unavailable');
+  const after = { ...scheduled.memory, lastRating: rating };
   const correct = rating >= 3;
   const reviewId = eventId('review', now);
   const answers: Answer[] = [
@@ -811,6 +867,18 @@ export function attemptRating(
   const next: AppState = {
     ...state,
     reviews,
+    ...appendLedger(state, [
+      {
+        id: reviewId,
+        key,
+        wordId: step.wordId,
+        at: now.toISOString(),
+        source: 'review',
+        rating,
+        correct,
+        exercise: 'rate',
+      },
+    ]),
     memory: { ...state.memory, [step.wordId]: after },
     session: {
       ...session,
@@ -830,7 +898,7 @@ export function rateReview(state: AppState, rating: Rating, now: Date = new Date
   return attemptRating(state, rating, now).state;
 }
 
-export function attemptUndo(state: AppState): EngineResult {
+export function attemptUndo(state: AppState, now: Date = new Date()): EngineResult {
   const session = state.session;
   if (!session || session.kind !== 'review') return reject(state, 'wrong-step');
   if (session.undo.length === 0) return reject(state, 'nothing-to-undo');
@@ -847,9 +915,18 @@ export function attemptUndo(state: AppState): EngineResult {
     : -1;
   const reviews =
     reviewIndex >= 0 ? state.reviews.filter((_, index) => index !== reviewIndex) : state.reviews;
+  // The ledger records the undo itself, not only its effect: the answer row is
+  // removed and a compensating row names the sequence it voided.
+  const ledger = undoLedger(state, {
+    id: last.reviewId,
+    key,
+    undoId: eventId('undo', now),
+    at: now,
+  });
   const next: AppState = {
     ...state,
     reviews,
+    ...ledger,
     memory: { ...state.memory, [last.wordId]: last.before },
     session: {
       ...session,

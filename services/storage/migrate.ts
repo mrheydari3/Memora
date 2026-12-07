@@ -98,11 +98,39 @@ export type V4ProgressDescriptorV1 = {
  * answer rewrites only the chunks it touched. Hydration and the record shapes
  * are identical to v1; only the addressing changed.
  */
+/**
+ * The cold half of a library (Phase 7): the collections that are written when a
+ * session ends, a wrong answer is recorded or a word is introduced, and read when
+ * a screen asks for them. One content-addressed chunk set per collection, so a
+ * wrong answer rewrites the mistakes chunks and nothing else, and a root no
+ * longer grows with a learner's history.
+ *
+ * Absent means the root predates this partition and still carries the
+ * collections in its own `learning` shell; hydration reads whichever it finds.
+ */
+export type V4RecordsRefs = {
+  lessons: V4ChunkRefs;
+  practice: V4ChunkRefs;
+  studyLog: V4ChunkRefs;
+  newByDay: V4ChunkRefs;
+  mistakes: V4ChunkRefs;
+  bookmarks: V4ChunkRefs;
+  streakSkips: V4ChunkRefs;
+};
+
 export type V4ProgressDescriptorV2 = {
   version: 2;
   id: string;
   memory: V4ChunkRefs;
   reviews: V4ChunkRefs;
+  /** The cold collections. Absent until the store's first chunked save here. */
+  records?: V4RecordsRefs;
+  /**
+   * The learning event ledger's chunks. Absent until the store has answered
+   * something under Phase 3: an absent part means "no ledger", an empty one
+   * means "a ledger with no rows yet".
+   */
+  ledger?: V4ChunkRefs;
 };
 
 /**

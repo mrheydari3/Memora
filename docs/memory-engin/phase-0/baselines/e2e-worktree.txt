@@ -1,0 +1,194 @@
+
+Running 121 tests using 4 workers
+
+  ✓    2 [chromium] › tests/e2e/a11y.spec.ts:46:9 › axe — WCAG 2.2 AA › review has no WCAG 2.2 AA violations (8.2s)
+  ✓    4 [chromium] › tests/e2e/a11y.spec.ts:46:9 › axe — WCAG 2.2 AA › home has no WCAG 2.2 AA violations (8.2s)
+  ✓    1 [chromium] › tests/e2e/a11y.spec.ts:46:9 › axe — WCAG 2.2 AA › practice has no WCAG 2.2 AA violations (8.2s)
+  ✓    3 [chromium] › tests/e2e/a11y.spec.ts:46:9 › axe — WCAG 2.2 AA › learn has no WCAG 2.2 AA violations (8.7s)
+  ✓    7 [chromium] › tests/e2e/a11y.spec.ts:46:9 › axe — WCAG 2.2 AA › lesson has no WCAG 2.2 AA violations (3.5s)
+  ✓    5 [chromium] › tests/e2e/a11y.spec.ts:46:9 › axe — WCAG 2.2 AA › dictionary has no WCAG 2.2 AA violations (3.7s)
+  ✓    6 [chromium] › tests/e2e/a11y.spec.ts:46:9 › axe — WCAG 2.2 AA › level has no WCAG 2.2 AA violations (3.8s)
+  ✓    8 [chromium] › tests/e2e/a11y.spec.ts:46:9 › axe — WCAG 2.2 AA › word has no WCAG 2.2 AA violations (4.1s)
+  ✓    9 [chromium] › tests/e2e/a11y.spec.ts:46:9 › axe — WCAG 2.2 AA › settings has no WCAG 2.2 AA violations (3.3s)
+  ✓   10 [chromium] › tests/e2e/a11y.spec.ts:46:9 › axe — WCAG 2.2 AA › tts has no WCAG 2.2 AA violations (3.5s)
+  ✓   11 [chromium] › tests/e2e/a11y.spec.ts:46:9 › axe — WCAG 2.2 AA › offline has no WCAG 2.2 AA violations (3.6s)
+  ✓   12 [chromium] › tests/e2e/a11y.spec.ts:46:9 › axe — WCAG 2.2 AA › profile has no WCAG 2.2 AA violations (4.1s)
+  ✓   13 [chromium] › tests/e2e/a11y.spec.ts:46:9 › axe — WCAG 2.2 AA › statistics has no WCAG 2.2 AA violations (3.4s)
+  ✓   14 [chromium] › tests/e2e/a11y.spec.ts:46:9 › axe — WCAG 2.2 AA › achievements has no WCAG 2.2 AA violations (3.9s)
+  ✓   15 [chromium] › tests/e2e/a11y.spec.ts:46:9 › axe — WCAG 2.2 AA › saved has no WCAG 2.2 AA violations (4.2s)
+  ✓   16 [chromium] › tests/e2e/a11y.spec.ts:46:9 › axe — WCAG 2.2 AA › difficult has no WCAG 2.2 AA violations (3.8s)
+  ✓   17 [chromium] › tests/e2e/a11y.spec.ts:46:9 › axe — WCAG 2.2 AA › library-redirect has no WCAG 2.2 AA violations (3.7s)
+  ✓   18 [chromium] › tests/e2e/a11y.spec.ts:46:9 › axe — WCAG 2.2 AA › not-found has no WCAG 2.2 AA violations (3.7s)
+  ✓   19 [chromium] › tests/e2e/a11y.spec.ts:64:5 › page shell is dark, English and landmarked (3.9s)
+  ✓   20 [chromium] › tests/e2e/a11y.spec.ts:79:5 › five-destination navigation and Profile drill-down are named (5.1s)
+  ✓   22 [chromium] › tests/e2e/a11y.spec.ts:136:5 › keyboard focus draws a ring, including the search field (3.0s)
+  ✓   23 [chromium] › tests/e2e/a11y.spec.ts:156:5 › 200% text zoom doubles the type scale (3.4s)
+  ✓   26 [chromium] › tests/e2e/flows.spec.ts:72:5 › a quota failure leaves the session usable and shows the quiet save notice (3.3s)
+  ✓   25 [chromium] › tests/e2e/flows.spec.ts:14:5 › review: rate, resume after reload with the same denominator, then Results (6.1s)
+  ✓   27 [chromium] › tests/e2e/flows.spec.ts:106:5 › lesson: introduction advances, recall keeps the fixed 12-recall denominator (5.1s)
+  ✓   29 [chromium] › tests/e2e/flows.spec.ts:181:5 › practice: a mode starts a real session and pausing returns Home with Resume (2.9s)
+  ✓   28 [chromium] › tests/e2e/flows.spec.ts:144:5 › navigation: v4 tabs, deep links and the legacy /library redirect (10.8s)
+  ✓   30 [chromium] › tests/e2e/flows.spec.ts:204:5 › dictionary: search, open a word, save it, and keep the bookmark after reload (5.6s)
+  ✓   31 [chromium] › tests/e2e/home-experience.spec.ts:15:5 › 320px keeps the wordmark, five tabs and the hero inside the viewport (1.9s)
+  ✓   32 [chromium] › tests/e2e/home-experience.spec.ts:36:5 › overdue reviews lead the hero and start the real queue (2.0s)
+  ✓   33 [chromium] › tests/e2e/home-experience.spec.ts:47:5 › one due word uses the singular CTA (1.8s)
+  ✓   34 [chromium] › tests/e2e/home-experience.spec.ts:56:5 › an unfinished session replaces the queue with Resume (2.2s)
+  ✓   35 [chromium] › tests/e2e/home-experience.spec.ts:69:5 › offline keeps the same plan and states the device promise (2.2s)
+  ✓   36 [chromium] › tests/e2e/home-experience.spec.ts:83:5 › after a gap Home asks for one short lesson (1.8s)
+  ✓   37 [chromium] › tests/e2e/home-experience.spec.ts:92:5 › nothing due with the goal open recommends the next lesson (2.3s)
+  ✓   38 [chromium] › tests/e2e/home-experience.spec.ts:102:5 › a met goal stays honest and still offers more learning (2.0s)
+  ✓   39 [chromium] › tests/e2e/home-experience.spec.ts:115:5 › returning to Home from another tab keeps the ready recommendation mounted (2.1s)
+  ✓   40 [chromium] › tests/e2e/home-experience.spec.ts:129:5 › at 1280 Home uses the wide header, rail and available actions (2.0s)
+  ✓   41 [chromium] › tests/e2e/lifecycle.spec.ts:40:5 › a reload restores the same card, mode, scope, mistakes and score (9.2s)
+  ✓   42 [chromium] › tests/e2e/lifecycle.spec.ts:115:5 › a second mode offers Resume, Start new, Discard and Cancel before replacing (10.2s)
+  ✓   43 [chromium] › tests/e2e/phase13.spec.ts:70:5 › keyboard-only Home → review → Results → Home keeps a ring on every stop (4.3s)
+  ✓   21 [chromium] › tests/e2e/a11y.spec.ts:108:5 › every interactive control is at least 44x44 CSS px (58.2s)
+  ✓   44 [chromium] › tests/e2e/phase13.spec.ts:191:5 › 200% text at 390 keeps all six surfaces readable (20.5s)
+  ✓   24 [chromium] › tests/e2e/a11y.spec.ts:174:5 › no horizontal overflow at 320px (1.0m)
+  ✓   46 [chromium] › tests/e2e/phase4.spec.ts:8:5 › review offers only the remaining daily allowance, then explains zero (18.8s)
+  ✓   48 [chromium] › tests/e2e/phase5.spec.ts:35:5 › lesson answers do not become scheduled review figures (13.6s)
+  ✓   47 [chromium] › tests/e2e/phase5.spec.ts:8:5 › overdue work is included in Home, Review and the Today forecast (18.5s)
+  ✓   49 [chromium] › tests/e2e/phase6.spec.ts:65:5 › Settings reports the v4 course and only the deliberate haptics repair lock (5.0s)
+  ✓   51 [chromium] › tests/e2e/phase6.spec.ts:118:5 › speech is silent when muted and names a missing Persian voice (6.0s)
+  ✓   52 [chromium] › tests/e2e/phase6.spec.ts:142:5 › an async speech failure is shown on the card control (5.9s)
+  ✓   50 [chromium] › tests/e2e/phase6.spec.ts:82:5 › sound, speech, card-reading and autoplay switches survive a reload (9.8s)
+  ✓   55 [chromium] › tests/e2e/phase6.spec.ts:190:5 › answer sounds play while the sound switch is on (3.8s)
+  ✓   53 [chromium] › tests/e2e/phase6.spec.ts:151:5 › automatic playback off leaves a new card silent until the button is pressed (6.8s)
+  ✓   54 [chromium] › tests/e2e/phase6.spec.ts:166:5 › answer sounds are silent when the sound switch is off and play when it is on (6.7s)
+  ✓   57 [chromium] › tests/e2e/phase8.spec.ts:67:5 › 320px at 200% text keeps the Today goal badge inside the viewport (4.6s)
+  ✓   58 [chromium] › tests/e2e/phase8.spec.ts:113:5 › browser back and forward preserve the selected tab, and reload keeps it (10.1s)
+  ✓   60 [chromium] › tests/e2e/phase8.spec.ts:161:5 › a started review survives a new browser context at its deep link (6.2s)
+  ✘   56 [chromium] › tests/e2e/phase7.spec.ts:11:5 › a development preview removes a stale worker and never registers one (17.3s)
+  ✓   59 [chromium] › tests/e2e/phase8.spec.ts:141:5 › lesson, word and settings deep links survive a cold load and a reload (15.3s)
+  ✓   61 [chromium] › tests/e2e/phase8.spec.ts:182:5 › a sheet traps focus, closes on Escape, restores its trigger and locks the page (4.2s)
+  ✓   62 [chromium] › tests/e2e/phase8.spec.ts:223:5 › Persian text is an isolated RTL run with its punctuation intact (2.9s)
+  ✓   63 [chromium] › tests/e2e/phase8.spec.ts:250:5 › reduced motion leaves no running animation and content is already usable (3.6s)
+  ✓   65 [chromium] › tests/e2e/phase8.spec.ts:307:5 › a corrupt storage root is preserved and offers a retry (1.6s)
+  ✓   64 [chromium] › tests/e2e/phase8.spec.ts:270:5 › the exported document opts into display-cut safe areas and landscape keeps its controls (10.9s)
+  ✓   45 [chromium] › tests/e2e/phase13.spec.ts:215:5 › 320 / 390 / 768 / 1024 / 1440 have no responsive breaks (1.4m)
+  ✓   66 [chromium] › tests/e2e/phase8.spec.ts:321:5 › empty and invalid states always offer a way out (12.8s)
+  ✓   68 [chromium] › tests/e2e/phase8.spec.ts:360:7 › every route keeps 44px targets at 390px (1.2m)
+  ✓   70 [chromium] › tests/e2e/phase8.spec.ts:360:7 › every route keeps 44px targets at 1440px (1.2m)
+  ✓   72 [chromium] › tests/e2e/phase9.spec.ts:10:5 › a 1,000-word / 2,000-review history renders without rewriting it (8.6s)
+  ✓   67 [chromium] › tests/e2e/phase8.spec.ts:341:7 › every route has zero axe violations at 390px (1.6m)
+  ✓   71 [chromium] › tests/e2e/phase8.spec.ts:398:5 › keyboard visits visible controls with a ring on every stop (21.3s)
+  ✓   73 [chromium] › tests/e2e/practice.spec.ts:259:7 › quick: completes every item with the correct score and practice writes (13.1s)
+  ✓   69 [chromium] › tests/e2e/phase8.spec.ts:341:7 › every route has zero axe violations at 1440px (1.6m)
+  ✓   75 [chromium] › tests/e2e/practice.spec.ts:259:7 › reverse: completes every item with the correct score and practice writes (13.6s)
+  ✓   74 [chromium] › tests/e2e/practice.spec.ts:333:7 › quick: wrong, unanswered, leave and manual Results cannot corrupt the session (21.9s)
+  ✓   77 [chromium] › tests/e2e/practice.spec.ts:259:7 › spelling: completes every item with the correct score and practice writes (11.6s)
+  ✓   76 [chromium] › tests/e2e/practice.spec.ts:333:7 › reverse: wrong, unanswered, leave and manual Results cannot corrupt the session (23.2s)
+  ✓   79 [chromium] › tests/e2e/practice.spec.ts:259:7 › listening: completes every item with the correct score and practice writes (18.3s)
+  ✓   78 [chromium] › tests/e2e/practice.spec.ts:333:7 › spelling: wrong, unanswered, leave and manual Results cannot corrupt the session (26.9s)
+  ✓   81 [chromium] › tests/e2e/practice.spec.ts:259:7 › matching: completes every item with the correct score and practice writes (15.2s)
+  ✓   80 [chromium] › tests/e2e/practice.spec.ts:333:7 › listening: wrong, unanswered, leave and manual Results cannot corrupt the session (29.6s)
+  ✓   82 [chromium] › tests/e2e/practice.spec.ts:333:7 › matching: wrong, unanswered, leave and manual Results cannot corrupt the session (22.6s)
+  ✓   83 [chromium] › tests/e2e/practice.spec.ts:259:7 › cloze: completes every item with the correct score and practice writes (18.9s)
+  ✓   85 [chromium] › tests/e2e/practice.spec.ts:259:7 › speed: completes every item with the correct score and practice writes (11.5s)
+  ✓   84 [chromium] › tests/e2e/practice.spec.ts:333:7 › cloze: wrong, unanswered, leave and manual Results cannot corrupt the session (28.0s)
+  ✓   87 [chromium] › tests/e2e/practice.spec.ts:259:7 › difficult: completes every item with the correct score and practice writes (15.6s)
+  ✓   86 [chromium] › tests/e2e/practice.spec.ts:333:7 › speed: wrong, unanswered, leave and manual Results cannot corrupt the session (29.7s)
+  ✓   88 [chromium] › tests/e2e/practice.spec.ts:333:7 › difficult: wrong, unanswered, leave and manual Results cannot corrupt the session (29.6s)
+  ✓   91 [chromium] › tests/e2e/practice.spec.ts:405:5 › choice options fill the phone body and stay usable in landscape and at 200% text (11.0s)
+  ✓   92 [chromium] › tests/e2e/practice.spec.ts:484:5 › reverse choice feedback states the answer once (5.9s)
+  ✓   93 [chromium] › tests/e2e/practice.spec.ts:503:5 › matching: a stale wrong-pair timer cannot clear the next round selection (10.4s)
+  ✓   89 [chromium] › tests/e2e/practice.spec.ts:259:7 › mixed: completes every item with the correct score and practice writes (34.8s)
+  ✓   95 [chromium] › tests/e2e/practice.spec.ts:589:5 › practice on unseen words never introduces them or advances the new-word count (9.7s)
+  ✓   90 [chromium] › tests/e2e/practice.spec.ts:333:7 › mixed: wrong, unanswered, leave and manual Results cannot corrupt the session (44.7s)
+  ✓   96 [chromium] › tests/e2e/quiz-result.spec.ts:16:5 › a direct Results visit reads the stored summary and survives reload (16.9s)
+  ✓   98 [chromium] › tests/e2e/quiz-result.spec.ts:58:5 › with no stored result Results explains how to get one (7.8s)
+  ✓   97 [chromium] › tests/e2e/quiz-result.spec.ts:37:5 › finishing a review lands on Results and Back to Home leaves the route (10.3s)
+  ✓   94 [chromium] › tests/e2e/practice.spec.ts:547:5 › practice answers survive a reload through the chunked v4 save path (37.7s)
+  ✓   99 [chromium] › tests/e2e/shell.spec.ts:20:5 › five destinations, in order, with Settings absent (12.3s)
+  ✓  100 [chromium] › tests/e2e/shell.spec.ts:45:5 › the drawn tab icons keep the five destinations, roles and accessible names (11.8s)
+  ✓  101 [chromium] › tests/e2e/shell.spec.ts:77:5 › the phone dock floats inside its gutter, keeps a width ceiling and its height (13.1s)
+  ✓  102 [chromium] › tests/e2e/shell.spec.ts:127:5 › Settings is reached from Profile and survives back and refresh (16.0s)
+  ✓  103 [chromium] › tests/e2e/shell.spec.ts:147:5 › dictionary is reachable from Home and Learn (19.7s)
+  ✓  106 [chromium] › tests/e2e/shell.spec.ts:183:5 › browser back returns from a deep link to the hub (8.7s)
+  ✓  104 [chromium] › tests/e2e/shell.spec.ts:158:5 › level, lesson and word are addressable deep links (25.6s)
+  ✓  107 [chromium] › tests/e2e/shell.spec.ts:191:5 › at 1440 the dock becomes the rail with the same five destinations (8.3s)
+  ✓  109 [chromium] › tests/e2e/skeleton.spec.ts:34:7 › reduced motion › the blocks stay, the shimmer does not (7.1s)
+  ✓  108 [chromium] › tests/e2e/skeleton.spec.ts:15:5 › the launch skeleton renders after the delay, shimmers once and is busy (10.2s)
+  ✓  110 [chromium] › tests/e2e/skeleton.spec.ts:48:5 › a normal Home load never flashes a skeleton (6.3s)
+  ✓  111 [chromium] › tests/e2e/startup.spec.ts:11:5 › the route stays unmounted until both stores finish hydrating (6.6s)
+  ✓  113 [chromium] › tests/e2e/statistics.spec.ts:16:5 › populated totals and the seven-day chart come from stored reviews (6.3s)
+  ✓  115 [chromium] › tests/e2e/statistics.spec.ts:46:5 › an empty learning root explains what will fill Statistics (4.9s)
+  ✓  114 [chromium] › tests/e2e/statistics.spec.ts:34:5 › a finished review session raises the totals and activity (10.4s)
+  ✘  112 [chromium] › tests/e2e/startup.spec.ts:27:5 › every progress route waits for learning hydration before painting (21.0s)
+  ✓  116 [chromium] › tests/e2e/statistics.spec.ts:60:5 › the dashboard stays inside the viewport at phone and desktop widths (12.7s)
+  ✓  105 [chromium] › tests/e2e/shell.spec.ts:173:5 › each destination and deep link survives refresh (55.4s)
+  ✓  117 [chromium] › tests/e2e/tab-bar-gestures.spec.ts:70:5 › touch cancel restores the selected tab and lens offset (8.3s)
+  ✓  118 [chromium] › tests/e2e/tab-bar-gestures.spec.ts:111:5 › canceling a drag from an inactive tab restores the selected tab (6.9s)
+  ✓  120 [chromium] › tests/e2e/tab-bar-gestures.spec.ts:160:5 › drag beginning on an inactive tab uses that tab as its origin (6.2s)
+  ✓  119 [chromium] › tests/e2e/tab-bar-gestures.spec.ts:129:5 › drag beginning on an inactive tab uses that tab as its origin in RTL (7.4s)
+  ✓  121 [chromium] › tests/e2e/tab-bar-gestures.spec.ts:90:5 › release outside the dock commits the tab and parks the lens there (6.2s)
+
+
+  1) [chromium] › tests/e2e/phase7.spec.ts:11:5 › a development preview removes a stale worker and never registers one 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 1
+
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+
+      43 |       })
+      44 |     )
+    > 45 |     .toBe(0);
+         |      ^
+      46 | });
+      47 |
+        at /Users/mrh3ydari/Desktop/Memora-engine/tests/e2e/phase7.spec.ts:45:6
+
+    Error Context: test-results/phase7-a-development-previ-373bf-ker-and-never-registers-one-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/phase7-a-development-previ-373bf-ker-and-never-registers-one-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/phase7-a-development-previ-373bf-ker-and-never-registers-one-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › tests/e2e/startup.spec.ts:27:5 › every progress route waits for learning hydration before painting 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-testid="screen-body"]')
+    Expected: 0
+    Received: 1
+    Timeout:  10000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('[data-testid="screen-body"]') with timeout 10000ms
+      - waiting for locator('[data-testid="screen-body"]')
+        21 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      39 |   ] as const) {
+      40 |     await page.goto(path);
+    > 41 |     await expect(page.locator('[data-testid="screen-body"]')).toHaveCount(0);
+         |                                                               ^
+      42 |     await expect(page.getByRole('progressbar', { name: 'Loading Memora' })).toBeVisible({
+      43 |       timeout: 3_000,
+      44 |     });
+        at /Users/mrh3ydari/Desktop/Memora-engine/tests/e2e/startup.spec.ts:41:63
+
+    Error Context: test-results/startup-every-progress-rou-473ab-g-hydration-before-painting-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/startup-every-progress-rou-473ab-g-hydration-before-painting-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/startup-every-progress-rou-473ab-g-hydration-before-painting-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › tests/e2e/phase7.spec.ts:11:5 › a development preview removes a stale worker and never registers one 
+    [chromium] › tests/e2e/startup.spec.ts:27:5 › every progress route waits for learning hydration before painting 
+  119 passed (7.5m)
+EXIT:1

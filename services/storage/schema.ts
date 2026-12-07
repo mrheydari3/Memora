@@ -21,6 +21,7 @@ import type {
   ActiveSession,
   Answer,
   AppState,
+  LedgerEvent,
   LessonProgress,
   Memory,
   MistakeEvent,
@@ -41,6 +42,7 @@ export const MAX_BACKUP_BYTES = 12 * 1024 * 1024;
 export const SCHEMA_LIMITS = {
   memory: 20_000,
   reviews: 250_000,
+  ledger: 250_000,
   mistakes: 100_000,
   bookmarks: 20_000,
   lessons: 10_000,
@@ -157,6 +159,19 @@ function isRating(value: unknown): boolean {
   return value === 1 || value === 2 || value === 3 || value === 4;
 }
 
+function isEngineStamp(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    value.id === 'FSRS-7' &&
+    isBoundedString(value.model) &&
+    isBoundedString(value.library) &&
+    isBoundedString(value.weights) &&
+    isBoundedString(value.policy) &&
+    isIso(value.migratedAt) &&
+    value.from === 'FSRS-6'
+  );
+}
+
 function isMemory(value: unknown): value is Memory {
   if (!isRecord(value)) return false;
   return (
@@ -175,7 +190,21 @@ function isMemory(value: unknown): value is Memory {
     isInt(value.correct) &&
     isInt(value.wrong) &&
     isNullableIso(value.introducedAt) &&
-    (value.lastRating === null || isRating(value.lastRating))
+    (value.lastRating === null || isRating(value.lastRating)) &&
+    // FSRS-7 fields are optional so an un-migrated store still validates.
+    (value.stabilityFast === undefined ||
+      (isNumber(value.stabilityFast) && value.stabilityFast >= 0)) &&
+    (value.model === undefined ||
+      (isRecord(value.model) &&
+        isBoundedString(value.model.engine) &&
+        isBoundedString(value.model.model) &&
+        isBoundedString(value.model.library) &&
+        isBoundedString(value.model.weights) &&
+        isBoundedString(value.model.policy))) &&
+    (value.legacy === undefined ||
+      (isRecord(value.legacy) &&
+        isBoundedString(value.legacy.reason) &&
+        isIso(value.legacy.at)))
   );
 }
 
@@ -188,6 +217,29 @@ function isReview(value: unknown): value is ReviewEvent {
     isRating(value.rating) &&
     isBool(value.correct) &&
     (value.source === 'lesson' || value.source === 'review')
+  );
+}
+
+/**
+ * One ledger row. An answer row carries a rating only when it rescheduled the
+ * word; an undo row carries neither a rating nor a verdict, and names the
+ * sequence it voided.
+ */
+function isLedgerEvent(value: unknown): value is LedgerEvent {
+  if (!isRecord(value)) return false;
+  return (
+    isInt(value.seq, 1) &&
+    isString(value.id, SCHEMA_LIMITS.shortString) &&
+    isString(value.key, SCHEMA_LIMITS.shortString) &&
+    isProgressId(value.wordId) &&
+    isIso(value.at) &&
+    (value.kind === 'answer' || value.kind === 'undo') &&
+    (value.source === 'lesson' || value.source === 'review' || value.source === 'practice') &&
+    (value.rating === null || isRating(value.rating)) &&
+    (value.correct === null || isBool(value.correct)) &&
+    isString(value.exercise, SCHEMA_LIMITS.shortString) &&
+    (value.backfilled === undefined || value.backfilled === true) &&
+    (value.voids === undefined || isInt(value.voids, 1))
   );
 }
 
@@ -426,9 +478,14 @@ export function isAppState(value: unknown): value is AppState {
     ['state:root', isRecord(value)],
     ['state:version', isRecord(value) && value.version === 1],
     ['state:scenario', isRecord(value) && isBoundedString(value.scenario)],
+    ['state:engine', isRecord(value) && (value.engine === undefined || isEngineStamp(value.engine))],
     ['state:prefs', isRecord(value) && isPrefs(value.prefs)],
     ['state:memory', isRecord(value) && isMemoryMap(value.memory)],
     ['state:reviews', isRecord(value) && isCappedArray(value.reviews, SCHEMA_LIMITS.reviews, isReview)],
+    // Absent on a store that predates the ledger; present means authoritative.
+    ['state:ledger', isRecord(value) && (value.ledger === undefined ||
+      isCappedArray(value.ledger, SCHEMA_LIMITS.ledger, isLedgerEvent))],
+    ['state:ledgerHead', isRecord(value) && (value.ledgerHead === undefined || isInt(value.ledgerHead))],
     ['state:mistakes', isRecord(value) && isCappedArray(value.mistakes, SCHEMA_LIMITS.mistakes, isMistake)],
     // Bookmarks came from the v3 library too, so a custom card id is valid.
     ['state:bookmarks', isRecord(value) && isWordIdArray(value.bookmarks, SCHEMA_LIMITS.bookmarks, isProgressId)],
@@ -470,7 +527,12 @@ export function isProgressDescriptor(value: unknown): value is V4ProgressDescrip
       if (!part.hashes.every((hash) => isString(hash, SCHEMA_LIMITS.shortString))) return false;
       return isInt(part.count, 0, 1_000_000);
     };
-    return refs(value.memory) && refs(value.reviews);
+    return (
+      refs(value.memory) &&
+      refs(value.reviews) &&
+      // Absent until the store has answered something under Phase 3.
+      (value.ledger === undefined || refs(value.ledger))
+    );
   }
   if (value.version !== 1) return false;
   if (!isString(value.generation, SCHEMA_LIMITS.shortString)) return false;

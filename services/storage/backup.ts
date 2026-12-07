@@ -7,7 +7,7 @@
  * bounded keys. Restore accepts this v4 envelope and the older v3 export.
  */
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { currentLearningStorage } from './backend';
 import {
   V4_ROOT_KEY,
   V4_STORAGE_VERSION,
@@ -79,7 +79,7 @@ export async function createV4Backup(options: {
   appVersion?: string;
   now?: Date;
 } = {}): Promise<V4Backup> {
-  const storage = options.storage ?? AsyncStorage;
+  const storage = options.storage ?? currentLearningStorage();
   const now = options.now ?? new Date();
 
   // Do not race this tab's own queue: a half-written generation is not a
@@ -246,7 +246,7 @@ export async function restoreV4Backup(
   raw: string,
   options: { storage?: StorageKV; now?: Date } = {}
 ): Promise<BackupResult> {
-  const storage = options.storage ?? AsyncStorage;
+  const storage = options.storage ?? currentLearningStorage();
   const now = options.now ?? new Date();
   // A restore replaces the whole root, so this tab's queued saves must land (or
   // fail) before it starts. Other tabs are handled by the token: the restored

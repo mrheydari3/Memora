@@ -30,6 +30,9 @@ import {
   type RootToken,
 } from '../services/storage/learning';
 import { mergeLearningStates } from '../services/storage/merge';
+import { ensureSchedulingEngine } from '../services/memory-engin/install';
+import { currentLearningStorage } from '../services/storage/backend';
+import { ensureDefaultEngine, isEngineSetupProblem } from '../services/storage/engineDefault';
 
 export type SaveNotice = {
   kind: 'quota' | 'unavailable' | 'trimmed' | 'conflict';
@@ -46,6 +49,18 @@ type LearningStore = {
    */
   actionError: EngineFailure | null;
   clearActionError: () => void;
+  /**
+   * Set when an activated store's scheduler could not load. Answers still record
+   * their evidence, but no due date moves until this clears — never a silent
+   * fallback to the previous engine.
+   */
+  engineIssue: string | null;
+  /**
+   * What the one-time move onto FSRS-7 is doing, or why it did not happen.
+   * Shown as a notice so the first launch of an older library is never silent,
+   * and so a refusal reaches a learner without a console.
+   */
+  engineNotice: string | null;
   /** Quiet, non-blocking banner state; null while saves are durable. */
   saveNotice: SaveNotice | null;
   /** Revision of the root this tab last loaded or wrote. */
@@ -79,6 +94,7 @@ type LearningStore = {
 };
 
 let loadedOnce = false;
+let inFlightLoad: Promise<void> | null = null;
 let pendingSaves = 0;
 
 /** User-facing text for a refused engine call. */
@@ -94,6 +110,7 @@ const ENGINE_MESSAGES: Record<EngineFailure, string> = {
   'round-invalid': 'That round did not match the pairs on screen.',
   'not-revealed': 'Reveal the answer before rating it.',
   'nothing-to-undo': 'There is nothing to undo.',
+  'engine-unavailable': 'Scheduling is paused until the memory engine loads. Reopen Memora to retry.',
 };
 
 export function engineMessage(reason: EngineFailure): string {
@@ -113,6 +130,11 @@ export const useLearningStore = create<LearningStore>((set, get) => {
   let stopExternal: (() => void) | null = null;
 
   const adopt = (snapshot: LearningSnapshot) => {
+    // Another tab may have activated or deactivated the engine; the switch is a
+    // store field, so adopting the store also adopts its scheduler.
+    void ensureSchedulingEngine(snapshot.state).then((installed) =>
+      set({ engineIssue: installed.ok ? null : installed.message })
+    );
     const current = get().storageToken;
     const token: RootToken = { revision: snapshot.revision, writerId: snapshot.writerId };
     if (token.revision === current.revision && token.writerId === current.writerId) return;
@@ -249,6 +271,8 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     loaded: false,
     loadError: null,
     actionError: null,
+    engineIssue: null,
+    engineNotice: null,
     saveNotice: null,
     storageRevision: 0,
     storageToken: { revision: 0, writerId: null },
@@ -258,6 +282,13 @@ export const useLearningStore = create<LearningStore>((set, get) => {
         set({ loaded: true });
         return;
       }
+      // One hydration per process, even when a development build mounts effects
+      // twice. Two concurrent loads resolve out of order, and the later result
+      // (an older snapshot) would overwrite a session the learner has already
+      // started — the storage layer is async now, so that window is real.
+      if (inFlightLoad) return inFlightLoad;
+
+      const hydrate = async (): Promise<void> => {
       set({ loadError: null });
       try {
         // E2E seam: tests can hold hydration open to inspect the skeleton.
@@ -269,12 +300,40 @@ export const useLearningStore = create<LearningStore>((set, get) => {
         if (Number.isFinite(testDelay) && testDelay > 0) {
           await new Promise((resolve) => setTimeout(resolve, testDelay));
         }
-        const snapshot = await loadLearningSnapshot();
+        let snapshot = await loadLearningSnapshot();
         loadedOnce = true;
+        // FSRS-7 is the default: a library that is still on the old record is
+        // moved once, here, before the first screen reads a due date. The move
+        // is the same all-or-nothing migration Settings offers, so a library it
+        // cannot complete is left exactly as it was and the reason is shown.
+        let engineNotice: string | null = null;
+        try {
+          const setup = await ensureDefaultEngine({
+            storage: currentLearningStorage(),
+            onStatus: (text) => set({ engineNotice: text }),
+          });
+          if (setup.status === 'activated' || setup.status === 'rolled-back') {
+            // Read the root that was just written, not the one hydration started
+            // from: the storage layer caches the process's first root, so asking
+            // it again would hand back the pre-move library.
+            snapshot = (await readLatestLearningState(currentLearningStorage())) ?? snapshot;
+          }
+          if (isEngineSetupProblem(setup)) {
+            engineNotice = 'message' in setup ? setup.message : null;
+          }
+        } catch {
+          engineNotice =
+            'The new scheduler could not be set up, so your library is unchanged and keeps working. Reopen Memora to try again.';
+        }
+        // An activated store schedules on FSRS-7; installing the engine is part
+        // of hydration, so a failure shows before the first answer, not after it.
+        const installed = await ensureSchedulingEngine(snapshot.state);
         set({
           state: restoredState(snapshot.state),
           storageRevision: snapshot.revision,
           storageToken: { revision: snapshot.revision, writerId: snapshot.writerId },
+          engineIssue: installed.ok ? null : installed.message,
+          engineNotice,
           loaded: true,
         });
         if (!stopExternal) {
@@ -287,6 +346,14 @@ export const useLearningStore = create<LearningStore>((set, get) => {
       } catch (error) {
         console.error('Failed to load learning state:', error);
         set({ loadError: 'Your learning progress could not be read.' });
+      }
+      };
+
+      inFlightLoad = hydrate();
+      try {
+        await inFlightLoad;
+      } finally {
+        inFlightLoad = null;
       }
     },
 

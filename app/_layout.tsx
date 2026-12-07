@@ -12,6 +12,7 @@ import { useLearningStore } from '../store/useLearningStore';
 import { flushLearningWrites } from '../services/storage/learning';
 import { initInstallPromptListener } from '../services/install';
 import { initOfflineLifecycle } from '../services/offline';
+import { installEngineDiagnostics } from '../services/memory-engin/diagnostics';
 import { ensureWebFonts } from '../services/webFonts';
 import { noteActivePath } from '../services/navigation';
 import { colors, motion } from '../theme/tokens';
@@ -134,6 +135,10 @@ export default function RootLayout() {
     if (Platform.OS === 'web') {
       initInstallPromptListener();
       initOfflineLifecycle();
+      // Read-only, non-enumerable probe (`window.__memoraEngine`). It proves the
+      // FSRS-7 path is in the exported bundle and can execute there; no
+      // scheduling path reads it, and it never writes storage.
+      installEngineDiagnostics();
     }
 
     let active = true;

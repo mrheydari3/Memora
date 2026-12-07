@@ -5,6 +5,7 @@ import { useLearningStore } from '../store/useLearningStore';
 import { pushOnce } from '../services/navigation';
 import { getWord } from '../services/engines/curriculum';
 import { count } from '../services/engines/format';
+import { masteryOf } from '../services/memory-engin/projections';
 import { AppText, Button, EmptyPanel, V4Screen, WordRow } from '../components/v4';
 
 export default function SavedScreen() {
@@ -51,6 +52,7 @@ export default function SavedScreen() {
                   key={word.id}
                   word={word}
                   memory={state.memory[word.id]}
+                  master={masteryOf(state, word.id).mastered}
                   saved
                   onPress={() => pushOnce(router, `/word/${word.id}`)}
                 />
