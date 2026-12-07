@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Pressable, View } from 'react-native';
+import { Animated, View } from 'react-native';
 import { alpha, colors, fills, heights } from '../theme/tokens';
 import { springTo } from '../motion';
-import { HapticsEngine } from '../services/haptics';
+import { HapticPressable } from './haptics/HapticPressable';
 
 type ToggleSwitchProps = {
   value: boolean;
@@ -40,22 +40,15 @@ export function ToggleSwitch({
   }, [value, on]);
 
   return (
-    <Pressable
+    <HapticPressable
+      haptic={value ? 'toggleOff' : 'toggleOn'}
       style={{
         width: heights.toggleWidth,
         height: heights.hit,
         alignItems: 'center',
         justifyContent: 'center',
       }}
-      onPress={
-        disabled
-          ? undefined
-          : () => {
-              if (value) HapticsEngine.toggleOff();
-              else HapticsEngine.toggleOn();
-              onToggle?.(!value);
-            }
-      }
+      onPress={() => onToggle?.(!value)}
       disabled={disabled}
       accessibilityRole="switch"
       accessibilityState={{ checked: value, disabled }}
@@ -117,6 +110,6 @@ export function ToggleSwitch({
           />
         </Animated.View>
       </View>
-    </Pressable>
+    </HapticPressable>
   );
 }

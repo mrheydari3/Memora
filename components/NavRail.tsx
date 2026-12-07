@@ -1,10 +1,10 @@
 import { usePathname, useRouter } from 'expo-router';
 import type { Href } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { AppText } from './AppText';
 import { TabIcon, type TabIconName } from './TabIcon';
 import { colors, fills, iconSize, radii, spacing } from '../theme/tokens';
-import { HapticsEngine } from '../services/haptics';
+import { HapticPressable } from './haptics/HapticPressable';
 
 const ITEMS: Array<{ href: Href; label: string; icon: TabIconName }> = [
   { href: '/home', label: 'Home', icon: 'home' },
@@ -69,16 +69,14 @@ export function NavRail() {
       {ITEMS.map((item) => {
         const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (
-          <Pressable
+          <HapticPressable
             key={item.label}
             role="link"
+            haptic="selection"
             aria-current={active ? 'page' : undefined}
             accessibilityRole="link"
             accessibilityLabel={item.label}
-            onPress={() => {
-              HapticsEngine.selection();
-              router.push(item.href);
-            }}
+            onPress={() => router.push(item.href)}
             style={({ pressed }) => ({
               flexDirection: 'row',
               alignItems: 'center',
@@ -103,7 +101,7 @@ export function NavRail() {
             >
               {item.label}
             </AppText>
-          </Pressable>
+          </HapticPressable>
         );
       })}
 

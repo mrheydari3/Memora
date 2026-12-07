@@ -33,10 +33,9 @@ import {
   radii,
 } from '../components/v4';
 import { Screen } from '../components/Screen';
+import { RatingButtons, type RatingPreview } from '../components/RatingButtons';
 import { PageHeader } from '../components/v3/PageHeader';
 import { heights, spacing, typography } from '../theme/tokens';
-
-const RATING_LABELS: Record<Rating, string> = { 1: 'Again', 2: 'Hard', 3: 'Good', 4: 'Easy' };
 
 function feedbackDetail(
   step: NonNullable<ReturnType<typeof currentStep>>,
@@ -290,39 +289,13 @@ export default function SessionScreen() {
 
         {step.kind === 'rate' ? (
           session.revealed ? (
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {([1, 2, 3, 4] as Rating[]).map((value) => {
-                const preview = previews.find((entry) => entry.rating === value);
-                return (
-                  <Pressable
-                    key={value}
-                    onPress={() => {
-                      playAnswerSound(value >= 3);
-                      rate(value);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${RATING_LABELS[value]}${preview ? `, ${preview.label}` : ''}`}
-                    style={({ pressed }) => ({
-                      flex: 1,
-                      minHeight: 56,
-                      borderRadius: radii.control,
-                      backgroundColor: pressed ? colors.accentActive : fills.tile,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 2,
-                      paddingHorizontal: 4,
-                    })}
-                  >
-                    <AppText variant="caption" tone="tertiary" numberOfLines={1}>
-                      {preview?.label ?? ''}
-                    </AppText>
-                    <AppText variant="bodySm" weight="semibold">
-                      {RATING_LABELS[value]}
-                    </AppText>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <RatingButtons
+              previews={previews as readonly RatingPreview[]}
+              onRate={(value) => {
+                playAnswerSound(value >= 3);
+                rate(value);
+              }}
+            />
           ) : (
             <Button label="Show answer" onPress={reveal} />
           )

@@ -494,7 +494,14 @@ test('the greeting names the lesson level, not the stored preference', async () 
     await page.goto(`${base}/home`, { waitUntil: 'domcontentloaded' });
     await waitForLaunch(page);
 
-    const greeting = page.locator('[data-testid="screen-body"]').getByText(/Good (morning|afternoon|evening)/).first();
+    // Before 05:00 the app says "Still up?" instead of a part of the day, so a
+    // location that only knows the three daytime greetings fails the whole
+    // suite for anyone running it after midnight. This is about the level name
+    // that follows the greeting, not about the hour.
+    const greeting = page
+      .locator('[data-testid="screen-body"]')
+      .getByText(/Good (morning|afternoon|evening)|Still up\?/)
+      .first();
     await expect(greeting).toContainText('A1 Beginner');
     await expect(greeting).not.toContainText('C1');
 

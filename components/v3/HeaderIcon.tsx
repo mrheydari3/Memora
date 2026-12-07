@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Animated, Pressable } from 'react-native';
+import { Animated } from 'react-native';
 import { MaterialIcons } from '../Icon';
 import { colors, fills, iconSize } from '../../theme/tokens';
 import { v3 } from '../../theme/v3';
-import { HapticsEngine } from '../../services/haptics';
+import { HapticPressable } from '../haptics/HapticPressable';
 import { usePressFeedback } from '../../motion';
 
 type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
@@ -50,15 +50,9 @@ export function HeaderIcon({
         : colors.onSurfaceVariant;
 
   return (
-    <Pressable
-      onPress={
-        disabled
-          ? undefined
-          : () => {
-              HapticsEngine.selection();
-              onPress();
-            }
-      }
+    <HapticPressable
+      haptic="selection"
+      onPress={onPress}
       disabled={disabled}
       onPressIn={disabled ? undefined : press.onPressIn}
       onPressOut={disabled ? undefined : press.onPressOut}
@@ -101,6 +95,6 @@ export function HeaderIcon({
       >
         <MaterialIcons name={icon} size={iconSize.lg} color={iconColor} />
       </Animated.View>
-    </Pressable>
+    </HapticPressable>
   );
 }

@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Pressable, View } from 'react-native';
+import { Animated, View } from 'react-native';
 import { AppText } from './AppText';
 import { MaterialIcons } from './Icon';
 import { colors, fills, heights, iconSize, radii } from '../theme/tokens';
 import { springTo, usePressFeedback } from '../motion';
-import { HapticsEngine } from '../services/haptics';
+import { HapticPressable } from './haptics/HapticPressable';
 
 type ChipProps = {
   label: string;
@@ -60,7 +60,10 @@ export function Chip({
 
   return (
     <Animated.View style={press.style}>
-      <Pressable
+      <HapticPressable
+        // A chooser announces an opening sheet; a filter announces its new
+        // state. One intent per press, resolved by the shared layer.
+        haptic={menu ? 'modalOpen' : active ? 'toggleOff' : 'toggleOn'}
         className="overflow-hidden rounded-full px-4"
         // A chip used to draw 36px; the pill keeps its shape but the press box
         // is 44px tall, which is what WCAG 2.5.8 and a thumb ask for.
@@ -75,12 +78,7 @@ export function Chip({
           alignItems: 'center',
           justifyContent: 'center',
         }}
-        onPress={() => {
-          if (menu) HapticsEngine.modalOpen();
-          else if (active) HapticsEngine.toggleOff();
-          else HapticsEngine.toggleOn();
-          onPress();
-        }}
+        onPress={onPress}
         onPressIn={press.onPressIn}
         onPressOut={press.onPressOut}
         accessibilityRole="button"
@@ -140,7 +138,7 @@ export function Chip({
             {label}
           </AppText>
         ) : null}
-      </Pressable>
+      </HapticPressable>
     </Animated.View>
   );
 }

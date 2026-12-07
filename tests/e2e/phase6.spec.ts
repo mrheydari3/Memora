@@ -62,9 +62,7 @@ async function spoken(page: Page) {
   );
 }
 
-test('Settings reports the v4 course and only the deliberate haptics repair lock', async ({
-  page,
-}) => {
+test('Settings reports the v4 course and the live haptics preference', async ({ page }) => {
   await seedV4(page, { introduced: 40, due: 4, overdue: 0, reviews: 28 });
   await openV4(page, '/settings');
 
@@ -75,8 +73,17 @@ test('Settings reports the v4 course and only the deliberate haptics repair lock
   await expect(page.getByText('Decks', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Scheduler', { exact: true })).toHaveCount(0);
 
-  await expect(page.getByText('In repair — tactile feedback is temporarily paused.')).toBeVisible();
-  await expect(page.getByRole('switch', { name: 'Haptic feedback' })).toBeDisabled();
+  // The repair lock is cleared now that the iOS web layer has been confirmed on
+  // hardware, so the row states the feature plainly and the switch follows the
+  // stored preference instead of a locked "off".
+  await expect(
+    page.getByText('Tactile feedback for navigation, actions and learning interactions.')
+  ).toBeVisible();
+  const haptics = page.getByRole('switch', { name: 'Haptic feedback' });
+  await expect(haptics).toBeEnabled();
+  await expect(haptics).toBeChecked();
+  await haptics.click();
+  await expect(haptics).not.toBeChecked();
 });
 
 test('sound, speech, card-reading and autoplay switches survive a reload', async ({ page }) => {

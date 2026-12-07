@@ -33,10 +33,14 @@ export type { HapticEvent } from './haptics-core';
 /**
  * Service lock. While the tactile engine is under repair every dispatch is
  * suppressed, and Settings shows a locked "In repair" row instead of letting
- * the preference pretend feedback is available. Set this to false to resume;
- * the user's saved preference is left untouched.
+ * the preference pretend feedback is available. Cleared after the owner
+ * confirmed the iOS web switch layer on hardware; the user's saved preference
+ * then governs feedback again, exactly as it did before the lock.
+ *
+ * Leaving it `false` is the shipped state. Setting it back to `true` is the
+ * one-word way to mute every platform without touching anyone's settings.
  */
-export const HAPTICS_REPAIR_MODE = true;
+export const HAPTICS_REPAIR_MODE = false;
 
 /** Reads the global preference at dispatch time, so a toggle applies at once. */
 function hapticsAllowed(): boolean {

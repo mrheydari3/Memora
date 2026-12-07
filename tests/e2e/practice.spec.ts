@@ -259,6 +259,14 @@ for (const mode of MODES) {
   test(`${mode}: completes every item with the correct score and practice writes`, async ({
     page,
   }) => {
+    // Speech is opt-in since Memora started shipping silent: the listening mode's
+    // play button stays disabled until it is on, so this test opts in the way a
+    // learner does instead of clicking a control the app refuses to arm.
+    if (mode === 'listening') {
+      await page.addInitScript(() => {
+        localStorage.setItem('memory:settings', JSON.stringify({ ttsEnabled: true }));
+      });
+    }
     await start(page, mode);
     await assertNoAxeViolations(page);
 

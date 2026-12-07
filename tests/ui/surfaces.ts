@@ -34,7 +34,7 @@ export const FIXTURES = ['F0', 'F1', 'F2', 'F3', 'F5', 'F6'] as const;
 
 export type FixtureId = (typeof FIXTURES)[number];
 
-export const EXPECTED_SURFACE_COUNT = 54;
+export const EXPECTED_SURFACE_COUNT = 55;
 
 export const ROUTE_PATTERNS = [
   '/',
@@ -44,6 +44,7 @@ export const ROUTE_PATTERNS = [
   '/settings',
   '/settings/offline',
   '/settings/tts',
+  '/haptics-lab',
   '/profile',
   '/statistics',
   '/practice',
@@ -152,6 +153,19 @@ export const SURFACES: readonly Surface[] = [
   s('ST-04', 'Data chapter', '/settings', ['F0']),
   s('ST-07', 'Text-to-Speech settings', '/settings/tts', ['F0']),
   s('ST-08', 'Offline and install settings', '/settings/offline', ['F0']),
+
+  // ---- Haptic lab (development only) -----------------------------------------
+  s('HB-01', 'Haptic lab: switch methods, real primitives, diagnostics', '/haptics-lab', ['F0'], [
+    'G1',
+    'G2',
+    'G4',
+    'G5',
+    'G7',
+    'G8',
+    'G12',
+  ], {
+    trigger: 'a development server, or an export built with EXPO_PUBLIC_MEMORA_HAPTIC_LAB=1',
+  }),
 
   // ---- Statistics ------------------------------------------------------------
   s('TX-01', 'Statistics empty', '/statistics', ['F1']),
