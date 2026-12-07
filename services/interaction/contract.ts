@@ -1,5 +1,5 @@
 /**
- * Unified Interaction Engine 1.0.0 — the canonical interaction contract.
+ * Unified Interaction Engine 1.1.0 — the canonical interaction contract.
  *
  * One accepted interaction produces exactly one `InteractionEvent`. The event is
  * coordination data and nothing else: it names an intent, the local control it
@@ -9,8 +9,13 @@
  *
  * The vocabulary is closed on purpose. Every member below has a caller in this
  * repository (see `docs/interaction-engine/01-interaction-inventory.md`); adding
- * one is a deliberate architectural act that also adds a preset, a motion recipe
- * and a colour role, which the contract test enforces.
+ * one is a deliberate architectural act that also adds a preset with a haptic
+ * weight and a colour role, which the contract test enforces.
+ *
+ * 1.1.0 removed the animated icon mode and, with it, the visual motion channel:
+ * an intent now names a haptic preset, a colour role and a dedupe window, and
+ * nothing else. Screen and tab motion belongs to `motion/`, which is a rendering
+ * concern and not part of this contract.
  *
  * This module is pure: no React, no platform, no storage. It can be imported by
  * the coordinator, by tests and by a plain Node script.
@@ -155,14 +160,6 @@ export type InteractionEvent = {
   permission: InteractionPermission;
 };
 
-/**
- * The motion recipe an intent asks for. `press` is direct manipulation feedback,
- * `destination` is the one-shot nav icon, `outcome` is a result animation and
- * `overlay` is a surface arriving or leaving. The coordinator never plays these
- * itself; the motion channel does, and a missing channel is never an error.
- */
-export type MotionRecipe = 'none' | 'press' | 'destination' | 'outcome' | 'overlay';
-
 /** The semantic colour role. A role is a token name, never a hex value. */
 export type ColourRole = 'none' | 'neutral' | 'accent' | 'success' | 'warning' | 'error';
 
@@ -170,7 +167,6 @@ export type ColourRole = 'none' | 'neutral' | 'accent' | 'success' | 'warning' |
 export type InteractionDescriptor = {
   /** The semantic haptic preset, or null when this intent is deliberately silent. */
   haptic: HapticEvent | null;
-  motion: MotionRecipe;
   colour: ColourRole;
   /**
    * True when the intent produces a result. Only an outcome intent may carry an
@@ -179,8 +175,6 @@ export type InteractionDescriptor = {
   outcome: boolean;
   /** How long two identical deliveries compete, in milliseconds. */
   cooldown: number;
-  /** Motion priority: 0 direct feedback, 1 outcomes, 2 navigation, 3 decorative. */
-  priority: 0 | 1 | 2 | 3;
 };
 
 /**
@@ -196,38 +190,38 @@ export type InteractionDescriptor = {
  * impossible to mount by accident.
  */
 export const INTERACTION_PRESETS: Record<InteractionIntent, InteractionDescriptor> = {
-  'action.activate': { haptic: 'selection', motion: 'press', colour: 'accent', outcome: false, cooldown: 40, priority: 0 },
-  'action.complete': { haptic: 'actionComplete', motion: 'outcome', colour: 'success', outcome: false, cooldown: 200, priority: 1 },
+  'action.activate': { haptic: 'selection', colour: 'accent', outcome: false, cooldown: 40 },
+  'action.complete': { haptic: 'actionComplete', colour: 'success', outcome: false, cooldown: 200 },
 
-  'nav.goto': { haptic: 'navigation', motion: 'destination', colour: 'accent', outcome: false, cooldown: 80, priority: 2 },
-  'nav.back': { haptic: 'navigation', motion: 'destination', colour: 'accent', outcome: false, cooldown: 80, priority: 2 },
-  'nav.drag.start': { haptic: 'dragStart', motion: 'none', colour: 'none', outcome: false, cooldown: 100, priority: 2 },
-  'nav.drag.commit': { haptic: 'dragEnd', motion: 'destination', colour: 'accent', outcome: false, cooldown: 100, priority: 2 },
-  'nav.drag.cancel': { haptic: null, motion: 'none', colour: 'none', outcome: false, cooldown: 100, priority: 2 },
+  'nav.goto': { haptic: 'navigation', colour: 'accent', outcome: false, cooldown: 80 },
+  'nav.back': { haptic: 'navigation', colour: 'accent', outcome: false, cooldown: 80 },
+  'nav.drag.start': { haptic: 'dragStart', colour: 'none', outcome: false, cooldown: 100 },
+  'nav.drag.commit': { haptic: 'dragEnd', colour: 'accent', outcome: false, cooldown: 100 },
+  'nav.drag.cancel': { haptic: null, colour: 'none', outcome: false, cooldown: 100 },
 
-  'overlay.open': { haptic: 'modalOpen', motion: 'overlay', colour: 'neutral', outcome: false, cooldown: 180, priority: 2 },
-  'overlay.close': { haptic: 'modalClose', motion: 'overlay', colour: 'neutral', outcome: false, cooldown: 140, priority: 2 },
+  'overlay.open': { haptic: 'modalOpen', colour: 'neutral', outcome: false, cooldown: 180 },
+  'overlay.close': { haptic: 'modalClose', colour: 'neutral', outcome: false, cooldown: 140 },
 
-  'filter.toggle': { haptic: 'toggleOn', motion: 'press', colour: 'accent', outcome: false, cooldown: 60, priority: 0 },
-  'chooser.open': { haptic: 'modalOpen', motion: 'press', colour: 'accent', outcome: false, cooldown: 180, priority: 0 },
-  'setting.toggle': { haptic: 'toggleOn', motion: 'press', colour: 'accent', outcome: false, cooldown: 60, priority: 0 },
-  'preference.change': { haptic: 'selection', motion: 'press', colour: 'accent', outcome: false, cooldown: 60, priority: 1 },
+  'filter.toggle': { haptic: 'toggleOn', colour: 'accent', outcome: false, cooldown: 60 },
+  'chooser.open': { haptic: 'modalOpen', colour: 'accent', outcome: false, cooldown: 180 },
+  'setting.toggle': { haptic: 'toggleOn', colour: 'accent', outcome: false, cooldown: 60 },
+  'preference.change': { haptic: 'selection', colour: 'accent', outcome: false, cooldown: 60 },
 
-  'review.rate': { haptic: 'reviewGood', motion: 'outcome', colour: 'neutral', outcome: false, cooldown: 90, priority: 1 },
-  'review.undo': { haptic: 'selection', motion: 'outcome', colour: 'warning', outcome: false, cooldown: 120, priority: 1 },
-  'answer.select': { haptic: 'selection', motion: 'press', colour: 'neutral', outcome: false, cooldown: 40, priority: 0 },
-  'session.start': { haptic: 'actionComplete', motion: 'press', colour: 'accent', outcome: false, cooldown: 200, priority: 1 },
-  'word.save': { haptic: 'selection', motion: 'outcome', colour: 'accent', outcome: false, cooldown: 120, priority: 1 },
-  'word.remove': { haptic: 'selection', motion: 'outcome', colour: 'neutral', outcome: false, cooldown: 120, priority: 1 },
+  'review.rate': { haptic: 'reviewGood', colour: 'neutral', outcome: false, cooldown: 90 },
+  'review.undo': { haptic: 'selection', colour: 'warning', outcome: false, cooldown: 120 },
+  'answer.select': { haptic: 'selection', colour: 'neutral', outcome: false, cooldown: 40 },
+  'session.start': { haptic: 'actionComplete', colour: 'accent', outcome: false, cooldown: 200 },
+  'word.save': { haptic: 'selection', colour: 'accent', outcome: false, cooldown: 120 },
+  'word.remove': { haptic: 'selection', colour: 'neutral', outcome: false, cooldown: 120 },
 
-  'outcome.correct': { haptic: 'success', motion: 'outcome', colour: 'success', outcome: true, cooldown: 180, priority: 1 },
-  'outcome.incorrect': { haptic: 'error', motion: 'outcome', colour: 'warning', outcome: true, cooldown: 220, priority: 1 },
-  'outcome.success': { haptic: 'success', motion: 'outcome', colour: 'success', outcome: true, cooldown: 180, priority: 1 },
-  'outcome.warning': { haptic: 'warning', motion: 'outcome', colour: 'warning', outcome: true, cooldown: 220, priority: 1 },
-  'outcome.error': { haptic: 'error', motion: 'outcome', colour: 'error', outcome: true, cooldown: 220, priority: 1 },
-  'outcome.achievement': { haptic: 'achievement', motion: 'outcome', colour: 'success', outcome: true, cooldown: 600, priority: 1 },
+  'outcome.correct': { haptic: 'success', colour: 'success', outcome: true, cooldown: 180 },
+  'outcome.incorrect': { haptic: 'error', colour: 'warning', outcome: true, cooldown: 220 },
+  'outcome.success': { haptic: 'success', colour: 'success', outcome: true, cooldown: 180 },
+  'outcome.warning': { haptic: 'warning', colour: 'warning', outcome: true, cooldown: 220 },
+  'outcome.error': { haptic: 'error', colour: 'error', outcome: true, cooldown: 220 },
+  'outcome.achievement': { haptic: 'achievement', colour: 'success', outcome: true, cooldown: 600 },
 
-  none: { haptic: null, motion: 'none', colour: 'none', outcome: false, cooldown: 0, priority: 3 },
+  none: { haptic: null, colour: 'none', outcome: false, cooldown: 0 },
 };
 
 /**

@@ -3,7 +3,7 @@ import type { Href } from 'expo-router';
 import { View } from 'react-native';
 import { AppText } from './AppText';
 import { DestinationIcon } from './icons/DestinationIcon';
-import type { DestinationIconName } from './icons/registry';
+import type { DestinationIconName } from './icons/destinations';
 import { colors, fills, iconSize, radii, spacing } from '../theme/tokens';
 import { HapticPressable } from './haptics/HapticPressable';
 
@@ -89,8 +89,8 @@ export function NavRail() {
               backgroundColor: active ? fills.control : pressed ? fills.inset : 'transparent',
             })}
           >
-            {/* The wide layout's form of the same five destinations, from the
-                same registry the dock uses, so the two surfaces cannot drift. */}
+            {/* The wide layout's form of the same five destinations, drawn by the
+                same component the dock uses, so the two surfaces cannot drift. */}
             <DestinationIcon
               name={item.icon}
               size={iconSize.lg}

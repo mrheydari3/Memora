@@ -184,12 +184,15 @@ helpers. That was already the rule.
 
 ---
 
-## ADR-10 — Two new preferences, additive migration
+## ADR-10 — One motion preference, additive migration (amended in 1.1.0)
 
-**Decision.** `Settings` gains optional `animatedIconsEnabled?: boolean` and
-`motionPreference?: 'system' | 'reduced'`. Absent means on / follow-system. The OS
-setting always wins. Effective motion = `iconsEnabled && preference !== 'reduced' &&
-!osReducedMotion`.
+**Decision.** `Settings` gains the optional `motionPreference?: 'system' | 'reduced'`.
+Absent means follow-system. The OS setting always wins. Effective motion is
+`preference !== 'reduced' && !osReducedMotion`.
+
+ADR-10 originally added a second optional field, `animatedIconsEnabled`, for the
+animated icon mode. 1.1.0 deleted that mode, so the field is no longer read; a profile
+that still stores it resolves normally, because the merge is field-level.
 
 **Why.** The existing profile merge (`services/storage/settingsMerge.ts`) is
 field-level, and `defaultSettings` spread-merges over a stored object, so an install

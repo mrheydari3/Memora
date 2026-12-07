@@ -1,5 +1,10 @@
 # Unified Interaction Engine 1.0.0 — the audit
 
+> **Superseded in part by 1.1.0.** The vendored animated icon mode this audit argues
+> for was removed on the owner's device feedback (heavy and laggy on an iPhone in
+> Safari). The geometry and its MIT notice remain; the channel, the keyframes, the
+> preference and the counters do not. See [Motion and colour policy](06-motion-and-colour.md).
+
 Branch `feat/unified-interaction-engine`, off `main` `d8bdb91` (app `4.0.0`,
 Memory Engin `7.0.0`). Unmerged, **undeployed**. Every claim below is from reading
 this repository, and each one names the file and line it came from.

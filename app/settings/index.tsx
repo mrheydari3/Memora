@@ -77,6 +77,42 @@ const formatWhen = (iso: string) =>
   });
 
 /**
+ * One notice line: a glyph and its sentence.
+ *
+ * Settings reports three kinds of status here — a settings file that could not
+ * be read, a write that failed, and the result of a backup or restore. The glyph
+ * names the kind, and the sentence remains the only signal that is read aloud:
+ * the icon is hidden from assistive tech, so nothing in this line depends on it.
+ */
+function NoticeLine({
+  icon,
+  tone,
+  text,
+  muted = false,
+}: {
+  icon: React.ComponentProps<typeof MaterialIcons>['name'];
+  tone: string;
+  text: string;
+  muted?: boolean;
+}) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+      <View
+        aria-hidden
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ paddingTop: 1 }}
+      >
+        <MaterialIcons name={icon} size={iconSize.sm} color={tone} />
+      </View>
+      <AppText variant="bodySm" tone={muted ? 'muted' : 'warning'} style={{ flexShrink: 1 }}>
+        {text}
+      </AppText>
+    </View>
+  );
+}
+
+/**
  * Settings — v3 "Nocturne Focus".
  *
  * Configuration only: the page opens with the shared SettingsHero — an eyebrow,
@@ -478,25 +514,11 @@ export default function SettingsScreen() {
                 }
               />
               <SettingsLine
-                icon="animation"
-                title="Animated icons"
-                subtitle="The five destinations settle into place as you arrive."
-                value={settings.animatedIconsEnabled !== false ? 'On' : 'Off'}
-                trailing={
-                  <ToggleSwitch
-                    intent="preference.change"
-                    value={settings.animatedIconsEnabled !== false}
-                    onToggle={(value) => updateSettings({ animatedIconsEnabled: value })}
-                    accessibilityLabel="Animated icons"
-                  />
-                }
-              />
-              <SettingsLine
                 icon="accessibility"
                 title="Reduce motion"
                 subtitle={
                   settings.motionPreference === 'reduced'
-                    ? 'On — icons hold still; feedback and colour are unchanged.'
+                    ? 'On — screens and the tab bar stop moving; haptics and colour are unchanged.'
                     : 'Off — follows your device setting, which always wins.'
                 }
                 value={settings.motionPreference === 'reduced' ? 'On' : 'System'}
@@ -794,19 +816,13 @@ export default function SettingsScreen() {
               }}
             >
               {settingsWarning ? (
-                <AppText variant="bodySm" tone="warning">
-                  {settingsWarning}
-                </AppText>
+                <NoticeLine icon="warning" tone={colors.warning} text={settingsWarning} />
               ) : null}
               {settingsSaveError ? (
-                <AppText variant="bodySm" tone="warning">
-                  {settingsSaveError}
-                </AppText>
+                <NoticeLine icon="error-outline" tone={colors.warning} text={settingsSaveError} />
               ) : null}
               {dataNotice ? (
-                <AppText variant="bodySm" tone="muted">
-                  {dataNotice}
-                </AppText>
+                <NoticeLine icon="info-outline" tone={colors.outline} text={dataNotice} muted />
               ) : null}
             </View>
           ) : null}

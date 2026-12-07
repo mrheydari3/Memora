@@ -38,10 +38,13 @@ export function RevealItem({
   children,
   index = 0,
   delay = 0,
-  step = 40,
-  cap = 8,
+  // Shorter than the old 40ms/8 steps: a settings page of seven panes used to
+  // spend half a second staggering itself on mount. Four steps of 24ms read as
+  // the same cascade and finish inside one fast step.
+  step = 24,
+  cap = 4,
   distance = 8,
-  duration = motion.base,
+  duration = motion.fast,
   style,
 }: RevealItemProps) {
   const reveal = useReveal(`reveal:${index}`, {

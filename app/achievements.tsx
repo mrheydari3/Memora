@@ -84,6 +84,7 @@ export default function AchievementsScreen() {
 
         {all.length === 0 ? (
           <EmptyPanel
+            icon="emoji-events"
             title="No achievements yet"
             body="Milestones appear here once activity is recorded."
           />

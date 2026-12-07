@@ -27,17 +27,14 @@ fact; each is a decision or a boundary.
 
 ## 3. Deliberate visual deviation from upstream
 
-Each destination draws **one SVG** with one transform on the glyph, because
+Each destination draws **one static SVG** on the 24-unit grid, because
 `tests/e2e/shell.spec.ts` requires exactly one stroked 24-unit icon per tab and
-counted two when the animated parts were separate SVGs. Three motions are therefore
-combined rather than separate:
-
-- the house door does not rise on its own — the whole glyph squashes;
-- the target's three rings pulse together instead of 100 ms apart;
-- the profile's head and shoulders move as one.
-
-Geometry is upstream's, character for character, and each destination keeps its own
-motion, values, times and duration. Scope and reasoning in `07-licences.md`.
+counted two when the animated revision split the parts. The animation itself is gone
+in 1.1.0: on an iPhone in Safari the five one-shot glyph transforms read as heavy,
+and the dock is on screen on every route. Geometry is upstream's, character for
+character, and the five drawings are the same silhouette, weight and tint as before.
+Scope and reasoning in `07-licences.md`, and the measured cost in
+[the motion cost report](../stability/motion-cost.md).
 
 ## 3a. One existing test needed a scoped locator
 

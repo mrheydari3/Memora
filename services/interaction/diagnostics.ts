@@ -10,6 +10,9 @@
  * "suppressed", "unsupported", "failed" and "device-verified" are different
  * claims, and only the last one may ever be asserted by a human with a phone.
  * A browser cannot promote anything to `device-verified`.
+ *
+ * 1.1.0 removed the motion channel and its two counters. A record now reports
+ * haptics and colour, which are the two channels the engine still owns.
  */
 import type { ChannelDecisions, ChannelStatus, SuppressionReason } from './policy';
 import type {
@@ -47,7 +50,7 @@ export type InteractionRecord = {
   /** Milliseconds from acceptance to settle, or null while still open. */
   durationMs: number | null;
   duplicate: boolean;
-  channels: { haptic: ChannelReport; motion: ChannelReport; colour: ChannelReport };
+  channels: { haptic: ChannelReport; colour: ChannelReport };
 };
 
 export type InteractionCounters = {
@@ -57,8 +60,6 @@ export type InteractionCounters = {
   duplicates: number;
   hapticsDispatched: number;
   hapticsSystemManaged: number;
-  motionsStarted: number;
-  motionsSettled: number;
   coloursApplied: number;
   failures: number;
 };
@@ -83,7 +84,7 @@ export type Diagnostics = {
     decisions: ChannelDecisions;
   }) => void;
   /** Record what each channel actually did, after the sinks ran. */
-  report: (id: string, channels: Partial<Record<'haptic' | 'motion' | 'colour', ChannelReport>>) => void;
+  report: (id: string, channels: Partial<Record<'haptic' | 'colour', ChannelReport>>) => void;
   close: (id: string, phase: InteractionPhase, at: number) => void;
   count: (increment: Partial<InteractionCounters>) => void;
   /** Set only from a lab confirmation; there is no automatic promotion. */
@@ -100,8 +101,6 @@ const EMPTY_COUNTERS: InteractionCounters = {
   duplicates: 0,
   hapticsDispatched: 0,
   hapticsSystemManaged: 0,
-  motionsStarted: 0,
-  motionsSettled: 0,
   coloursApplied: 0,
   failures: 0,
 };
@@ -138,7 +137,6 @@ export function createDiagnostics(limit = DIAGNOSTIC_RING_SIZE): Diagnostics {
         duplicate,
         channels: {
           haptic: { status: statusFor(decisions.haptic.status), reason: decisions.haptic.reason, owner: decisions.haptic.owner },
-          motion: { status: statusFor(decisions.motion.status), reason: decisions.motion.reason, owner: decisions.motion.owner },
           colour: { status: statusFor(decisions.colour.status), reason: decisions.colour.reason, owner: decisions.colour.owner },
         },
       };
@@ -149,7 +147,7 @@ export function createDiagnostics(limit = DIAGNOSTIC_RING_SIZE): Diagnostics {
     report(id, channels) {
       const record = find(id);
       if (!record) return;
-      for (const name of ['haptic', 'motion', 'colour'] as const) {
+      for (const name of ['haptic', 'colour'] as const) {
         const report = channels[name];
         if (report) record.channels[name] = report;
       }

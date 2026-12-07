@@ -6,12 +6,15 @@
  * one cue per accepted interaction, no cue at all for a silent or disabled
  * control, no duplicate command, no success before a real outcome, and a failed
  * channel that cannot touch the action.
+ *
+ * Interaction Engine 1.1.0 removed the visual motion channel. The assertions that
+ * moved a destination icon or withheld an animation are gone with the feature;
+ * every haptic and colour guarantee is unchanged.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCoordinator, type InteractionEnvironment } from './coordinator';
 import { createHapticChannel } from './channels/haptic';
-import { createMotionChannel, type MotionPlay } from './channels/motion';
 import { createColourChannel } from './channels/colour';
 import { createDedupe } from './dedupe';
 import { createDiagnostics, DIAGNOSTIC_RING_SIZE } from './diagnostics';
@@ -20,12 +23,7 @@ import type { HapticEvent } from '../haptics-core';
 
 const IOS_WEB: InteractionEnvironment = {
   capability: 'ios-web-switch',
-  preferences: {
-    hapticsEnabled: true,
-    animatedIconsEnabled: true,
-    motionPreference: 'system',
-    osReducedMotion: false,
-  },
+  preferences: { hapticsEnabled: true },
 };
 
 const ANDROID_WEB: InteractionEnvironment = {
@@ -39,27 +37,12 @@ function harness(options: {
   playThrows?: boolean;
 } = {}) {
   const hapticCalls: HapticEvent[] = [];
-  const motionCalls: Array<{ target: string; play: MotionPlay }> = [];
   const diagnostics = createDiagnostics();
 
   const environment: InteractionEnvironment = {
     capability: options.environment?.capability ?? IOS_WEB.capability,
     preferences: { ...(options.environment?.preferences ?? IOS_WEB.preferences), ...(options.preferences ?? {}) },
   };
-
-  const motion = createMotionChannel();
-  // Two destinations are registered, so a test can prove one press cannot reach
-  // the other target's controller.
-  const unregisterHome = motion.register('tab:home', {
-    play: (play) => motionCalls.push({ target: 'tab:home', play }),
-    settle: () => undefined,
-    cancel: () => undefined,
-  });
-  const unregisterReview = motion.register('tab:review', {
-    play: (play) => motionCalls.push({ target: 'tab:review', play }),
-    settle: () => undefined,
-    cancel: () => undefined,
-  });
 
   let clock = 0;
   const coordinator = createCoordinator({
@@ -71,7 +54,6 @@ function harness(options: {
         return true;
       },
     }),
-    motion,
     colour: createColourChannel(),
     diagnostics,
     dedupe: createDedupe({ now: () => clock }),
@@ -81,27 +63,24 @@ function harness(options: {
   return {
     coordinator,
     hapticCalls,
-    motionCalls,
     diagnostics,
     advance: (by: number) => {
       clock += by;
-    },
-    unregister: () => {
-      unregisterHome();
-      unregisterReview();
     },
   };
 }
 
 test('one accepted interaction produces exactly one cue per channel', () => {
-  const { coordinator, hapticCalls, motionCalls } = harness({ environment: ANDROID_WEB });
+  const { coordinator, hapticCalls } = harness({ environment: ANDROID_WEB });
 
   const result = coordinator.deliver({ intent: 'action.activate', target: 'button', modality: 'touch' });
 
   assert.equal(result.rejected, null);
   assert.equal(result.duplicate, false);
   assert.equal(hapticCalls.length, 1);
-  assert.equal(motionCalls.length, 0, 'the button has no motion controller registered');
+  // Two channels, and only two: the report itself proves there is no motion
+  // channel left for anything to subscribe to.
+  assert.deepEqual(Object.keys(result.channels).sort(), ['colour', 'haptic']);
   // One canonical event, with the lifecycle already at acceptance.
   assert.equal(result.event.phase, 'accepted');
   assert.equal(result.event.permission, 'granted');
@@ -109,7 +88,7 @@ test('one accepted interaction produces exactly one cue per channel', () => {
 });
 
 test('a press that is still down gets no tactile cue yet', () => {
-  const { coordinator, hapticCalls, motionCalls } = harness({ environment: ANDROID_WEB });
+  const { coordinator, hapticCalls } = harness({ environment: ANDROID_WEB });
 
   const pressed = coordinator.deliver({
     intent: 'action.activate',
@@ -120,7 +99,6 @@ test('a press that is still down gets no tactile cue yet', () => {
 
   assert.equal(hapticCalls.length, 0, 'no cue while the finger is down');
   assert.equal(pressed.channels.haptic.reason, 'press-incomplete');
-  assert.equal(motionCalls.length, 0);
 
   const accepted = coordinator.deliver({
     intent: 'action.activate',
@@ -132,8 +110,8 @@ test('a press that is still down gets no tactile cue yet', () => {
   assert.equal(accepted.event.parentId, pressed.event.id);
 });
 
-test('a press that is still down starts no animation; acceptance plays it once', () => {
-  const { coordinator, motionCalls } = harness({ environment: ANDROID_WEB });
+test('a press that is still down dispatches no cue; acceptance dispatches one', () => {
+  const { coordinator, hapticCalls } = harness({ environment: ANDROID_WEB });
 
   const pressed = coordinator.deliver({
     intent: 'nav.goto',
@@ -141,8 +119,11 @@ test('a press that is still down starts no animation; acceptance plays it once',
     modality: 'touch',
     phase: 'pressed',
   });
-  assert.equal(motionCalls.length, 0, 'press-in must not start the destination animation');
-  assert.equal(pressed.channels.motion.reason, 'press-incomplete');
+  // 1.1.0 removed the visual channel this used to assert on; the remaining
+  // channels keep the same rule, so the test keeps the same claim.
+  assert.equal(hapticCalls.length, 0, 'press-in must not buzz');
+  assert.equal(pressed.channels.haptic.reason, 'press-incomplete');
+  assert.equal(pressed.channels.colour.reason, 'press-incomplete');
 
   const accepted = coordinator.deliver({
     intent: 'nav.goto',
@@ -151,9 +132,9 @@ test('a press that is still down starts no animation; acceptance plays it once',
     parentId: pressed.event.id,
   });
   assert.equal(accepted.duplicate, false);
-  assert.equal(accepted.channels.motion.status, 'dispatched');
-  assert.equal(motionCalls.length, 1, 'one tap plays one animation, not one per phase');
-  assert.equal(motionCalls[0].target, 'tab:home');
+  assert.equal(accepted.channels.haptic.status, 'dispatched');
+  assert.equal(accepted.channels.colour.status, 'dispatched');
+  assert.equal(hapticCalls.length, 1, 'one tap dispatches one cue, not one per phase');
 });
 
 test('a second delivery inside the cooldown is a duplicate and dispatches nothing', () => {
@@ -167,6 +148,7 @@ test('a second delivery inside the cooldown is a duplicate and dispatches nothin
   assert.equal(second.duplicate, true);
   assert.equal(hapticCalls.length, 1, 'the repeat must not buzz');
   assert.equal(second.channels.haptic.reason, 'duplicate');
+  assert.equal(second.channels.colour.reason, 'duplicate', 'the whole cue is withheld, not one half');
   assert.equal(diagnostics.snapshot().counters.duplicates, 1);
 
   advance(100);
@@ -185,7 +167,7 @@ test('an action a person may repeat at once opts out of dedupe', () => {
 });
 
 test('no success before a real outcome', () => {
-  const { coordinator, hapticCalls, motionCalls } = harness({ environment: ANDROID_WEB });
+  const { coordinator, hapticCalls } = harness({ environment: ANDROID_WEB });
 
   const refused = coordinator.deliver({
     intent: 'outcome.success',
@@ -196,7 +178,6 @@ test('no success before a real outcome', () => {
 
   assert.equal(refused.rejected, 'no-outcome');
   assert.equal(hapticCalls.length, 0);
-  assert.equal(motionCalls.length, 0);
   assert.equal(refused.event.phase, 'rejected');
 
   const real = coordinator.outcome({ intent: 'outcome.success', target: 'session', outcome: 'success' });
@@ -220,7 +201,6 @@ test('a silent intent produces no cue of any kind', () => {
 
   assert.equal(hapticCalls.length, 0);
   assert.equal(result.channels.haptic.reason, 'intent-silent');
-  assert.equal(result.channels.motion.reason, 'intent-silent');
   assert.equal(result.channels.colour.reason, 'intent-silent');
   // The iOS switch overlay is mounted only for an owner of `switch`, so `none`
   // here is what makes "no overlay for a silent control" structural.
@@ -276,36 +256,13 @@ test('a throwing driver cannot touch the interaction', () => {
   assert.equal(result.rejected, null);
 });
 
-test('motion reaches only the target that was interacted with', () => {
-  const { coordinator, motionCalls } = harness({ environment: ANDROID_WEB });
-
-  coordinator.deliver({ intent: 'nav.goto', target: 'tab:home', modality: 'touch' });
-
-  assert.equal(motionCalls.length, 1);
-  assert.equal(motionCalls[0].target, 'tab:home');
-  assert.equal(motionCalls[0].play.recipe, 'destination');
-});
-
-test('reduced motion withholds the animation but keeps the sense of the control', () => {
-  const { coordinator, motionCalls } = harness({
-    environment: { capability: 'android-web-vibration', preferences: { ...IOS_WEB.preferences, osReducedMotion: true } },
-  });
-
-  const result = coordinator.deliver({ intent: 'nav.goto', target: 'tab:home', modality: 'touch' });
-
-  assert.equal(motionCalls.length, 0);
-  assert.equal(result.channels.motion.reason, 'reduced-motion');
-  assert.equal(result.channels.colour.status, 'dispatched', 'colour is not motion');
-});
-
 test('a target outside the closed namespace is refused before any channel runs', () => {
-  const { coordinator, hapticCalls, motionCalls } = harness({ environment: ANDROID_WEB });
+  const { coordinator, hapticCalls } = harness({ environment: ANDROID_WEB });
 
   const result = coordinator.deliver({ intent: 'action.activate', target: 'bonjour le monde', modality: 'touch' });
 
   assert.equal(result.rejected, 'invalid-target');
   assert.equal(hapticCalls.length, 0);
-  assert.equal(motionCalls.length, 0);
 });
 
 test('the lifecycle closes with a measurable duration', () => {
@@ -358,22 +315,11 @@ test('counters accumulate rather than overwrite', () => {
   assert.equal(counters.accepted, 2);
   assert.equal(counters.hapticsDispatched, 2);
   assert.equal(counters.coloursApplied, 2);
+  assert.equal('motionsStarted' in counters, false, 'no motion counter survives');
 });
 
 test('a device claim is never promoted by the engine', () => {
   const { coordinator, diagnostics } = harness({ environment: IOS_WEB });
   coordinator.deliver({ intent: 'action.activate', target: 'button', modality: 'touch' });
   assert.equal(diagnostics.snapshot().deviceVerified, false);
-});
-
-test('an unregistered target is not an error', () => {
-  const { coordinator, unregister, motionCalls } = harness({ environment: ANDROID_WEB });
-  unregister();
-
-  const result = coordinator.deliver({ intent: 'nav.goto', target: 'tab:home', modality: 'touch' });
-
-  assert.equal(result.rejected, null);
-  assert.equal(motionCalls.length, 0);
-  // A static fallback is a valid answer, so this is a suppression, not a failure.
-  assert.equal(result.channels.motion.status, 'suppressed');
 });

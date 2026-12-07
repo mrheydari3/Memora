@@ -50,6 +50,7 @@ export default function WordScreen() {
     return (
       <V4Screen title="Word" back>
         <EmptyPanel
+          icon="search-off"
           title="That word is not in the curriculum"
           body="Search the dictionary to find one that is."
           action={{ label: 'Open dictionary', onPress: () => pushOnce(router, '/dictionary') }}

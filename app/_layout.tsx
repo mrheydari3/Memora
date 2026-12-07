@@ -20,6 +20,7 @@ import { AppSplash } from '../components/AppSplash';
 import { StorageNotice } from '../components/StorageNotice';
 import { AppText, PrimaryButton } from '../components';
 import { LaunchRevealContext } from '../motion/LaunchReveal';
+import { setReducedMotionPreference } from '../motion';
 
 const styles = StyleSheet.create({
   // `overflow: hidden` clips the tab capsule's negative insets: at 320px they
@@ -98,8 +99,17 @@ export default function RootLayout() {
 
   const settingsLoaded = useSettingsStore((s) => s.loaded);
   const settingsError = useSettingsStore((s) => s.loadError);
+  const motionPreference = useSettingsStore((s) => s.settings.motionPreference);
   const learningLoaded = useLearningStore((s) => s.loaded);
   const learningError = useLearningStore((s) => s.loadError);
+
+  // The app's own Reduce motion setting is a real switch over the motion layer,
+  // not a label: the helpers read it synchronously at the moment they start, so
+  // a screen entered after the change is already still. The OS setting remains
+  // the outer bound and is read by the same helpers.
+  useEffect(() => {
+    setReducedMotionPreference(motionPreference === 'reduced');
+  }, [motionPreference]);
 
   const [startupAttempt, setStartupAttempt] = useState(0);
   const [startupTimedOut, setStartupTimedOut] = useState(false);

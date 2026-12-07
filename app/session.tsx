@@ -291,13 +291,20 @@ export default function SessionScreen() {
       leading={<HeaderIcon icon="close" label="Close session" onPress={closeSession} />}
       actions={
         session.kind === 'review' && session.undo.length > 0 ? (
-          <HapticPressable
+                      <HapticPressable
             intent="review.undo"
             onPress={undo}
             accessibilityRole="button"
             accessibilityLabel="Undo last review"
-            style={{ minHeight: 44, justifyContent: 'center' }}
+            style={{
+              minHeight: 44,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              justifyContent: 'center',
+            }}
           >
+            <MaterialIcons name="undo" size={iconSize.sm} color={colors.primary} />
             <AppText variant="bodySm" tone="accent" weight="semibold">
               Undo
             </AppText>
@@ -333,9 +340,16 @@ export default function SessionScreen() {
               gap: 2,
             }}
           >
-            <AppText variant="body" weight="semibold" tone={feedback.correct ? 'success' : 'warning'}>
-              {feedback.correct ? 'Correct' : 'Not quite'}
-            </AppText>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <MaterialIcons
+                name={feedback.correct ? 'check-circle' : 'error-outline'}
+                size={iconSize.md}
+                color={feedback.correct ? colors.success : colors.warning}
+              />
+              <AppText variant="body" weight="semibold" tone={feedback.correct ? 'success' : 'warning'}>
+                {feedback.correct ? 'Correct' : 'Not quite'}
+              </AppText>
+            </View>
             <AppText variant="bodySm" tone="muted">
               {feedbackDetail(step, word, feedback)}
             </AppText>
@@ -358,12 +372,16 @@ export default function SessionScreen() {
               }}
             />
           ) : (
-            <Button label="Show answer" onPress={reveal} />
+            <Button label="Show answer" icon="visibility" onPress={reveal} />
           )
         ) : feedback ? (
-          <Button label="Continue" onPress={() => next()} />
+          <Button label="Continue" icon="arrow-forward" onPress={() => next()} />
         ) : step.kind === 'intro' ? (
-          <Button label={session.revealed ? 'Continue' : 'Show meaning'} onPress={advance} />
+          <Button
+            label={session.revealed ? 'Continue' : 'Show meaning'}
+            icon={session.revealed ? 'arrow-forward' : 'visibility'}
+            onPress={advance}
+          />
         ) : step.kind === 'choice' ? (
           <AppText variant="caption" tone="tertiary" align="center">
             Choose one answer. Keys 1–4 work too.
@@ -373,7 +391,7 @@ export default function SessionScreen() {
             Match all four pairs to continue.
           </AppText>
         ) : (
-          <Button label="Check answer" onPress={submitText} disabled={!typed.trim()} />
+          <Button label="Check answer" icon="check" onPress={submitText} disabled={!typed.trim()} />
         )}
 
         <AppText variant="caption" tone="tertiary" align="center">

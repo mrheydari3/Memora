@@ -77,8 +77,8 @@ The rules the brief asked for, and where each one lives:
 - **Navigation never waits on an animation.** Channels are called synchronously and
   their failures are caught; the caller's `onPress` runs immediately afterwards. No
   `await`, no promise returned to the command.
-- **An animation never submits a rating.** The motion channel has no reference to
-  the store, the engines or the router, and cannot obtain one.
+- **Feedback never submits a rating.** No channel has a reference to the store,
+  the engines or the router, and none can obtain one.
 - **Interruption never cancels a committed action.** `cancel()` changes the
   event's phase; it has no callback into the app.
 - **No accidental cascades.** Ownership is single: the trigger owns the cue, a
@@ -91,11 +91,9 @@ One row per intent, and the contract test refuses a missing or extra row:
 ```ts
 type InteractionDescriptor = {
   haptic: HapticEvent | null;  // the semantic preset, or explicit silence
-  motion: MotionRecipe;        // none | press | destination | outcome | overlay
   colour: ColourRole;          // none | neutral | accent | success | warning | error
   outcome: boolean;            // may carry a real result
   cooldown: number;            // per-key, milliseconds
-  priority: 0 | 1 | 2 | 3;     // direct feedback, outcomes, navigation, decorative
 };
 ```
 

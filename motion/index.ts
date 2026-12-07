@@ -9,7 +9,7 @@
  * Every helper reads the OS "reduce motion" preference at the moment it starts,
  * so a user who asked for less motion gets the end state immediately.
  *
- * Tokens live in `theme/palette.js` (`motion.fast|base|slow|flip|spring`).
+ * Tokens live in `theme/palette.js` (`motion.fast|base|slow|spring`).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform } from 'react-native';
@@ -23,7 +23,6 @@ export const USE_NATIVE_DRIVER = !IS_WEB;
 /** The three curves the app uses. `standard` decelerates into place, no bounce. */
 export const EASE = {
   standard: Easing.bezier(0.22, 0.61, 0.36, 1),
-  flip: Easing.inOut(Easing.cubic),
   press: Easing.out(Easing.quad),
 } as const;
 
@@ -34,6 +33,15 @@ const REDUCE_QUERY = '(prefers-reduced-motion: reduce)';
 
 /** Native preference, read synchronously by the animation helpers. */
 let nativeReduced = false;
+/**
+ * The learner's own Reduce motion setting (Settings → Interaction).
+ *
+ * It is not a second source of truth about the device: it is the app's answer to
+ * a person who cannot change the OS setting, and it always wins. RootLayout
+ * writes it whenever Settings changes; the helpers below read it synchronously.
+ * The OS value the device reports is unaffected and is still read on its own.
+ */
+let storedReduced = false;
 let nativeListening = false;
 const preferenceListeners = new Set<() => void>();
 
@@ -59,10 +67,24 @@ function listenToNativePreference() {
 }
 
 /**
- * Synchronous check. The helpers call this as they start, so a change in the OS
- * setting applies to the very next transition without a re-render.
+ * Apply the stored Reduce motion preference. RootLayout is the only caller.
+ *
+ * Listeners are notified so reactive readers (skeletons) stop their sweep on the
+ * next render instead of at the next navigation.
+ */
+export function setReducedMotionPreference(reduced: boolean): void {
+  if (storedReduced === reduced) return;
+  storedReduced = reduced;
+  notifyPreference();
+}
+
+/**
+ * Synchronous check. The helpers call this as they start, so a change in either
+ * the OS setting or the app setting applies to the very next transition without
+ * a re-render.
  */
 export function prefersReducedMotion(): boolean {
+  if (storedReduced) return true;
   if (IS_WEB) {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
     return window.matchMedia(REDUCE_QUERY).matches;
@@ -76,20 +98,22 @@ export function useReducedMotion(): boolean {
   const [reduced, setReduced] = useState(prefersReducedMotion);
 
   useEffect(() => {
+    // Both sources are live on both platforms: the OS query (where it exists)
+    // and the app's own setting, which notifies this set.
+    let query: MediaQueryList | null = null;
+    const update = () => setReduced(prefersReducedMotion());
     if (IS_WEB) {
-      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-      const query = window.matchMedia(REDUCE_QUERY);
-      const update = () => setReduced(query.matches);
-      update();
-      query.addEventListener('change', update);
-      return () => query.removeEventListener('change', update);
+      if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+        query = window.matchMedia(REDUCE_QUERY);
+        query.addEventListener('change', update);
+      }
+    } else {
+      listenToNativePreference();
     }
-
-    listenToNativePreference();
-    const update = () => setReduced(nativeReduced);
     preferenceListeners.add(update);
     update();
     return () => {
+      query?.removeEventListener('change', update);
       preferenceListeners.delete(update);
     };
   }, []);
@@ -163,23 +187,6 @@ export function springLiquidTo(
     toValue,
     ...LENS_SPRING,
     useNativeDriver: USE_NATIVE_DRIVER,
-  }).start();
-}
-
-/** The lens's width uses the HTML spring and cannot run on the native driver. */
-export function springLiquidLayoutTo(
-  value: Animated.Value,
-  toValue: number,
-  options: { reduced?: boolean } = {}
-): void {
-  if (options.reduced ?? prefersReducedMotion()) {
-    value.setValue(toValue);
-    return;
-  }
-  Animated.spring(value, {
-    toValue,
-    ...motion.liquidSpring,
-    useNativeDriver: false,
   }).start();
 }
 
@@ -342,58 +349,6 @@ export function usePressFeedback(options: PressOptions = {}) {
   );
 
   return { value, style, veilStyle, onPressIn, onPressOut };
-}
-
-/**
- * A one-shot progress run, for a control that animates itself once per press.
- *
- * The animated destination icons need three properties the other helpers do not
- * describe: the value must rewind to 0 on every play, stopping must leave it at
- * the settled end state rather than wherever it happened to be, and a second call
- * while one is in flight must replace it instead of stacking. Returning a handle
- * makes that explicit, and keeps every `Animated.timing` in this file — which is
- * what the design gate's raw-animation rule is protecting.
- *
- * Reduce motion resolves on the same tick: the value jumps to 1 and the caller's
- * artwork is drawn at its settled state, never at a different one.
- */
-export type OneShotHandle = { stop: () => void };
-
-export function playOneShot(
-  value: Animated.Value,
-  options: {
-    duration: number;
-    /** False pins the value at its settled state and plays nothing. */
-    enabled?: boolean;
-    easing?: (progress: number) => number;
-  }
-): OneShotHandle {
-  const { duration, enabled = true, easing = Easing.inOut(Easing.ease) } = options;
-
-  if (!enabled || prefersReducedMotion()) {
-    value.setValue(1);
-    return { stop: () => value.setValue(1) };
-  }
-
-  value.setValue(0);
-  const animation = Animated.timing(value, {
-    toValue: 1,
-    duration,
-    easing,
-    useNativeDriver: USE_NATIVE_DRIVER,
-  });
-
-  const settle = () => {
-    animation.stop();
-    value.setValue(1);
-  };
-
-  animation.start(({ finished }) => {
-    // An interrupted run must still end at the stable drawing.
-    if (!finished) value.setValue(1);
-  });
-
-  return { stop: settle };
 }
 
 /**

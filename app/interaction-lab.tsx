@@ -14,8 +14,8 @@
  * `device-verified` claim.
  *
  * The bench uses the real components, not replicas: the same Button, IconButton,
- * ToggleSwitch, Chip, ActionButton, RatingButtons and the same destination icons
- * the dock renders.
+ * ToggleSwitch, Chip, ActionButton and RatingButtons the dock and the session
+ * render.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Redirect, useRouter } from 'expo-router';
@@ -32,12 +32,9 @@ import { ActionButton } from '../components/v3/ActionButton';
 import { RatingButtons } from '../components/RatingButtons';
 import { HapticPressable } from '../components/haptics/HapticPressable';
 import { HapticLabContext } from '../components/haptics/HapticLabContext';
-import { DestinationIcon } from '../components/icons/DestinationIcon';
-import { DESTINATIONS } from '../components/icons/registry';
 import {
   deliverInteraction,
   interactionCapability,
-  interactionPreferences,
   interactionRecord,
   resetCapabilityForTests,
 } from '../services/interaction-runtime';
@@ -114,17 +111,12 @@ function InteractionLab() {
   const router = useRouter();
   const snapshot = useSnapshot();
   const hapticsEnabled = useSettingsStore((state) => state.settings.hapticsEnabled !== false);
-  const animatedIcons = useSettingsStore((state) => state.settings.animatedIconsEnabled !== false);
-  const motionPreference = useSettingsStore((state) =>
-    state.settings.motionPreference === 'reduced' ? 'reduced' : 'system'
-  );
   const updateSettings = useSettingsStore((state) => state.update);
 
   const capability = useMemo(() => {
     resetCapabilityForTests();
     return interactionCapability();
   }, []);
-  const preferences = interactionPreferences();
 
   const [chipOn, setChipOn] = useState(false);
 
@@ -153,9 +145,6 @@ function InteractionLab() {
               {describeCapability(capability)}
             </AppText>
             <Line label="haptic preference" value={hapticsEnabled ? 'on' : 'off'} />
-            <Line label="animated icons" value={animatedIcons ? 'on' : 'off'} />
-            <Line label="motion preference" value={motionPreference} />
-            <Line label="OS reduced motion" value={preferences.osReducedMotion ? 'yes' : 'no'} />
             <Line
               label="device verified (this session)"
               value={snapshot.deviceVerified ? 'yes' : 'not verified'}
@@ -174,7 +163,6 @@ function InteractionLab() {
               value={snapshot.counters.hapticsSystemManaged}
               testID="count-system-managed"
             />
-            <Line label="motion started" value={snapshot.counters.motionsStarted} testID="count-motion" />
             <Line label="colour applied" value={snapshot.counters.coloursApplied} testID="count-colour" />
             <Line label="failures" value={snapshot.counters.failures} testID="count-failures" />
           </Card>
@@ -198,47 +186,12 @@ function InteractionLab() {
                   </AppText>
                   <AppText variant="caption" tone="muted">
                     haptic {record.channels.haptic.status}
-                    {record.channels.haptic.reason ? ` (${record.channels.haptic.reason})` : ''} · motion{' '}
-                    {record.channels.motion.status}
-                    {record.channels.motion.reason ? ` (${record.channels.motion.reason})` : ''} · colour{' '}
+                    {record.channels.haptic.reason ? ` (${record.channels.haptic.reason})` : ''} · colour{' '}
                     {record.channels.colour.status}
                   </AppText>
                 </View>
               ))
             )}
-          </Card>
-        </Section>
-
-        <Section title="Destinations">
-          <Card testID="lab-destinations">
-            <AppText variant="bodySm" tone="muted">
-              The five destination icons, driven by the same channel the dock uses. Press one: exactly
-              one icon may move.
-            </AppText>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-              {DESTINATIONS.map((destination) => (
-                <HapticPressable
-                  key={destination}
-                  intent="nav.goto"
-                  target={`tab:${destination}`}
-                  onPress={() => undefined}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Animate ${destination}`}
-                  testID={`lab-destination-${destination}`}
-                  style={{
-                    alignItems: 'center',
-                    gap: 6,
-                    minWidth: 56,
-                    minHeight: 56,
-                    padding: 8,
-                    borderRadius: radii.control,
-                    backgroundColor: fills.tile,
-                  }}
-                >
-                  <DestinationIcon name={destination} color={colors.primary} size={24} />
-                </HapticPressable>
-              ))}
-            </View>
           </Card>
         </Section>
 

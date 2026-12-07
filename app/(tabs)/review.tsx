@@ -146,7 +146,11 @@ export default function ReviewScreen() {
                 <Tag>{view.totalReviews > 0 ? `${percent(view.reviewAccuracy)} review recall` : 'No review recall yet'}</Tag>
                 <Tag>{view.streak} day streak</Tag>
               </View>
-              <Button label={`Review ${count(ready)} ${ready === 1 ? 'word' : 'words'}`} onPress={begin} />
+              <Button
+                label={`Review ${count(ready)} ${ready === 1 ? 'word' : 'words'}`}
+                icon="play-arrow"
+                onPress={begin}
+              />
               {notice ? (
                 <AppText variant="bodySm" tone="warning" accessibilityRole="alert">
                   {notice}
@@ -155,12 +159,14 @@ export default function ReviewScreen() {
             </>
           ) : due > 0 ? (
             <EmptyPanel
+              icon="schedule"
               title="Today's review limit is reached"
               body={`${plan.used} of ${plan.limit} scheduled reviews done today. ${count(due)} ${due === 1 ? 'word is' : 'words are'} still due and will be available tomorrow.`}
               action={{ label: 'Practise instead', onPress: () => pushOnce(router, '/practice') }}
             />
           ) : (
             <EmptyPanel
+              icon="task-alt"
               title="Nothing is due right now"
               body="Reviews appear here when FSRS schedules them. Learning a new lesson adds words to this queue for tomorrow."
               action={{ label: 'Continue learning', onPress: () => pushOnce(router, '/learn') }}
@@ -183,6 +189,7 @@ export default function ReviewScreen() {
             {ready > 0 ? (
               <Button
                 label="Review all ready"
+                icon="play-arrow"
                 variant="secondary"
                 size="md"
                 onPress={begin}

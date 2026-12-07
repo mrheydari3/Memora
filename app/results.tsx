@@ -63,6 +63,7 @@ export default function ResultsScreen() {
     return (
       <V4Screen title="Results" back maxWidth={760}>
         <EmptyPanel
+          icon="assignment"
           title="No result to show"
           body="Finish a lesson, review or practice session and its summary appears here."
           action={{ label: 'Go to Home', onPress: () => pushOnce(router, '/home') }}

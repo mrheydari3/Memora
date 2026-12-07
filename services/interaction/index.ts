@@ -18,7 +18,6 @@ export {
   type InteractionOutcome,
   type InteractionPermission,
   type InteractionPhase,
-  type MotionRecipe,
 } from './contract';
 
 export {
@@ -36,7 +35,6 @@ export {
 export {
   colourRoleFor,
   hasPhysicalCue,
-  isReducedMotion,
   normalisePreferences,
   resolveChannels,
   type ChannelDecision,
@@ -62,7 +60,6 @@ export {
 } from './diagnostics';
 
 export { createHapticChannel, silentHapticChannel, type HapticChannel, type HapticDelivery } from './channels/haptic';
-export { createMotionChannel, type MotionChannel, type MotionController, type MotionPlay } from './channels/motion';
 export { createColourChannel, type ColourChannel, type ColourDelivery, type ColourToken } from './channels/colour';
 
 export {

@@ -707,13 +707,38 @@ export function EmptyPanel({
   title,
   body,
   action,
+  icon,
 }: {
   title: string;
   body: string;
   action?: { label: string; onPress: () => void };
+  /**
+   * One glyph from the app's own set, saying what is missing before the title
+   * says it in words. It is decoration: the title is the label, so an empty
+   * state never depends on a picture to be understood.
+   */
+  icon?: React.ComponentProps<typeof MaterialIcons>['name'];
 }) {
   return (
     <Pane tone="inset" style={{ alignItems: 'center', gap: 8, paddingVertical: 28 }}>
+      {icon ? (
+        <View
+          aria-hidden
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: radii.control,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: fills.tile,
+            marginBottom: 2,
+          }}
+        >
+          <MaterialIcons name={icon} size={iconSize.lg} color={colors.outline} />
+        </View>
+      ) : null}
       <AppText variant="body" weight="semibold" align="center">
         {title}
       </AppText>
