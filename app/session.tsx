@@ -92,9 +92,25 @@ export default function SessionScreen() {
   const memory = step ? state.memory[step.wordId] : undefined;
   // Previewed by whichever engine schedules this store, so the four buttons
   // promise exactly the interval the answer will get.
+  // A new library has no marker yet, so its scheduler is loaded when the
+  // session starts rather than at launch. Answering before it is ready would be
+  // rejected, so wait for the install and then re-render the interval previews.
+  const [schedulerReady, setSchedulerReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void useLearningStore
+      .getState()
+      .prepareScheduler()
+      .finally(() => {
+        if (alive) setSchedulerReady(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const previews = useMemo(
     () => (step ? previewsFor({ state, wordId: step.wordId, memory }) : []),
-    [state, step, memory]
+    [state, step, memory, schedulerReady]
   );
   const feedback = session?.feedback ?? null;
   // Answer cues are opt-in: only an explicit `true` plays, so a default profile

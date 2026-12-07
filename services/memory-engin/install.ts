@@ -11,7 +11,7 @@
  */
 
 import type { BootedEngine } from './bootstrap';
-import { installSchedulingEngine, isActivated } from './live';
+import { installSchedulingEngine, isActivated, isNewLibrary } from './live';
 import type { AppState } from '../engines/types';
 
 export type InstallationOutcome =
@@ -19,8 +19,19 @@ export type InstallationOutcome =
   | { readonly ok: true; readonly active: true; readonly engine: BootedEngine }
   | { readonly ok: false; readonly active: true; readonly message: string };
 
-export async function ensureSchedulingEngine(state: AppState): Promise<InstallationOutcome> {
-  if (!isActivated(state)) {
+export type InstallationOptions = {
+  /**
+   * Session entry: a library that has never stored a word still needs the
+   * engine before its first answer, even though it has no marker yet.
+   */
+  readonly whenNew?: boolean;
+};
+
+export async function ensureSchedulingEngine(
+  state: AppState,
+  options?: InstallationOptions
+): Promise<InstallationOutcome> {
+  if (!isActivated(state) && !(options?.whenNew === true && isNewLibrary(state))) {
     installSchedulingEngine(null);
     return { ok: true, active: false };
   }
@@ -45,4 +56,9 @@ export async function ensureSchedulingEngine(state: AppState): Promise<Installat
       message: 'The memory engine could not load. Due dates are not moving until it does.',
     };
   }
+}
+
+/** Called when a session starts, so a brand-new library's first answer has a scheduler. */
+export function ensureSessionSchedulingEngine(state: AppState): Promise<InstallationOutcome> {
+  return ensureSchedulingEngine(state, { whenNew: true });
 }

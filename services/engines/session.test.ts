@@ -22,6 +22,8 @@ import {
   undoLastReview,
 } from './session';
 import type { ActiveSession, AppState, Memory, Prefs, Step } from './types';
+import { bootEngine } from '../memory-engin/bootstrap';
+import { installSchedulingEngine } from '../memory-engin/live';
 import { localDateKey } from './format';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
@@ -379,16 +381,29 @@ test('finishing a paused review records active time, not wall-clock time', () =>
   assert.equal(current.studyLog[0].ms, 8_000);
 });
 
-test('due counts ignore words that were never introduced', () => {
-  const earlier = new Date(NOW.getTime() - 3 * DAY);
-  const session = state({ session: buildLessonSession('l-a1-01', earlier) });
-  const finished = drive(session, true, earlier);
-  assert.equal(dueCount(finished, NOW), 12);
+test('due counts ignore words that were never introduced', async () => {
+  // The app installs the scheduler when a session starts, so a lesson on a new
+  // library schedules through FSRS-7 from its first scored answer. Without it,
+  // answers are recorded but no due date advances (recordAnswer's refusal).
+  const boot = await bootEngine();
+  assert.equal(boot.ok, true);
+  if (!boot.ok) return;
+  installSchedulingEngine(boot.engine);
+  try {
+    const earlier = new Date(NOW.getTime() - 3 * DAY);
+    const session = state({ session: buildLessonSession('l-a1-01', earlier) });
+    const finished = drive(session, true, earlier);
+    assert.equal(dueCount(finished, NOW), 12);
 
-  const neverIntroduced = state({
-    memory: { 'en-a1-0001': { ...emptyMemory(NOW), due: new Date(NOW.getTime() - DAY).toISOString() } },
-  });
-  assert.equal(dueCount(neverIntroduced, NOW), 0);
+    const neverIntroduced = state({
+      memory: {
+        'en-a1-0001': { ...emptyMemory(NOW), due: new Date(NOW.getTime() - DAY).toISOString() },
+      },
+    });
+    assert.equal(dueCount(neverIntroduced, NOW), 0);
+  } finally {
+    installSchedulingEngine(null);
+  }
 });
 
 function dueMemory(due: Date): ReturnType<typeof emptyMemory> {

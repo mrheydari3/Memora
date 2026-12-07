@@ -287,6 +287,15 @@ export type AppState = {
     migratedAt: string;
     from: 'FSRS-6';
   };
+  /**
+   * Set when the learner deliberately returns to the previous scheduler. Launch
+   * reads this before anything else and never migrates an opted-out library, so
+   * the choice survives reloads; an explicit switch back to FSRS-7 clears it.
+   */
+  engineOptOut?: {
+    at: string;
+    from: 'FSRS-7';
+  };
   prefs: Prefs;
   memory: Record<string, Memory>;
   reviews: ReviewEvent[];

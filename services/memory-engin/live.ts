@@ -49,6 +49,18 @@ export function isActivated(state: AppState): boolean {
   return state.engine?.id === 'FSRS-7';
 }
 
+/**
+ * A library with nothing stored yet.
+ *
+ * It has no marker because it has no word to carry one, but FSRS-7 is still its
+ * scheduler: the first answer is scheduled by the new engine and the marker is
+ * written with that same save. An explicit opt-out is not a new library — it is
+ * a decision launch must keep.
+ */
+export function isNewLibrary(state: AppState): boolean {
+  return !state.engine?.id && !state.engineOptOut?.at && Object.keys(state.memory).length === 0;
+}
+
 let installedEngine: BootedEngine | null = null;
 
 /** Startup installs the booted engine here, once. `null` uninstalls it. */
@@ -83,13 +95,14 @@ export function hasEngine7State(memory: Memory | undefined): boolean {
  * conversion ADR 0002 forbids.
  */
 export function schedulingModeFor(state: AppState, memory: Memory | undefined): SchedulingMode {
-  if (!isActivated(state)) return 'fsrs-6';
+  if (!isActivated(state)) return isNewLibrary(state) ? 'fsrs-7' : 'fsrs-6';
   if (!memory || memory.state === 'New') return 'fsrs-7';
   return hasEngine7State(memory) ? 'fsrs-7' : 'fsrs-6';
 }
 
 export type SchedulingStatus = {
   readonly activated: boolean;
+  readonly newLibrary: boolean;
   readonly engineReady: boolean;
   readonly model: string | null;
   readonly policy: string | null;
@@ -98,6 +111,7 @@ export type SchedulingStatus = {
 export function schedulingStatus(state: AppState): SchedulingStatus {
   return Object.freeze({
     activated: isActivated(state),
+    newLibrary: isNewLibrary(state),
     engineReady: installedEngine !== null,
     model: state.engine?.model ?? null,
     policy: state.engine?.policy ?? null,

@@ -20,17 +20,11 @@
  */
 
 import type { BootedEngine } from '../memory-engin/bootstrap';
-import { planEngineMigration, REFUSAL_TEXT } from '../memory-engin/engine-migration';
+import type { MigrationRefusal } from '../memory-engin/engine-migration';
+import { planEngineMigration } from '../memory-engin/engine-migration';
 import type { AppState } from '../engines/types';
 import { activateStoredEngineAllOrNothing } from './engineActivation';
-import {
-  hydrateLearningState,
-  readStoredV4Root,
-  rootToken,
-  saveLearningStateToStorage,
-  type LearningStorage,
-} from './persistence';
-import { ENGINE_WRITER_ID } from './engineMigration';
+import { hydrateLearningState, readStoredV4Root, type LearningStorage } from './persistence';
 
 export const DEFAULT_ENGINE_ID = 'FSRS-7' as const;
 
@@ -42,9 +36,18 @@ export const DEFAULT_ENGINE_PHASES = {
   verifying: 'Verifying the result…',
 } as const;
 
+const ENGINE_BOOT_FAILURE =
+  'The new scheduler did not load, so your library was left on the current one and keeps working. Reopen Memora to try again.';
+
 export type DefaultEngineOutcome =
   | { status: 'nothing-stored' }
   | { status: 'already-active'; words: number }
+  /**
+   * The learner returned to the previous scheduler on purpose. Launch honours
+   * that choice and writes nothing: only the Settings switch turns FSRS-7 back
+   * on, so a reload can never undo an explicit decision.
+   */
+  | { status: 'opted-out' }
   /**
    * A session is in progress. The move waits for a launch without one: its copy
    * deliberately holds no running session, so restoring it mid-session would
@@ -72,7 +75,10 @@ function counts(state: AppState): { words: number; withState: number; legacy: nu
   return { words: Object.keys(state.memory).length, withState, legacy };
 }
 
-function marker(engine: BootedEngine, now: Date): NonNullable<AppState['engine']> {
+export function defaultEngineMarker(
+  engine: BootedEngine,
+  now: Date
+): NonNullable<AppState['engine']> {
   return {
     id: DEFAULT_ENGINE_ID,
     model: engine.identity.model,
@@ -82,6 +88,51 @@ function marker(engine: BootedEngine, now: Date): NonNullable<AppState['engine']
     migratedAt: now.toISOString(),
     from: 'FSRS-6',
   };
+}
+
+/** Boot the scheduler once per launch path, or report that it did not load. */
+async function loadDefaultEngine(): Promise<BootedEngine | null> {
+  try {
+    const { bootEngine } = await import('../memory-engin/bootstrap');
+    const boot = await bootEngine();
+    return boot.ok ? boot.engine : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * One plain sentence per refusal reason, in the right number.
+ *
+ * The summary used to paste a lowercased catalogue sentence after the count,
+ * which read "(12 no rated answer is stored for this word, so fsrs-7 state
+ * cannot be derived.)". Each reason now agrees with its own count and keeps the
+ * model name capitalised.
+ */
+function refusalSentence(reason: MigrationRefusal, count: number): string {
+  const one = count === 1;
+  switch (reason) {
+    case 'no-history':
+      return one
+        ? '1 word has no rated answer stored, so its FSRS-7 state cannot be derived'
+        : `${count} words have no rated answer stored, so their FSRS-7 state cannot be derived`;
+    case 'bad-rating':
+      return one
+        ? '1 word has a stored answer rated outside 1–4'
+        : `${count} words have stored answers rated outside 1–4`;
+    case 'bad-timestamp':
+      return one
+        ? '1 word has a stored answer with an unreadable review time'
+        : `${count} words have stored answers with unreadable review times`;
+    case 'replay-failed':
+      return one
+        ? '1 word’s history was rejected by the official replay'
+        : `${count} words had their histories rejected by the official replay`;
+    case 'bad-record':
+      return one
+        ? '1 word’s stored memory record is unreadable'
+        : `${count} words have unreadable stored memory records`;
+  }
 }
 
 /**
@@ -97,7 +148,15 @@ export async function ensureDefaultEngine(input: {
 }): Promise<DefaultEngineOutcome> {
   const now = input.now ?? new Date();
   const root = await readStoredV4Root(input.storage);
-  if (!root) return { status: 'nothing-stored' };
+  if (!root) {
+    // A brand-new install has no word and no answer to move, so launch has
+    // nothing to migrate and no reason to load the scheduler on a screen that
+    // will not schedule anything. FSRS-7 is still the default for an empty
+    // library (`isNewLibrary`), and the marker is written with its first save,
+    // so the first card is scheduled by FSRS-7 and the next launch reads the
+    // library as activated.
+    return { status: 'nothing-stored' };
+  }
 
   let state: AppState;
   try {
@@ -114,45 +173,18 @@ export async function ensureDefaultEngine(input: {
   if (state.engine?.id === DEFAULT_ENGINE_ID && before.legacy === 0) {
     return { status: 'already-active', words: before.words };
   }
+  // Checked before the session deferral: a learner who returned to the previous
+  // scheduler has nothing left for launch to do, in a session or out of one.
+  if (state.engineOptOut?.at) return { status: 'opted-out' };
   if (state.session) return { status: 'deferred', reason: 'session' };
 
-  input.onStatus?.(DEFAULT_ENGINE_PHASES.reading);
-  let engine: BootedEngine;
-  try {
-    const { bootEngine } = await import('../memory-engin/bootstrap');
-    const boot = await bootEngine();
-    if (!boot.ok) {
-      return {
-        status: 'failed',
-        message:
-          'The new scheduler did not load, so your library was left on the current one and keeps working. Reopen Memora to try again.',
-      };
-    }
-    engine = boot.engine;
-  } catch {
-    return {
-      status: 'failed',
-      message:
-        'The new scheduler did not load, so your library was left on the current one and keeps working. Reopen Memora to try again.',
-    };
-  }
+  // A stored library with no word has nothing to replay either; its first save
+  // carries the marker, exactly as a brand-new one does.
+  if (before.words === 0) return { status: 'nothing-stored' };
 
-  // An empty library has no word to rebuild: write the marker through the same
-  // save path, so scheduling starts on FSRS-7 from the first answer recorded.
-  if (before.words === 0) {
-    const marked: AppState = { ...state, engine: marker(engine, now) };
-    const saved = await saveLearningStateToStorage(marked, input.storage, rootToken(root), {
-      writerId: ENGINE_WRITER_ID,
-      force: true,
-    });
-    if (!saved.ok) {
-      return {
-        status: 'failed',
-        message: `The new scheduler could not be recorded (${saved.conflict ? 'another tab saved this library' : saved.error.stage}). Your library is unchanged.`,
-      };
-    }
-    return { status: 'activated', words: 0, movedDueDates: 0, ms: 0 };
-  }
+  input.onStatus?.(DEFAULT_ENGINE_PHASES.reading);
+  const engine = await loadDefaultEngine();
+  if (!engine) return { status: 'failed', message: ENGINE_BOOT_FAILURE };
 
   // Ask the planner first, without writing: a library that cannot move wholly
   // must not be started at all. Planning is read-only, so a refusal here costs
@@ -167,11 +199,11 @@ export async function ensureDefaultEngine(input: {
   if (unbuildable > 0) {
     const reasons = Object.entries(plan.diagnostics.legacyReasons)
       .filter(([, count]) => (count ?? 0) > 0)
-      .map(([reason, count]) => `${count ?? 0} ${REFUSAL_TEXT[reason as keyof typeof REFUSAL_TEXT].toLowerCase()}`);
+      .map(([reason, count]) => refusalSentence(reason as MigrationRefusal, count ?? 0));
     return {
       status: 'refused',
       message:
-        `${unbuildable} of ${before.words} words cannot be rebuilt from their answers, so the library was left on the scheduler it already uses. ` +
+        `${unbuildable} of ${before.words} ${before.words === 1 ? 'word' : 'words'} cannot be rebuilt from ${unbuildable === 1 ? 'its answer' : 'their answers'}, so the library was left on the scheduler it already uses. ` +
         `Nothing was changed${reasons.length > 0 ? ` (${reasons.join('; ')})` : ''}.`,
       requiredBytes: 0,
       freeBytes: 0,

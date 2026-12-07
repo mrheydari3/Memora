@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openV4, readRoot, seedV4 } from './v4';
+import { openV4, readRoot, seedV4, waitForLaunch } from './v4';
 
 /**
  * Phase 10 — FSRS-7 is what the app runs, and the move is visible.
@@ -11,7 +11,30 @@ import { openV4, readRoot, seedV4 } from './v4';
  * and the numbers on screen.
  */
 
-type StoredEngine = { learning: { engine?: { id?: string }; memory: Record<string, unknown> } };
+type StoredEngine = {
+  learning: {
+    engine?: { id?: string };
+    engineOptOut?: { at?: string };
+    memory: Record<string, unknown>;
+  };
+};
+
+test('a brand-new install is on the new scheduler from its first screen', async ({ page }) => {
+  // No seed: this is the fresh-origin path. Launch used to find no root, write
+  // nothing, and let the first session record FSRS-6 state; Settings then asked
+  // the learner to "switch to the new scheduler" on day one.
+  await openV4(page, '/settings');
+
+  await expect(page.getByText(/FSRS-7 · starts every new word on it/)).toBeVisible();
+  await expect(page.getByText('On', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Switch to the new scheduler/ })).toHaveCount(0);
+
+  // Nothing is written until the first answer: an empty library is FSRS-7 by
+  // default, not because a launch marker exists. The first saved word carries the
+  // marker (the defaultEngine unit test covers the scheduled mode and the write).
+  const stored = await readRoot<StoredEngine>(page);
+  expect(stored.learning?.engine?.id).toBeUndefined();
+});
 
 test('a stored library arrives on the new scheduler, and Settings says On', async ({ page }) => {
   // Every word in this store has answers, so every word can be rebuilt.
@@ -55,18 +78,54 @@ test('returning to the previous scheduler restores the copy and says what it cos
   }
 });
 
+test('the return to the previous scheduler is not undone by a reload', async ({ page }) => {
+  await seedV4(page, { introduced: 4, due: 4, reviews: 40 });
+  await openV4(page, '/settings');
+
+  await page.getByRole('button', { name: /Return to the previous scheduler/ }).click();
+  await page.getByRole('button', { name: /Go back and drop what came after/ }).click();
+  await expect(page.getByTestId('engine-result')).toBeVisible({ timeout: 30_000 });
+
+  await page.reload();
+  await waitForLaunch(page);
+
+  // The choice survives launch: the library is not migrated back, and Settings
+  // offers the switch instead of claiming it is already on.
+  await expect(page.getByRole('button', { name: /Switch to the new scheduler/ })).toBeVisible();
+  await expect(page.getByText(/FSRS-7 ·/)).toHaveCount(0);
+
+  const stored = await readRoot<StoredEngine>(page);
+  expect(stored.learning.engine?.id).toBeUndefined();
+  expect(stored.learning.engineOptOut?.at).toBeTruthy();
+  for (const record of Object.values(stored.learning.memory)) {
+    expect((record as { stabilityFast?: unknown }).stabilityFast).toBeUndefined();
+  }
+});
+
 test('a library that cannot move wholly stays on the old record and says why', async ({ page }) => {
   // 40 words, 28 answers: some words carry a record but no history, which cannot
   // be rebuilt. The launch move must put the library back, not split it.
   await seedV4(page, { introduced: 40, due: 4, reviews: 28 });
   await openV4(page, '/settings');
 
-  // The reason reaches the page, in words that name the words at fault.
+  // The reason reaches the page, in words that name the words at fault: a count
+  // that agrees with its sentence, and a capitalised model name.
   const notice = page.getByTestId('engine-setup-notice');
   await expect(notice).toBeVisible({ timeout: 30_000 });
   await expect(notice).toContainText(/cannot be rebuilt from their answers/);
+  await expect(notice).toContainText(/12 words have no rated answer stored/);
   await expect(notice).toContainText(/left on the scheduler it already uses/i);
   await expect(notice).toContainText(/Nothing was changed/);
+
+  // The notice is a floating row: it must not sit on the page header.
+  const hero = page.getByTestId('settings-hero');
+  const [noticeBox, heroBox] = await Promise.all([notice.boundingBox(), hero.boundingBox()]);
+  expect(noticeBox && heroBox).toBeTruthy();
+  if (noticeBox && heroBox) {
+    const overlapY = noticeBox.y < heroBox.y + heroBox.height && heroBox.y < noticeBox.y + noticeBox.height;
+    const overlapX = noticeBox.x < heroBox.x + heroBox.width && heroBox.x < noticeBox.x + noticeBox.width;
+    expect(overlapY && overlapX, 'the scheduler notice covers the Settings hero').toBe(false);
+  }
 
   // And the library is untouched: no marker, no word on the new record.
   const stored = await readRoot<StoredEngine>(page);

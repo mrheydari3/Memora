@@ -30,6 +30,7 @@ import {
 } from './persistence';
 import { V4_STORAGE_VERSION, type StorageV4 } from './migrate';
 import { readStorageV4 } from './schema';
+import type { AppState } from '../engines/types';
 /** Its own writer id: a recovery is a commit, not a save by this tab. */
 export const RECOVERY_WRITER_ID = 'memora-recovery';
 
@@ -212,7 +213,15 @@ export async function takeRecoverySnapshot(
  */
 export async function recoverSnapshot(
   storage: LearningStorage = currentLearningStorage(),
-  options: { now?: Date } = {}
+  options: {
+    now?: Date;
+    /**
+     * Fields the restore must carry into the restored library. The engine undo
+     * uses it to record the learner's opt-out in the same atomic write, so a
+     * restored library can never be re-migrated by the next launch.
+     */
+    learningPatch?: Partial<AppState>;
+  } = {}
 ): Promise<RecoveryResult> {
   const now = options.now ?? new Date();
   await flushLearningWrites();
@@ -259,7 +268,9 @@ export async function recoverSnapshot(
   const next: StorageV4 = {
     ...record.root,
     version: V4_STORAGE_VERSION,
-    learning: { ...record.root.learning, session: null },
+    // A patch can stamp the learner's opt-out, but never a running session: a
+    // restore deliberately holds no unfinished session.
+    learning: { ...record.root.learning, ...options.learningPatch, session: null },
     revision: (current ? rootRevision(current) : 0) + 1,
     writerId: RECOVERY_WRITER_ID,
     updatedAt: now.toISOString(),

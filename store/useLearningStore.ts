@@ -30,9 +30,14 @@ import {
   type RootToken,
 } from '../services/storage/learning';
 import { mergeLearningStates } from '../services/storage/merge';
-import { ensureSchedulingEngine } from '../services/memory-engin/install';
+import { ensureSchedulingEngine, ensureSessionSchedulingEngine } from '../services/memory-engin/install';
+import { installedSchedulingEngine, isNewLibrary } from '../services/memory-engin/live';
 import { currentLearningStorage } from '../services/storage/backend';
-import { ensureDefaultEngine, isEngineSetupProblem } from '../services/storage/engineDefault';
+import {
+  defaultEngineMarker,
+  ensureDefaultEngine,
+  isEngineSetupProblem,
+} from '../services/storage/engineDefault';
 
 /**
  * Shown when an answer repaired an unreadable stored schedule. The repair keeps
@@ -95,6 +100,8 @@ type LearningStore = {
   next: () => void;
   reveal: () => void;
   rate: (rating: Rating) => void;
+  /** Load the FSRS-7 scheduler when a session is about to schedule a card. */
+  prepareScheduler: () => Promise<void>;
   undo: () => void;
   match: (results: { wordId: string; correct: boolean }[]) => void;
   pause: () => void;
@@ -220,7 +227,16 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     if (nextState === get().state) return;
     // Persist active study time with every session change. Hidden-tab and
     // pagehide handlers close the interval before this runs.
-    const next = noteSessionActivity(nextState, new Date());
+    const noted = noteSessionActivity(nextState, new Date());
+    // The first save of a new library carries the FSRS-7 marker. The engine is
+    // installed when a session starts, so the answer that records the first word
+    // also records which scheduler produced it, and the next launch reads the
+    // library as activated instead of new.
+    const engine = installedSchedulingEngine();
+    const next: AppState =
+      engine && isNewLibrary(get().state) && !noted.engine
+        ? { ...noted, engine: defaultEngineMarker(engine, new Date()) }
+        : noted;
     // Commit to memory first. A failed storage write must never roll back the
     // answer the learner just gave or interrupt the session.
     set({ state: next });
@@ -419,6 +435,10 @@ export const useLearningStore = create<LearningStore>((set, get) => {
 
     next: () => run((state) => (state.session ? continueSession(state) : state)),
     reveal: () => run((state) => (state.session ? revealAnswer(state) : state)),
+    prepareScheduler: async () => {
+      const outcome = await ensureSessionSchedulingEngine(get().state);
+      set({ engineIssue: outcome.ok ? null : outcome.message });
+    },
     rate: (rating) => apply(attemptRating(get().state, rating)),
     undo: () => apply(attemptUndo(get().state)),
     match: (results) => apply(attemptMatch(get().state, results)),
