@@ -182,6 +182,47 @@ after reload. If the switch is refused, the numbers in the message are the evide
   persistent storage and reports whether it was granted in that developer line.
 - A tunnel URL is temporary and its library is separate from the LAN origin's.
 
+## Why the first attempt on the phone could not succeed
+
+Found by running the production build in WebKit at full-library size (6,080
+words, `F4`): the switch returned **“Not switched — the current library could not
+be preserved”**, in Chromium as well, and the same store switches fine at 1,000
+words. The cause is a units bug, not Safari:
+
+- the way back is a copy of the **root**, and the root lives in the local half
+  (localStorage) while chunks live in IndexedDB;
+- capacity was measured against the **bulk** budget (`navigator.storage.estimate()`,
+  tens of gigabytes with IndexedDB) even when the write that was about to fail was
+  a **local** one inside a 5 MiB bucket;
+- with a monolithic root of a full library (3.3 MB), the copy needed a second
+  3.3 MB in that 5 MiB bucket. The check passed, the copy threw `QuotaExceeded`,
+  and the only thing a learner saw was one sentence with no bytes in it.
+
+Fixed in three places, none of them a loosened check:
+
+1. **Layout first.** Before the copy is taken, a library that is still monolithic
+   is put into the chunked layout through the app's own transactional save — same
+   state, so nothing about the library changes. The copy is then a few kilobytes
+   that share the content-addressed chunks. At `F4` this is the difference between
+   a switch that cannot run and one that finishes in about a second.
+2. **Local bytes counted locally.** The root and its copy are now checked against
+   the 5 MiB local ceiling, and a store that cannot hold them is refused *before*
+   anything is written, with the bytes it needs and the bytes it has.
+3. **Every failure carries numbers.** A copy that cannot be saved says how much it
+   needed, how much was free and why; a commit that runs out of room says the same.
+   The migration still takes its copy before writing, still verifies afterwards and
+   still restores byte-for-byte, so a rollback leaves the library intact.
+
+Visibility, so the next attempt is self-reporting: the four steps — **checking,
+rebuilding, writing, verifying** — now run in a status line at the top of the
+Memory engine chapter, where the row was tapped, not only in a chapter further
+down the page. The line carries the word count while it runs and the reason and
+numbers when it stops, so nothing depends on a console.
+
+Verified in WebKit and Chromium against the production export: `F4`, 6,080 words,
+`Switched`, 0 due dates moved, root 3.3 MB → 9.9 KB local. The developer line was
+not needed for any of it.
+
 ## Gates
 
 `tsc` clean; e2e **129 passed** (126 + the three switch tests: success, return,
