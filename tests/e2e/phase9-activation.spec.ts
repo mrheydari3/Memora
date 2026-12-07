@@ -19,7 +19,11 @@ test('a stored library arrives on the new scheduler, and Settings says On', asyn
   await openV4(page, '/settings');
 
   await expect(page.getByText(/FSRS-7 · 4 of 4 words use it/)).toBeVisible();
-  await expect(page.getByText('On', { exact: true })).toBeVisible();
+  // Scoped to the scheduler row: Settings now reports several switches' states,
+  // so a bare "On" is ambiguous and would assert a different setting's value.
+  // The value chip is the row's third column (title → text column → row).
+  const schedulerRow = page.getByText('New scheduler', { exact: true }).locator('xpath=../..');
+  await expect(schedulerRow.getByText('On', { exact: true })).toBeVisible();
   // The opt-in row is gone: there is nothing left to switch on.
   await expect(page.getByRole('button', { name: /Switch to the new scheduler/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Return to the previous scheduler/ })).toBeVisible();
