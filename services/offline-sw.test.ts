@@ -260,6 +260,34 @@ test('D-3.4 an interrupted precache leaves no cache and the retry rebuilds', asy
   );
 });
 
+test('D-3.6 an offline navigation to a deep route is served by the cached shell', async () => {
+  const { context } = load({
+    critical: ['/', '/index.html'],
+    fetch: async () => {
+      throw new Error('network down');
+    },
+    seed: {
+      [SHELL]: {
+        '/': new Response('<!doctype html><title>Memora shell</title>', {
+          status: 200,
+          headers: { 'content-type': 'text/html' },
+        }),
+      },
+    },
+  });
+
+  const handle = context.handleRequest as (request: Request, event: unknown) => Promise<Response>;
+
+  for (const route of ['/home', '/review', '/settings']) {
+    const response = await handle(navigation(`${BASE}${route}`), event());
+    assert.equal(response.status, 200, `${route} must boot offline, not show the 503 page`);
+    assert.match(await response.text(), /Memora shell/);
+  }
+
+  const unknown = await handle(navigation(`${BASE}/index.html`), event());
+  assert.equal(unknown.status, 200);
+});
+
 test('D-3.5 ownership survives losing IndexedDB', async () => {
   const { handlers, store } = load({
     critical: ['/'],

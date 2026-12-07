@@ -467,11 +467,13 @@ async function handleRequest(request, event) {
   }
 
   if (navigation) {
-    if (url.pathname === '/' || url.pathname === '/index.html') {
-      const shell = await caches.open(SHELL_CACHE);
-      const document = await shell.match('/');
-      if (document) return document;
-    }
+    // The export is a single-page app: every extensionless route is rendered by
+    // the same document. Offline, the cached shell answers any route, not only
+    // `/`. Serving the offline page for /home would fail a deep reload while the
+    // document that renders it is already cached.
+    const shell = await caches.open(SHELL_CACHE);
+    const document = (await shell.match(url.pathname)) || (await shell.match('/'));
+    if (document) return document;
     return offlineResponse();
   }
 
