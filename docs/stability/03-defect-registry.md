@@ -7,12 +7,12 @@ physical device.
 
 Baseline: `3aa7e85` (main). Branch: `fix/global-stability`.
 
-| Severity | Found | Fixed in stage A | Open | Withdrawn |
-| --- | ---: | ---: | ---: | ---: |
-| P0 — data loss / unusable app | 0 | 0 | 0 | 0 |
-| P1 — core loop or availability | 5 | 4 | 0 | 1 |
-| P2 — wrong behaviour, contained | 15 | 0 | 15 | 0 |
-| P3 — polish / documentation drift | 7 | 0 | 7 | 0 |
+| Severity | Found | Fixed in stage A | Fixed in stage B | Open | Withdrawn |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| P0 — data loss / unusable app | 0 | 0 | 0 | 0 | 0 |
+| P1 — core loop or availability | 5 | 4 | 0 | 0 | 1 |
+| P2 — wrong behaviour, contained | 15 | 0 | 4 | 11 | 0 |
+| P3 — polish / documentation drift | 9 | 0 | 0 | 9 | 0 |
 
 Priorities follow the brief: data integrity and availability first. A P2 that
 touches the truthfulness of stored learning data is called out as such even where
@@ -115,14 +115,96 @@ it is not user-blocking.
   pending-device check for the owner.
 - **Evidence:** `npm run test:boot` 33/33 with the change reverted.
 
-## P2 defects
+## P2 defects fixed in stage B
+
+### STAB-010 — Hard was stored as a failure — FIXED
+
+- **Component:** `services/engines/session.ts` (`attemptRating`)
+- **Root cause:** the row wrote `correct = rating >= 3`, while both schedulers
+  increment `correct` for `rating === 1 ? 0 : 1`. A Hard answer therefore moved
+  the word's counters as a success and wrote a review row as a failure, and
+  accuracy read from the rows disagreed with the counters for the same event.
+- **Decision (owner's model):** Hard is a successful recall. `correct` is true
+  for ratings 2–4; the exact grade stays in `rating`; existing rows are not
+  rewritten, so old Hard rows still say what they said and readers see `rating`
+  as the authoritative grade.
+- **Reproduction:** rate a due card Hard → row `{ rating: 2, correct: false }`,
+  memory `correct + 1`. The existing ledger test asserted the false value, which
+  is how the inconsistency survived.
+- **Fix:** `correct = rating > 1`. The ledger test's assertion was corrected (its
+  `rating: 2` assertion is unchanged), not deleted.
+- **Regression:** `services/engines/session.test.ts` — "a Hard rating is recorded
+  as a successful recall and keeps its grade" and "an Again rating is still a
+  failed recall"; `tests/memory-engin/ledger.test.ts` — the corrected scheduled
+  review row.
+- **Verification:** all pass; the new session test fails on the pre-fix line.
+
+### STAB-011 — An unreadable due date made a card unreachable — FIXED
+
+- **Component:** `services/engines/memory.ts` (`isDue`), `services/engines/session.ts` (`reviewQueue`)
+- **Root cause:** `isDue` required a finite parsed date; a non-New record with a
+  corrupt `due` was therefore never due. `sanitizeMemory` would have repaired it
+  on the next rating, but no rating could ever be reached.
+- **Reproduction:** `{ state: 'Review', due: 'not-a-date' }` → `isDue false`,
+  `reviewQueue []`.
+- **Fix:** a non-finite `due` on a non-New (or introduced) record counts as due;
+  the next answer repairs the date. The queue sorts unreadable dates first, so
+  the repair is not deferred behind every real date.
+- **Regression:** `services/engines/memory.test.ts` — "an unreadable due date
+  stays reachable, and the next answer repairs it";
+  `services/engines/session.test.ts` — "a card with an unreadable due date is
+  still in the review queue".
+- **Verification:** both pass; the queue test fails on the pre-fix `isDue`.
+
+### STAB-012 — A backwards clock made a due card unratable — FIXED
+
+- **Component:** `services/memory-engin/adapter.ts` (`rate`, `preview`),
+  `services/engines/memory.ts` (`rateMemory`)
+- **Root cause:** both schedulers reject a review earlier than the card's own
+  last review. The adapter turned that into `scheduler-failed`; the legacy path
+  fell through its catch and rescheduled the card as new. Either way a due card
+  could not be answered until the clock passed the stored review time, and the
+  legacy path silently rewrote the schedule.
+- **Reproduction:** booted FSRS-7 engine, rate at `T`, then `preview`/`rate` at
+  `T − 1 h` → `scheduler-failed`; legacy `rateMemory` → state reset.
+- **Fix:** both run the scheduler at `max(now, lastReviewAt)`. The engine event
+  records that instant so the record's own history stays monotonic; the session's
+  review row keeps the device's true time, so the history shows what the clock
+  said.
+- **Regression:** `tests/memory-engin/clock-skew.test.ts` — "the FSRS-7 adapter
+  previews and rates a card when the clock steps back" and "the legacy scheduler
+  clamps instead of resetting the card".
+- **Verification:** both pass on the fix and fail on the previous behaviour
+  (typed failure / reset). Only a synthetic clock was tested, not a device.
+
+### STAB-013 — A corrupt schedule was silently reset, erasing history — FIXED
+
+- **Component:** `services/memory-engin/live.ts` (`scheduleAnswer`),
+  `services/engines/memory.ts`, `services/engines/session.ts`, `store`,
+  `components/StorageNotice.tsx`
+- **Root cause:** `sanitizeMemory` repairs a non-New record with no usable
+  stability/difficulty into a New one, which both paths then rate from scratch:
+  the card's `reps`/`lapses` were replaced by the new card's 1/0. Nothing told
+  the learner, and `record.ts` explicitly forbids quietly treating a real card as
+  new.
+- **Reproduction:** `{ state: 'Learning', stability: 0, difficulty: 0, reps: 12,
+  lapses: 1 }` rated Good → `reps 1, lapses 0`, no signal anywhere.
+- **Fix:** corruption is detected before sanitising (`isCorruptSchedule`); the
+  schedule restarts, but `reps`, `lapses` and `introducedAt` survive. The answer
+  result carries `repairedWordId`, and the store shows one quiet notice
+  (`storage-repair-notice`) saying the history was kept and the word
+  rescheduled; it clears when the next session starts.
+- **Regression:** `services/engines/memory.test.ts` — "a corrupt schedule is
+  repaired with its counters and history kept" and "a valid record is never
+  reported as repaired"; `services/engines/session.test.ts` — "a corrupt schedule
+  is repaired in the session, reported, and its history kept".
+- **Verification:** all pass; the session test fails on the pre-fix counters.
+  The notice was not observed on a screen in this stage.
+
+## P2 defects still open
 
 | ID | Component | Defect | Evidence | Proposed correction |
 | --- | --- | --- | --- | --- |
-| STAB-010 | `session.ts` | A Hard rating (2) writes `reviews[].correct: false`, while both schedulers count it as a success. Statistics and per-word counters disagree about one event. | Code inspection of `correct = rating >= 3` vs `correct: rating === 1 ? 0 : 1` | One semantic: Hard is a successful recall (`rating > 1`), or document the split. Owner decision. |
-| STAB-011 | `engines/memory.ts` | A non-New card with an unparseable `due` is never due: `isDue` returns false and the card is unreachable for review forever. | Probe: `due: 'not-a-date'` → `isDue false`, `reviewQueue []`, while `sanitizeMemory` would repair it | Treat a non-finite `due` on a non-New card as due so the next answer repairs it |
-| STAB-012 | `memory-engin/adapter.ts` | Any backwards clock skew (`now < lastReviewAt`) makes `rate` and `preview` fail; all four previews show `—`, and a due card cannot be rated or skipped for the rest of the session. | Probe with the real booted scheduler: −1 ms and −1 s both `scheduler-failed` | Call the scheduler at `max(now, lastReviewAt)` while recording the true `now` |
-| STAB-013 | `live.ts` / `memory.ts` | A corrupt non-New record (stability 0) is silently reset to New and re-introduced on the next rating, resetting `reps`/`lapses`. `record.ts` explicitly forbids quietly treating a real card as new. | Probe: `state Learning, reps 12 → 1, lapses 1 → 0` | Refuse with a typed reason, or label `legacy` while preserving counters |
 | STAB-014 | `memory-engin/live.ts` | Every adapter failure becomes `engine-unavailable`, so a corrupt record or clock skew is reported as "reopen Memora", which never helps. | Code inspection of the two failure branches | Propagate the `EngineFailure` code and word the notice per cause |
 | STAB-015 | `engines/session.ts` | On an activated store with no engine, a lesson answer writes a graded review row and increments `newByDay`/`newlyIntroduced`, but never sets `introducedAt` or a schedule. | Probe with `installSchedulingEngine(null)` | Return `firstIntroduction: false` on that branch; decide whether a graded row should be written |
 | STAB-016 | `storage/engineDefault.ts` | A fresh install returns `nothing-stored`, writes no engine marker, and schedules its first day on FSRS-6; it moves to FSRS-7 at the next launch. No corruption (history replays), but the declared default is not what runs. | Probe on a real lesson; code confirmed | Write the engine marker when the first root is created |
@@ -142,10 +224,12 @@ it is not user-blocking.
 | STAB-030 | `app/session.tsx` | The keyboard listener effect has no dependency array and rebinds on every render. Correct, but avoidable work on the answer path. | Depend on step/revealed/feedback; stabilise callbacks with refs |
 | STAB-031 | `app/(tabs)/home.tsx` | The primary Review action is silent when `startReview()` returns false (queue emptied between render and press). | Navigate to `/review` or show the reason, as Practice does |
 | STAB-032 | `app/session.tsx` | The session footer pays the bottom safe-area inset twice (`edges` includes `bottom`, `Screen` also pads the footer). | Drop `bottom` from `edges`; verify on device |
-| STAB-033 | README, `public/index.html`, `public/manifest.json` | Served copy and the README still describe FSRS-6 as the scheduler, and the README's cross-browser row lists Firefox (out of scope). Verification counts are stale (54 surfaces/22 routes vs the measured 56/24; 119 browser tests vs the measured 154). Firefox has been removed from `playwright.cross-browser.config.ts`; the served copy and README numbers are still to correct. | Correct the claims when the release report is written |
+| STAB-033 | README, `public/index.html`, `public/manifest.json` | Stage A corrected the README (numbers, scheduler, no Firefox) and removed Firefox from the cross-browser gate. The served copy still describes FSRS-6: `public/index.html` three times and `public/manifest.json` once. | Describe the shipped default in the served copy when the release report is written |
 | STAB-034 | `public/index.html` | `og:image` is a 512×512 icon but declares 1280×640. | Declare 512×512 or ship a real share card |
 | STAB-035 | `memory-engin/bootstrap.ts` | `reschedule({history: []})` throws; unreachable today because every caller pre-checks. | Return a typed empty result |
-| STAB-036 | `engines/memory.ts` | `sanitizeMemory` keeps `stabilityFast`/`model` on a record it forces back to New, leaving a hybrid record for a later reader. | Clear model fields when the state is reset |
+| STAB-036 | `engines/memory.ts` | `sanitizeMemory` keeps `stabilityFast`/`model` on a record it forces back to New, leaving a hybrid record for a later reader. (Unrelated to STAB-013: the repair now keeps counters, but the hybrid fields are still there until a real rating overwrites them.) | Clear model fields when the state is reset |
+| STAB-025 | `tests/e2e/practice.spec.ts` | The reverse-feedback test asserted the footer does not contain the answer's letters; the static footer sentence ends in "your review schedule", and "your" is a curriculum word, so the test failed for that word alone depending on the shuffled step. Product was correct. | Compare the footer against the feedback phrase (`— Correct`, `answer:`), not the word's letters — corrected in stage B |
+| STAB-026 | `tests/e2e/phase7.spec.ts` | The development-preview service-worker test polled for 10 s after reload; under four workers sharing one Metro server the app's asynchronous unregister had not finished, so the full suite failed 1 of 154 while the spec passed alone. Product was correct. | Poll for 30 s and say why — corrected in stage B |
 
 ## Not defects, recorded so they are not re-opened
 

@@ -85,7 +85,6 @@ These are stage-B/C work and are listed so they are not mistaken for passes:
 - Dependency vulnerability scan and secret/input handling review.
 - Performance measurement (startup, transitions, scheduler time, memory) —
   `scripts/phase9-perf.mjs` exists and has not been run on this branch.
-- Cross-browser WebKit run on this branch.
 - Physical iPhone 15 Pro / iOS Safari / installed-PWA checks.
 
 ## Limitations
@@ -97,3 +96,88 @@ These are stage-B/C work and are listed so they are not mistaken for passes:
 - Firefox is out of scope for this project. Cross-browser means Chromium and
   WebKit, and any Firefox reference in older copy is documentation drift, not a
   gate.
+
+## Stage B — what this stage verified
+
+Stage B added depth rather than breadth: engine boundaries, storage stress, and
+the four data-truthfulness defects the stage-A audit had only described.
+
+### Memory Engin 7
+
+- `tests/memory-engin/stage-b-properties.test.ts` — 9 tests on the real booted
+  scheduler: determinism (identical record/rating/instant → byte-identical
+  record, event, log and preview); a DST spring-forward day measures exactly
+  23/24 elapsed days rather than a calendar-day guess; an Easy chain reaches the
+  36,500-day ceiling without a non-finite date; NaN/Infinity/garbage are refused
+  as `invalid-record` while the legacy path always returns a finite record; a
+  rating before reveal is refused and changes nothing; a repeated submission is
+  refused as `duplicate-answer` with one row, one ledger entry and one update;
+  an interrupted session leaves exactly one review; undo restores the record byte
+  for byte; practice moves no scheduling field.
+- `tests/memory-engin/clock-skew.test.ts` — 2 tests for a backwards clock, both
+  schedulers (STAB-012).
+- Boundary coverage that already existed in `boundary.test.ts` and the stage-A
+  session tests was re-run, not duplicated.
+
+### Storage
+
+- `services/storage/stage-b-stress.test.ts` — 13 tests through the production
+  entry points: empty round-trip byte identity; the full 6,080-word fixture
+  (122 chunks, 6,915-byte root against a 512,000 budget) reloading deep-equal;
+  a 2,000-row history kept in order; a legacy v3 store migrated once with a
+  byte-identical no-op second run; a deleted chunk rejected by count while a
+  semantically corrupt memory record is handed through untouched (repair belongs
+  to the engine, STAB-013); a migration that throws mid-way leaving every legacy
+  key intact and completing on retry; quota exhaustion leaving the previously
+  committed library reloadable with no orphan keys; a failed root write then a
+  successful retry that includes the pending answer; a pause between chunk write
+  and root swap where a reader sees either the complete old or complete new
+  library, never a mix; two tabs each saving one answer with a third load seeing
+  both, no duplicates; a split store writing zero local chunk keys and draining
+  3,000 stale local chunks once, with a failed verification removing nothing.
+
+### Session lifecycle and interaction
+
+- `services/engines/session.test.ts` — "closing a practice run changes no
+  schedule, and Review still opens immediately" (the PR #20 path with the
+  schedule asserted field by field).
+- Interaction dedupe, disabled controls, reduced motion, a throwing driver, rapid
+  repeats, cancel and the bounded diagnostic ring were already covered by
+  `services/interaction/*.test.ts` and were re-run, not rewritten.
+- Reload during a session, rapid tab switching and concurrent tabs are covered by
+  the browser suites (`lifecycle`, `interaction-navigation`, `tab-bar-gestures`)
+  and the storage tab tests; no new defect surfaced there.
+
+### What stage B did not do
+
+- A real screen reader, dependency-vulnerability scan, performance measurement,
+  UI sweep at three widths beyond the existing e2e checks, and every
+  physical-device item remain for stage C or the owner.
+- A genuine process kill mid-write is modelled by pausing the writer; a torn
+  transaction on a device is still unproven.
+
+### Gates on this head
+
+| Gate | Result |
+| --- | --- |
+| `npx tsc --noEmit` | exit 0 |
+| `npm test` | 602 / 602 + 3 / 3 service-worker build (stage A: 582) |
+| `npm run test:engine` | 169 / 169 (stage A: 158; +9 properties, +2 clock skew) |
+| `npm run test:surfaces` | 11 / 11; 56 surfaces, 24/24 routes |
+| `npm run test:fixtures` | 13 / 13 |
+| `npm run check:design` | clean, 72 files |
+| `npm run build:web` | exit 0, 19 precached paths, worker stamped |
+| `npm run test:boot` | 33 / 33 against the export |
+| `npx playwright test` | 154 / 154, exit 0, against this branch's own dev server |
+| Cross-browser smoke | 26 / 26 — Chromium 13 + WebKit 13 |
+
+Three full browser runs were made. Run 1: 153/154 (the development-preview
+service-worker poll timed out under load). Run 2: 153/154 (the reverse-feedback
+footer assertion matched the word "your" inside the static footer sentence). Both
+failed only under the parallel suite and passed alone; both were test-side and are
+registered as STAB-025/026 and corrected. Run 3, after the corrections, passed
+154/154.
+
+Not run this stage: `npm run perf` (no before/after numbers were produced, so none
+are claimed), a dependency-vulnerability scan, the full suite on WebKit, a real
+screen reader, and every physical-device check.
