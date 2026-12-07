@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { goBackOr } from '../../services/navigation';
 import { useSettingsStore } from '../../store/useSettingsStore';
-import { speakCard, stopSpeaking } from '../../services/tts';
+import { primeSpeech, speakCard, stopSpeaking } from '../../services/tts';
 import {
   AppText,
   Menu,
@@ -63,6 +63,10 @@ export default function TTSSettingsScreen() {
 
   // Leaving the screen should never leave a sample talking in the background.
   useEffect(() => () => void stopSpeaking(), []);
+  // The preview is a tap on this screen: have the voices in hand before it.
+  useEffect(() => {
+    if (settings.ttsEnabled) primeSpeech();
+  }, [settings.ttsEnabled]);
 
   const langName = (code: string) => LANGUAGES.find((l) => l.code === code)?.name ?? code;
   const shortCode = (code: string) => code.split('-')[0]?.toUpperCase() ?? code;

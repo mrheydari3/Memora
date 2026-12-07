@@ -22,7 +22,7 @@ import { colors, fills, iconSize, radii, spacing } from '../../theme/tokens';
 import { useReducedMotion, useSharedShimmer } from '../../motion';
 import { v3 } from '../../theme/v3';
 import { useTextScale } from '../../hooks/useTextScale';
-import { speak, speakCard, stopSpeaking } from '../../services/tts';
+import { primeSpeech, speak, speakCard, stopSpeaking } from '../../services/tts';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import type { LevelCode, Memory, VocabWord } from '../../services/engines/types';
 import { isMastered, isDue } from '../../services/engines/memory';
@@ -614,6 +614,9 @@ export function AudioButton({
   useEffect(() => {
     let active = true;
     setFailed(null);
+    // Load the voices before a thumb lands: iOS only starts an utterance that
+    // exists inside the tap, so the catalogue cannot be fetched on the tap.
+    if (settings.ttsEnabled) primeSpeech();
     if (!auto || !settings.ttsEnabled || !settings.ttsAutoPlay) {
       return () => {
         void stopSpeaking();

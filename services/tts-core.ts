@@ -30,7 +30,15 @@ export type TtsSpeakRequest = {
 };
 
 export type TtsAdapter = {
+  /** The catalogue, waited for when the engine has not filled it yet. */
   getVoices: () => Promise<TtsVoice[]>;
+  /**
+   * The catalogue as of right now, when the platform can answer without
+   * waiting. A browser can: `SpeechSynthesis.getVoices()` is synchronous. When
+   * it answers, the request speaks in the caller's own turn — which is the only
+   * way iOS starts the first utterance at all.
+   */
+  getVoicesSync?: () => TtsVoice[];
   speak: (
     text: string,
     options: {
@@ -107,8 +115,17 @@ export function createTtsController({
   let generation = 0;
   let cachedVoices: TtsVoice[] | null = null;
 
-  const voices = async (): Promise<TtsVoice[]> => {
+  /** The catalogue without waiting, when the platform can answer now. */
+  const readyVoices = (): TtsVoice[] => {
     if (cachedVoices && cachedVoices.length > 0) return cachedVoices;
+    const immediate = adapter.getVoicesSync?.() ?? [];
+    if (immediate.length > 0) cachedVoices = immediate;
+    return immediate;
+  };
+
+  const voices = async (): Promise<TtsVoice[]> => {
+    const immediate = readyVoices();
+    if (immediate.length > 0) return immediate;
     try {
       const found = await Promise.race([adapter.getVoices(), wait(voiceTimeoutMs)]);
       if (found.length > 0) cachedVoices = found;
@@ -118,32 +135,44 @@ export function createTtsController({
     }
   };
 
-  const stopInternal = async (): Promise<void> => {
+  /**
+   * Cancel whatever is queued and return the generation this request owns.
+   *
+   * Deliberately not awaited: every `await` between the learner's tap and
+   * `speak()` is one the iOS gesture does not survive.
+   */
+  const stopInternal = (): number => {
     generation += 1;
     try {
-      await adapter.stop();
+      void adapter.stop();
     } catch {
       // A browser without speech support must not turn a screen into an error.
     }
+    return generation;
   };
 
-  const start = async (request: TtsSpeakRequest, token: number): Promise<TtsResult> => {
-    const text = request.text.trim();
-    if (!text) return emptyResult();
-
-    const found = await voices();
-    if (token !== generation) return { ok: false, reason: 'cancelled' };
+  /** Start an utterance with a catalogue that is already in hand. */
+  const begin = (
+    request: TtsSpeakRequest,
+    token: number,
+    found: readonly TtsVoice[]
+  ): Promise<TtsResult> => {
+    if (token !== generation) return Promise.resolve({ ok: false, reason: 'cancelled' });
     if (found.length === 0) {
-      return { ok: false, reason: 'unavailable', message: 'Speech is unavailable on this device.' };
+      return Promise.resolve({
+        ok: false,
+        reason: 'unavailable',
+        message: 'Speech is unavailable on this device.',
+      });
     }
 
     const voice = pickVoice(found, request.language);
     if (!voice) {
-      return {
+      return Promise.resolve({
         ok: false,
         reason: 'no-voice',
         message: missingVoiceMessage(request.language),
-      };
+      });
     }
 
     return new Promise<TtsResult>((resolve) => {
@@ -154,7 +183,7 @@ export function createTtsController({
         resolve(result);
       };
       try {
-        adapter.speak(text, {
+        adapter.speak(request.text, {
           language: request.language,
           voice: voice.identifier,
           rate: request.rate,
@@ -184,15 +213,45 @@ export function createTtsController({
     });
   };
 
+  /**
+   * Start a request: synchronously when the catalogue is already known, and
+   * with one wait for the engine otherwise (a cold page on iOS).
+   */
+  const start = (request: TtsSpeakRequest, token: number): Promise<TtsResult> => {
+    const text = request.text.trim();
+    if (!text) return Promise.resolve(emptyResult());
+
+    const known = readyVoices();
+    if (known.length > 0) return begin({ ...request, text }, token, known);
+
+    return (async () => {
+      const found = await voices();
+      return begin({ ...request, text }, token, found);
+    })();
+  };
+
   // Opt-in, not opt-out: an absent preference is as silent as an off one.
   const checkEnabled = (): TtsResult | null =>
     getSettings().ttsEnabled === true ? null : disabledResult();
 
-  const speak = async (request: TtsSpeakRequest): Promise<TtsResult> => {
+  const speak = (request: TtsSpeakRequest): Promise<TtsResult> => {
     const blocked = checkEnabled();
-    if (blocked) return blocked;
-    await stopInternal();
-    return start(request, generation);
+    if (blocked) return Promise.resolve(blocked);
+    return start(request, stopInternal());
+  };
+
+  /**
+   * Load the catalogue before it is needed.
+   *
+   * The first tap must not pay for voice discovery: on iOS the utterance has to
+   * exist inside the gesture, so a catalogue that is still loading would force
+   * the wait — and the wait is what the engine drops. Warming it on mount makes
+   * the common first tap a synchronous one.
+   */
+  const prime = (): void => {
+    if (cachedVoices && cachedVoices.length > 0) return;
+    if (readyVoices().length > 0) return;
+    void voices();
   };
 
   /**
@@ -206,8 +265,9 @@ export function createTtsController({
   ): Promise<TtsResult> => {
     const blocked = checkEnabled();
     if (blocked) return blocked;
-    await stopInternal();
-    const token = generation;
+    const token = stopInternal();
+    // The front half starts before this function yields, so it lands inside the
+    // tap that asked for it; only the back half waits for the front to finish.
     const frontResult = await start(front, token);
     if (!frontResult.ok || !wholeCard) return frontResult;
     if (token !== generation) return { ok: false, reason: 'cancelled' };
@@ -217,7 +277,11 @@ export function createTtsController({
   return {
     speak,
     speakCard,
-    stop: stopInternal,
+    prime,
+    stop: (): Promise<void> => {
+      stopInternal();
+      return Promise.resolve();
+    },
     clearVoiceCache: () => {
       cachedVoices = null;
     },
