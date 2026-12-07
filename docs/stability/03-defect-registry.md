@@ -12,7 +12,7 @@ Baseline: `3aa7e85` (main). Branch: `fix/global-stability`.
 | P0 — data loss / unusable app | 0 | 0 | 0 | 0 | 0 |
 | P1 — core loop or availability | 5 | 4 | 0 | 0 | 1 |
 | P2 — wrong behaviour, contained | 15 | 0 | 4 | 11 | 0 |
-| P3 — polish / documentation drift | 9 | 0 | 0 | 9 | 0 |
+| P3 — polish / documentation drift | 9 | 0 | 2 | 7 | 0 |
 
 Priorities follow the brief: data integrity and availability first. A P2 that
 touches the truthfulness of stored learning data is called out as such even where
@@ -228,8 +228,8 @@ it is not user-blocking.
 | STAB-034 | `public/index.html` | `og:image` is a 512×512 icon but declares 1280×640. | Declare 512×512 or ship a real share card |
 | STAB-035 | `memory-engin/bootstrap.ts` | `reschedule({history: []})` throws; unreachable today because every caller pre-checks. | Return a typed empty result |
 | STAB-036 | `engines/memory.ts` | `sanitizeMemory` keeps `stabilityFast`/`model` on a record it forces back to New, leaving a hybrid record for a later reader. (Unrelated to STAB-013: the repair now keeps counters, but the hybrid fields are still there until a real rating overwrites them.) | Clear model fields when the state is reset |
-| STAB-025 | `tests/e2e/practice.spec.ts` | The reverse-feedback test asserted the footer does not contain the answer's letters; the static footer sentence ends in "your review schedule", and "your" is a curriculum word, so the test failed for that word alone depending on the shuffled step. Product was correct. | Compare the footer against the feedback phrase (`— Correct`, `answer:`), not the word's letters — corrected in stage B |
-| STAB-026 | `tests/e2e/phase7.spec.ts` | The development-preview service-worker test polled for 10 s after reload; under four workers sharing one Metro server the app's asynchronous unregister had not finished, so the full suite failed 1 of 154 while the spec passed alone. Product was correct. | Poll for 30 s and say why — corrected in stage B |
+| STAB-025 | `tests/e2e/practice.spec.ts` | The reverse-feedback test asserted the footer does not contain the answer's letters; the static footer sentence ends in "your review schedule", and "your" is a curriculum word, so the test failed for that word alone depending on the shuffled step. Product was correct. | Compare the footer against the feedback phrase (`— Correct`, `answer:`), not the word's letters — corrected in stage B — FIXED |
+| STAB-026 | `tests/e2e/phase7.spec.ts` | The development-preview service-worker test polled for 10 s after reload; under four workers sharing one Metro server the app's asynchronous unregister had not finished, so the full suite failed 1 of 154 while the spec passed alone. Product was correct. | Poll for 30 s and say why — corrected in stage B — FIXED |
 
 ## Not defects, recorded so they are not re-opened
 
