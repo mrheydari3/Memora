@@ -21,11 +21,11 @@ Measured on the 4.0 tree:
 | Gate | Command | Result |
 | --- | --- | ---: |
 | Types | `npx tsc --noEmit` | 0 errors |
-| Unit/domain | `npm test` | 498 passing |
+| Unit/domain | `npm test` | 507 passing |
 | Surfaces | `npm run test:surfaces` | 55 surfaces / 23 routes |
 | Fixtures | `npm run test:fixtures` | 13 passing |
 | Engine suite | `npm run test:engine` | 158 passing |
-| Browser | `npm run test:e2e` | 144 passing |
+| Browser | `npm run test:e2e` | 148 passing |
 | Production boot + flow | `npm run test:boot` | 33 passing |
 | Export | `npm run build:web` | exit 0 |
 | Design tokens | `npm run check:design` | clean (62 files) |
@@ -160,7 +160,7 @@ stale/standalone/iOS install states, and runs a two-build waiting-update flow
 that removes the previous cache set. Its
 `production-flow.spec.ts` adds three tests against the export: fresh install,
 lesson/review/reload/Results/Statistics/Settings, a cold deep link and an offline
-cold load. The full 144-test suite remains the dev-server gate because two specs
+cold load. The full 148-test suite remains the dev-server gate because two specs
 use the development-only hydration seam.
 
 ### Practice modes

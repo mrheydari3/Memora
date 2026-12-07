@@ -181,9 +181,9 @@ visit shows the last result or an honest empty state.
 
 ## Verification boundaries
 
-Chromium is the verified browser. Firefox and WebKit pass the navigation and
-statistics smoke against the export but are not fully verified. The owner runs
-the live build on an iPhone 15 Pro (iOS 27.2.1) in Safari and as an installed
-PWA; no automated run covers that device. Memora 4.0 ships as web/PWA; no native
+Chromium is the verified browser; WebKit passes the navigation and statistics
+smoke against the export but is not fully verified. The owner runs the live build
+on an iPhone 15 Pro (iOS 27.2.1) in Safari and as an installed PWA; no automated
+run covers that device. Memora 4.0 ships as web/PWA; no native
 build is required. See [testing.md](testing.md) and
 [release-gate.md](release-gate.md).

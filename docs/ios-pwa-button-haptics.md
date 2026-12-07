@@ -307,7 +307,7 @@ red job: the lab specs originally ran blindly against the export.
 
 CI runs the whole set on the branch head: typecheck, unit, surfaces and
 fixtures, design tokens, engine integrity, storage and concurrency, production
-build, boot and offline (export), cross-browser (chromium, firefox, webkit),
+build, boot and offline (export), cross-browser (chromium, webkit),
 e2e against the dev server, and e2e against the production export.
 
 What they prove: the platform/preference/rollout decision, one action per press,
