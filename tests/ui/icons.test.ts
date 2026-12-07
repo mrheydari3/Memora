@@ -92,9 +92,26 @@ test('the geometry is upstream s, not a retrace', () => {
   for (const path of geometry) {
     assert.ok(animateicons.includes(path), `missing upstream geometry: ${path.slice(0, 14)}`);
   }
-  for (const ring of ['{ r: 10, target: 1.7', '{ r: 6, target: 1.22', '{ r: 2, target: 1.08']) {
+  for (const ring of ['cx="12" cy="12" r="10"', 'cx="12" cy="12" r="6"', 'cx="12" cy="12" r="2"']) {
     assert.ok(animateicons.includes(ring), `missing upstream ring: ${ring}`);
   }
+  // Upstream's own durations, one per destination.
+  for (const duration of ['usePlayback(700', 'usePlayback(800', 'usePlayback(900', 'usePlayback(600']) {
+    assert.ok(animateicons.includes(duration), `missing upstream duration: ${duration}`);
+  }
+  assert.equal((animateicons.match(/usePlayback\(/g) ?? []).length, 6, 'five icons and the definition');
+});
+
+test('each destination draws exactly one SVG', () => {
+  const animateicons = source('animateicons.tsx');
+  // `shell.spec.ts` asserts one stroked 24-unit icon per destination, and it
+  // counted two when the animated parts were separate SVGs. The single `Glyph`
+  // wrapper is the only place an `<Svg>` may be created.
+  assert.equal((animateicons.match(/<Svg\b/g) ?? []).length, 1, 'exactly one Svg in the module');
+  assert.equal((animateicons.match(/viewBox="0 0 24 24"/g) ?? []).length, 1);
+  assert.ok(/const STROKE = \{ fill: 'none'/.test(animateicons), 'the stroke contract is fill:none');
+  const glyphs = (animateicons.match(/<Glyph\b/g) ?? []).length;
+  assert.equal(glyphs, 5, 'five destinations, one Glyph each');
 });
 
 test('the animation is one-shot and settles, never a loop', () => {

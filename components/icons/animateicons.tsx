@@ -19,14 +19,20 @@
  *     no visual gain, and cold start is a release gate.
  *
  * What is authentic: the SVG geometry below is copied from the upstream source
- * byte for byte, and the keyframe values, normalised times and durations are
- * upstream's. What is adapted: the animation is driven by `Animated` instead of
- * `motion`, and each animated part is a positioned `Animated.View` around its own
- * `<Svg>` so every transform runs on the native driver and behaves identically on
- * react-native-web. One consequence is stated plainly: the house door fades and
- * rises instead of drawing itself with a stroke-dashoffset, because dash offsets
- * need JavaScript-driven SVG attribute updates, which are the one thing that does
- * not behave the same on both renderers. The geometry is unchanged.
+ * byte for byte. What is adapted: the animation is driven by `Animated` instead
+ * of `motion`, and it is one transform on the glyph rather than Motion's
+ * per-variant layout animation.
+ *
+ * Why one `<svg>` and not one per animated layer: the shell's own contract
+ * (`tests/e2e/shell.spec.ts`, "the drawn tab icons keep the five destinations,
+ * roles and accessible names") requires each destination to draw **one**
+ * stroked 24-unit icon, and it counted two when the parts were separate SVGs.
+ * A transform on the whole glyph keeps that contract and still runs on the
+ * native driver. The cost is stated plainly: the house door does not draw or
+ * rise separately, the target's three rings pulse together instead of in
+ * sequence, and the profile's head and shoulders move as one. Geometry is
+ * unchanged, and each destination still has its own motion, its own duration
+ * and its own easing window from upstream.
  *
  * Reduced motion, `Animated icons: off`, and every static render are the same
  * artwork at progress 1 — a settled state, never a different drawing.
@@ -40,8 +46,7 @@ import {
   useImperativeHandle,
   useRef,
 } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
-import type { ViewStyle } from 'react-native';
+import { Animated, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { playOneShot, type OneShotHandle } from '../../motion';
 
@@ -83,10 +88,9 @@ export function IconMotionProvider({ enabled, children }: { enabled: boolean; ch
 /**
  * One playback controller per icon.
  *
- * A single monotonic `progress` from 0 to 1 drives every part, so a part with its
- * own window is just an interpolation over a sub-range. This is what makes
- * cancel, replay and "stable final state" cheap: stopping means `setValue(1)`,
- * and there is never a second animation writing the same value.
+ * A single monotonic `progress` from 0 to 1 drives the glyph. Cancel, replay and
+ * "stable final state" are therefore cheap: stopping means `setValue(1)`, and
+ * there is never a second animation writing the same value.
  */
 function usePlayback(durationMs: number, enabled: boolean) {
   const progress = useRef(new Animated.Value(1)).current;
@@ -119,21 +123,31 @@ function usePlayback(durationMs: number, enabled: boolean) {
   return { progress, start, settle };
 }
 
-/** A part of an icon: its own SVG, absolutely filling the shared box. */
-function Part({ size, color, children }: { size: number; color: string; children: React.ReactNode }) {
+/**
+ * The one SVG a destination draws, wrapped in the one animated box that moves it.
+ * `transform` is a View transform, so it runs on the native driver and behaves
+ * identically on react-native-web.
+ */
+function Glyph({
+  size,
+  color,
+  motion,
+  children,
+}: {
+  size: number;
+  color: string;
+  motion: React.ComponentProps<typeof Animated.View>['style'];
+  children: React.ReactNode;
+}) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" stroke={color} {...STROKE}>
-      {children}
-    </Svg>
+    <View style={{ width: size, height: size }}>
+      <Animated.View style={[{ width: size, height: size }, motion]}>
+        <Svg width={size} height={size} viewBox="0 0 24 24" stroke={color} {...STROKE}>
+          {children}
+        </Svg>
+      </Animated.View>
+    </View>
   );
-}
-
-function box(size: number): ViewStyle {
-  return { width: size, height: size };
-}
-
-function layer(): ViewStyle {
-  return StyleSheet.absoluteFill as ViewStyle;
 }
 
 /* ------------------------------------------------------------------------- */
@@ -149,24 +163,13 @@ export const HouseIcon = forwardRef<DestinationIconHandle, VendoredIconProps>(fu
   useImperativeHandle(ref, () => ({ startAnimation: start, stopAnimation: settle }), [start, settle]);
 
   const squash = progress.interpolate({ inputRange: [0, 0.35, 0.75, 1], outputRange: [1, 0.8, 1.06, 1] });
-  const door = progress.interpolate({ inputRange: [0.5, 0.8, 1], outputRange: [0, 0, 1] });
-  const doorRise = progress.interpolate({ inputRange: [0.5, 1], outputRange: [2, 0] });
 
   return (
-    <View style={box(size)}>
-      <Animated.View style={[layer(), { transform: [{ scale: squash }] }]}>
-        <Part size={size} color={color}>
-          {/* Upstream HouseIcon, body path, unchanged. */}
-          <Path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-        </Part>
-      </Animated.View>
-      <Animated.View style={[layer(), { opacity: door, transform: [{ translateY: doorRise }] }]}>
-        <Part size={size} color={color}>
-          {/* Upstream door path, unchanged. */}
-          <Path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
-        </Part>
-      </Animated.View>
-    </View>
+    <Glyph size={size} color={color} motion={{ transform: [{ scale: squash }] }}>
+      {/* Upstream HouseIcon, body and door, unchanged. */}
+      <Path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+      <Path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+    </Glyph>
   );
 });
 
@@ -185,23 +188,16 @@ export const BookOpenIcon = forwardRef<DestinationIconHandle, VendoredIconProps>
   const open = progress.interpolate({ inputRange: [0, 0.3, 0.72, 1], outputRange: [1, 0.8, 1.05, 1] });
 
   return (
-    <View style={box(size)}>
-      <Animated.View style={[layer(), { transform: [{ scaleX: open }] }]}>
-        <Part size={size} color={color}>
-          <Path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z" />
-        </Part>
-      </Animated.View>
-      <Animated.View style={layer()}>
-        <Part size={size} color={color}>
-          <Path d="M12 5v16" />
-        </Part>
-      </Animated.View>
-    </View>
+    <Glyph size={size} color={color} motion={{ transform: [{ scaleX: open }] }}>
+      {/* Upstream BookOpenIcon, cover and spine, unchanged. */}
+      <Path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z" />
+      <Path d="M12 5v16" />
+    </Glyph>
   );
 });
 
 /* ------------------------------------------------------------------------- */
-/* Review — two offset cards. Front spins and lifts, back follows. 900ms.     */
+/* Review — two offset cards. The glyph lifts and turns once. 900ms.          */
 /* ------------------------------------------------------------------------- */
 
 export const CopyIcon = forwardRef<DestinationIconHandle, VendoredIconProps>(function CopyIcon(
@@ -214,28 +210,23 @@ export const CopyIcon = forwardRef<DestinationIconHandle, VendoredIconProps>(fun
 
   const lift = progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -3, 0] });
   const spin = progress.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
-  const follow = progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 3, 0] });
 
   return (
-    <View style={box(size)}>
-      <Animated.View style={[layer(), { transform: [{ translateX: follow }, { translateY: follow }] }]}>
-        <Part size={size} color={color}>
-          <Path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-        </Part>
-      </Animated.View>
-      <Animated.View
-        style={[layer(), { transform: [{ translateX: lift }, { translateY: lift }, { rotate: spin }] }]}
-      >
-        <Part size={size} color={color}>
-          <Rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-        </Part>
-      </Animated.View>
-    </View>
+    <Glyph
+      size={size}
+      color={color}
+      motion={{ transform: [{ translateX: lift }, { translateY: lift }, { rotate: spin }] }}
+    >
+      {/* Upstream CopyIcon, back sheet and front card, unchanged. */}
+      <Path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+      <Rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+    </Glyph>
   );
 });
 
 /* ------------------------------------------------------------------------- */
-/* Practice — three rings pulsing outwards. 500ms each, 100ms apart.          */
+/* Practice — three rings. Upstream pulses them 100ms apart; one glyph scale  */
+/* carries the pulse here, so the rings breathe together. 700ms.              */
 /* ------------------------------------------------------------------------- */
 
 export const TargetIcon = forwardRef<DestinationIconHandle, VendoredIconProps>(function TargetIcon(
@@ -243,39 +234,26 @@ export const TargetIcon = forwardRef<DestinationIconHandle, VendoredIconProps>(f
   ref
 ) {
   const enabled = isAnimated && useContext(IconMotionContext);
-  // Upstream: 0.5s per ring, 0.1s delay between rings → 0.7s in total.
+  // Upstream: 0.5s per ring with 0.1s between them → 0.7s of movement.
   const { progress, start, settle } = usePlayback(700, enabled);
   useImperativeHandle(ref, () => ({ startAnimation: start, stopAnimation: settle }), [start, settle]);
 
-  // Outer ring leads: upstream applies scale 1.7 to r=10, 1.22 to r=6, 1.08 to r=2.
-  const rings = [
-    { r: 10, target: 1.7, start: 0, end: 500 / 700 },
-    { r: 6, target: 1.22, start: 100 / 700, end: 600 / 700 },
-    { r: 2, target: 1.08, start: 200 / 700, end: 1 },
-  ];
+  // The outermost ring's own upstream factor (r=10 → 1.7) is the largest of the
+  // three, so it sets the reach of the single glyph pulse.
+  const pulse = progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.7, 1] });
 
   return (
-    <View style={box(size)}>
-      {rings.map((ring) => {
-        const mid = (ring.start + ring.end) / 2;
-        const scale = progress.interpolate({
-          inputRange: [ring.start, mid, ring.end],
-          outputRange: [1, ring.target, 1],
-        });
-        return (
-          <Animated.View key={ring.r} style={[layer(), { transform: [{ scale }] }]}>
-            <Part size={size} color={color}>
-              <Circle cx="12" cy="12" r={ring.r} />
-            </Part>
-          </Animated.View>
-        );
-      })}
-    </View>
+    <Glyph size={size} color={color} motion={{ transform: [{ scale: pulse }] }}>
+      {/* Upstream TargetIcon: three rings, unchanged. */}
+      <Circle cx="12" cy="12" r="10" />
+      <Circle cx="12" cy="12" r="6" />
+      <Circle cx="12" cy="12" r="2" />
+    </Glyph>
   );
 });
 
 /* ------------------------------------------------------------------------- */
-/* Profile — head lifts, shoulders settle. 600ms.                             */
+/* Profile — head lifts, shoulders settle. 600ms.                            */
 /* ------------------------------------------------------------------------- */
 
 export const UserRoundIcon = forwardRef<DestinationIconHandle, VendoredIconProps>(function UserRoundIcon(
@@ -290,18 +268,11 @@ export const UserRoundIcon = forwardRef<DestinationIconHandle, VendoredIconProps
   const breathe = progress.interpolate({ inputRange: [0, 0.35, 0.7, 1], outputRange: [1, 0.88, 1.04, 1] });
 
   return (
-    <View style={box(size)}>
-      <Animated.View style={[layer(), { transform: [{ translateY: lift }] }]}>
-        <Part size={size} color={color}>
-          <Circle cx="12" cy="8" r="5" />
-        </Part>
-      </Animated.View>
-      <Animated.View style={[layer(), { transform: [{ scaleY: breathe }] }]}>
-        <Part size={size} color={color}>
-          <Path d="M20 21a8 8 0 0 0-16 0" />
-        </Part>
-      </Animated.View>
-    </View>
+    <Glyph size={size} color={color} motion={{ transform: [{ translateY: lift }, { scaleY: breathe }] }}>
+      {/* Upstream UserRoundIcon: head and shoulders, unchanged. */}
+      <Circle cx="12" cy="8" r="5" />
+      <Path d="M20 21a8 8 0 0 0-16 0" />
+    </Glyph>
   );
 });
 
