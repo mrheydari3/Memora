@@ -1,17 +1,22 @@
 /**
  * FSRS-6 parameters, per deck.
  *
- * FSRS is not a fixed algorithm: the memory model is, but the *preset* around
- * it (desired retention, maximum interval, fuzz, learning steps) is what a user
- * actually tunes. Anki stores those per deck-options preset; we store them on
- * the deck itself and resolve defaults for decks saved before they existed.
+ * LEGACY (Memory Engin 7.0, Phase 1). This module runs on `ts-fsrs@5.4.1`
+ * through the `ts-fsrs-v5` alias, because it is part of the app's current
+ * scheduling path. Phase 2 migrates it onto `services/memory-engin/`; Phase 12
+ * reconciles per-deck settings with the new policy object. Until then, do not
+ * add call sites and do not import `ts-fsrs-v5` anywhere else.
+ *
+ * Anki stores the *preset* around the model (desired retention, maximum
+ * interval, fuzz, learning steps) per deck-options group; we store them on the
+ * deck itself and resolve defaults for decks saved before they existed.
  *
  * The scheduler instance is cached by parameter signature because building one
  * is not free and the study screen asks for it on every render.
  */
 
-import { fsrs, generatorParameters } from 'ts-fsrs';
-import type { FSRSParameters } from 'ts-fsrs';
+import { fsrs, generatorParameters } from 'ts-fsrs-v5';
+import type { FSRSParameters } from 'ts-fsrs-v5';
 import type { Deck, FSRSCardState } from './types';
 
 export type ResolvedFsrsParams = {
@@ -33,6 +38,8 @@ export const RETENTION_HEAVY = 0.95;
 export const MAX_INTERVAL_OPTIONS = [30, 90, 365, 1825, 36500];
 
 /** Anki-compatible defaults (FSRS-6 default weights live inside ts-fsrs). */
+/** Legacy per-deck defaults. The engine's shipped policy mirrors these values;
+ * `services/memory-engin/policy.ts` is the single source for the new path. */
 export const FSRS_DEFAULTS: ResolvedFsrsParams = {
   requestRetention: 0.9,
   maximumInterval: 36500,

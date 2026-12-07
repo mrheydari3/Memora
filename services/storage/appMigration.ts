@@ -13,7 +13,12 @@ import {
   type StorageV3Snapshot,
 } from './migrate';
 
-const storage: StorageKV = AsyncStorage;
+/**
+ * The v3 library is always read from the legacy store: a move to IndexedDB
+ * copies the v4 root, quiet and chunked, while the v3 keys stay where the
+ * repository has always read them.
+ */
+const legacyStorage: StorageKV = AsyncStorage;
 
 export async function readV3Snapshot(): Promise<StorageV3Snapshot> {
   const [decks, folders, cardsByDeck, reviewLog, streakSkips, settings, gameRecords, starterPacks, initialized] =
@@ -70,8 +75,12 @@ export function ensureV4StorageWith(input: MigrationStorageInput): Promise<Migra
   return inFlight;
 }
 
-/** Never throws: a failed upgrade leaves the legacy library untouched. */
-export function ensureV4Storage(): Promise<MigrationResult> {
+/**
+ * Never throws: a failed upgrade leaves the legacy library untouched.
+ * The v4 root is written to `storage` — the selected backend — while the v3
+ * snapshot is read from the legacy store above.
+ */
+export function ensureV4Storage(storage: StorageKV = legacyStorage): Promise<MigrationResult> {
   return ensureV4StorageWith({ storage, readSnapshot: readV3Snapshot });
 }
 

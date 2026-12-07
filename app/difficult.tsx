@@ -7,6 +7,7 @@ import { SessionConflict, type SessionConflictAction } from '../components/Sessi
 import { getWord } from '../services/engines/curriculum';
 import { weakWordIds } from '../services/engines/session';
 import { overview } from '../services/engines/stats';
+import { masteryOf } from '../services/memory-engin/projections';
 import {
   AppText,
   Button,
@@ -84,6 +85,7 @@ export default function DifficultScreen() {
                     <WordRow
                       word={word}
                       memory={state.memory[word.id]}
+                      master={masteryOf(state, word.id).mastered}
                       onPress={() => pushOnce(router, `/word/${word.id}`)}
                     />
                     {entry?.reasons.length ? (

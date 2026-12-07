@@ -11,6 +11,7 @@ import { addDays, localDateKey, startOfDay } from './format';
 import { isDue, isMastered, retrievability } from './memory';
 import { introducedToday, reviewPlan, weakWordIds } from './session';
 import { computeStreakStatsForDays, normalizeStreakSkips } from '../../data/streak';
+import { libraryTotals, masteryOf } from '../memory-engin/projections';
 import type { AppState, LevelCode, Memory, VocabWord } from './types';
 
 export type LevelProgress = {
@@ -149,7 +150,7 @@ function levelTallies(state: AppState): Map<LevelCode, LevelTally> {
     if (!tally) continue;
     tally.introduced += 1;
     if (memory.state === 'Learning' || memory.state === 'Relearning') tally.learning += 1;
-    if (isMastered(memory)) tally.mastered += 1;
+    if (masteryOf(state, wordId).mastered) tally.mastered += 1;
     if (isDue(memory)) tally.due += 1;
   }
   talliesByState.set(state, tallies);
@@ -276,14 +277,15 @@ export function goalCopy(
 }
 
 function computeOverview(state: AppState, now: Date): Overview {
-  const memories = Object.entries(state.memory)
-    .filter(([wordId]) => Boolean(getWord(wordId)))
-    .map(([, memory]) => memory);
+  const entries = Object.entries(state.memory).filter(([wordId]) => Boolean(getWord(wordId)));
+  const memories = entries.map(([, memory]) => memory);
   const introducedMemories = memories.filter((memory) => memory.introducedAt !== null);
   const learning = introducedMemories.filter(
     (memory) => memory.state === 'Learning' || memory.state === 'Relearning'
   ).length;
-  const mastered = memories.filter((memory) => isMastered(memory)).length;
+  // One definition (Phase 9): the word's own evidence, falling back to its record
+  // only when there is no evidence to read.
+  const mastered = entries.filter(([wordId]) => masteryOf(state, wordId, isMastered).mastered).length;
   const plan = reviewPlan(state, now);
   const due = plan.due;
   const overdue = plan.overdue;
@@ -292,14 +294,15 @@ function computeOverview(state: AppState, now: Date): Overview {
   const dailyNewGoal = state.prefs.dailyNewGoal;
   const goalRemaining = Math.max(0, dailyNewGoal - newToday);
 
+  // Totals are a projection (Phase 8): one derivation, stamped with the ledger
+  // head it came from, instead of a private filter per surface. The number is
+  // the same one the phase always showed; only its provenance is now stated.
+  const totals = libraryTotals(state);
   const scheduledReviews = state.reviews.filter((review) => review.source === 'review');
   const reviewsToday = scheduledReviews.filter(
     (review) => localDateKey(review.at) === localDateKey(now)
   ).length;
-  const reviewAccuracy =
-    scheduledReviews.length > 0
-      ? scheduledReviews.filter((review) => review.correct).length / scheduledReviews.length
-      : 0;
+  const reviewAccuracy = totals.accuracy;
   const practiceTotal = state.practice.reduce((sum, result) => sum + result.total, 0);
   const practiceCorrect = state.practice.reduce((sum, result) => sum + result.correct, 0);
   const practiceAccuracy = practiceTotal > 0 ? practiceCorrect / practiceTotal : 0;
@@ -361,7 +364,7 @@ function computeOverview(state: AppState, now: Date): Overview {
     introduced: introducedMemories.length,
     learning,
     mastered,
-    totalReviews: scheduledReviews.length,
+    totalReviews: totals.reviews,
     reviewAccuracy,
     practiceAccuracy,
     studyMs,

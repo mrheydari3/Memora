@@ -28,7 +28,8 @@
     "react-native-web": "^0.21.4",
     "react-native-worklets": "0.13.0",
     "tailwindcss": "^3.4.19",
-    "ts-fsrs": "5.4.1",
+    "ts-fsrs": "6.0.1",
+    "ts-fsrs-v5": "npm:ts-fsrs@5.4.1",
     "zustand": "^5.0.15"
   },
   "devDependencies": {
@@ -55,11 +56,14 @@
     "serve:lab": "node scripts/serve-dist.mjs --port=8092 --root=dist-lab",
     "deploy:prepare": "node scripts/prepare-deploy.mjs",
     "serve:dist": "node scripts/serve-dist.mjs",
-    "test:boot": "playwright test --config playwright.boot.config.ts"
+    "test:boot": "playwright test --config playwright.boot.config.ts",
+    "test:engine": "node --import ./scripts/ts-resolve.mjs --test \"tests/memory-engin/**/*.test.ts\"",
+    "baseline:engine": "node --import ./scripts/ts-resolve.mjs scripts/memory-engin-baseline.mjs",
+    "test:engine:runtime": "node scripts/memory-engin-runtime-check.mjs"
   },
   "private": true,
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=24.0.0"
   },
   "overrides": {
     "playwright-core": "1.64.1"

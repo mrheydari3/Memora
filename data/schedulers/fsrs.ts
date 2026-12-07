@@ -1,5 +1,11 @@
 /**
- * FSRS-6 scheduler wrapper around ts-fsrs.
+ * FSRS-6 scheduler wrapper around `ts-fsrs@5.4.1` (the legacy alias).
+ *
+ * LEGACY (Memory Engin 7.0, Phase 1). This is the per-deck wrapper the v4
+ * course no longer schedules from; it stays for migrated v3 data and tests.
+ * New scheduling goes through `services/memory-engin/`; Phase 2 migrates this
+ * file onto that adapter. Do not add call sites here and do not import
+ * `ts-fsrs-v5` anywhere else.
  *
  * FSRS models memory as Difficulty / Stability / Retrievability:
  *   - Stability  = days until recall probability decays to 90%
@@ -12,8 +18,8 @@
  * and ts-fsrs (Date objects, State/Rating enums).
  */
 
-import { Rating, State } from 'ts-fsrs';
-import type { Card, Grade, ReviewLog } from 'ts-fsrs';
+import { Rating, State } from 'ts-fsrs-v5';
+import type { Card, Grade, ReviewLog } from 'ts-fsrs-v5';
 import { getFsrsScheduler, resolveFsrsParams } from '../fsrs-params';
 import type {
   Deck,

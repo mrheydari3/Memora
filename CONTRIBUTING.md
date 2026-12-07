@@ -6,7 +6,8 @@ Memora is a **web-only, local-first** flashcard application. Contributions shoul
 
 ## Local development
 
-Requires **Node.js 22.13+** and npm.
+Requires **Node.js 24+** and npm. The pinned `ts-fsrs` 6.0.1 declares
+`node >= 24.0.0`; the app's legacy 5.4.1 alias runs on it unchanged.
 
 ```bash
 npm ci

@@ -1,0 +1,37 @@
+{
+  "version": "8401aaff6363",
+  "shellCache": "memora-v4-shell-8401aaff6363",
+  "runtimeCache": "memora-v4-runtime-8401aaff6363",
+  "runtimeLimit": 80,
+  "precache": [
+    "/",
+    "/_expo/static/css/web-74206897ee8b533409c4c2172e4390c1.css",
+    "/_expo/static/js/web/entry-3c1e480e89aef7618b2e25ee98ef015f.js",
+    "/apple-touch-icon-v5.png",
+    "/favicon-v5.ico",
+    "/favicon.ico",
+    "/fonts/Inter_400Regular.ttf",
+    "/fonts/Inter_500Medium.ttf",
+    "/fonts/Inter_600SemiBold.ttf",
+    "/fonts/Inter_700Bold.ttf",
+    "/fonts/MaterialIcons.ttf",
+    "/fonts/Vazirmatn-Regular.ttf",
+    "/icon-192-v5.png",
+    "/icon-512-v5.png",
+    "/icon-maskable-512-v5.png",
+    "/index.html",
+    "/manifest.json"
+  ],
+  "critical": [
+    "/",
+    "/_expo/static/js/web/entry-3c1e480e89aef7618b2e25ee98ef015f.js",
+    "/apple-touch-icon-v5.png",
+    "/favicon-v5.ico",
+    "/favicon.ico",
+    "/icon-192-v5.png",
+    "/icon-512-v5.png",
+    "/icon-maskable-512-v5.png",
+    "/index.html",
+    "/manifest.json"
+  ]
+}

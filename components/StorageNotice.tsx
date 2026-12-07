@@ -4,6 +4,11 @@
  * This is deliberately not an alert dialog: the session must keep working when
  * localStorage is full or blocked. It sits above the page, does not accept
  * pointer events, and disappears on the first successful save.
+ *
+ * The scheduler adds a second source of rows: the one-time move onto FSRS-7 says
+ * what it is doing, and says why it could not finish. That row keeps its own
+ * test id and its own line, so a full-storage notice and the move's message are
+ * both visible instead of one hiding the other.
  */
 import { View } from 'react-native';
 import { useViewportInsets } from '../hooks/useViewportInsets';
@@ -12,12 +17,34 @@ import { MaterialIcons } from './Icon';
 import { useLearningStore } from '../store/useLearningStore';
 import { colors, heights, iconSize, radii, spacing } from '../theme/tokens';
 
+type Notice = { id: string; kind: string; message: string };
+
 export function StorageNotice() {
-  const notice = useLearningStore((store) => store.saveNotice);
+  const saveNotice = useLearningStore((store) => store.saveNotice);
+  const engineIssue = useLearningStore((store) => store.engineIssue);
+  const engineNotice = useLearningStore((store) => store.engineNotice);
   const viewport = useViewportInsets();
-  if (!notice) return null;
-  const icon =
-    notice.kind === 'trimmed' ? 'auto-delete' : notice.kind === 'conflict' ? 'sync' : 'cloud-off';
+
+  // A scheduler that could not load is louder than a save notice: it is why a
+  // due date is not moving, so it takes the first row while it lasts.
+  const engineMessage = engineIssue ?? engineNotice;
+  const notices: Notice[] = [];
+  if (engineMessage) {
+    notices.push({ id: 'engine-setup-notice', kind: 'engine', message: engineMessage });
+  }
+  if (saveNotice) {
+    notices.push({ id: 'storage-save-notice', kind: saveNotice.kind, message: saveNotice.message });
+  }
+  if (notices.length === 0) return null;
+
+  const iconFor = (notice: Notice) =>
+    notice.kind === 'engine'
+      ? 'memory'
+      : notice.kind === 'trimmed'
+        ? 'auto-delete'
+        : notice.kind === 'conflict'
+          ? 'sync'
+          : 'cloud-off';
 
   return (
     <View
@@ -29,32 +56,36 @@ export function StorageNotice() {
         right: spacing.screen,
         zIndex: 100,
         alignItems: 'center',
+        gap: spacing.row,
       }}
     >
-      <View
-        testID="storage-save-notice"
-        accessible
-        role="status"
-        aria-live="polite"
-        accessibilityLiveRegion="polite"
-        style={{
-          width: '100%',
-          maxWidth: 720,
-          minHeight: 44,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: spacing.row,
-          paddingHorizontal: spacing.row,
-          paddingVertical: spacing.row,
-          borderRadius: radii.menu,
-          backgroundColor: colors.surfaceContainerHighest,
-        }}
-      >
-        <MaterialIcons name={icon} size={iconSize.md} color={colors.warning} />
-        <AppText variant="caption" style={{ flex: 1 }}>
-          {notice.message}
-        </AppText>
-      </View>
+      {notices.map((notice) => (
+        <View
+          key={notice.id}
+          testID={notice.id}
+          accessible
+          role="status"
+          aria-live="polite"
+          accessibilityLiveRegion="polite"
+          style={{
+            width: '100%',
+            maxWidth: 720,
+            minHeight: 44,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.row,
+            paddingHorizontal: spacing.row,
+            paddingVertical: spacing.row,
+            borderRadius: radii.menu,
+            backgroundColor: colors.surfaceContainerHighest,
+          }}
+        >
+          <MaterialIcons name={iconFor(notice)} size={iconSize.md} color={colors.warning} />
+          <AppText variant="caption" style={{ flex: 1 }}>
+            {notice.message}
+          </AppText>
+        </View>
+      ))}
     </View>
   );
 }

@@ -1,15 +1,19 @@
 /**
- * Memory engine: the FSRS-6 scheduler, wrapped for the prototype.
+ * Memory engine: the FSRS-6 scheduler that Memora 4.0 ships.
  *
- * The prototype imports the same `ts-fsrs@5.4.1` the production app uses, with
- * the same Anki-compatible preset (90% desired retention, 1m/10m learning
- * steps). Scheduling is therefore real: the interval previews, due dates and
- * retrievability shown in the prototype come from the actual algorithm rather
- * than a mock. Nothing here touches production state — the memory records live
- * in the prototype's own localStorage namespace.
+ * LEGACY (Memory Engin 7.0, Phase 1). This module is still the app's scheduling
+ * path, so it keeps running on `ts-fsrs@5.4.1`, installed under the alias
+ * `ts-fsrs-v5` for exactly that reason. New code must not import `ts-fsrs-v5`
+ * and must not add a call site here: the engine seam is
+ * `services/memory-engin/` (ADR 0006). Phase 2 moves this file onto that seam
+ * and removes the alias.
+ *
+ * The preset below is the fixed policy the v4 course uses (90% desired
+ * retention, 1m/10m learning steps). The interval previews, due dates and
+ * retrievability come from the actual algorithm.
  */
 
-import { fsrs, generatorParameters, type Card, type Grade, type ReviewLog } from 'ts-fsrs';
+import { fsrs, generatorParameters, type Card, type Grade, type ReviewLog } from 'ts-fsrs-v5';
 import type { Memory, MemoryState, Rating } from './types';
 
 const RATING_ENUM: Record<Rating, Grade> = { 1: 1, 2: 2, 3: 3, 4: 4 };
@@ -20,6 +24,8 @@ const STATE_TO_ENUM: Record<MemoryState, number> = {
   Relearning: 3,
 };
 
+/** The shipped FSRS-6 policy. Kept in sync with `services/memory-engin/policy.ts`
+ * until Phase 2 replaces this path. */
 export const FSRS_PRESET = {
   requestRetention: 0.9,
   maximumInterval: 36500,

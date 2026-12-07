@@ -1,12 +1,19 @@
 /**
  * Memory engine: the FSRS-6 scheduler, wrapped for the prototype.
  *
- * The prototype imports the same `ts-fsrs@5.4.1` the production app uses, with
- * the same Anki-compatible preset (90% desired retention, 1m/10m learning
- * steps). Scheduling is therefore real: the interval previews, due dates and
- * retrievability shown in the prototype come from the actual algorithm rather
- * than a mock. Nothing here touches production state — the memory records live
- * in the prototype's own localStorage namespace.
+ * LEGACY (Memory Engin 7.0, Phase 1). This is a duplicate of the production
+ * engine, kept only so the prototype still runs. It is not part of the app bundle
+ * (the prototype has its own package.json and Metro config, and the root
+ * tsconfig excludes `prototype/`), and no production code imports it.
+ *
+ * Phase 2 rewrites the prototype onto `services/memory-engin/` (or removes the
+ * prototype copy) and deletes this file's private scheduler. Until then: do not
+ * add features here, and do not copy this preset anywhere — the single source
+ * for policy values is `services/memory-engin/policy.ts`.
+ *
+ * Scheduling is real: the interval previews, due dates and retrievability come
+ * from the algorithm rather than a mock. Nothing here touches production state
+ * — the memory records live in the prototype's own localStorage namespace.
  */
 
 import { fsrs, generatorParameters, type Card, type Grade, type ReviewLog } from 'ts-fsrs';

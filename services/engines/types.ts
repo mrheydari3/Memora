@@ -43,6 +43,26 @@ export type Memory = {
   introducedAt: string | null;
   /** Last rating given (1 Again … 4 Easy), for weakness reasoning. */
   lastRating: Rating | null;
+  /**
+   * FSRS-7 durability of the fast trace. Written by the engine migration from
+   * replayed history, never copied or invented; absent on an FSRS-6 record and
+   * on a card whose history could not reconstruct a state.
+   */
+  stabilityFast?: number;
+  /** Which model produced this record. Absent on an FSRS-6 record. */
+  model?: {
+    engine: string;
+    model: string;
+    library: string;
+    weights: string;
+    policy: string;
+  };
+  /**
+   * A retained FSRS-6 record the migration could not rebuild (reason + time).
+   * It stays readable and schedulable by the old engine; it is never reported
+   * as migrated.
+   */
+  legacy?: { reason: string; at: string };
 };
 
 export type Rating = 1 | 2 | 3 | 4;
@@ -55,6 +75,39 @@ export type ReviewEvent = {
   correct: boolean;
   /** Only lesson and scheduled review may affect FSRS; practice never does. */
   source: 'lesson' | 'review';
+};
+
+/**
+ * One learning event: the canonical evidence (ADR 0005, Phase 3).
+ *
+ * A graded answer appends one row, whatever the exercise was; practice appends
+ * one too, because a practice answer is evidence even though it never
+ * reschedules a word. Rows are never edited: an undo removes the answer row and
+ * appends a compensating row that names the sequence it voided.
+ */
+export type LedgerEvent = {
+  /** Monotonic position in this store's ledger. Never reused, even after undo. */
+  seq: number;
+  /** Row identity. Equals the review row's id for a graded answer. */
+  id: string;
+  /** Idempotency key: session + card + which appearance of that card. */
+  key: string;
+  wordId: string;
+  at: string;
+  /** `answer` is one graded interaction; `undo` records a removal. */
+  kind: 'answer' | 'undo';
+  /** Only lesson and scheduled review reschedule; practice is evidence only. */
+  source: 'lesson' | 'review' | 'practice';
+  /** The grade; null for practice (never rescheduled) and for an undo row. */
+  rating: Rating | null;
+  /** Null only on an undo row, where correctness is not a property of it. */
+  correct: boolean | null;
+  /** How the word was tested: a step kind, or `rate`. */
+  exercise: string;
+  /** Copied from a review row by the Phase 4 backfill, never observed directly. */
+  backfilled?: true;
+  /** Undo rows only: the `seq` this row voids. */
+  voids?: number;
 };
 
 export type MistakeEvent = {
@@ -212,9 +265,31 @@ export type StudyEntry = {
 export type AppState = {
   version: 1;
   scenario: string;
+  /**
+   * Set once when the stored model has been migrated to FSRS-7. Its presence is
+   * the idempotency marker: a second run reports `already-migrated` instead of
+   * replaying anything.
+   */
+  engine?: {
+    id: 'FSRS-7';
+    model: string;
+    library: string;
+    weights: string;
+    policy: string;
+    migratedAt: string;
+    from: 'FSRS-6';
+  };
   prefs: Prefs;
   memory: Record<string, Memory>;
   reviews: ReviewEvent[];
+  /**
+   * The learning event ledger. Absent means the store predates it and seeds
+   * itself from `reviews` on load; present — even empty — means the ledger is
+   * authoritative for everything answered since.
+   */
+  ledger?: LedgerEvent[];
+  /** Highest sequence number ever assigned, so an undo never reuses one. */
+  ledgerHead?: number;
   mistakes: MistakeEvent[];
   bookmarks: string[];
   lessons: Record<string, LessonProgress>;

@@ -236,32 +236,103 @@ export async function waitForLaunch(page: Page): Promise<void> {
   await page.waitForTimeout(300);
 }
 
+type StoredPart = { prefix?: string; chunks?: number; keys?: string[] };
+
+/**
+ * Read the library the app actually wrote.
+ *
+ * Phase 9 moves the web library into IndexedDB on first load (verified copy; the
+ * localStorage copy stays as the rollback). Assertions therefore have to read
+ * the same store the app chose: IndexedDB when it holds the root, localStorage
+ * otherwise — e.g. in a browser that refused IndexedDB.
+ */
 export async function readRoot<T = Record<string, unknown>>(page: Page): Promise<T> {
-  return page.evaluate((key) => {
-    const root = JSON.parse(localStorage.getItem(key) ?? '{}') as {
-      progress?: {
-        memory: { prefix: string; chunks: number; count: number };
-        reviews: { prefix: string; chunks: number; count: number };
-      };
-      learning?: { memory?: Record<string, unknown>; reviews?: unknown[] };
+  return page.evaluate(async (key) => {
+    const readIdbEntries = async (): Promise<Array<[string, string]>> => {
+      try {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const open = indexedDB.open('memora-storage', 1);
+          open.onupgradeneeded = () => {
+            if (!open.result.objectStoreNames.contains('kv')) open.result.createObjectStore('kv');
+          };
+          open.onsuccess = () => resolve(open.result);
+          open.onerror = () => reject(open.error);
+        });
+        if (!db.objectStoreNames.contains('kv')) {
+          db.close();
+          return [];
+        }
+        const entries = await new Promise<Array<[string, string]>>((resolve, reject) => {
+          const tx = db.transaction('kv', 'readonly');
+          const request = tx.objectStore('kv').openCursor();
+          const out: Array<[string, string]> = [];
+          request.onsuccess = () => {
+            const cursor = request.result;
+            if (cursor) {
+              out.push([String(cursor.key), String(cursor.value)]);
+              cursor.continue();
+            } else {
+              resolve(out);
+            }
+          };
+          request.onerror = () => reject(request.error);
+        });
+        db.close();
+        return entries;
+      } catch {
+        return [];
+      }
     };
-    // A large session switches the app to generation-scoped progress chunks.
-    // Rebuild the logical root here so the tests still assert persisted state.
+    // Phase 9 split: the root stays in localStorage (synchronous commit) and the
+    // content-addressed chunks live in IndexedDB. Read local first, then overlay
+    // the bulk keys.
+    const map = new Map<string, string>();
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const entryKey = localStorage.key(index);
+      if (entryKey === null) continue;
+      map.set(entryKey, localStorage.getItem(entryKey) ?? '');
+    }
+    for (const [entryKey, value] of await readIdbEntries()) map.set(entryKey, value);
+    const get = (entryKey: string): string | null => map.get(entryKey) ?? null;
+    const root = JSON.parse(get(key) ?? '{}') as {
+      progress?: {
+        memory?: StoredPart;
+        reviews?: StoredPart;
+        /** Phase 7: the cold collections, one chunk set per collection. */
+        records?: Record<string, StoredPart>;
+      };
+      learning?: Record<string, unknown>;
+    };
+    const readPart = (part: StoredPart | undefined): unknown[] => {
+      if (!part) return [];
+      const keys =
+        part.keys ??
+        Array.from({ length: part.chunks ?? 0 }, (_, index) => `${part.prefix}${index}`);
+      const items: unknown[] = [];
+      for (const chunkKey of keys) {
+        const raw = get(chunkKey);
+        const chunk = JSON.parse(raw ?? '{"items":[]}') as { items: unknown[] };
+        items.push(...chunk.items);
+      }
+      return items;
+    };
+    // A large session switches the app to content-addressed chunks: memory,
+    // reviews, the ledger and (Phase 7) the cold collections. Rebuild the
+    // logical root here so the tests assert persisted state, not a layout.
     if (root.progress && root.learning) {
       const memory: Record<string, unknown> = {};
-      for (let index = 0; index < root.progress.memory.chunks; index += 1) {
-        const raw = localStorage.getItem(`${root.progress.memory.prefix}${index}`);
-        const chunk = JSON.parse(raw ?? '{"items":[]}') as { items: [string, unknown][] };
-        for (const [id, record] of chunk.items) memory[id] = record;
-      }
-      const reviews: unknown[] = [];
-      for (let index = 0; index < root.progress.reviews.chunks; index += 1) {
-        const raw = localStorage.getItem(`${root.progress.reviews.prefix}${index}`);
-        const chunk = JSON.parse(raw ?? '{"items":[]}') as { items: unknown[] };
-        reviews.push(...chunk.items);
+      for (const item of readPart(root.progress.memory) as [string, unknown][]) {
+        memory[item[0]] = item[1];
       }
       root.learning.memory = memory;
-      root.learning.reviews = reviews;
+      root.learning.reviews = readPart(root.progress.reviews);
+      for (const [field, part] of Object.entries(root.progress.records ?? {})) {
+        const items = readPart(part);
+        root.learning[field] =
+          field === 'lessons' || field === 'newByDay'
+            ? Object.fromEntries(items as [string, unknown][])
+            : items;
+      }
     }
     return root;
   }, V4_KEY) as Promise<T>;
