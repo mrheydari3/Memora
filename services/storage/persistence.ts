@@ -1304,6 +1304,18 @@ type SyncStorage = {
   keys?: () => string[];
 };
 
+/**
+ * True when `storage` routes bulk keys to IndexedDB.
+ *
+ * The synchronous shortcut below writes through localStorage directly and
+ * cannot see that split. Running it for a moved library would put a chunk in the
+ * local quota while the bulk store kept an older copy of the same key, which is
+ * exactly the ceiling the move exists to remove.
+ */
+function routesBulkToIndexedDb(storage: LearningStorage): boolean {
+  return (storage as { bulk?: 'indexeddb' | null }).bulk === 'indexeddb';
+}
+
 function browserStorage(): SyncStorage | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -1527,7 +1539,12 @@ async function persist(
   expected: RootExpectation | undefined,
   self: string
 ): Promise<LearningSaveResult> {
-  const synchronous = persistMonolithSynchronously(state, expected, self);
+  // The synchronous path is for a single-store library. A library that has moved
+  // its chunks to IndexedDB goes through the split store below, which owns the
+  // routing and removes the local copy once the bulk write lands.
+  const synchronous = routesBulkToIndexedDb(storage)
+    ? null
+    : persistMonolithSynchronously(state, expected, self);
   if (synchronous) return synchronous;
   let rootBytes = 0;
   let mode: 'root' | 'chunked' = 'root';
@@ -1702,13 +1719,25 @@ export type SaveOptions = {
  * serialising to measure the bytes would repeat the cost being avoided.
  */
 export const SAVE_PAUSE_AFTER_FAILURES = 3;
+/**
+ * How long a paused tab waits before probing storage again.
+ *
+ * The pause exists to stop serialising a doomed payload on every answer. It must
+ * not last for the life of the tab: a learner who frees space, closes another
+ * site or reconnects deserves a save without reloading — and a reload discards
+ * the answers the notice promised to keep. After this window one save probes
+ * storage; a failure re-arms the pause, a success resumes normal saving.
+ */
+export const SAVE_PAUSE_RETRY_MS = 30_000;
 let consecutiveSaveFailures = 0;
 let lastFailedRecords = 0;
+let lastFailureAt = 0;
 
 /** Test seam and the explicit-retry hook. */
 export function resetLearningSaveBackoff(): void {
   consecutiveSaveFailures = 0;
   lastFailedRecords = 0;
+  lastFailureAt = 0;
 }
 
 function recordCount(state: AppState): number {
@@ -1742,7 +1771,8 @@ export function saveLearningStateToStorage(
   if (
     !options.force &&
     consecutiveSaveFailures >= SAVE_PAUSE_AFTER_FAILURES &&
-    records >= lastFailedRecords
+    records >= lastFailedRecords &&
+    Date.now() - lastFailureAt < SAVE_PAUSE_RETRY_MS
   ) {
     return Promise.resolve(pausedResult());
   }
@@ -1752,9 +1782,11 @@ export function saveLearningStateToStorage(
     if (result.ok) {
       consecutiveSaveFailures = 0;
       lastFailedRecords = 0;
+      lastFailureAt = 0;
     } else if (!result.conflict) {
       consecutiveSaveFailures += 1;
       lastFailedRecords = records;
+      lastFailureAt = Date.now();
     }
     return result;
   };

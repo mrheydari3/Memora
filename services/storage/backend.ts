@@ -80,7 +80,16 @@ export type MoveInput = {
 export async function moveLibrary(input: MoveInput): Promise<MoveResult> {
   const { from, to } = input;
   const marker = await to.getItem(BACKEND_MARKER_KEY);
-  if (marker !== null) return { status: 'skipped', reason: 'already-moved' };
+  const alreadyMoved = marker !== null;
+  // A moved library can still gain local chunks later: an answer path that
+  // writes synchronously through localStorage does not know about the split.
+  // When the caller names keys that are still local, copy them anyway and let it
+  // remove the local copies. Chunk keys are content-addressed, so repeating the
+  // copy cannot duplicate anything, and the digest check below is what proves it
+  // before anything is removed.
+  if (alreadyMoved && (input.keys?.length ?? 0) === 0) {
+    return { status: 'skipped', reason: 'already-moved' };
+  }
 
   let keys: string[];
   try {
@@ -148,7 +157,9 @@ export async function moveLibrary(input: MoveInput): Promise<MoveResult> {
     if (!keys.every((key) => writtenKeys.has(key))) throw new Error('The copy is missing keys.');
     if (sourceDigest !== targetDigest) throw new Error('The copy does not match the library it came from.');
     await input.verify(to);
-    if (input.mark !== false) {
+    // A drain after the move must not rewrite the marker: it records the move
+    // that happened, not the last chunk this boot happened to copy.
+    if (!alreadyMoved && input.mark !== false) {
       await to.setItem(
         BACKEND_MARKER_KEY,
         JSON.stringify({

@@ -8,6 +8,7 @@ import {
   V4_ROOT_TEMP_KEY,
   hydrateLearningState,
   resetLearningSaveBackoff,
+  SAVE_PAUSE_RETRY_MS,
   saveLearningStateToStorage,
   trimStaleProgress,
   type LearningStorage,
@@ -457,6 +458,68 @@ test('D-1.8 repeated storage failures stop attempting the full serialisation', a
   await saveLearningStateToStorage(stateWith(1, 1), counted);
   assert.ok(attempts > attemptsAtPause, 'a smaller state resumes trying');
   resetLearningSaveBackoff();
+});
+
+test('a library moved to IndexedDB never writes its chunks into the local quota', async () => {
+  const storage = memoryStorage();
+  const withBulk = { ...storage, bulk: 'indexeddb' as const };
+  const syncMap = new Map<string, string>();
+  const syncStorage = {
+    getItem: (key: string) => syncMap.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      syncMap.set(key, value);
+    },
+    removeItem: (key: string) => {
+      syncMap.delete(key);
+    },
+  };
+  const previousWindow = (globalThis as { window?: unknown }).window;
+  (globalThis as { window?: unknown }).window = { localStorage: syncStorage };
+  try {
+    // Large enough to be chunked, which is the shape that used to overflow the
+    // 5 MiB local quota after the library had already moved off localStorage.
+    const result = await saveLearningStateToStorage(stateWith(2500, 2500), withBulk);
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.mode, 'chunked');
+    const isChunk = (key: string) =>
+      key.startsWith(V4_PROGRESS_PREFIX) || key.startsWith(V4_CHUNK_PREFIX);
+    const localChunks = [...syncMap.keys()].filter(isChunk);
+    assert.deepEqual(localChunks, [], 'the synchronous localStorage shortcut must not run');
+    assert.ok([...storage.map.keys()].some(isChunk), 'the split store received the chunks');
+  } finally {
+    (globalThis as { window?: unknown }).window = previousWindow;
+    resetLearningSaveBackoff();
+  }
+});
+
+test('D-1.8b the pause probes storage again after the recovery window', async () => {
+  resetLearningSaveBackoff();
+  const storage = memoryStorage({}, { failRootWrites: true });
+  const state = stateWith(30, 30);
+
+  for (let index = 0; index < 3; index += 1) {
+    const result = await saveLearningStateToStorage(state, storage);
+    assert.equal(result.ok, false);
+  }
+  const paused = await saveLearningStateToStorage(state, storage);
+  assert.equal(paused.ok, false);
+  if (!paused.ok) assert.equal(paused.error.stage, 'backoff');
+
+  const realNow = Date.now;
+  try {
+    // The learner freed space (or the browser did). Waiting out the window is
+    // enough: no reload and no lost answers.
+    Date.now = () => realNow() + SAVE_PAUSE_RETRY_MS + 1;
+    const retried = await saveLearningStateToStorage(state, storage);
+    assert.equal(retried.ok, false, 'the probe still reports the real failure');
+    if (!retried.ok) {
+      assert.notEqual(retried.error.stage, 'backoff', 'the window re-enables a real attempt');
+    }
+  } finally {
+    Date.now = realNow;
+    resetLearningSaveBackoff();
+  }
 });
 
 test('a chunked answer save is also durable before the next render', async () => {
