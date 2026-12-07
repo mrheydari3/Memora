@@ -108,7 +108,11 @@ test('the drawing cannot move: no animation runtime, timer, ref or subscription'
   }
   // It is decoration, so it must stay out of the accessible tree.
   assert.ok(icons.includes('aria-hidden'), 'the glyph is hidden from assistive tech');
-  assert.ok(icons.includes('accessible={false}'), 'the glyph is not its own accessible node');
+  assert.ok(icons.includes('focusable={false}'), 'the glyph cannot take focus on web');
+  assert.ok(
+    !/\baccessible=\{false\}/.test(icons),
+    'no `accessible` prop: it reaches the DOM as an attribute and trips a React warning'
+  );
 });
 
 test('the animated mode has no reachable path, file or preference left', () => {

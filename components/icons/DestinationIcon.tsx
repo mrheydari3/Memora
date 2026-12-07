@@ -94,8 +94,12 @@ export function DestinationIcon({
       height={size}
       viewBox="0 0 24 24"
       stroke={color}
-      accessible={false}
+      // `accessible` would reach the DOM as an attribute here: react-dom rejects
+      // it, and in a development build that warning opens Expo's error overlay.
+      // `aria-hidden` plus `focusable={false}` keeps the glyph out of the
+      // accessible tree on both platforms without that detour.
       aria-hidden
+      focusable={false}
       {...STROKE}
     >
       {GLYPHS[name]}
