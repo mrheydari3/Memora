@@ -291,7 +291,7 @@ export default function SessionScreen() {
       leading={<HeaderIcon icon="close" label="Close session" onPress={closeSession} />}
       actions={
         session.kind === 'review' && session.undo.length > 0 ? (
-                      <HapticPressable
+          <HapticPressable
             intent="review.undo"
             onPress={undo}
             accessibilityRole="button"
