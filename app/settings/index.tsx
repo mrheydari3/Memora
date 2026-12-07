@@ -268,14 +268,18 @@ export default function SettingsScreen() {
                 title="Haptic Feedback"
                 subtitle={
                   HAPTICS_REPAIR_MODE
-                    ? 'In repair — tactile feedback is temporarily paused.'
+                    ? 'In repair — feedback is paused; your preference is kept.'
                     : 'Tactile feedback for navigation, actions and learning interactions.'
                 }
                 trailing={
                   <ToggleSwitch
-                    value={HAPTICS_REPAIR_MODE ? false : settings.hapticsEnabled !== false}
+                    // The stored preference, never a service flag. Repair mode
+                    // suppresses dispatch; it must not take the control away,
+                    // or a build that ships with the flag on leaves the switch
+                    // permanently off and untappable, with no way for the
+                    // learner to turn the feature on.
+                    value={settings.hapticsEnabled !== false}
                     onToggle={(value) => updateSettings({ hapticsEnabled: value })}
-                    disabled={HAPTICS_REPAIR_MODE}
                     accessibilityLabel="Haptic feedback"
                   />
                 }
