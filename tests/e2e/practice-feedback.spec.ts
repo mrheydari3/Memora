@@ -59,6 +59,39 @@ async function layout(page: Page): Promise<Layout> {
   });
 }
 
+/**
+ * The card, settled and on screen.
+ *
+ * Three things move after the card first paints. `react-native-safe-area-context`
+ * applies the insets it read from the probe a frame or two in; the Inter faces
+ * swap in later and re-wrap a line; and the prompt is a word drawn at random, so
+ * on an installed PWA's 602px body a long one ("good morning") makes the card
+ * taller than the body, and the grid starts below the fold. None of that is a
+ * layout defect — the body above the fixed footer scrolls — but a measurement
+ * taken at scroll 0 of a long prompt read as an overlap in CI (option 4 at 686
+ * against a footer at 661) while the same card scrolled into view sat nine
+ * pixels clear. This waits for the fonts, frames until the geometry stops
+ * moving, and measures the list where a learner would have it: on screen.
+ */
+async function settledLayout(page: Page): Promise<Layout> {
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await page.getByTestId('choice-options').scrollIntoViewIfNeeded();
+
+  const nextFrame = () =>
+    page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    );
+
+  let previous = JSON.stringify(await layout(page));
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    await nextFrame();
+    const current = JSON.stringify(await layout(page));
+    if (current === previous) return JSON.parse(current) as Layout;
+    previous = current;
+  }
+  throw new Error('the practice card never settled');
+}
+
 /** The four options must be fully drawn above the fixed footer. */
 function assertNothingCoversTheOptions(measured: Layout, label: string): void {
   expect(measured.radios, `${label}: four options are drawn`).toHaveLength(4);
@@ -146,7 +179,7 @@ test('the outcome is written in the option row and never covers an option', asyn
   await startReverse(page);
 
   // The un-answered card: four numbered options, nothing floating over them.
-  assertNothingCoversTheOptions(await layout(page), 'unanswered');
+  assertNothingCoversTheOptions(await settledLayout(page), 'unanswered');
   await expect(page.getByText('Correct', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Not quite', { exact: true })).toHaveCount(0);
 
@@ -163,7 +196,7 @@ test('the outcome is written in the option row and never covers an option', asyn
   // Nothing repeats the answer above the options any more.
   await expect(page.locator('[data-testid="session-footer"]')).not.toContainText('Correct');
 
-  assertNothingCoversTheOptions(await layout(page), 'answered');
+  assertNothingCoversTheOptions(await settledLayout(page), 'answered');
 
   // An installed PWA supplies safe-area insets; the same card is re-measured
   // with them, because they are exactly what used to squeeze the list.
@@ -171,7 +204,7 @@ test('the outcome is written in the option row and never covers an option', asyn
   await page.reload();
   await expect(page.getByText('Practice session', { exact: true })).toBeVisible();
   await expect(page.getByRole('radio', { name: /— Correct$/ })).toHaveCount(1);
-  assertNothingCoversTheOptions(await layout(page), 'installed PWA insets');
+  assertNothingCoversTheOptions(await settledLayout(page), 'installed PWA insets');
 });
 
 test('a wrong answer keeps its own state and names the correct row', async ({ page }) => {
@@ -188,5 +221,5 @@ test('a wrong answer keeps its own state and names the correct row', async ({ pa
   await expect(page.getByRole('radio', { name: /— Correct$/ })).toHaveCount(1);
   await expect(page.getByRole('radio', { name: /— Correct$/ })).toContainText('Correct');
 
-  assertNothingCoversTheOptions(await layout(page), 'wrong answer');
+  assertNothingCoversTheOptions(await settledLayout(page), 'wrong answer');
 });

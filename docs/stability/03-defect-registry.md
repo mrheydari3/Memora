@@ -12,7 +12,7 @@ Baseline: `3aa7e85` (main). Branch: `fix/global-stability`.
 | P0 — data loss / unusable app | 0 | 0 | 0 | 0 | 0 |
 | P1 — core loop or availability | 5 | 4 | 0 | 0 | 1 |
 | P2 — wrong behaviour, contained | 15 | 0 | 4 | 11 | 0 |
-| P3 — polish / documentation drift | 11 | 0 | 3 | 8 | 0 |
+| P3 — polish / documentation drift | 12 | 0 | 4 | 8 | 0 |
 
 Priorities follow the brief: data integrity and availability first. A P2 that
 touches the truthfulness of stored learning data is called out as such even where
@@ -232,6 +232,7 @@ it is not user-blocking.
 | STAB-026 | `tests/e2e/phase7.spec.ts` | The development-preview service-worker test polled for 10 s after reload; under four workers sharing one Metro server the app's asynchronous unregister had not finished, so the full suite failed 1 of 154 while the spec passed alone. Product was correct. | Poll for 30 s and say why — corrected in stage B — FIXED |
 | STAB-037 | `tests/e2e/phase13.spec.ts`, `tests/e2e/a11y.spec.ts` | Three sweeps did many dev-server page loads inside a single test, so their whole cost sat against the one 90 s per-test budget: the responsive sweep loaded five routes at five widths (25 navigations, 1.1m here) and the 44px and 320px-overflow sweeps loaded all 18 routes each (1.4m on CI, 84–89 s of a 90 s budget). CI failed `e2e (dev server)` on the responsive sweep with `page.goto … Test timeout of 90000ms exceeded` navigating to `/profile`; no assertion failed and no layout was ever reported wrong. | One test per width, and one per route, the shape the axe checks in the same file already use, with an explicit budget where a sweep keeps several loads — corrected in stage B — FIXED |
 | STAB-038 | `tests/e2e/phase7.spec.ts`, `services/offline.ts` | The dev-preview cleanup (`enforceOwnedCacheOnly`, fire-and-forget after `initOfflineLifecycle`) is polled for 30 s after a reload. It outlived that window once in a full four-worker suite run and twice in a doubled-load run, while passing 5/5 serially (3.2 s each), in the full runs before and after, and in CI (6.5 s). A probe of the same sequence saw the unregister 216 ms after document start idle and 1.7–2.8 s under four concurrent loads, so the count is right and the arrival is late under a saturated dev server; which side dominates was not isolated. | Wait on a readiness signal for the cleanup, or have the app await it, instead of a fixed window — not changed in stage B |
+| STAB-039 | `tests/e2e/practice-feedback.spec.ts` | The practice-card overlap check measured the card at scroll 0 the moment it was visible, and three inputs that decide its height were unsettled: the safe-area insets arrive a frame or two after the document starts, the Inter faces swap in later and re-wrap a line, and the prompt is a word drawn at random, so a long one ("good morning") makes the card taller than the scrolling body and puts the grid below the fold. CI's `e2e (production export)` job failed with `option 4 ends (686) above the footer (661)`; reproduced at 1 in 6 and 4 in 16 export runs, and the same card scrolled into view sat nine pixels clear, so the product was correct. | Wait for the fonts, frame until the geometry stops moving, and measure the list scrolled into view, which is where a learner has it — corrected in stage B — FIXED |
 
 ## Not defects, recorded so they are not re-opened
 

@@ -195,6 +195,18 @@ retried or given a global retry. The responsive sweep passed 25 of 25 when
 repeated five times across four workers, and the suite is 192 tests. Registered
 as STAB-037.
 
+The same push then failed the other browser job: `e2e (production export)` reported
+`installed PWA insets: option 4 ends (686) above the footer (661)` in the practice
+card. Nothing in the app had changed — the check measured the card at scroll 0
+before the safe-area insets had been applied, before the Inter faces had swapped
+in, and before it knew whether the randomly drawn prompt would wrap; a long prompt
+makes the card taller than the scrolling body, which is why the fourth option sat
+below the fold. The same card, scrolled into view, sat nine pixels clear, and it
+reproduced at 1 in 6 and 4 in 16 export runs. The check now waits for the fonts,
+frames until the geometry stops moving, and measures the list on screen; the
+assertions themselves are unchanged. 32 of 32 repeats pass against the export and
+12 of 12 against the dev server. Registered as STAB-039.
+
 Not run this stage: `npm run perf` (no before/after numbers were produced, so none
 are claimed), a dependency-vulnerability scan, the full suite on WebKit, a real
 screen reader, and every physical-device check.
