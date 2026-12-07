@@ -540,19 +540,23 @@ export default function SettingsScreen() {
                 where the switch was tapped. The detailed chapters below are still
                 there; this is the line a learner sees without scrolling.
               */}
-              {/* Progress belongs where the tap happened. A finished result is
-                  printed once, in the result chapter below — not here as well. */}
-              {engineStep?.kind === 'running' ? (
+              {engineStep && engineStep.kind !== 'confirm-switch' && engineStep.kind !== 'confirm-return' ? (
                 <View
                   style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 4 }}
                   testID="engine-status"
                 >
-                  <AppText variant="bodySm">Switching the scheduler</AppText>
-                  <AppText variant="bodySm" tone="muted">
-                    {ENGINE_PHASE_TEXT[engineStep.phase]}
+                  <AppText variant="bodySm">
+                    {engineStep.kind === 'running' ? 'Switching the scheduler' : engineStep.title}
                   </AppText>
                   <AppText variant="bodySm" tone="muted">
-                    {`${formatCount(engineCounts.words)} words. Leave this screen open until it finishes.`}
+                    {engineStep.kind === 'running'
+                      ? ENGINE_PHASE_TEXT[engineStep.phase]
+                      : engineStep.lines[0]}
+                  </AppText>
+                  <AppText variant="bodySm" tone="muted">
+                    {engineStep.kind === 'running'
+                      ? `${formatCount(engineCounts.words)} words. Leave this screen open until it finishes.`
+                      : engineStep.lines.slice(1).join(' ')}
                   </AppText>
                 </View>
               ) : null}
@@ -580,11 +584,7 @@ export default function SettingsScreen() {
                 <SettingsLine
                   icon="auto-awesome"
                   title="Switch to the new scheduler"
-                  subtitle={
-                    learning.engineOptOut
-                      ? 'You chose the previous scheduler on this device; launch keeps that choice until you switch back'
-                      : 'Rebuild every word from the answers on this device; your words, reviews and due dates stay the same'
-                  }
+                  subtitle="FSRS-7 is the default; Memora tried at launch and can try again — same words, same due dates"
                   onPress={() => setEngineStep({ kind: 'confirm-switch' })}
                   last
                 />
