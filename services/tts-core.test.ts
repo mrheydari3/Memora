@@ -141,3 +141,36 @@ test('the front-only preference speaks only the front', async () => {
   assert.equal(result.ok, true);
   assert.deepEqual(fake.spoken, ['word']);
 });
+
+test('a warmed catalogue starts the first request in the caller\'s turn', async () => {
+  // iOS only starts an utterance that exists inside the tap that asked for it.
+  // Once the voices are in hand, `speak()` must reach the engine without
+  // yielding — this is the property the phone was missing.
+  const spoken: string[] = [];
+  let catalogue: TtsVoice[] = [];
+  const fake: TtsAdapter = {
+    getVoicesSync: () => catalogue,
+    getVoices: async () => {
+      catalogue = [EN];
+      return catalogue;
+    },
+    speak: (text, options) => {
+      spoken.push(text);
+      options.onDone();
+    },
+    stop: () => {},
+  };
+  const controller = createTtsController({
+    adapter: fake,
+    getSettings: () => ({ ttsEnabled: true }),
+  });
+
+  controller.prime();
+  // Let the primed read land, as it does while the screen mounts.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  const pending = controller.speak({ text: 'Hello', language: 'en-US' });
+  assert.deepEqual(spoken, ['Hello'], 'the utterance exists before the call yields');
+  const result = await pending;
+  assert.equal(result.ok, true);
+});

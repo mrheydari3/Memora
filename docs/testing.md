@@ -58,7 +58,8 @@ The ones that protect this release:
 | `services/engines/curriculum.test.ts` | 6,080 words, 508 lessons, 130 units, unique ids, valid lesson/unit links |
 | `services/engines/insights.test.ts` | overview, level progress, forecast and derived values |
 | `services/engines/stats.test.ts` | local calendar-day streaks across DST and time zones, protected-day bridging, review-only totals/activity/achievements, overdue-inclusive forecast |
-| `services/tts-core.test.ts` | mute gating, installed-voice matching, missing Persian voice, cancellation, async/sync speech failure, whole-card order |
+| `services/tts-core.test.ts` | mute gating, installed-voice matching, missing Persian voice, cancellation, async/sync speech failure, whole-card order, synchronous start from a warmed catalogue |
+| `services/tts-web.test.ts` | browser engine: same-turn speech, catalogue waited for on `voiceschanged`, resume before speaking, cancel only when queued, interruption vs error, blank text, mute |
 | `services/sfx.test.ts` | refused play/seek and released-player safety for answer cues |
 | `services/offline-core.test.ts` | build-namespaced cache names, iOS Safari detection, standalone display, honest install modes, preview/unsupported classification |
 | `scripts/service-worker-build.test.mjs` | worker stamping, placeholders removed, cache version changes with any build file, repeatable output and untouched template |
@@ -131,6 +132,7 @@ Config:
 | `phase4.spec.ts` | 1 | day-level review allowance: 8 offered, 8 served, then the 20/20 limit panel |
 | `phase5.spec.ts` | 2 | 16 overdue plus 8 due today reads 24 on Home, Review and the Today forecast; lesson answers earn no scheduled-review figures |
 | `phase6.spec.ts` | 7 | v4 Settings ledger, persisted sound/TTS/whole-card/autoplay switches, Persian fallback, mute, autoplay-off silence, answer sounds and visible async failure |
+| `tts-iphone.spec.ts` | 4 | speech on an iPhone: the utterance is issued inside the tap, a paused engine is resumed first, the settings preview reads front then back, and a muted profile still says nothing — under a modelled WebKit speech engine |
 | `phase7.spec.ts` | 1 | a Metro preview removes a stale service worker and leaves no owned cache behind |
 | `phase8.spec.ts` | 15 | 22-route axe/44px at 390 and 1440, 320/200% first-paint text, history and cold deep links, sheet focus/Escape/restore, RTL isolation, reduced motion, safe-area meta and landscape, corrupt root, empty states and keyboard rings |
 | `phase9.spec.ts` | 1 | 1,000-word / 2,000-review history renders without rewriting it |

@@ -6,6 +6,21 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## Unreleased
+
+### Fixed
+
+- **Text-to-Speech speaks on an iPhone.** The switch was on and the phone was
+  silent because the utterance was created a task after the tap: the request
+  first waited for the voice catalogue (and, on the web, for `expo-speech`'s own
+  asynchronous voice lookup). iOS only starts the first utterance inside the tap
+  that asked for it and drops a later one with no sound and no error. The web
+  path now drives `window.speechSynthesis` directly (`services/tts-web.ts`): it
+  speaks synchronously from the press, resumes an engine that iOS left paused
+  after backgrounding, cancels only when something is queued, and reads the
+  voice catalogue on mount so the first tap does not have to wait for it. The
+  mute-by-default preference is unchanged.
+
 ## 4.0.0 — 5 December 2026
 
 Memora 4.0 is the vocabulary-course release. The deck/folder library, deck
