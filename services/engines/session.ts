@@ -41,6 +41,7 @@ import type {
   AppState,
   LevelCode,
   Memory,
+  MemoryState,
   PracticeMode,
   Rating,
   SessionResult,
@@ -191,9 +192,16 @@ export function reviewPlan(state: AppState, now: Date = new Date()): ReviewPlan 
   const queue = reviewQueue(state, now);
   const limit = Math.max(1, state.prefs.dailyReviewLimit);
   const today = localDateKey(now);
-  const used = state.reviews.filter(
-    (review) => review.source === 'review' && localDateKey(review.at) === today
-  ).length;
+  const used = state.reviews.filter((review) => {
+    if (review.source !== 'review' || localDateKey(review.at) !== today) return false;
+    // A card in Learning or Relearning is repeating an FSRS step, not being
+    // reviewed on its schedule. Those steps are exempt from the day's review
+    // allowance (the rule `data/session.ts` states for deck queues); otherwise a
+    // fresh lesson can spend the whole limit on two-minute steps and leave a
+    // due card unreachable until tomorrow. Rows written before `stateBefore`
+    // existed cannot be classified, so they keep counting.
+    return review.stateBefore === undefined || review.stateBefore === 'Review';
+  }).length;
   const allowance = Math.max(0, limit - used);
   const sessionSize = Math.min(queue.length, allowance);
   const overdue = queue.filter((wordId) => isOverdue(state.memory[wordId], now)).length;
@@ -403,6 +411,11 @@ function recordAnswer(
   };
 }
 
+/** The state a word is in before this rating, for the allowance rule. */
+function stateBeforeOf(memory: Memory | undefined, now: Date): MemoryState {
+  return sanitizeMemory(memory ?? emptyMemory(now), now).state;
+}
+
 function withAnswer(
   state: AppState,
   answers: Answer[],
@@ -574,6 +587,7 @@ export function attemptAnswer(
   const correct = resolved.correct;
   const chosen = resolved.chosen;
   const expected = resolved.expected;
+  const stateBefore = stateBeforeOf(state.memory[step.wordId], now);
   const rating = (correct ? 3 : 1) as Rating;
   // A lesson answer writes the review row it always wrote; a practice answer
   // writes only the ledger row. Both carry one id, which is what lets the audit
@@ -590,6 +604,7 @@ export function attemptAnswer(
             rating,
             correct,
             source: 'lesson' as const,
+            stateBefore,
           },
         ]
       : state.reviews;
@@ -744,6 +759,7 @@ export function attemptMatch(
     // pair: the ledger counts matched pairs, not rounds.
     const reviewId = scored ? eventId('review', now) : null;
     const rating = (result.correct ? 3 : 1) as Rating;
+    const stateBefore = stateBeforeOf(state.memory[result.wordId], now);
     if (reviewId !== null) {
       reviews = [
         ...reviews,
@@ -754,6 +770,7 @@ export function attemptMatch(
           rating,
           correct: result.correct,
           source: 'lesson',
+          stateBefore,
         },
       ];
     }
@@ -862,6 +879,7 @@ export function attemptRating(
       rating,
       correct,
       source: 'review' as const,
+      stateBefore: stateBeforeOf(before, now),
     },
   ];
   const next: AppState = {

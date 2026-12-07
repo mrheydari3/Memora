@@ -216,7 +216,13 @@ function isReview(value: unknown): value is ReviewEvent {
     isIso(value.at) &&
     isRating(value.rating) &&
     isBool(value.correct) &&
-    (value.source === 'lesson' || value.source === 'review')
+    (value.source === 'lesson' || value.source === 'review') &&
+    // Optional: rows written before the field existed have no pre-review state.
+    (value.stateBefore === undefined ||
+      value.stateBefore === 'New' ||
+      value.stateBefore === 'Learning' ||
+      value.stateBefore === 'Review' ||
+      value.stateBefore === 'Relearning')
   );
 }
 

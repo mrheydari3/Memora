@@ -20,7 +20,7 @@ import {
   submitMatchRound,
   undoLastReview,
 } from './session';
-import type { ActiveSession, AppState, Prefs, Step } from './types';
+import type { ActiveSession, AppState, Memory, Prefs, Step } from './types';
 import { localDateKey } from './format';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
@@ -469,6 +469,77 @@ test('the daily review limit is a day-level allowance across sessions', () => {
   assert.equal(second.allowance, 0);
   assert.equal(second.sessionSize, 0);
   assert.equal(buildReviewSession(afterFirstSession, NOW), null);
+});
+
+test('learning steps do not consume the daily review allowance', () => {
+  const wordId = 'en-a1-0001';
+  const learning: Memory = {
+    ...dueMemory(new Date(NOW.getTime() - DAY)),
+    state: 'Learning',
+    due: new Date(NOW.getTime() - 60_000).toISOString(),
+    stability: 0.4,
+    difficulty: 5,
+  };
+  const rows = (stateBefore?: 'Learning' | 'Review') =>
+    Array.from({ length: 20 }, (_, index) => ({
+      id: `step-${index}`,
+      wordId,
+      at: new Date(NOW.getTime() - index * 1000).toISOString(),
+      rating: 3 as const,
+      correct: true,
+      source: 'review' as const,
+      ...(stateBefore ? { stateBefore } : {}),
+    }));
+
+  // Twenty scheduled reviews today: the allowance is spent, so a Review card
+  // waits until tomorrow — that is the limit working.
+  const blocked = state({
+    prefs: { ...PREFS, dailyReviewLimit: 20 },
+    memory: { [wordId]: learning },
+    reviews: rows('Review'),
+  });
+  assert.equal(reviewPlan(blocked, NOW).used, 20);
+  assert.equal(reviewPlan(blocked, NOW).sessionSize, 0);
+
+  // Rows written before the pre-review state existed cannot be classified, so
+  // they keep counting: no library loses reviews it already had.
+  const legacy = state({
+    prefs: { ...PREFS, dailyReviewLimit: 20 },
+    memory: { [wordId]: learning },
+    reviews: rows(),
+  });
+  assert.equal(reviewPlan(legacy, NOW).used, 20);
+
+  // A card repeating a Learning step is honouring its 1m/10m schedule. It must
+  // stay reachable after the scheduled-review allowance is spent.
+  const exempt = state({
+    prefs: { ...PREFS, dailyReviewLimit: 20 },
+    memory: { [wordId]: learning },
+    reviews: rows('Learning'),
+  });
+  const plan = reviewPlan(exempt, NOW);
+  assert.equal(plan.used, 0);
+  assert.equal(plan.allowance, 20);
+  assert.equal(plan.sessionSize, 1);
+  const built = buildReviewSession(exempt, NOW);
+  assert.ok(built);
+  assert.equal(built.steps.length, 1);
+});
+
+test('a rating records the state it replaced', () => {
+  const wordId = 'en-a1-0001';
+  const memory = {
+    [wordId]: {
+      ...dueMemory(new Date(NOW.getTime() - DAY)),
+      state: 'Review' as const,
+    },
+  };
+  const started = state({ memory });
+  const session = buildReviewSession(started, NOW);
+  assert.ok(session);
+  const after = rateReview({ ...started, session: { ...session, revealed: true } }, 3, NOW);
+  assert.equal(after.reviews.length, 1);
+  assert.equal(after.reviews[0].stateBefore, 'Review');
 });
 
 test('practice over unseen words changes exposure but not introduction or FSRS state', () => {
