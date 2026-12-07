@@ -178,7 +178,7 @@ test('navigation: v4 tabs, deep links and the legacy /library redirect', async (
   );
 });
 
-test('practice: a mode starts a real session and pausing returns Home with Resume', async ({
+test('practice: a mode starts a real session and the X ends it without leaving it active', async ({
   page,
 }) => {
   await seedV4(page);
@@ -189,16 +189,16 @@ test('practice: a mode starts a real session and pausing returns Home with Resum
   await expect(page.getByText('Practice session', { exact: true })).toBeVisible();
   await expect(page.getByText('Practice never changes your review schedule.', { exact: true })).toBeVisible();
 
+  // A closed practice run is not left behind as an active session: it owns no
+  // progress, and keeping it alive is what made Review look dead.
   await page.getByRole('button', { name: 'Close session' }).click();
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole('button', { name: 'Resume session' })).toBeVisible();
-  await page.getByRole('button', { name: 'Resume session' }).click();
-  await expect(page).toHaveURL(/\/session$/);
+  await expect(page.getByRole('button', { name: 'Resume session' })).toHaveCount(0);
 
   const root = await readRoot<{ learning: { session: { kind: string; mode: string } | null } }>(
     page
   );
-  expect(root.learning.session).toMatchObject({ kind: 'practice', mode: 'quick' });
+  expect(root.learning.session).toBeNull();
 });
 
 test('dictionary: search, open a word, save it, and keep the bookmark after reload', async ({

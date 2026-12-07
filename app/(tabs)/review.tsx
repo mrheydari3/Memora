@@ -37,6 +37,7 @@ export default function ReviewScreen() {
   const startReview = useLearningStore((store) => store.startReview);
   const discard = useLearningStore((store) => store.discard);
   const [conflict, setConflict] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loaded) void load();
@@ -52,13 +53,35 @@ export default function ReviewScreen() {
     .map((id) => getWord(id))
     .filter((word): word is NonNullable<typeof word> => Boolean(word));
 
+  /**
+   * Never a dead tap: the press either opens the review or says why not.
+   *
+   * A practice run left behind by an older build (or by another tab) used to
+   * swallow it silently, because `startReview` refuses while any session is
+   * "active". Practice never writes the schedule, so it is retired here instead
+   * of blocking; a lesson or a review keeps its progress and asks first.
+   */
   const launch = () => {
-    if (startReview()) pushOnce(router, '/session');
+    if (startReview()) {
+      setNotice(null);
+      pushOnce(router, '/session');
+      return;
+    }
+    setNotice('Nothing is due right now, so there is no review to start.');
   };
 
   const begin = () => {
-    if (state.session) setConflict(true);
-    else launch();
+    const active = state.session;
+    if (active && active.kind === 'practice') {
+      discard();
+      launch();
+      return;
+    }
+    if (active) {
+      setConflict(true);
+      return;
+    }
+    launch();
   };
 
   const resolveConflict = (action: SessionConflictAction) => {
@@ -124,6 +147,11 @@ export default function ReviewScreen() {
                 <Tag>{view.streak} day streak</Tag>
               </View>
               <Button label={`Review ${count(ready)} ${ready === 1 ? 'word' : 'words'}`} onPress={begin} />
+              {notice ? (
+                <AppText variant="bodySm" tone="warning" accessibilityRole="alert">
+                  {notice}
+                </AppText>
+              ) : null}
             </>
           ) : due > 0 ? (
             <EmptyPanel
