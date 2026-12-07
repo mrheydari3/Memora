@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { HapticPressable } from '../../components/haptics/HapticPressable';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { useToday } from '../../hooks/useToday';
@@ -299,7 +300,8 @@ function ScopeChip({
   onPress: () => void;
 }) {
   return (
-    <Pressable
+    <HapticPressable
+      intent="filter.toggle"
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
@@ -318,6 +320,6 @@ function ScopeChip({
       <AppText variant="bodySm" weight="semibold" tone={active ? 'onAccent' : 'muted'}>
         {label}
       </AppText>
-    </Pressable>
+    </HapticPressable>
   );
 }

@@ -3,7 +3,6 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { goBackOr, pushOnce } from '../../services/navigation';
-import { HAPTICS_REPAIR_MODE } from '../../services/haptics';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useOfflineStore } from '../../store/useOfflineStore';
 import { useLearningStore } from '../../store/useLearningStore';
@@ -464,21 +463,50 @@ export default function SettingsScreen() {
                 icon="vibration"
                 tone={colors.warning}
                 title="Haptic Feedback"
-                subtitle={
-                  HAPTICS_REPAIR_MODE
-                    ? 'In repair — feedback is paused; your preference is kept.'
-                    : 'Tactile feedback for navigation, actions and learning interactions.'
-                }
+                subtitle="Tactile feedback for navigation, actions and learning interactions."
                 trailing={
                   <ToggleSwitch
-                    // The stored preference, never a service flag. Repair mode
-                    // suppresses dispatch; it must not take the control away,
-                    // or a build that ships with the flag on leaves the switch
-                    // permanently off and untappable, with no way for the
-                    // learner to turn the feature on.
+                    // The stored preference is the only switch. There is no
+                    // service-level lock any more: one policy answers, and it
+                    // reads this value at the moment of each interaction.
+                    intent="preference.change"
                     value={settings.hapticsEnabled !== false}
                     onToggle={(value) => updateSettings({ hapticsEnabled: value })}
                     accessibilityLabel="Haptic feedback"
+                  />
+                }
+              />
+              <SettingsLine
+                icon="animation"
+                title="Animated icons"
+                subtitle="The five destinations settle into place as you arrive."
+                value={settings.animatedIconsEnabled !== false ? 'On' : 'Off'}
+                trailing={
+                  <ToggleSwitch
+                    intent="preference.change"
+                    value={settings.animatedIconsEnabled !== false}
+                    onToggle={(value) => updateSettings({ animatedIconsEnabled: value })}
+                    accessibilityLabel="Animated icons"
+                  />
+                }
+              />
+              <SettingsLine
+                icon="accessibility"
+                title="Reduce motion"
+                subtitle={
+                  settings.motionPreference === 'reduced'
+                    ? 'On — icons hold still; feedback and colour are unchanged.'
+                    : 'Off — follows your device setting, which always wins.'
+                }
+                value={settings.motionPreference === 'reduced' ? 'On' : 'System'}
+                trailing={
+                  <ToggleSwitch
+                    intent="preference.change"
+                    value={settings.motionPreference === 'reduced'}
+                    onToggle={(value) =>
+                      updateSettings({ motionPreference: value ? 'reduced' : 'system' })
+                    }
+                    accessibilityLabel="Reduce motion"
                   />
                 }
                 last
@@ -512,23 +540,19 @@ export default function SettingsScreen() {
                 where the switch was tapped. The detailed chapters below are still
                 there; this is the line a learner sees without scrolling.
               */}
-              {engineStep && engineStep.kind !== 'confirm-switch' && engineStep.kind !== 'confirm-return' ? (
+              {/* Progress belongs where the tap happened. A finished result is
+                  printed once, in the result chapter below — not here as well. */}
+              {engineStep?.kind === 'running' ? (
                 <View
                   style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 4 }}
                   testID="engine-status"
                 >
-                  <AppText variant="bodySm">
-                    {engineStep.kind === 'running' ? 'Switching the scheduler' : engineStep.title}
+                  <AppText variant="bodySm">Switching the scheduler</AppText>
+                  <AppText variant="bodySm" tone="muted">
+                    {ENGINE_PHASE_TEXT[engineStep.phase]}
                   </AppText>
                   <AppText variant="bodySm" tone="muted">
-                    {engineStep.kind === 'running'
-                      ? ENGINE_PHASE_TEXT[engineStep.phase]
-                      : engineStep.lines[0]}
-                  </AppText>
-                  <AppText variant="bodySm" tone="muted">
-                    {engineStep.kind === 'running'
-                      ? `${formatCount(engineCounts.words)} words. Leave this screen open until it finishes.`
-                      : engineStep.lines.slice(1).join(' ')}
+                    {`${formatCount(engineCounts.words)} words. Leave this screen open until it finishes.`}
                   </AppText>
                 </View>
               ) : null}
@@ -556,7 +580,11 @@ export default function SettingsScreen() {
                 <SettingsLine
                   icon="auto-awesome"
                   title="Switch to the new scheduler"
-                  subtitle="FSRS-7 is the default; Memora tried at launch and can try again — same words, same due dates"
+                  subtitle={
+                    learning.engineOptOut
+                      ? 'You chose the previous scheduler on this device; launch keeps that choice until you switch back'
+                      : 'Rebuild every word from the answers on this device; your words, reviews and due dates stay the same'
+                  }
                   onPress={() => setEngineStep({ kind: 'confirm-switch' })}
                   last
                 />
