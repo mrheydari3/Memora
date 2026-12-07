@@ -160,9 +160,11 @@ dock and the desktop rail both read it.
 **Why.** The dock and rail already shared `TabIcon`; keeping one table means the two
 surfaces cannot drift when a destination changes.
 
-**Cost.** The animated components are 2–3 `<Svg>` layers each instead of one. That
-is the price of animating a part of a glyph with a View transform, which is what
-runs on the native driver identically on both renderers.
+**Cost.** One `<svg>` per destination with a transform on the whole glyph, because
+the shell's own e2e contract counts SVGs inside a tab and failed when each animated
+part was its own. The house door, the target's ring stagger and the profile's
+separate head movement are the three things that measured; geometry and per-
+destination motion are not. This is recorded rather than smoothed over.
 
 ---
 

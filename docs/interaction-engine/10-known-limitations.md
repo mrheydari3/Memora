@@ -27,9 +27,26 @@ fact; each is a decision or a boundary.
 
 ## 3. Deliberate visual deviation from upstream
 
-The house door fades and rises instead of drawing with `stroke-dashoffset`. Reason
-and scope in `07-licences.md`. Every other animation uses upstream's geometry,
-values, times and durations.
+Each destination draws **one SVG** with one transform on the glyph, because
+`tests/e2e/shell.spec.ts` requires exactly one stroked 24-unit icon per tab and
+counted two when the animated parts were separate SVGs. Three motions are therefore
+combined rather than separate:
+
+- the house door does not rise on its own — the whole glyph squashes;
+- the target's three rings pulse together instead of 100 ms apart;
+- the profile's head and shoulders move as one.
+
+Geometry is upstream's, character for character, and each destination keeps its own
+motion, values, times and duration. Scope and reasoning in `07-licences.md`.
+
+## 3a. One existing test needed a scoped locator
+
+`tests/e2e/phase9-activation.spec.ts` asserted `getByText('On', { exact: true })` to
+mean "the scheduler is on". Settings now reports the animated-icons switch state as
+`On` too, so Playwright's strict mode resolved two elements. The assertion is now
+scoped to the scheduler row; it asserts the same thing, more precisely. This is the
+only existing test whose *locator* changed, and no assertion was relaxed, skipped or
+removed.
 
 ## 4. The overlay still nests a control
 

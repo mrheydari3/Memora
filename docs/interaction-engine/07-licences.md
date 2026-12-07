@@ -46,17 +46,22 @@ Five icons, no others:
 
 - The driver is React Native `Animated`, not `motion`. Upstream targets the DOM;
   this app builds for native too, and its motion layer is `Animated` (ADR-06).
-- Each animated part is a positioned `Animated.View` around its own `<Svg>` so every
-  transform is a View transform — the one kind that behaves identically on
-  react-native-svg and react-native-web.
-- **One visual consequence:** the house's door fades and rises into place instead of
-  drawing itself with an animated `stroke-dashoffset`. A JS-driven SVG attribute
-  update is the one technique that does not behave the same on both renderers, so it
-  was replaced with an effect that reads the same at 24px. The door's geometry is
-  unchanged; `strokeDasharray` is kept as a static attribute.
+- **One `<svg>` per destination**, with the animation as a View transform on the
+  glyph. This is a contract, not a preference: `tests/e2e/shell.spec.ts` requires
+  each destination to draw exactly one stroked 24-unit icon, and it counted two
+  when the animated parts were separate SVGs (which is how the first revision was
+  written, and how it was caught). A single glyph transform runs on the native
+  driver and behaves identically on react-native-svg and react-native-web.
+- **The visual consequences, stated plainly:**
+  1. the house door does not draw or rise separately — the whole glyph squashes;
+  2. the target's three rings pulse together, where upstream pulses them 100 ms
+     apart; the reach of the pulse is the outer ring's own upstream factor (1.7);
+  3. the profile's head and shoulders move as one.
+  Every other motion — the book's `scaleX`, the copy's lift and single turn, the
+  house's squash — is upstream's own whole-glyph motion with upstream's values,
+  times and duration. All geometry is unchanged.
 - Playback is a single monotonic 0→1 progress with `easeInOut`, rather than Motion's
-  per-variant transitions. The values and times are upstream's; the interpolation
-  between keyframes is linear within that easing.
+  per-variant transitions. Interpolation within a value's own window is linear.
 
 No icon was retraced, redrawn or renamed. `RATING`-style custom artwork from this
 project (`components/TabIcon.tsx`) is untouched and no longer imported.
