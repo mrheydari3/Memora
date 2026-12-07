@@ -356,10 +356,7 @@ const motion = {
   fast: 160,
   base: 260,
   slow: 420,
-  flip: 480,
   spring: { speed: 45, bounciness: 0 },
-  /** The bouncy settle the liquid-glass tab lens uses (the HTML spring). */
-  liquidSpring: { speed: 20, bounciness: 9 },
 };
 
 /**

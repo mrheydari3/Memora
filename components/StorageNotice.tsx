@@ -42,6 +42,11 @@ export function StorageNotice() {
   }
   if (notices.length === 0) return null;
 
+  /**
+   * One glyph per notice kind: a full store, a recovery, a merge and an
+   * unavailable store each read differently at a glance. The message stays the
+   * name of the row, so this is a cue beside the words, never its replacement.
+   */
   const iconFor = (notice: Notice) =>
     notice.kind === 'engine'
       ? 'memory'
@@ -51,7 +56,9 @@ export function StorageNotice() {
           ? 'sync'
           : notice.kind === 'repaired'
             ? 'healing'
-            : 'cloud-off';
+            : notice.kind === 'quota'
+              ? 'storage'
+              : 'cloud-off';
 
   return (
     <View

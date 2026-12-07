@@ -1,6 +1,6 @@
 # Licences and attribution
 
-## AnimateIcons
+## AnimateIcons geometry
 
 | Field | Value |
 | --- | --- |
@@ -19,7 +19,7 @@ lines disappear (`tests/ui/icons.test.ts`).
 
 ### What is vendored
 
-Five icons, no others:
+Five glyphs, no others, as static drawings:
 
 | Destination | Upstream component | Upstream file |
 | --- | --- | --- |
@@ -31,45 +31,27 @@ Five icons, no others:
 
 ### What was copied exactly
 
-- Every SVG path, circle and rect, character for character, including the
-  `viewBox="0 0 24 24"`, `strokeWidth="2"`, `strokeLinecap="round"` and
-  `strokeLinejoin="round"` contract.
-- The keyframe values: house scale `[1, .8, 1.06, 1]`, book `scaleX [1, .8, 1.05,
-  1]`, copy `x/y [0, -3, 0]` + `rotate [0, 360]` and the back path's `[0, 3, 0]`,
-  target ring scales `1.7 / 1.22 / 1.08`, profile `y [0, -1.5, .5, 0]` and
-  `scaleY [1, .88, 1.04, 1]`.
-- The normalised times (`[0, .35, .75, 1]`, `[0, .3, .72, 1]`, `[0, .35, .7, 1]`),
-  the durations (700 / 800 / 900 / 700 / 600 ms) and the 100 ms stagger between the
-  three target rings.
+Every SVG path, circle and rect, character for character, including the
+`viewBox="0 0 24 24"` and the `strokeWidth="2"`, `strokeLinecap="round"`,
+`strokeLinejoin="round"` contract. That is all of it: 1.1.0 removed the animation,
+so no keyframe value, normalised time or duration is reproduced here any more.
 
 ### What was adapted, and why
 
-- The driver is React Native `Animated`, not `motion`. Upstream targets the DOM;
-  this app builds for native too, and its motion layer is `Animated` (ADR-06).
-- **One `<svg>` per destination**, with the animation as a View transform on the
-  glyph. This is a contract, not a preference: `tests/e2e/shell.spec.ts` requires
-  each destination to draw exactly one stroked 24-unit icon, and it counted two
-  when the animated parts were separate SVGs (which is how the first revision was
-  written, and how it was caught). A single glyph transform runs on the native
-  driver and behaves identically on react-native-svg and react-native-web.
-- **The visual consequences, stated plainly:**
-  1. the house door does not draw or rise separately — the whole glyph squashes;
-  2. the target's three rings pulse together, where upstream pulses them 100 ms
-     apart; the reach of the pulse is the outer ring's own upstream factor (1.7);
-  3. the profile's head and shoulders move as one.
-  Every other motion — the book's `scaleX`, the copy's lift and single turn, the
-  house's squash — is upstream's own whole-glyph motion with upstream's values,
-  times and duration. All geometry is unchanged.
-- Playback is a single monotonic 0→1 progress with `easeInOut`, rather than Motion's
-  per-variant transitions. Interpolation within a value's own window is linear.
+- **One `<svg>` per destination.** `tests/e2e/shell.spec.ts` requires each tab to
+  draw exactly one stroked 24-unit icon, so the whole glyph is one drawing rather
+  than one element per animated part.
+- **Nothing moves.** The drawings render at their settled state on every surface —
+  dock, rail, session, lab. The motion the upstream project adds is not used, so the
+  MIT notice covers geometry only.
 
-No icon was retraced, redrawn or renamed. `RATING`-style custom artwork from this
-project (`components/TabIcon.tsx`) is untouched and no longer imported.
+No icon was retraced, redrawn or renamed. The removed `components/TabIcon.tsx`
+silhouette set is not used and no longer exists.
 
 ## This project
 
 Memora's own licence is unchanged. No dependency was added to `package.json`: the
 vendored code is source in this repository, not a runtime package. `motion`,
-`react-dom` and the rest of the AnimateIcons catalogue are **not** in the bundle —
-a test asserts that no file under `components/icons/` imports the package, requires
+`react-dom` and the rest of the AnimateIcons catalogue are **not** in the bundle — a
+test asserts that no file under `components/icons/` imports the package, requires
 it, or names a CDN.

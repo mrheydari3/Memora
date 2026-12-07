@@ -1,108 +1,110 @@
 /**
- * DestinationIcon — one destination's icon, wired to the motion channel.
+ * DestinationIcon — the five destinations, drawn once and left still.
  *
- * It owns three things and no others:
+ * Geometry and licence: `@animateicons/react@0.13.0`, `lucide` set, by Avijit Dey
+ * (https://github.com/Avijit07x/animateicons, https://animateicons.in), MIT. The
+ * paths below are upstream's, character for character, and the attribution and
+ * the licence travel with them (`docs/interaction-engine/07-licences.md`).
  *
- *   1. **Registration.** It registers a controller under its own target
- *      (`tab:home`) and removes it on unmount. A `nav.goto` for Review cannot
- *      reach the Home icon, because the channel looks up the target and nothing
- *      else — there is no document-wide listener and no global subscription.
- *   2. **Playback.** One-shot, replayable, cancellable, settling to a stable
- *      drawing. Visibility changes settle instead of leaving a timing running
- *      behind a hidden page.
- *   3. **Permission.** The policy decides whether motion may happen; when it may
- *      not, the same artwork is drawn at its settled state, so reduced motion
- *      changes the movement and never the silhouette.
+ * What changed in Interaction Engine 1.1.0: the animated mode is gone. Every
+ * destination used to register a controller, hold two `Animated.Value`s and run a
+ * one-shot transform on each navigation. On an iPhone in Safari that read as
+ * heavy and laggy, so the glyphs are now drawn at their settled state — same
+ * artwork, same 24-unit grid, same stroke weight, same tint. There is no timer,
+ * no subscription, no context and no second view to move: one `<Svg>` per
+ * destination, exactly as the shell test requires.
  *
- * Accessibility: this renders `aria-hidden` decoration. The tab's own accessible
- * name comes from the pressable that contains it, and the icon adds no focusable
- * node, no role and no announcement.
+ * Accessibility: the drawing is decoration. `aria-hidden` keeps it out of the
+ * accessible name (an SVG title would otherwise be announced on top of the tab's
+ * own label); the pressable that contains it owns the name and the role.
  */
-import { useEffect, useMemo, useRef } from 'react';
-import { Platform } from 'react-native';
-import { useSettingsStore } from '../../store/useSettingsStore';
-import { prefersReducedMotion } from '../../motion';
-import { motionChannel } from '../../services/interaction-runtime';
-import { DESTINATION_ICONS, destinationTarget, type DestinationIconName } from './registry';
-import { IconMotionProvider, type DestinationIconHandle } from './animateicons';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import type { DestinationIconName } from './destinations';
 
-/**
- * True when animated icons may play right now.
- *
- * Both switches are read here rather than inside each icon so that one decision
- * covers the five, and so the OS preference is always the outer bound.
- */
-export function useIconMotionEnabled(): boolean {
-  const stored = useSettingsStore((state) => state.settings.animatedIconsEnabled !== false);
-  const motionPreference = useSettingsStore(
-    (state) => (state.settings.motionPreference === 'reduced' ? 'reduced' : 'system')
-  );
-  // The OS value is read synchronously; a change to it re-renders on the next
-  // navigation, and the policy re-reads it per interaction regardless.
-  const reduced = prefersReducedMotion();
-  return stored && motionPreference !== 'reduced' && !reduced;
-}
+/** Upstream's stroke contract, shared by every icon in the set. */
+const STROKE = {
+  fill: 'none',
+  strokeWidth: 2,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+} as const;
+
+/** Home: a pitched roof over walls, with a door cut into the base. */
+const HomeGlyph = (
+  <>
+    <Path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+    <Path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+  </>
+);
+
+/** Learn: an open book, cover and spine. */
+const LearnGlyph = (
+  <>
+    <Path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z" />
+    <Path d="M12 5v16" />
+  </>
+);
+
+/** Review: two offset cards. */
+const ReviewGlyph = (
+  <>
+    <Path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+    <Rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  </>
+);
+
+/** Practice: three rings around a centre. */
+const PracticeGlyph = (
+  <>
+    <Circle cx="12" cy="12" r="10" />
+    <Circle cx="12" cy="12" r="6" />
+    <Circle cx="12" cy="12" r="2" />
+  </>
+);
+
+/** Profile: one figure, a head above open shoulders. */
+const ProfileGlyph = (
+  <>
+    <Circle cx="12" cy="8" r="5" />
+    <Path d="M20 21a8 8 0 0 0-16 0" />
+  </>
+);
+
+const GLYPHS: Record<DestinationIconName, React.ReactElement> = {
+  home: HomeGlyph,
+  learn: LearnGlyph,
+  review: ReviewGlyph,
+  practice: PracticeGlyph,
+  profile: ProfileGlyph,
+};
 
 export function DestinationIcon({
   name,
   color,
   size = 24,
-  enabled,
 }: {
   name: DestinationIconName;
   /** The caller's tint token; it reaches the strokes, which own no colour. */
   color: string;
   size?: number;
-  /** Override the permission decision (the lab uses this to compare states). */
-  enabled?: boolean;
 }) {
-  const allowed = useIconMotionEnabled();
-  const animate = enabled ?? allowed;
-  const handle = useRef<DestinationIconHandle | null>(null);
-
-  const definition = DESTINATION_ICONS[name];
-  const target = destinationTarget(name);
-
-  // The controller identity is stable for the life of this icon, so a re-render
-  // never re-registers and never loses an in-flight animation.
-  const controller = useMemo(
-    () => ({
-      play: () => handle.current?.startAnimation(),
-      settle: () => handle.current?.stopAnimation(),
-      cancel: () => handle.current?.stopAnimation(),
-    }),
-    []
-  );
-
-  useEffect(() => {
-    const dispose = motionChannel.register(target, controller);
-    return () => {
-      // Settle before disposing: a route change should leave the artwork at its
-      // resting drawing, not frozen mid-squash behind the next screen.
-      controller.settle();
-      dispose();
-    };
-  }, [controller, target]);
-
-  // A hidden page must not animate. Settling is enough: the next play restarts
-  // cleanly because playback always rewinds to 0 first.
-  useEffect(() => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') handle.current?.stopAnimation();
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, []);
-
-  const Icon = definition.component;
-
   return (
-    <IconMotionProvider enabled={animate}>
-      <Icon ref={handle} size={size} color={color} isAnimated={animate} />
-    </IconMotionProvider>
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      stroke={color}
+      // `accessible` would reach the DOM as an attribute here: react-dom rejects
+      // it, and in a development build that warning opens Expo's error overlay.
+      // `aria-hidden` plus `focusable={false}` keeps the glyph out of the
+      // accessible tree on both platforms without that detour.
+      aria-hidden
+      focusable={false}
+      {...STROKE}
+    >
+      {GLYPHS[name]}
+    </Svg>
   );
 }
 
-export { DESTINATION_ICONS, destinationTarget };
 export type { DestinationIconName };

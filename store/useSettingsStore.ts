@@ -25,10 +25,8 @@ export const defaultSettings: Settings = {
   pwaInstalled: false,
   soundEnabled: false,
   hapticsEnabled: true,
-  // Motion is its own preference, and its defaults are additive: a new install
-  // gets moving icons that follow the system's reduced-motion setting. Neither
-  // value can enable or disable the other.
-  animatedIconsEnabled: true,
+  // Motion follows the device setting unless the learner asks this app for less;
+  // the two are independent, and neither can change the haptic preference.
   motionPreference: 'system',
   librarySort: 'manual',
 };

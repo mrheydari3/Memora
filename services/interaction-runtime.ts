@@ -14,19 +14,20 @@
  * player, and nothing else.
  *
  * The coordinator and its channels are singletons so that the diagnostics the lab
- * reads describe the same session the app is running, and so that per-target motion
- * controllers can be registered and disposed without a global event bus.
+ * reads describe the same session the app is running.
+ *
+ * 1.1.0 removed the visual motion channel, and with it the per-target controller
+ * registry the animated destination icons used to fill. Nothing in this module
+ * now draws anything: it delivers a haptic decision and a colour name.
  */
 import { Platform } from 'react-native';
 import { useSettingsStore } from '../store/useSettingsStore';
-import { prefersReducedMotion } from '../motion';
 import { playHaptic } from './haptics';
 import {
   createCoordinator,
   createDedupe,
   createHapticChannel,
   createColourChannel,
-  createMotionChannel,
   detectCapability,
   currentProbe,
   interactionDiagnostics,
@@ -72,28 +73,20 @@ export function resetCapabilityForTests(): void {
  * never sees a stale value.
  */
 export function interactionPreferences(): FeedbackPreferences {
-  let stored: {
-    hapticsEnabled?: boolean;
-    animatedIconsEnabled?: boolean;
-    motionPreference?: 'system' | 'reduced';
-  } = {};
+  let stored: { hapticsEnabled?: boolean } = {};
   try {
     stored = useSettingsStore.getState().settings;
   } catch {
     // A store that is not mounted yet resolves to today's defaults, which is
-    // what an install that predates these fields also resolves to.
+    // what an install that predates the field also resolves to.
   }
-  return normalisePreferences(stored, prefersReducedMotion());
+  return normalisePreferences(stored);
 }
-
-/** The per-target visual channel. Icons register and dispose themselves. */
-export const motionChannel = createMotionChannel();
 
 /** The one coordinator the app dispatches through. */
 export const interactionCoordinator = createCoordinator({
   environment: () => ({ capability: interactionCapability(), preferences: interactionPreferences() }),
   haptic: createHapticChannel({ play: playHaptic }),
-  motion: motionChannel,
   colour: createColourChannel(),
   diagnostics: interactionDiagnostics,
   dedupe: createDedupe(),

@@ -3,7 +3,7 @@ import { useWindowDimensions, View } from 'react-native';
 import { LiquidTabBar } from '../../components/LiquidTabBar';
 import { NavRail } from '../../components/NavRail';
 import { DestinationIcon } from '../../components/icons/DestinationIcon';
-import type { DestinationIconName } from '../../components/icons/registry';
+import type { DestinationIconName } from '../../components/icons/destinations';
 import { colors } from '../../theme/tokens';
 
 type TabDefinition = {
@@ -55,10 +55,10 @@ export default function TabLayout() {
                 title: tab.title,
                 tabBarAccessibilityLabel: tab.title,
                 tabBarIcon: ({ color }) => (
-                  // The authenticated AnimateIcons artwork at 24px. The dock's
-                  // pill and its 44px target are unchanged; the navigator may
-                  // hand back a null tint, so the muted token is the fallback
-                  // rather than no colour.
+                  // One static 24px drawing per destination. The dock's pill and
+                  // its 44px target are unchanged; the navigator may hand back a
+                  // null tint, so the muted token is the fallback rather than no
+                  // colour.
                   <DestinationIcon
                     name={tab.icon}
                     color={typeof color === 'string' ? color : colors.onSurfaceVariant}

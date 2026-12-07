@@ -146,6 +146,7 @@ export default function ProfileScreen() {
           />
           {isNew ? (
             <EmptyPanel
+              icon="insights"
               title="Your record starts with one word"
               body="Finish a short lesson and this page will show your streak, mastery and achievements from real activity."
               action={{

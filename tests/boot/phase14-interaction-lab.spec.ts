@@ -3,8 +3,8 @@
  *
  * The lab is a development tool: it prints internal event records and offers a
  * button that marks a device as verified. The engine itself ships — the events,
- * the policy and the animated icons are production behaviour — so this asserts the
- * bench, not the feature.
+ * the policy is production behaviour — so this asserts the bench, not the feature.
+ * (The animated icon mode was removed in 1.1.0; the icons are static drawings.)
  *
  * Run against `dist/`, like the rest of this suite.
  */

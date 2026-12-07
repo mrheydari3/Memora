@@ -1,8 +1,9 @@
 import { View } from 'react-native';
 import { AppText } from './AppText';
+import { MaterialIcons } from './Icon';
 import { HapticPressable } from './haptics/HapticPressable';
 import type { Rating } from '../services/engines/types';
-import { colors, fills, radii } from '../theme/tokens';
+import { colors, fills, iconSize, radii } from '../theme/tokens';
 
 /**
  * The four rating buttons — Again, Hard, Good, Easy.
@@ -23,6 +24,20 @@ export const RATING_LABELS: Record<Rating, string> = {
   2: 'Hard',
   3: 'Good',
   4: 'Easy',
+};
+
+/**
+ * One glyph per rating, from the set the app already uses.
+ *
+ * They are a second signal, never the only one: the word and the interval are
+ * both still on the tile, and the control's accessible name is built from them.
+ * The glyph is decoration, hidden from assistive tech by `MaterialIcons`.
+ */
+export const RATING_ICONS: Record<Rating, React.ComponentProps<typeof MaterialIcons>['name']> = {
+  1: 'replay',
+  2: 'trending-flat',
+  3: 'check',
+  4: 'bolt',
 };
 
 export type RatingPreview = { rating: Rating; label: string };
@@ -70,9 +85,16 @@ export function RatingButtons({
             <AppText variant="caption" tone="tertiary" numberOfLines={1}>
               {preview?.label ?? ''}
             </AppText>
-            <AppText variant="bodySm" weight="semibold">
-              {RATING_LABELS[value]}
-            </AppText>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <MaterialIcons
+                name={RATING_ICONS[value]}
+                size={iconSize.sm}
+                color={colors.onSurfaceVariant}
+              />
+              <AppText variant="bodySm" weight="semibold">
+                {RATING_LABELS[value]}
+              </AppText>
+            </View>
           </HapticPressable>
         );
       })}

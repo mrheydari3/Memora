@@ -12,12 +12,18 @@
  * channel rather than a boolean, because "off", "not this platform" and "this
  * control is deliberately silent" are different facts and the lab has to be able
  * to tell them apart. A channel is never gated again inside a driver.
+ *
+ * Interaction Engine 1.1.0: there are two channels, not three. The visual motion
+ * channel only ever drove the destination icons, and the animated icon mode is
+ * gone, so the policy no longer decides anything about motion. Screen and tab
+ * motion is owned by `motion/`, which reads the OS preference and the stored
+ * Reduce motion setting directly. Haptics and colour are unchanged.
  */
 import type { ColourRole, InteractionIntent, InteractionPhase } from './contract';
 import { INTERACTION_PRESETS, isOutcomeIntent } from './contract';
 import { ownerFor, type HapticCapability, type HapticOwner } from './capabilities';
 
-export type InteractionChannel = 'haptic' | 'motion' | 'colour';
+export type InteractionChannel = 'haptic' | 'colour';
 
 /** Allowed to act, withheld by policy, or genuinely impossible here. */
 export type ChannelStatus = 'allowed' | 'suppressed' | 'unsupported';
@@ -31,8 +37,6 @@ export type SuppressionReason =
   | 'preference-off'
   | 'intent-silent'
   | 'control-disabled'
-  | 'reduced-motion'
-  | 'icons-disabled'
   | 'unsupported-platform'
   | 'duplicate'
   | 'no-outcome'
@@ -49,20 +53,13 @@ export type ChannelDecision = {
 
 export type ChannelDecisions = {
   haptic: ChannelDecision;
-  motion: ChannelDecision;
   colour: ChannelDecision;
 };
 
-/** Preferences as the policy sees them. All three are independent by design. */
+/** Preferences as the policy sees them. Haptics is the only one it gates. */
 export type FeedbackPreferences = {
   /** The stored haptic preference; absent means enabled (legacy builds). */
   hapticsEnabled: boolean;
-  /** Stored motion preference for animated icons; absent means enabled. */
-  animatedIconsEnabled: boolean;
-  /** `system` follows the OS; `reduced` asks for less motion regardless. */
-  motionPreference: 'system' | 'reduced';
-  /** The OS setting at this instant. Always wins. */
-  osReducedMotion: boolean;
 };
 
 export type PolicyInput = {
@@ -78,9 +75,9 @@ export type PolicyInput = {
 
 /**
  * `owner` answers "which layer is responsible right now". `null` means the
- * channel is not tactile at all (motion, colour); `none` means it is tactile but
- * no layer may act, which is the value that makes a withheld overlay explicit
- * instead of merely absent.
+ * channel is not tactile at all (colour); `none` means it is tactile but no layer
+ * may act, which is the value that makes a withheld overlay explicit instead of
+ * merely absent.
  */
 const ALLOWED = (owner: HapticOwner | null = null): ChannelDecision => ({
   status: 'allowed',
@@ -100,11 +97,6 @@ const UNSUPPORTED = (reason: SuppressionReason): ChannelDecision => ({
   owner: 'none',
 });
 
-/** True when motion must be replaced by its settled end state. */
-export function isReducedMotion(preferences: FeedbackPreferences): boolean {
-  return preferences.osReducedMotion || preferences.motionPreference === 'reduced';
-}
-
 /**
  * Resolve every channel for one interaction.
  *
@@ -115,9 +107,7 @@ export function isReducedMotion(preferences: FeedbackPreferences): boolean {
  *      without feedback" must not get feedback from a lower layer;
  *   3. the haptic preference governs tactile only;
  *   4. capability decides the owner, and an unsupported browser is reported as
- *      unsupported rather than as a suppressed preference;
- *   5. motion has its own two switches, and the OS always wins over the stored
- *      preference.
+ *      unsupported rather than as a suppressed preference.
  *
  * Colour is never gated by a preference: it is information, not decoration. It is
  * only withheld for a disabled control or a silent intent, because a colour that
@@ -131,7 +121,6 @@ export function resolveChannels(input: PolicyInput): ChannelDecisions {
   if (disabled) {
     return {
       haptic: SUPPRESSED('control-disabled', 'none'),
-      motion: SUPPRESSED('control-disabled'),
       colour: SUPPRESSED('control-disabled'),
     };
   }
@@ -139,7 +128,6 @@ export function resolveChannels(input: PolicyInput): ChannelDecisions {
   if (intent === 'none') {
     return {
       haptic: SUPPRESSED('intent-silent', 'none'),
-      motion: SUPPRESSED('intent-silent'),
       colour: SUPPRESSED('intent-silent'),
     };
   }
@@ -156,23 +144,11 @@ export function resolveChannels(input: PolicyInput): ChannelDecisions {
     haptic = ALLOWED(owner);
   }
 
-  // Visual motion: its own preference, then the OS, then whether the recipe exists.
-  let motion: ChannelDecision;
-  if (preset.motion === 'none') {
-    motion = SUPPRESSED('intent-silent');
-  } else if (!preferences.animatedIconsEnabled) {
-    motion = SUPPRESSED('icons-disabled');
-  } else if (isReducedMotion(preferences)) {
-    motion = SUPPRESSED('reduced-motion');
-  } else {
-    motion = ALLOWED();
-  }
-
   // Colour: information. Only a silent intent or a missing role withholds it.
   const colour: ChannelDecision =
     preset.colour === 'none' ? SUPPRESSED('intent-silent') : ALLOWED();
 
-  return { haptic, motion, colour };
+  return { haptic, colour };
 }
 
 /** The colour role an intent asks for, or `none`. */
@@ -187,16 +163,11 @@ export function colourRoleFor(intent: InteractionIntent): ColourRole {
  * so a stored profile written by an older build resolves to today's defaults
  * instead of to `undefined`.
  */
-export function normalisePreferences(stored: {
-  hapticsEnabled?: boolean;
-  animatedIconsEnabled?: boolean;
-  motionPreference?: 'system' | 'reduced';
-} | null | undefined, osReducedMotion: boolean): FeedbackPreferences {
+export function normalisePreferences(
+  stored: { hapticsEnabled?: boolean } | null | undefined
+): FeedbackPreferences {
   return {
     hapticsEnabled: stored?.hapticsEnabled !== false,
-    animatedIconsEnabled: stored?.animatedIconsEnabled !== false,
-    motionPreference: stored?.motionPreference === 'reduced' ? 'reduced' : 'system',
-    osReducedMotion,
   };
 }
 

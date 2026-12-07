@@ -101,9 +101,9 @@ export function HapticPressable({
   ...rest
 }: InteractionPressableProps) {
   // Re-render on a preference flip so the overlay appears or disappears on the
-  // next press rather than on the next reload.
+  // next press rather than on the next reload. This is the only subscription on
+  // the boundary: the layer decision below is per press, not per render.
   const hapticsEnabled = useSettingsStore((state) => state.settings.hapticsEnabled !== false);
-  useHapticSwitchLayer();
 
   // Stable, instance-local, and legal in the contract's closed namespace. A
   // control that repeated itself is deduped; two different controls never are.
@@ -150,8 +150,15 @@ export function HapticPressable({
 
   // The one thing the old component got wrong: the overlay is a consequence of
   // the intent's resolved owner, never of the layer's mere availability.
-  const mountOverlay =
-    Platform.OS === 'web' && hapticsEnabled && !disabled && shouldMountSwitch(intent, disabled);
+  //
+  // Memoised because this runs on every render of every control: resolving the
+  // capability and the policy is a pure function of these three values, and a
+  // screen that re-renders forty rows must not re-resolve them forty times.
+  const mountOverlay = useMemo(
+    () =>
+      Platform.OS === 'web' && hapticsEnabled && !disabled && shouldMountSwitch(intent, disabled),
+    [hapticsEnabled, disabled, intent]
+  );
 
   return (
     <Pressable {...rest} ref={ref} disabled={disabled} onPressIn={handlePressIn} onPress={handlePress}>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Animated, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Edge } from 'react-native-safe-area-context';
@@ -7,7 +8,6 @@ import type {
   NativeSyntheticEvent,
   ScrollViewInstance,
 } from 'react-native';
-import { useIsFocused } from 'expo-router';
 import { useViewportInsets } from '../hooks/useViewportInsets';
 import { heights, motion, spacing, tabBar } from '../theme/tokens';
 import { v3 } from '../theme/v3';
@@ -15,7 +15,7 @@ import { useReveal } from '../motion';
 import { useLaunchReveal } from '../motion/LaunchReveal';
 
 type ScreenProps = {
-  children: React.ReactNode;
+  children: ReactNode;
   /** Safe-area edges to inset. Defaults to the top only; the tab bar handles the bottom. */
   edges?: readonly Edge[];
   className?: string;
@@ -38,9 +38,14 @@ type ScreenProps = {
    */
   contentMaxWidth?: number;
   /**
-   * Fade/rise the body every time the screen takes focus. On by default: every
-   * route then enters with the same motion, including a tab you come back to.
-   * Turn it off for a screen that owns its own entrance (a live session).
+   * The body's one-time entrance fade. On by default, so a route's first paint
+   * settles instead of snapping. Turn it off for a screen that owns its own
+   * entrance (a live session).
+   *
+   * It is a mount animation, not a focus animation: replaying it every time a tab
+   * came back meant a full-screen style write on every navigation, which is the
+   * single heaviest motion on a phone. The tab bar's lens already says where you
+   * arrived; the page does not have to re-enter to say it again.
    */
   animate?: boolean;
   /**
@@ -101,25 +106,14 @@ export function Screen({
   scrollRef,
   onScroll,
 }: ScreenProps) {
-  const focused = useIsFocused();
-  // A pass counter, not the boolean: returning to a tab must replay the entrance.
-  const [pass, setPass] = useState(0);
   // Seed with the standard PageHeader height so the first paint is already
   // below the bar; a custom header corrects this on its first layout.
   const [headerHeight, setHeaderHeight] = useState(header ? heights.pageHeader : 0);
-  const seenFocus = useRef(false);
 
-  useEffect(() => {
-    if (!focused) return;
-    // The first focus is the mount itself, whose reveal already runs.
-    if (!seenFocus.current) {
-      seenFocus.current = true;
-      return;
-    }
-    setPass((value) => value + 1);
-  }, [focused]);
-
-  const reveal = useReveal(pass, { distance: 8, duration: motion.base });
+  // Opacity only, and only on mount. A translate on the whole body layerised the
+  // entire screen and repainted it for the length of the animation; a fade at the
+  // fast step is one style write over an already-painted tree.
+  const reveal = useReveal('screen', { distance: 0, duration: motion.fast });
   const launched = useLaunchReveal();
   const headerReveal = useReveal(launched ? 'screen-header-ready' : 'screen-header-pending', {
     distance: 4,

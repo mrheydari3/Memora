@@ -120,6 +120,7 @@ export default function DictionaryScreen() {
 
         {results.length === 0 ? (
           <EmptyPanel
+            icon={filter === 'saved' ? 'bookmark-border' : 'search-off'}
             title={filter === 'saved' ? 'No saved words yet' : 'No words match'}
             body={
               filter === 'saved'

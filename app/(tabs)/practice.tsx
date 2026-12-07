@@ -269,6 +269,7 @@ export default function PracticeScreen() {
             {recent.map((result) => (
               <Row
                 key={result.id}
+                icon={MODE_ICONS[result.mode]}
                 title={PRACTICE_LABELS[result.mode]?.title ?? result.mode}
                 subtitle={`${result.correct}/${result.total} correct · ${durationLabel(result.durationMs)}`}
                 right={<Tag>{percent(result.correct / Math.max(1, result.total))}</Tag>}

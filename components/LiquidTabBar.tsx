@@ -13,12 +13,7 @@ import { BlurView } from 'expo-blur';
 import { AppText } from './AppText';
 import { colors, glass, iconSize, motion, rims, tabBar } from '../theme/tokens';
 import { v3 } from '../theme/v3';
-import {
-  prefersReducedMotion,
-  springLiquidLayoutTo,
-  springLiquidTo,
-  timingTo,
-} from '../motion';
+import { prefersReducedMotion, springLiquidTo, timingTo } from '../motion';
 import { useRtl } from '../services/direction';
 import { deliverInteraction } from '../services/interaction-runtime';
 import { HapticPressable } from './haptics/HapticPressable';
@@ -281,6 +276,12 @@ export function LiquidTabBar({ state, descriptors, navigateToTab }: LiquidTabBar
 
   // Park the lens on the selected tab, and settle it there whenever that tab
   // moves (a resize, or a label that re-measures wider).
+  //
+  // Only the left edge animates. The width is set outright: a spring on `width`
+  // cannot run on the native driver, so every frame of it forced a layout pass on
+  // the JS thread — on a phone that is the most expensive thing the dock did. The
+  // tab widths are equal in the normal case, so the only thing worth watching
+  // move is the lens travelling sideways, which is a transform.
   useEffect(() => {
     if (!measured || dragging.current) return;
     const slot = slots[state.index];
@@ -292,12 +293,14 @@ export function LiquidTabBar({ state, descriptors, navigateToTab }: LiquidTabBar
     if (!lensReady || prefersReducedMotion()) {
       lensX.setValue(targetX);
       lensW.setValue(targetWidth);
+      lensWidthRef.current = targetWidth;
       setLensReady(true);
       return;
     }
 
     springLiquidTo(lensX, targetX);
-    springLiquidLayoutTo(lensW, targetWidth);
+    lensW.setValue(targetWidth);
+    lensWidthRef.current = targetWidth;
   }, [measured, slots, state.index, lensReady, lensX, lensW]);
 
   // Host handles stay `unknown`: RN 0.88 no longer exports its host element
@@ -344,10 +347,20 @@ export function LiquidTabBar({ state, descriptors, navigateToTab }: LiquidTabBar
       const x = a.x + (b.x - a.x) * t;
       const width = a.width + (b.width - a.width) * t;
       lensX.setValue(x + LENS_INSET);
-      lensW.setValue(Math.max(24, width - LENS_INSET * 2));
+      // The width only changes when two tabs are genuinely different sizes (a
+      // longer label, a measured reflow). Writing the same number back is free;
+      // writing it every frame of a drag would be a layout pass per frame.
+      const nextWidth = Math.max(24, width - LENS_INSET * 2);
+      if (Math.abs(nextWidth - lensWidthRef.current) > 0.5) {
+        lensWidthRef.current = nextWidth;
+        lensW.setValue(nextWidth);
+      }
     },
     [lensW, lensX]
   );
+
+  /** The lens width last written, so a drag does not re-lay-out on every frame. */
+  const lensWidthRef = useRef(0);
 
   /** The tab whose slot contains the touch, falling back to the nearest slot. */
   const tabIndexAtPageX = useCallback((pageX: number) => {

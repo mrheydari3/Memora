@@ -15,15 +15,14 @@ two questions, both dev-only.
 
 1. **Capability** — the detected path (`ios-web-switch`, `android-web-vibration`,
    `native-ios`, `native-android`, `unsupported`) with the sentence that describes
-   it, the three preferences, the OS reduced-motion value, and whether a device has
-   been verified *this session*.
+   it, the haptic preference, and whether a device has been verified *this session*.
 2. **Counters** — accepted interactions, duplicate deliveries, haptics dispatched,
-   haptics system-managed, motion started, colour applied, failures.
+   haptics system-managed, colour applied, failures.
 3. **Live diagnostics** — the last ten records: id, intent, phase, modality, target,
    duration in ms, and each channel's status with its suppression reason.
-4. **Destinations** — the five real icons, driven by the real motion channel through
-   the real `nav.goto` intent. Press one: exactly one icon may move. If two move,
-   the registry is wrong.
+4. **Nothing about icons** — the five destinations are static drawings since 1.1.0,
+   so the bench no longer drives them. There is no channel, no registry and no
+   counter to read; the removal is proved in `tests/ui/icons.test.ts` instead.
 5. **Production controls** — `Button`, `IconButton`, `HeaderIcon`, `ActionButton`,
    `Chip`, `ToggleSwitch`. Not replicas.
 6. **Silent control** — a `HapticPressable` with `intent="none"`. On iOS web it must

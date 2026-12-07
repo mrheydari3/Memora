@@ -74,8 +74,7 @@ compatibility gap (see `10-known-limitations.md`).
 | Surface | Component | Action owner | Haptic owner (before) | Visual feedback | Trigger | Platforms | Dup risk | A11y need | Unified intent | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Haptics preference | `ToggleSwitch` in Settings | `update` | `toggleOn/Off` | knob | release | all | — | name, checked | `preference.change` | migrated |
-| Animated icons preference | `ToggleSwitch` in Settings | `update` | `toggleOn/Off` | knob | release | all | — | name, checked | `preference.change` | **new** |
-| Reduce motion preference | `ToggleSwitch` in Settings | `update` | `toggleOn/Off` | knob | release | all | — | name, checked, value names the OS fallback | `preference.change` | **new** |
+| Reduce motion preference | `ToggleSwitch` in Settings | `update` | `toggleOn/Off` | knob | release | all | — | name, checked, value names the OS fallback | `preference.change` | **new** — drives `motion/`, not the engine |
 | Settings row / link | `v3/SettingsPane` | `pushOnce` | via `IconButton`/`Row` | none | release | all | — | role=link, name | `nav.goto` | migrated |
 | Sound effects | `ToggleSwitch` | `update` | `toggleOn/Off` | knob | release | all | — | name, checked | `setting.toggle` | migrated |
 | Error retry | `app/_layout.tsx` | `retryLoad` | `selection` | Button | release | all | — | `role=main` present | `action.activate` | migrated |

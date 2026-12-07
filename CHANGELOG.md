@@ -8,6 +8,28 @@
 
 ## Unreleased
 
+### Changed
+
+- **The animated icon mode is gone.** Interaction Engine 1.0.0 gave the five
+  destinations a one-shot transform on every navigation. On the owner's iPhone in
+  Safari it read as heavy and laggy, so the mode was removed whole: the vendored
+  animated components, their keyframes and timers, the motion channel that drove
+  them, the `animatedIconsEnabled` preference and its Settings row, the motion
+  counters and the design token only the lens width used. The five drawings are the
+  same silhouette, stroke weight and colour, drawn once and never moved. The
+  Interaction Engine is now **1.1.0**; the app stays **4.0.0**.
+- **What motion remains is lighter.** A screen enters with one short opacity fade on
+  mount instead of a 260 ms full-screen reveal on every focus, list staggering is
+  four 24 ms steps at the fast duration, the tab lens travels as a transform instead
+  of springing its `width`, and the app's own Reduce motion setting now governs the
+  motion layer instead of only the removed icons. Before and after numbers are in
+  `docs/stability/motion-cost.md`.
+- **Icons are used where a person acts or recognises something.** Session controls
+  (reveal, continue, check, undo, close), the four rating tiles, recent practice rows,
+  the review action, every empty state, and the storage/import notices each carry one
+  glyph from the existing MaterialIcons set. No new library, no emoji, no redrawn
+  artwork; every glyph is decoration inside a control whose name is words.
+
 ### Fixed
 
 - **Text-to-Speech speaks on an iPhone.** The switch was on and the phone was

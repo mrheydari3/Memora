@@ -29,8 +29,9 @@ Partial rollback is also available and was designed for: the compatibility layer
 back to the old call shape without reverting the engine.
 
 If a device turns out to be worse after this branch, the fastest safe revert of the
-*behaviour* alone is the stored preference — haptics off and animated icons off both
-work per-install and write nothing else.
+*behaviour* alone is the stored preference — haptics off works per-install and writes
+nothing else. The animated icon mode cannot be re-enabled from storage: it was
+deleted, not flagged, and returning to it means reverting this commit.
 
 ## The device checklist (for your thumb)
 
@@ -39,10 +40,10 @@ from Safari. Each line is a pass/fail you can see or feel, not a code review.
 
 **Dock**
 1. Press the tab you are already on. **No tick.** It must feel like nothing happened.
-2. Press another tab. **One** tick, the destination icon plays once, the lens moves.
+2. Press another tab. **One** tick, the destination icon is drawn still, the lens moves.
 3. Press and drag across the dock, release on a tab. One tick at release, not during.
 4. Press a tab and slide off it before releasing. No tick, no navigation.
-5. Tab between dock items with a hardware keyboard. One tick per stop, icon plays.
+5. Tab between dock items with a hardware keyboard. One tick per stop; no icon moves.
 
 **Learning**
 6. Rate a card. One tick, one tile response, no second pulse.
@@ -54,8 +55,8 @@ from Safari. Each line is a pass/fail you can see or feel, not a code review.
 
 **Silence and disability**
 11. Turn haptics off in Settings. Every control still works; nothing ticks.
-12. Turn animated icons off. The dock icons stop moving; navigation is unaffected.
-13. Set Motion to "reduced". Same, and the icons still draw (progress 1).
+12. Set Motion to "reduced". Screens enter still and the tab lens jumps; nothing blanks.
+13. Nothing in Settings promises an animated icon any more.
 14. Borrow a phone with Reduce Motion on. Follow-system must honour it even though
     the in-app preference says follow-system.
 15. Disable a control (any screen with a disabled primary). It must not tick, not

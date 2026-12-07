@@ -49,11 +49,13 @@ test('every intent has a complete preset', () => {
   for (const intent of INTERACTION_INTENTS) {
     const preset = INTERACTION_PRESETS[intent];
     assert.ok(preset, `${intent} has no preset`);
-    assert.ok(['none', 'press', 'destination', 'outcome', 'overlay'].includes(preset.motion), intent);
     assert.ok(['none', 'neutral', 'accent', 'success', 'warning', 'error'].includes(preset.colour), intent);
     assert.equal(typeof preset.outcome, 'boolean', intent);
     assert.ok(preset.cooldown >= 0, intent);
-    assert.ok([0, 1, 2, 3].includes(preset.priority), intent);
+    // 1.1.0: a preset names a haptic weight and a colour role. A motion recipe or
+    // a motion priority reappearing here would mean the removed icon channel is
+    // growing back, so the shape is pinned to these four fields.
+    assert.deepEqual(Object.keys(preset).sort(), ['colour', 'cooldown', 'haptic', 'outcome'], intent);
   }
   // The registry has no row for an intent that is not in the vocabulary.
   assert.deepEqual(Object.keys(INTERACTION_PRESETS).sort(), [...INTERACTION_INTENTS].sort());
@@ -181,7 +183,6 @@ test('the module set is the one the architecture documents', () => {
     'capabilities.ts',
     'channels/colour.ts',
     'channels/haptic.ts',
-    'channels/motion.ts',
     'contract.ts',
     'coordinator.ts',
     'dedupe.ts',

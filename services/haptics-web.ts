@@ -79,20 +79,14 @@ export function decideSwitchLayer({
   const capability = detectCapability({ platform, probe });
   if (capability !== 'ios-web-switch') return { active: false, reason: 'not-ios-web' };
 
-  // The single authority. Motion preferences are irrelevant to a tactile overlay,
-  // so they are passed at their permissive values; the haptic preference is the
-  // one this question is about.
+  // The single authority. A tactile overlay has one relevant preference; the
+  // policy is asked about that, and about nothing else.
   const decisions = resolveChannels({
     intent: 'action.activate',
     phase: 'accepted',
     disabled: false,
     capability,
-    preferences: {
-      hapticsEnabled,
-      animatedIconsEnabled: true,
-      motionPreference: 'system',
-      osReducedMotion: false,
-    },
+    preferences: { hapticsEnabled },
   });
 
   if (decisions.haptic.status !== 'allowed') return { active: false, reason: 'preference-off' };

@@ -13,7 +13,7 @@ coordinator                 services/interaction/coordinator.ts
         │                   lifecycle · bounded dedupe · refusal · counters
         │
         ├── permission      services/interaction/policy.ts
-        │                   one answer for all three channels
+        │                   one answer for both channels
         ├── capability      services/interaction/capabilities.ts
         │                   ios-web-switch · android-web-vibration · native · unsupported
         └── dedupe          services/interaction/dedupe.ts
@@ -22,7 +22,6 @@ coordinator                 services/interaction/coordinator.ts
 channels                    services/interaction/channels/*
         │
         ├── haptic          switch (system-managed) │ engine (semantic presets) │ none
-        ├── motion          per-target controllers · one-shot · cancel · settle
         └── colour          token names only
         ▼
 platform                    services/haptics.ts (expo-haptics / Vibration API)
@@ -31,8 +30,7 @@ platform                    services/haptics.ts (expo-haptics / Vibration API)
 
 The composition root is `services/interaction-runtime.ts`. It is the only file that
 knows both the engine and the app: it supplies the preference snapshot, the
-capability, the module-level coordinator, the per-target motion channel and the
-diagnostics singleton. The engine below it cannot import upward; a test enforces
+capability, the module-level coordinator and the diagnostics singleton. The engine below it cannot import upward; a test enforces
 that.
 
 ## The direction of dependency
@@ -83,18 +81,17 @@ browser's own control produced whatever the OS chose to do. Calling that
 synthesises a touch, never stacks and never creates a document-level switch. The
 only change is *who decides it may mount* (ADR-03).
 
-## The motion channel
+## There is no motion channel (1.1.0)
 
-Controllers are registered per target and disposed on unmount:
+The visual channel existed for one consumer: the animated destination icons, which
+registered a controller per target and were disposed on unmount. Removing the mode
+removed the registry, the `MotionRecipe` field, both motion counters and the two
+reduced-motion branches in the policy. An intent now names a haptic weight, a colour
+role and a dedupe window.
 
-```ts
-motionChannel.register('tab:home', { play, settle, cancel });
-```
-
-Delivery looks up exactly one key. There is no global press subscription, no
-document listener and no shared event bus, so pressing Home cannot re-render the
-Review icon. `motionChannel.size()` is used by the tests to prove the registry
-returns to zero after unmount.
+Screen and tab motion lives in `motion/` and is owned by the components that render
+it. The engine cannot start, stop or suppress it, and the app does not route a
+navigation through the engine to move a glyph.
 
 ## Bounds, and how each one is proved
 
@@ -103,7 +100,6 @@ returns to zero after unmount.
 | Dedupe entries | 32 (LRU) | 10,000 deliveries through an 8-entry cache stay ≤ 8 |
 | Dedupe lifetime | 5 s TTL | stale entries are pruned and stop suppressing |
 | Diagnostics ring | 50 records | 500 deliveries leave exactly 50, newest first |
-| Motion controllers | one per mounted icon | registry returns to 0 after unmount |
 | Overlays | one per press | the boundary renders at most one child overlay |
 | Colour values | closed token set | the channel returns names; the design gate rejects literals |
 
@@ -115,6 +111,3 @@ returns to zero after unmount.
 - `HapticsEngine` in `services/haptics.ts` — deprecated shim. Its direct callers are
   **zero**; the file remains so that a future un-migrated screen fails softly rather
   than not at all.
-- `components/TabIcon.tsx` — no longer imported by either navigation surface. Kept
-  in the tree, unused and unbundled, for the PR review to delete deliberately rather
-  than have this branch delete a file someone else may be touching.
