@@ -112,7 +112,7 @@ export function Button({
     <View className={className} style={{ maxWidth: '100%', minWidth: 0 }}>
       <Animated.View style={press.style}>
         <HapticPressable
-          haptic="selection"
+          intent="action.activate"
           className="w-full flex-row items-center justify-center rounded-md px-5"
           style={[
             // A minimum, not a fixed height: at 200% text size the label wraps

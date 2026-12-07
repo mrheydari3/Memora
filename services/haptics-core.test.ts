@@ -220,19 +220,31 @@ test('a synchronously throwing driver is swallowed', () => {
   assert.doesNotThrow(() => engine.play('selection'));
 });
 
-test('a menu arrival collapses into the tap that opened it', () => {
+test('the driver no longer hides a duplicate owner with a global gesture window', () => {
+  // This test replaced one that asserted a 60 ms global coalescing rule: any
+  // modal cue within 60 ms of an unrelated cue was swallowed. That rule existed
+  // because two components claimed one gesture — a trigger ticked `modalOpen` and
+  // the sheet's visibility effect ticked it again — and it hid the duplication
+  // instead of removing it.
+  //
+  // Ownership is single now: the trigger emits one intent for the sheet, and a
+  // surface's lifecycle emits no haptic at all. So the engine keeps only its
+  // per-key cooldown, and two genuinely different cues are never silently merged.
   const { driver, calls } = nativeDriver();
   let clock = 0;
   const engine = createHapticsEngine({ driver, now: () => clock });
 
   assert.equal(engine.play('selection'), true, 'the trigger ticks');
   clock = 10;
-  assert.equal(engine.play('modalOpen'), false, 'the arrival would be a double buzz');
-  clock = 61;
-  assert.equal(engine.play('modalOpen'), true, 'a later open gets its own cue');
-  clock = 70;
-  assert.equal(engine.play('modalClose'), false, 'closing right after opening stays quiet');
+  assert.equal(engine.play('modalOpen'), true, 'an arrival that really happened is its own cue');
   assert.deepEqual(calls, ['selection', 'impact:light']);
+
+  // The per-key cooldown still protects the same event from firing twice in one
+  // gesture, which is what a repeat tap looks like at driver level.
+  clock = 20;
+  assert.equal(engine.play('modalOpen'), false, 'the same cue inside its cooldown');
+  clock = 200;
+  assert.equal(engine.play('modalOpen'), true, 'after its cooldown it may be real again');
 });
 
 test('reset clears cooldowns for tests and re-armed flows', () => {

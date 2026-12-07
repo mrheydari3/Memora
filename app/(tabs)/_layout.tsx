@@ -2,13 +2,14 @@ import { Tabs } from 'expo-router';
 import { useWindowDimensions, View } from 'react-native';
 import { LiquidTabBar } from '../../components/LiquidTabBar';
 import { NavRail } from '../../components/NavRail';
-import { TabIcon, type TabIconName } from '../../components/TabIcon';
+import { DestinationIcon } from '../../components/icons/DestinationIcon';
+import type { DestinationIconName } from '../../components/icons/registry';
 import { colors } from '../../theme/tokens';
 
 type TabDefinition = {
   name: string;
   title: string;
-  icon: TabIconName;
+  icon: DestinationIconName;
 };
 
 /**
@@ -54,11 +55,11 @@ export default function TabLayout() {
                 title: tab.title,
                 tabBarAccessibilityLabel: tab.title,
                 tabBarIcon: ({ color }) => (
-                  // Drawn at 24px so the 24-unit grid and its 1.75 stroke render
-                  // at their authored weight; the dock's pill and 44px target
-                  // are unchanged. The navigator may hand back a null tint, so
-                  // the muted token is the fallback rather than no colour.
-                  <TabIcon
+                  // The authenticated AnimateIcons artwork at 24px. The dock's
+                  // pill and its 44px target are unchanged; the navigator may
+                  // hand back a null tint, so the muted token is the fallback
+                  // rather than no colour.
+                  <DestinationIcon
                     name={tab.icon}
                     color={typeof color === 'string' ? color : colors.onSurfaceVariant}
                     size={24}

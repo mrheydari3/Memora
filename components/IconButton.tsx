@@ -74,7 +74,7 @@ export function IconButton({
     <View className={className}>
       <Animated.View style={press.style}>
         <HapticPressable
-          haptic="selection"
+          intent="action.activate"
           style={{ width: target, height: target, alignItems: 'center', justifyContent: 'center' }}
           onPress={onPress}
           disabled={disabled}

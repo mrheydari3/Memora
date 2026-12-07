@@ -72,6 +72,12 @@ export type HapticPreset = {
   /**
    * Minimum gap between two dispatches of the same key. Deliberately short:
    * fast tapping still ticks, but one gesture cannot buzz twice.
+   *
+   * Per-key only. There used to be a second, global rule here that swallowed any
+   * `modalOpen`/`modalClose` within 60 ms of an unrelated cue — a workaround for
+   * two components claiming one gesture. Ownership is single now (the trigger owns
+   * the cue; a surface's lifecycle owns none), so the global rule is gone and this
+   * cooldown is the whole policy at the driver level.
    */
   cooldown: number;
 };
@@ -216,7 +222,6 @@ export function createHapticsEngine({
 }: HapticsEngineOptions): HapticsEngineCore {
   /** Last dispatch per dedupe key. Bounded: keys are a closed vocabulary. */
   const lastDispatch = new Map<string, number>();
-  let lastDispatchAt = Number.NEGATIVE_INFINITY;
 
   const fire = (preset: HapticPreset): void => {
     try {
@@ -248,14 +253,6 @@ export function createHapticsEngine({
     if (!isEnabled()) return false;
 
     const at = now();
-
-    // A sheet's arrival belongs to the tap that opened it. Once the trigger has
-    // ticked, the arrival cue would land in the same gesture and read as a
-    // double buzz, so it waits for the next deliberate gesture instead.
-    if (OVERLAY_EVENTS.has(event) && at - lastDispatchAt < GESTURE_COALESCE_MS) {
-      return false;
-    }
-
     const preset = HAPTIC_PRESETS[event];
     const key = options?.key ?? event;
     const cooldown = options?.cooldown ?? preset.cooldown;
@@ -263,7 +260,6 @@ export function createHapticsEngine({
     if (previous !== undefined && at - previous < cooldown) return false;
 
     lastDispatch.set(key, at);
-    lastDispatchAt = at;
     fire(preset);
     return true;
   };
@@ -272,11 +268,6 @@ export function createHapticsEngine({
     play,
     reset: () => {
       lastDispatch.clear();
-      lastDispatchAt = Number.NEGATIVE_INFINITY;
     },
   };
 }
-
-/** Overlay cues are refinements of a tap, never a second event of their own. */
-const OVERLAY_EVENTS: ReadonlySet<HapticEvent> = new Set(['modalOpen', 'modalClose']);
-const GESTURE_COALESCE_MS = 60;

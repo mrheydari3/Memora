@@ -1,19 +1,23 @@
 /**
- * Smart Haptic Engine — platform entry point.
+ * Haptic drivers — the platform edge, and nothing else.
  *
- * One source of truth for every haptic in Memora. UI code calls a semantic
- * method and never imports expo-haptics or the Vibration API:
+ * This file used to hold a second permission path: a module-level
+ * `HAPTICS_REPAIR_MODE` lock that suppressed every dispatch on every platform,
+ * while `services/haptics-web.ts` separately decided whether the iOS switch layer
+ * might exist. Two owners of one question, able to disagree, and every screen that
+ * described the state had to read both.
  *
- *   HapticsEngine.reviewGood()
- *   HapticsEngine.toggleOff()
- *   HapticsEngine.gameOver()
+ * The lock is gone. The single authority is `services/interaction/policy.ts`, and
+ * this module now only knows how to talk to hardware:
  *
- * Platform mapping:
- *  - iOS: `expo-haptics` → the Taptic Engine (impact/selection/notification).
- *  - Android: `performAndroidHapticsAsync` when available, so the effect is the
- *    platform's own semantic one (toggle, confirm, reject, segment tick).
- *  - Web: the Web Vibration API, which is a vibration motor — not a Taptic
- *    Engine. Unsupported browsers and desktops simply stay silent.
+ *   iOS native     → expo-haptics, the Taptic Engine
+ *   Android native → expo-haptics' semantic engine where it exists
+ *   web            → the Vibration API (never on iOS Safari, which has none)
+ *   iOS web        → nothing here; the switch overlay owns that cue
+ *
+ * `playHaptic` is what the interaction engine's haptic channel calls. The legacy
+ * `HapticsEngine` object stays as a deprecated shim until the last consumer is
+ * migrated, and the report records when it reaches zero callers.
  *
  * Dispatch is fire-and-forget: a rejected hardware promise can never delay a
  * review, a rating, a game answer or a navigation.
@@ -31,20 +35,14 @@ import {
 export type { HapticEvent } from './haptics-core';
 
 /**
- * Service lock. While the tactile engine is under repair every dispatch is
- * suppressed, and Settings shows a locked "In repair" row instead of letting
- * the preference pretend feedback is available. Cleared after the owner
- * confirmed the iOS web switch layer on hardware; the user's saved preference
- * then governs feedback again, exactly as it did before the lock.
+ * The same stored preference the interaction policy reads.
  *
- * Leaving it `false` is the shipped state. Setting it back to `true` is the
- * one-word way to mute every platform without touching anyone's settings.
+ * Kept as the driver's own guard rather than as a second policy: if any code path
+ * calls the deprecated shim directly, a learner who turned feedback off must not
+ * feel it. The authority on *whether an interaction may feedback* is the policy;
+ * this is the last line of the same fence, not a different one.
  */
-export const HAPTICS_REPAIR_MODE = false;
-
-/** Reads the global preference at dispatch time, so a toggle applies at once. */
 function hapticsAllowed(): boolean {
-  if (HAPTICS_REPAIR_MODE) return false;
   try {
     return isHapticsAllowed(useSettingsStore.getState().settings);
   } catch {
@@ -62,8 +60,6 @@ function vibrate(pattern: number | number[]): void {
 }
 
 const webDriver: HapticsDriver = { vibrate };
-
-
 
 /**
  * The native driver is built once, lazily at module load on native only. On web
@@ -89,8 +85,7 @@ function createNativeDriver(): HapticsDriver {
 
   const android =
     Platform.OS === 'android'
-      ? (type: AndroidHaptic) =>
-          Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics[type])
+      ? (type: AndroidHaptic) => Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics[type])
       : undefined;
 
   return {
@@ -107,8 +102,20 @@ const core = createHapticsEngine({
 });
 
 /**
- * The application's only haptic API. Methods are semantic: a caller states the
- * interaction, not the hardware effect.
+ * Play one semantic preset. This is the interaction engine's only way to hardware.
+ * Returns false when the preference withheld it.
+ */
+export function playHaptic(event: HapticEvent): boolean {
+  return core.play(event);
+}
+
+/**
+ * @deprecated The interaction engine's haptic channel replaced this.
+ *
+ * Kept only so an un-migrated call site keeps working during the migration. It is
+ * removed once the report shows zero consumers; nothing in the app should import
+ * it, because a direct call bypasses the intent vocabulary, the lifecycle and the
+ * diagnostics the lab reads.
  */
 export const HapticsEngine = {
   selection: () => core.play('selection'),
@@ -142,9 +149,8 @@ export const HapticsEngine = {
   dragEnd: () => core.play('dragEnd'),
   actionComplete: () => core.play('actionComplete'),
 
-  /** Escape hatch used by tests and by a feature that needs a custom dedupe key. */
-  play: (event: HapticEvent, options?: { key?: string; cooldown?: number }) =>
-    core.play(event, options),
+  /** Test hook. The production app must not need it. */
+  reset: () => core.reset(),
 };
 
 export type HapticsEngineApi = typeof HapticsEngine;

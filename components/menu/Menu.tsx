@@ -19,7 +19,6 @@ import { MenuItem } from './MenuItem';
 import type { AnchorRect, MenuAction, MenuPresentation, SubmenuLevel, WebFocusable } from './types';
 import { alpha, colors, menu, motion, radii, shadow } from '../../theme/tokens';
 import { usePresence } from '../../motion';
-import { HapticsEngine } from '../../services/haptics';
 
 export type MenuProps = {
   open: boolean;
@@ -699,15 +698,16 @@ function AnchoredMenu({
 export function Menu(props: MenuProps) {
   const { width } = useWindowDimensions();
 
-  // One open and one close tick for both presentations. A sheet menu renders
-  // BottomSheetModal as well; the engine's shared key collapses the pair.
-  const wasOpenRef = useRef(false);
-  useEffect(() => {
-    if (props.open === wasOpenRef.current) return;
-    wasOpenRef.current = props.open;
-    if (props.open) HapticsEngine.modalOpen();
-    else HapticsEngine.modalClose();
-  }, [props.open]);
+  /*
+   * No overlay cue here, deliberately.
+   *
+   * This effect used to tick on every open and close. The control that opens the
+   * menu also ticked, so one gesture produced two cues and the pair only felt
+   * like one because the engine swallowed the second inside a 60 ms window. The
+   * window is gone: the trigger owns the cue for the interaction, and a surface's
+   * lifecycle owns none. A menu opened programmatically (not by a person) is
+   * therefore silent, which is correct — feedback belongs to an interaction.
+   */
 
   const mode =
     props.presentation === 'anchored' || props.presentation === 'sheet'

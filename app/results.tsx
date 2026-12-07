@@ -23,6 +23,7 @@ import {
   useWide,
 } from '../components/v4';
 import { typography } from '../theme/tokens';
+import { deliverInteraction } from '../services/interaction-runtime';
 
 export default function ResultsScreen() {
   const router = useRouter();
@@ -35,6 +36,20 @@ export default function ResultsScreen() {
   useEffect(() => {
     if (!loaded) void load();
   }, [loaded, load]);
+
+  // A finished session is a real outcome, so it may claim one. It is delivered
+  // once per mounted result and never deduped: reaching Results twice in a day
+  // means two sessions ended, and both were real.
+  useEffect(() => {
+    if (!result) return;
+    deliverInteraction({
+      intent: 'outcome.success',
+      target: 'results',
+      modality: 'outcome',
+      outcome: 'success',
+      dedupe: false,
+    });
+  }, [result]);
 
   if (!loaded) {
     return (

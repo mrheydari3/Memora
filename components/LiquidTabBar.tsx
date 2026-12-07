@@ -20,7 +20,7 @@ import {
   timingTo,
 } from '../motion';
 import { useRtl } from '../services/direction';
-import { HapticsEngine } from '../services/haptics';
+import { deliverInteraction } from '../services/interaction-runtime';
 import { HapticPressable } from './haptics/HapticPressable';
 import { useTextScale } from '../hooks/useTextScale';
 import { useResponsive } from '../hooks/useResponsive';
@@ -76,6 +76,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
  */
 function TabItem({
   focused,
+  target,
   label,
   title,
   icon,
@@ -85,6 +86,8 @@ function TabItem({
   iconOnly,
 }: {
   focused: boolean;
+  /** The destination's local id, e.g. `tab:home`. */
+  target: string;
   /** Accessible name, read by assistive tech. */
   label: string;
   /** Visible caption under the glyph. */
@@ -104,9 +107,12 @@ function TabItem({
     <HapticPressable
       {...webFocusProps}
       ref={buttonRef}
-      // Re-pressing the tab you are already on is not a navigation, so it must
-      // not ask the engine for a navigation cue — exactly as before.
-      haptic={focused ? null : 'navigation'}
+      // Re-pressing the tab you are already on is not a navigation, so it asks
+      // for nothing. `none` is the contract's explicit silence: on iOS web it is
+      // the difference between mounting a switch overlay and not mounting one,
+      // which `haptic={null}` could not express.
+      intent={focused ? 'none' : 'nav.goto'}
+      target={target}
       onPress={onPress}
       onLayout={(event: LayoutChangeEvent) => {
         const { x, width } = event.nativeEvent.layout;
@@ -386,7 +392,7 @@ export function LiquidTabBar({ state, descriptors, navigateToTab }: LiquidTabBar
       // Cancellation returns to the selected tab. A release commits the tab
       // the drag settled on, which may be the touched tab itself.
       if (commit && nearest !== current) {
-        HapticsEngine.dragEnd();
+        deliverInteraction({ intent: 'nav.drag.commit', target: 'tab-drag', modality: 'gesture' });
         const route = routesRef.current[nearest];
         if (route) {
           navigateRef.current(route.key);
@@ -411,7 +417,14 @@ export function LiquidTabBar({ state, descriptors, navigateToTab }: LiquidTabBar
           Math.abs(gesture.dx) > 8 &&
           Math.abs(gesture.dx) > Math.abs(gesture.dy),
         onPanResponderGrant: (_event, gesture) => {
-          HapticsEngine.dragStart();
+          // A drag is a reversible gesture: this is the `pressed`-equivalent for
+          // a control that is never simply tapped, so it may repeat freely.
+          deliverInteraction({
+            intent: 'nav.drag.start',
+            target: 'tab-drag',
+            modality: 'gesture',
+            dedupe: false,
+          });
           dragging.current = true;
           // A drag can begin on any tab, not only the selected one. Anchor its
           // progress to the tab under the finger so the lens and destination
@@ -482,7 +495,10 @@ export function LiquidTabBar({ state, descriptors, navigateToTab }: LiquidTabBar
       if (!route) return;
 
       keyboardFocusIndex.current = next;
-      HapticsEngine.navigation();
+      // The keyboard path used to call the service directly while tab presses
+      // went through the press layer: two owners for one navigation intent. It
+      // now states the same intent, with keyboard as its modality.
+      deliverInteraction({ intent: 'nav.goto', target: `tab:${route.name}`, modality: 'keyboard' });
       navigateRef.current(route.key);
     };
 
@@ -606,6 +622,7 @@ export function LiquidTabBar({ state, descriptors, navigateToTab }: LiquidTabBar
               <TabItem
                 key={route.key}
                 focused={focused}
+                target={`tab:${route.name}`}
                 label={accessibilityLabel}
                 title={label}
                 icon={icon}

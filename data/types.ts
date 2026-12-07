@@ -197,6 +197,19 @@ export type Settings = {
    * the same reason; a missing value means enabled.
    */
   hapticsEnabled?: boolean;
+  /**
+   * Animated destination icons. Optional, and a missing value means enabled, so a
+   * profile saved by an earlier build keeps its defaults instead of collapsing.
+   *
+   * Independent of `hapticsEnabled`: turning icons off changes the movement and
+   * never the information, and turning feedback off never stops an icon.
+   */
+  animatedIconsEnabled?: boolean;
+  /**
+   * `system` follows the OS reduced-motion setting; `reduced` asks for less motion
+   * regardless of it. The OS setting always wins over this value.
+   */
+  motionPreference?: 'system' | 'reduced';
   /** Home shelf order. Optional so settings saved before sorting keep working. */
   librarySort?: LibrarySort;
 };

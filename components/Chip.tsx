@@ -62,8 +62,9 @@ export function Chip({
     <Animated.View style={press.style}>
       <HapticPressable
         // A chooser announces an opening sheet; a filter announces its new
-        // state. One intent per press, resolved by the shared layer.
-        haptic={menu ? 'modalOpen' : active ? 'toggleOff' : 'toggleOn'}
+        // state. One intent per press, resolved by the shared layer. The sheet
+        // itself stays silent, so this is the only cue the press produces.
+        intent={menu ? 'chooser.open' : 'filter.toggle'}
         className="overflow-hidden rounded-full px-4"
         // A chip used to draw 36px; the pill keeps its shape but the press box
         // is 44px tall, which is what WCAG 2.5.8 and a thumb ask for.

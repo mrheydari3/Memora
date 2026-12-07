@@ -1,42 +1,42 @@
 /**
- * The iOS web haptic layer — detection, and one rollout knob.
+ * The iOS web switch layer — now an adapter, not a second policy.
  *
- * iOS Safari and an installed web app expose no haptics API at all: the Web
- * Vibration API is absent, and `expo-haptics` only exists in the native shell.
- * So `services/haptics.ts` has never had anything to fire there, which is why
- * every button in Memora has been silent on the phone while the code looked
- * correct.
+ * What this module used to do: decide, on its own authority, whether the native
+ * switch overlay could exist, by reading the stored preference and a rollout
+ * constant. That made it the second of two suppression paths — the haptic service
+ * had a repair lock, this file had a preference gate, and neither knew about the
+ * other.
  *
- * The interaction WebKit still turns into a Taptic Engine tick is a native HTML
- * switch — `<input type="checkbox" switch>`. Toggling it plays the system's own
- * switch feedback, and a trusted tap on a `<label>` bound to it does the same.
- * `components/haptics/NativeSwitchOverlay.tsx` puts such a switch under the
- * finger of a real button; this module decides whether that layer may exist.
+ * What it does now: it asks the one policy. The answer is expressed in the same
+ * five reasons the lab and the tests already speak, so the switch layer's
+ * documented behaviour is unchanged while the decision has exactly one owner.
  *
- * The layer is one more path to hardware, not a second haptic policy: it never
- * touches the user's preference, never bypasses it, and produces the same one
- * tick per intentional press that the semantic engine asks an Android phone for.
+ * The rollout constant survives because it is not a permission: it is a
+ * development scope that narrows where the overlay may mount while a technique is
+ * being validated. Production ships `'all'`, and the policy still has to allow the
+ * interaction for the overlay to exist at all.
  *
- * Everything here is pure, so the decision matrix is unit-tested in Node.
+ * About the technique itself: iOS Safari and an installed web app expose no
+ * haptics API. The only path WebKit turns into a Taptic Engine tick is toggling a
+ * native HTML switch. Everything here is best-effort and is described that way in
+ * the docs — it is not an iOS web haptic API, and no test on a laptop can prove a
+ * tick.
  */
+import { detectCapability, isIosWeb, type WebProbe } from './interaction/capabilities';
+import { resolveChannels } from './interaction/policy';
 
-/** The subset of `navigator` the decision needs. Injectable for tests. */
-export type WebHapticProbe = {
-  userAgent?: string;
-  platform?: string;
-  maxTouchPoints?: number;
-};
+export type { WebProbe } from './interaction/capabilities';
+
+export type { WebProbe as WebHapticProbe } from './interaction/capabilities';
 
 /**
  * How far the switch layer is allowed to reach.
  *
- * `all` — every button on every iOS browser and installed web app. This is what
- * ships: the owner confirmed the ticks on his iPhone in Safari and from the
- * installed icon, on the real primitives, before this flip.
+ * `all` — every iOS web press. This is what ships: the owner confirmed the ticks
+ * on his iPhone in Safari and from the installed icon.
  *
- * `lab` — only inside the Haptic Lab. Kept as a value because the lab route and
- * its tests still pin that state; narrowing the rollout back to it is a one-word
- * edit here, and nothing else changes.
+ * `lab` — only inside the lab, kept because the lab route and its tests still pin
+ * that state; narrowing the rollout back to it is a one-word edit here.
  */
 export const HAPTIC_SWITCH_ROLLOUT: 'lab' | 'all' = 'all';
 
@@ -52,32 +52,20 @@ export type SwitchLayerDecision = { active: boolean; reason: SwitchLayerReason }
 
 export type SwitchLayerInput = {
   platform: string;
-  probe: WebHapticProbe;
+  probe: WebProbe;
   /** The user's stored preference. `false` must silence the layer entirely. */
   hapticsEnabled: boolean;
-  /** True only inside the Haptic Lab route. */
+  /** True only inside the lab route. */
   inLab: boolean;
   rollout?: 'lab' | 'all';
 };
 
 /**
- * iOS or iPadOS, on the web.
- *
- * iPadOS 13 and later report a desktop Safari user agent, so the UA alone is not
- * enough there; a real Mac reports no touch points, which separates the two.
- */
-export function isIosWeb(probe: WebHapticProbe): boolean {
-  const ua = probe.userAgent ?? '';
-  if (/iPhone|iPad|iPod/i.test(ua)) return true;
-  return probe.platform === 'MacIntel' && (probe.maxTouchPoints ?? 0) > 1;
-}
-
-/**
  * Whether the native switch overlay may be mounted for this press.
  *
- * Order matters: a native platform never mounts it (it has the real Taptic
- * Engine through `expo-haptics`), and a user who turned haptics off never gets
- * it, whatever the rollout says.
+ * Order matters: a native platform never mounts it (it has the real Taptic Engine
+ * through expo-haptics), a non-iOS browser never mounts it, and a user who turned
+ * haptics off never gets it, whatever the rollout says.
  */
 export function decideSwitchLayer({
   platform,
@@ -87,22 +75,44 @@ export function decideSwitchLayer({
   rollout = HAPTIC_SWITCH_ROLLOUT,
 }: SwitchLayerInput): SwitchLayerDecision {
   if (platform !== 'web') return { active: false, reason: 'native-platform' };
-  if (!isIosWeb(probe)) return { active: false, reason: 'not-ios-web' };
-  if (!hapticsEnabled) return { active: false, reason: 'preference-off' };
+
+  const capability = detectCapability({ platform, probe });
+  if (capability !== 'ios-web-switch') return { active: false, reason: 'not-ios-web' };
+
+  // The single authority. Motion preferences are irrelevant to a tactile overlay,
+  // so they are passed at their permissive values; the haptic preference is the
+  // one this question is about.
+  const decisions = resolveChannels({
+    intent: 'action.activate',
+    phase: 'accepted',
+    disabled: false,
+    capability,
+    preferences: {
+      hapticsEnabled,
+      animatedIconsEnabled: true,
+      motionPreference: 'system',
+      osReducedMotion: false,
+    },
+  });
+
+  if (decisions.haptic.status !== 'allowed') return { active: false, reason: 'preference-off' };
   if (rollout === 'lab' && !inLab) return { active: false, reason: 'awaiting-validation' };
   return { active: true, reason: 'active' };
 }
 
 /** Reads the live document; safe to call where there is no `navigator`. */
-export function currentWebHapticProbe(): WebHapticProbe {
+export function currentWebHapticProbe(): WebProbe {
   if (typeof navigator === 'undefined') return {};
-  const nav = navigator as Navigator & { platform?: string; maxTouchPoints?: number };
+  const nav = navigator as Navigator & { platform?: string; maxTouchPoints?: number; vibrate?: unknown };
   return {
     userAgent: nav.userAgent,
     platform: nav.platform,
     maxTouchPoints: nav.maxTouchPoints,
+    vibrate: nav.vibrate,
   };
 }
+
+export { isIosWeb };
 
 /**
  * The label a person reads in the lab, so the decision is never a bare `true`.

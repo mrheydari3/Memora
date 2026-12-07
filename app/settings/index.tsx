@@ -3,7 +3,6 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { goBackOr, pushOnce } from '../../services/navigation';
-import { HAPTICS_REPAIR_MODE } from '../../services/haptics';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useOfflineStore } from '../../store/useOfflineStore';
 import { useLearningStore } from '../../store/useLearningStore';
@@ -464,21 +463,50 @@ export default function SettingsScreen() {
                 icon="vibration"
                 tone={colors.warning}
                 title="Haptic Feedback"
-                subtitle={
-                  HAPTICS_REPAIR_MODE
-                    ? 'In repair — feedback is paused; your preference is kept.'
-                    : 'Tactile feedback for navigation, actions and learning interactions.'
-                }
+                subtitle="Tactile feedback for navigation, actions and learning interactions."
                 trailing={
                   <ToggleSwitch
-                    // The stored preference, never a service flag. Repair mode
-                    // suppresses dispatch; it must not take the control away,
-                    // or a build that ships with the flag on leaves the switch
-                    // permanently off and untappable, with no way for the
-                    // learner to turn the feature on.
+                    // The stored preference is the only switch. There is no
+                    // service-level lock any more: one policy answers, and it
+                    // reads this value at the moment of each interaction.
+                    intent="preference.change"
                     value={settings.hapticsEnabled !== false}
                     onToggle={(value) => updateSettings({ hapticsEnabled: value })}
                     accessibilityLabel="Haptic feedback"
+                  />
+                }
+              />
+              <SettingsLine
+                icon="animation"
+                title="Animated icons"
+                subtitle="The five destinations settle into place as you arrive."
+                value={settings.animatedIconsEnabled !== false ? 'On' : 'Off'}
+                trailing={
+                  <ToggleSwitch
+                    intent="preference.change"
+                    value={settings.animatedIconsEnabled !== false}
+                    onToggle={(value) => updateSettings({ animatedIconsEnabled: value })}
+                    accessibilityLabel="Animated icons"
+                  />
+                }
+              />
+              <SettingsLine
+                icon="accessibility"
+                title="Reduce motion"
+                subtitle={
+                  settings.motionPreference === 'reduced'
+                    ? 'On — icons hold still; feedback and colour are unchanged.'
+                    : 'Off — follows your device setting, which always wins.'
+                }
+                value={settings.motionPreference === 'reduced' ? 'On' : 'System'}
+                trailing={
+                  <ToggleSwitch
+                    intent="preference.change"
+                    value={settings.motionPreference === 'reduced'}
+                    onToggle={(value) =>
+                      updateSettings({ motionPreference: value ? 'reduced' : 'system' })
+                    }
+                    accessibilityLabel="Reduce motion"
                   />
                 }
                 last

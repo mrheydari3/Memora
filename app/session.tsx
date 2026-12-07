@@ -34,6 +34,8 @@ import {
 } from '../components/v4';
 import { Screen } from '../components/Screen';
 import { RatingButtons, type RatingPreview } from '../components/RatingButtons';
+import { HapticPressable } from '../components/haptics/HapticPressable';
+import { deliverInteraction } from '../services/interaction-runtime';
 import { PageHeader } from '../components/v3/PageHeader';
 import { heights, spacing, typography } from '../theme/tokens';
 
@@ -158,6 +160,20 @@ export default function SessionScreen() {
     lastFeedback.current = feedback;
     if (!feedback || feedback === previous) return;
     playAnswerSound(feedback.correct);
+    // The outcome channel, and the reason it lives here rather than in a press:
+    // the engine's feedback was already spent on the answer itself. This event
+    // carries a *real* result the session produced, so a success may only exist
+    // after the scheduler has judged the answer.
+    //
+    // Not deduped: two correct answers in a row are two real outcomes, and
+    // collapsing them would silence every second one.
+    deliverInteraction({
+      intent: feedback.correct ? 'outcome.correct' : 'outcome.incorrect',
+      target: 'session-answer',
+      modality: 'outcome',
+      outcome: feedback.correct ? 'correct' : 'incorrect',
+      dedupe: false,
+    });
   }, [feedback, playAnswerSound]);
 
   useEffect(() => {
@@ -244,11 +260,17 @@ export default function SessionScreen() {
       leading={<HeaderIcon icon="close" label="Close session" onPress={() => { pause(); router.replace('/home'); }} />}
       actions={
         session.kind === 'review' && session.undo.length > 0 ? (
-          <Pressable onPress={undo} accessibilityRole="button" accessibilityLabel="Undo last review" style={{ minHeight: 44, justifyContent: 'center' }}>
+          <HapticPressable
+            intent="review.undo"
+            onPress={undo}
+            accessibilityRole="button"
+            accessibilityLabel="Undo last review"
+            style={{ minHeight: 44, justifyContent: 'center' }}
+          >
             <AppText variant="bodySm" tone="accent" weight="semibold">
               Undo
             </AppText>
-          </Pressable>
+          </HapticPressable>
         ) : undefined
       }
       maxWidth={760}
@@ -587,8 +609,9 @@ function StepView({
                   ? colors.errorSoft
                   : fills.control;
             return (
-              <Pressable
+              <HapticPressable
                 key={option.id}
+                intent="answer.select"
                 onPress={() => onChoose(option.id)}
                 disabled={feedback !== null}
                 accessibilityRole="radio"
@@ -647,7 +670,7 @@ function StepView({
                   {/* Balances the badge column so the answer stays centered in the row. */}
                   <View aria-hidden style={{ width: 24, height: 24, flexShrink: 0 }} />
                 </View>
-              </Pressable>
+              </HapticPressable>
             );
           })}
         </View>

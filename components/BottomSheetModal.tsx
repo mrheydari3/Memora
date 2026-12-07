@@ -18,7 +18,6 @@ import { glass, glassFillStrong, iconSize, motion, radii, shadow, sheet, veil } 
 import { v3 } from '../theme/v3';
 import { usePresence } from '../motion';
 import { useTextScale } from '../hooks/useTextScale';
-import { HapticsEngine } from '../services/haptics';
 
 type SheetPanelProps = {
   title?: string;
@@ -244,15 +243,15 @@ export function BottomSheetModal({
   const viewport = useViewportInsets();
   const isTablet = tabletLayout && measuredWidth >= TABLET_MIN_WIDTH;
 
-  // One soft tick when a sheet surfaces and one when it is dismissed. The
-  // engine's dedupe key means a menu that wraps this sheet never buzzes twice.
-  const wasVisibleRef = useRef(false);
-  useEffect(() => {
-    if (visible === wasVisibleRef.current) return;
-    wasVisibleRef.current = visible;
-    if (visible) HapticsEngine.modalOpen();
-    else HapticsEngine.modalClose();
-  }, [visible]);
+  /*
+   * No cue on arrival or dismissal, deliberately.
+   *
+   * The sheet used to tick here while the trigger ticked too, and the engine
+   * merged them. Now the trigger's intent is the single owner: a sheet that
+   * appears because someone pressed something is felt once, and a sheet restored
+   * by state (a reload, a deep link) makes no claim about a gesture that never
+   * happened.
+   */
   /**
    * A browser can report no window height at all — a PWA restored in the
    * background, a phone rotating on open, an embedded webview before layout.

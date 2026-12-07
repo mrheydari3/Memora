@@ -51,7 +51,7 @@ export function HeaderIcon({
 
   return (
     <HapticPressable
-      haptic="selection"
+      intent="action.activate"
       onPress={onPress}
       disabled={disabled}
       onPressIn={disabled ? undefined : press.onPressIn}
