@@ -41,6 +41,18 @@ const APP_VERSION = Constants.expoConfig?.version;
 const formatCount = (value: number) => value.toLocaleString('en-US');
 
 /**
+ * What the switch is doing, in the same words on the screen and in the result.
+ * A step that takes seconds on a full library must say which step it is, so a
+ * tap never looks like nothing happened.
+ */
+const ENGINE_PHASE_TEXT: Record<'reading' | 'replaying' | 'writing' | 'verifying', string> = {
+  reading: 'Checking your library…',
+  replaying: 'Rebuilding each word from its answers…',
+  writing: 'Writing the new schedule…',
+  verifying: 'Verifying the result…',
+};
+
+/**
  * How many words carry FSRS-7 state, read from the store.
  *
  * The same test `engineStateCounts` uses in the storage layer: a record is on the
@@ -106,7 +118,7 @@ export default function SettingsScreen() {
   const [engineStep, setEngineStep] = useState<
     | { kind: 'confirm-switch' }
     | { kind: 'confirm-return' }
-    | { kind: 'running'; phase: 'reading' | 'replaying' | 'verifying' }
+    | { kind: 'running'; phase: 'reading' | 'replaying' | 'writing' | 'verifying' }
     | { kind: 'result'; ok: boolean; title: string; lines: string[] }
     | null
   >(null);
@@ -491,6 +503,31 @@ export default function SettingsScreen() {
 
           <RevealItem index={4}>
             <Chapter label="Memory engine">
+              {/*
+                The running state and the outcome sit at the top of this chapter,
+                where the switch was tapped. The detailed chapters below are still
+                there; this is the line a learner sees without scrolling.
+              */}
+              {engineStep && engineStep.kind !== 'confirm-switch' && engineStep.kind !== 'confirm-return' ? (
+                <View
+                  style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 4 }}
+                  testID="engine-status"
+                >
+                  <AppText variant="bodySm">
+                    {engineStep.kind === 'running' ? 'Switching the scheduler' : engineStep.title}
+                  </AppText>
+                  <AppText variant="bodySm" tone="muted">
+                    {engineStep.kind === 'running'
+                      ? ENGINE_PHASE_TEXT[engineStep.phase]
+                      : engineStep.lines[0]}
+                  </AppText>
+                  <AppText variant="bodySm" tone="muted">
+                    {engineStep.kind === 'running'
+                      ? `${formatCount(engineCounts.words)} words. Leave this screen open until it finishes.`
+                      : engineStep.lines.slice(1).join(' ')}
+                  </AppText>
+                </View>
+              ) : null}
               {engineCounts.withState > 0 ? (
                 <SettingsLine
                   icon="memory"
@@ -594,11 +631,7 @@ export default function SettingsScreen() {
                 {engineStep.kind === 'running' ? (
                   <View style={{ paddingHorizontal: 16, paddingVertical: 14, gap: 6 }} testID="engine-running">
                     <AppText variant="bodySm" tone="muted">
-                      {engineStep.phase === 'reading'
-                        ? 'Reading your library…'
-                        : engineStep.phase === 'replaying'
-                          ? 'Rebuilding each word from its answers…'
-                          : 'Checking the result…'}
+                      {ENGINE_PHASE_TEXT[engineStep.phase]}
                     </AppText>
                     <AppText variant="bodySm" tone="muted">
                       {formatCount(engineCounts.words)} words. Leave this screen open until it finishes.

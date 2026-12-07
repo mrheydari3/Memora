@@ -44,8 +44,20 @@ import {
   type LearningStorage,
 } from './persistence';
 import { readRecoveryInfo, recoverSnapshot, takeRecoverySnapshot } from './recovery';
+import { isBulkKey } from './backend';
 
 export const ENGINE_WRITER_ID = 'memora-engine';
+/**
+ * Above this many bytes the pre-switch library is moved into the chunked layout
+ * before its recovery copy is taken.
+ *
+ * The copy is a copy of the root, and the root lives in the local half while
+ * chunks live in IndexedDB. A monolithic root of a full library is the whole
+ * library inside a 5 MiB bucket, so its copy needs a second copy of it and the
+ * write fails. Chunked, the same copy is a few kilobytes that share the
+ * content-addressed chunks, which is what makes a full library switchable.
+ */
+const CHUNKED_PREPARE_BYTES = 256_000;
 /** Conservative localStorage floor; a caller may pass a measured budget. */
 export const STORAGE_BUDGET_BYTES = 5 * 1024 * 1024;
 
@@ -90,6 +102,25 @@ const PRESERVED_FIELDS = [
   'lastRating',
   'elapsedDays',
 ] as const;
+
+function formatMb(bytes: number): string {
+  return `${Math.max(0, bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+/** Bytes the local half (root, snapshot, leases) holds, never the bulk chunks. */
+async function localUsedBytes(storage: LearningStorage): Promise<number> {
+  if (!storage.getAllKeys) return 0;
+  try {
+    let total = 0;
+    for (const key of await storage.getAllKeys()) {
+      if (isBulkKey(key)) continue;
+      total += key.length + ((await storage.getItem(key))?.length ?? 0);
+    }
+    return total;
+  } catch {
+    return 0;
+  }
+}
 
 function preservedFieldsEqual(before: AppState, after: AppState): boolean {
   for (const [wordId, old] of Object.entries(before.memory)) {
@@ -187,6 +218,8 @@ export async function migrateStoredEngine(input: {
   budgetBytes?: number;
   /** One batch of an activation: only these words are replayed. */
   wordIds?: readonly string[];
+  /** The commit is starting: the caller can say so instead of showing a spinner. */
+  onWrite?: () => void;
 }): Promise<StoredMigrationOutcome> {
   const now = input.now ?? new Date();
   const started = Date.now();
@@ -220,7 +253,39 @@ export async function migrateStoredEngine(input: {
     ...(input.wordIds ? { wordIds: input.wordIds } : {}),
   });
 
-  const chunkPlan = root.progress ? planChunkSave(plan.state, root.progress) : null;
+  // The way back is a copy of this root. Take it from a chunked layout when the
+  // store has somewhere bulk to put the chunks, so the copy stays kilobytes:
+  // the same state, saved through the same transactional path, so nothing about
+  // the library changes — only where its parts live.
+  let liveRoot = root;
+  const bulk = (input.storage as { bulk?: string | null }).bulk;
+  const beforeBytes = JSON.stringify(before.memory).length;
+  if (plan.changed && !root.progress && typeof bulk === 'string' && beforeBytes > CHUNKED_PREPARE_BYTES) {
+    const prepared = await saveLearningStateToStorage(before, input.storage, rootToken(root), {
+      writerId: ENGINE_WRITER_ID,
+      force: true,
+    });
+    if (!prepared.ok) {
+      return {
+        status: 'failed',
+        reason: prepared.conflict
+          ? 'Another tab saved this library while the switch was starting. Nothing was changed.'
+          : `The library could not be put into the layout the switch needs (${prepared.error.stage}). Nothing was changed.`,
+        diagnostics: plan.diagnostics,
+      };
+    }
+    const preparedRoot = await readStoredV4Root(input.storage);
+    if (!preparedRoot?.progress) {
+      return {
+        status: 'failed',
+        reason: 'The library could not be put into the layout the switch needs. Nothing was changed.',
+        diagnostics: plan.diagnostics,
+      };
+    }
+    liveRoot = preparedRoot;
+  }
+
+  const chunkPlan = liveRoot.progress ? planChunkSave(plan.state, liveRoot.progress) : null;
   const chunks: MigrationChunkCounts = chunkPlan
     ? {
         memoryChunks: chunkPlan.descriptor.memory.keys.length,
@@ -239,18 +304,17 @@ export async function migrateStoredEngine(input: {
   if (input.signal?.aborted) return { status: 'aborted', diagnostics: plan.diagnostics };
 
   // Capacity: the exact bytes this save will write, before it writes any.
-  const beforeBytes = JSON.stringify(before.memory).length;
   const afterBytes = JSON.stringify(plan.state.memory).length;
   // A chunked root stores counts and a descriptor, not the records, so the
   // estimate mirrors what the save will actually write rather than the size of
   // the in-memory state.
   const nextRootBytes = chunkPlan
     ? JSON.stringify({
-        ...root,
+        ...liveRoot,
         learning: shellStateOf(plan.state),
         progress: chunkPlan.descriptor,
       }).length
-    : JSON.stringify({ ...root, learning: plan.state }).length;
+    : JSON.stringify({ ...liveRoot, learning: plan.state }).length;
   // The snapshot is part of the peak, not a cost paid afterwards: it is a copy
   // of the root written before the new one. Phase 6 corrected this estimate;
   // Phase 2 and Phase 5 measured without it and are noted where they report.
@@ -259,6 +323,20 @@ export async function migrateStoredEngine(input: {
   const used = await usedBytes(input.storage);
   const budget = input.budgetBytes ?? STORAGE_BUDGET_BYTES;
   const free = budget - used;
+  const localUsed = await localUsedBytes(input.storage);
+  const localRequiredBytes = nextRootBytes + snapshotBytes;
+  // The copy and the new root are written to the local half, which has its own
+  // ceiling (5 MiB in every browser, and the same in Safari). Checking the bulk
+  // budget for a local write is how a full library used to fail with a message
+  // that named no bytes; refuse up front with the numbers instead.
+  if (localRequiredBytes > Math.max(0, STORAGE_BUDGET_BYTES - localUsed)) {
+    return {
+      status: 'insufficient-capacity',
+      diagnostics: plan.diagnostics,
+      requiredBytes: localRequiredBytes + localUsed,
+      freeBytes: Math.max(0, STORAGE_BUDGET_BYTES - localUsed),
+    };
+  }
   if (used > 0 && requiredBytes > free) {
     return {
       status: 'insufficient-capacity',
@@ -269,41 +347,46 @@ export async function migrateStoredEngine(input: {
   }
 
   try {
-    await takeRecoverySnapshot(input.storage, root, {
+    await takeRecoverySnapshot(input.storage, liveRoot, {
       now,
       writerId: ENGINE_WRITER_ID,
       reason: 'engine-migration',
     });
   } catch (error) {
+    const cause = error instanceof Error ? error.message : 'unknown';
     return {
       status: 'failed',
-      reason: error instanceof Error ? error.message : 'The recovery snapshot could not be taken.',
+      reason:
+        `The copy taken before the switch could not be saved: it needs ${formatMb(localRequiredBytes)} ` +
+        `in this browser's local storage and ${formatMb(Math.max(0, STORAGE_BUDGET_BYTES - localUsed))} is free ` +
+        `(${cause}). Nothing was changed.`,
       diagnostics: plan.diagnostics,
     };
   }
 
   if (input.signal?.aborted) {
-    await discardSnapshot(input.storage, root);
+    await discardSnapshot(input.storage, liveRoot);
     return { status: 'aborted', diagnostics: plan.diagnostics };
   }
 
+  input.onWrite?.();
   const captured = chunkPlan ? await captureEntries(input.storage) : null;
-  const saved = await saveLearningStateToStorage(plan.state, input.storage, rootToken(root), {
+  const saved = await saveLearningStateToStorage(plan.state, input.storage, rootToken(liveRoot), {
     writerId: ENGINE_WRITER_ID,
     force: true,
   });
   if (!saved.ok && saved.conflict) {
     if (captured) await restoreEntries(input.storage, captured);
-    await discardSnapshot(input.storage, root);
+    await discardSnapshot(input.storage, liveRoot);
     return { status: 'conflict', reason: 'Another tab saved this library while the migration was starting.' };
   }
   if (!saved.ok) {
     if (captured) await restoreEntries(input.storage, captured);
-    await discardSnapshot(input.storage, root);
+    await discardSnapshot(input.storage, liveRoot);
     return {
       status: 'failed',
       reason: saved.error.quotaExceeded
-        ? 'This device is out of storage. The library is unchanged.'
+        ? `This device is out of storage (${formatMb(requiredBytes)} needed, ${formatMb(Math.max(0, free))} free). The library is unchanged.`
         : `The migration could not be written (${saved.error.stage}). The library is unchanged.`,
       diagnostics: plan.diagnostics,
     };
@@ -316,7 +399,7 @@ export async function migrateStoredEngine(input: {
     verified = await hydrateLearningState(written, input.storage);
   } catch {
     await recoverSnapshot(input.storage, { now });
-    await discardSnapshot(input.storage, root);
+    await discardSnapshot(input.storage, liveRoot);
     return {
       status: 'failed',
       reason: 'The migrated library did not read back. The previous library was restored.',
@@ -325,7 +408,7 @@ export async function migrateStoredEngine(input: {
   }
   if (!preservedFieldsEqual(before, verified)) {
     await recoverSnapshot(input.storage, { now });
-    await discardSnapshot(input.storage, root);
+    await discardSnapshot(input.storage, liveRoot);
     return {
       status: 'failed',
       reason: 'The migration changed a due date, a counter or another preserved value. The previous library was restored.',

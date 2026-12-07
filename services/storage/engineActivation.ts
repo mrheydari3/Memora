@@ -95,6 +95,8 @@ export async function activateStoredEngine(input: {
   signal?: AbortSignal;
   /** One batch of a batched activation: only these words are replayed. */
   wordIds?: readonly string[];
+  /** The commit is starting, so a screen can say "writing" instead of guessing. */
+  onWrite?: () => void;
 }): Promise<ActivationOutcome> {
   const now = input.now ?? new Date();
   const root = await readStoredV4Root(input.storage);
@@ -125,6 +127,7 @@ export async function activateStoredEngine(input: {
     now,
     budgetBytes: await resolveBudget(input.budgetBytes, input.storage),
     signal: input.signal,
+    ...(input.onWrite ? { onWrite: input.onWrite } : {}),
     ...(input.wordIds ? { wordIds: input.wordIds } : {}),
   });
 
@@ -354,6 +357,7 @@ export async function activateStoredEngineInBatches(input: {
    */
   allowSplit?: boolean;
   signal?: AbortSignal;
+  onWrite?: () => void;
 }): Promise<BatchedActivationOutcome> {
   const now = input.now ?? new Date();
   const started = Date.now();
@@ -404,6 +408,7 @@ export async function activateStoredEngineInBatches(input: {
       now,
       budgetBytes: budget,
       signal: input.signal,
+      ...(input.onWrite ? { onWrite: input.onWrite } : {}),
       wordIds: slice,
     });
 
@@ -529,7 +534,7 @@ export async function activateStoredEngineAllOrNothing(input: {
    * instead of showing an unexplained spinner. The steps are whole-library
    * operations, so this is a phase, not a percentage.
    */
-  onPhase?: (phase: 'reading' | 'replaying' | 'verifying') => void;
+  onPhase?: (phase: 'reading' | 'replaying' | 'writing' | 'verifying') => void;
 }): Promise<GlobalActivationOutcome> {
   const now = input.now ?? new Date();
   const started = Date.now();
@@ -552,6 +557,7 @@ export async function activateStoredEngineAllOrNothing(input: {
     now,
     signal: input.signal,
     allowSplit: false,
+    ...(input.onPhase ? { onWrite: () => input.onPhase?.('writing') } : {}),
     ...(input.budgetBytes === undefined ? {} : { budgetBytes: input.budgetBytes }),
   });
 
