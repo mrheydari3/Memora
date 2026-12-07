@@ -58,7 +58,7 @@ export function StorageNotice() {
             ? 'healing'
             : notice.kind === 'quota'
               ? 'storage'
-            : 'cloud-off';
+              : 'cloud-off';
 
   return (
     <View
