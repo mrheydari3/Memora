@@ -92,18 +92,39 @@ the live root (`loadLearningSnapshot`), and the store re-reads through
 - `app/settings/index.tsx` — reports **New scheduler — On/Partly**; the switch
   row appears only after a deactivation.
 
-## Gates
+## Landed
 
-`tsc` clean; unit **496**; engine **158**; storage suites **110** (including the
-four new default-engine tests: move, idempotence, refusal, empty library);
-surfaces **11**; fixtures **13**; design clean; e2e **129/129** on the dev server
-and **26/26** boot/offline on the export; cross-browser clean. No test deleted or
-skipped. Two tests changed with the feature, and only their expectations:
+Branch `feat/memory-engin-7` opened as [PR #16](https://github.com/mrheydari3/Memora/pull/16),
+merged into `main` as **`6f679f2`** (`Merge pull request #16`), on top of `e717f2f`
+(the haptics and mute work). Vercel rebuilt from that commit:
+`https://memora-hazel-nine.vercel.app` answers **200**, and its entry bundle
+(`entry-fb06e9bc3009b6ecfbaa4b9b66ba34d5.js`, 3,052,980 bytes — the same file the
+local `build:web` produced) carries `engine-setup-notice`, "New scheduler" and the
+refusal wording, so the live app runs this scheduler, not the opt-in one.
 
-- `tests/e2e/phase9-activation.spec.ts` — used to drive the opt-in flow; now
-  asserts the launch move, the **On** chapter, the way back, and the rollback
-  notice for a library that cannot move wholly. The behaviour it guards is the
-  same; the entry point is not.
-- The quota-notice test in `flows.spec.ts` reads `storage-save-notice` exactly as
-  before; the engine's row was given its own id so the save notice is no longer
-  displaced.
+## Gates on `75f776a` (the merged head)
+
+- `tsc --noEmit` clean.
+- unit **496** pass (+ 3 service-worker build checks).
+- memory engine **158**; storage **110** — including the four new default-engine
+  tests: a hybrid library moves (6,080 words, 0 due dates moved, 530 ms), a second
+  launch is a no-op, a library that cannot move wholly is refused with its MB
+  numbers and nothing written, an empty library is marked.
+- surfaces **11** (55 surfaces); fixtures **13**; design tokens clean (67 files).
+- e2e on the dev server **140/140**; boot and offline on the production export
+  **32/32**.
+- cross-browser, 24 routes each — Chromium 156.0.8078.4, Firefox 157.0, WebKit
+  27.2: 0 axe nodes, 0 tiny targets, no overflow, 0 focus misses, 0 console errors.
+- GitHub Actions: all 11 required checks green on the head (run 47782901187).
+
+No test was deleted or skipped. Two test expectations changed with the feature,
+and only because the behaviour changed:
+
+- `tests/e2e/phase9-activation.spec.ts` — drove the opt-in flow; now asserts the
+  launch move, the **On** chapter, the way back, and the refusal notice for a
+  library that cannot move wholly. Same guarantees, new entry point.
+- `services/storage/defaultEngine.test.ts` (new) — pins the four outcomes above,
+  plus that a refusal writes nothing at all.
+One component detail made that possible without touching another test:
+`components/StorageNotice.tsx` gives the engine's row its own test id, so the
+existing full-storage notice assertion in `flows.spec.ts` reads exactly as before.
