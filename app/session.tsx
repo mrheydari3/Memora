@@ -403,6 +403,15 @@ export default function SessionScreen() {
     return <Button label="Continue" icon="arrow-right" onPress={() => undefined} disabled />;
   })();
 
+  // The session's standing promise, unchanged copy, kept in the dock where it
+  // has always been — now in reserved space, so it can never push the action.
+  const promise =
+    session.kind === 'lesson'
+      ? 'A lesson introduces a word, then asks you to recall it. Display alone never counts.'
+      : session.kind === 'review'
+        ? 'Your rating updates FSRS. Undo restores the previous schedule exactly.'
+        : 'Practice never changes your review schedule.';
+
   const dock = (
     <SessionDock
       note={
@@ -416,6 +425,11 @@ export default function SessionScreen() {
       }
       noteAlert={Boolean(feedback) && step.kind !== 'choice' && step.kind !== 'match'}
       action={action}
+      promise={
+        <AppText variant="caption" tone="tertiary" align="center">
+          {promise}
+        </AppText>
+      }
       maxWidth={SESSION_MAX_WIDTH}
     />
   );
@@ -499,9 +513,14 @@ export default function SessionScreen() {
             />
           ) : (
             <ScrollView
-              testID="session-body-scroll"
+              // This is the screen's scroll region: the shell no longer supplies
+              // one for the session, so the body that scrolls is this one.
+              testID="screen-scroll"
               style={{ flex: 1 }}
               contentContainerStyle={{ flexGrow: 1, gap: 12 }}
+              // Reachable and scrollable from the keyboard: the body no longer
+              // rides on the shell's scroll view, so it has to declare itself.
+              focusable
               showsVerticalScrollIndicator={false}
             >
               <StepView
@@ -954,6 +973,7 @@ function SessionSkeleton() {
               <SkeletonBlock height={52} radius={14} />
             </SkeletonGroup>
           }
+          promise={<SkeletonBlock width="74%" height={12} radius={5} />}
           maxWidth={SESSION_MAX_WIDTH}
         />
       }

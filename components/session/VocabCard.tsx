@@ -14,7 +14,7 @@
  * the existing learning-state indicator. The examples stay entirely English —
  * translating them would turn a reading exercise into a parallel text.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { AppText } from '../AppText';
 import { IconButton } from '../IconButton';
@@ -72,6 +72,7 @@ export function VocabCard({
   rate?: number;
 }) {
   const speech = useSpeechPlayback({ rate });
+  const [offNotice, setOffNotice] = useState<string | null>(null);
   const role = grammarRoleOf(word);
   const examples = examplesOf(word);
   const wordKey = `${word.id}:word`;
@@ -93,6 +94,9 @@ export function VocabCard({
           testID="vocab-card-scroll"
           style={{ flex: 1 }}
           contentContainerStyle={{ padding: spacing.cardPad, gap: 14 }}
+          // A scrollable region must be reachable from the keyboard; the card is
+          // taller than its box on a short screen.
+          focusable
           showsVerticalScrollIndicator={false}
         >
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
@@ -102,7 +106,6 @@ export function VocabCard({
                 icon={speech.enabled ? 'speaker-high' : 'speaker-slash'}
                 size="md"
                 active={speakingWord}
-                disabled={!speech.enabled}
                 accessibilityLabel={
                   !speech.enabled
                     ? 'Play pronunciation — Text-to-Speech is off'
@@ -110,10 +113,18 @@ export function VocabCard({
                       ? 'Stop pronunciation'
                       : `Play pronunciation of ${word.en}`
                 }
-                onPress={() => (speakingWord ? speech.stop() : speech.play({
-                  key: wordKey,
-                  text: word.en,
-                }))}
+                onPress={() => {
+                  if (!speech.enabled) {
+                    // Never a dead control: a press that cannot speak says why.
+                    setOffNotice(
+                      'Text-to-Speech is off. Turn it on in Settings to hear this word.'
+                    );
+                    return;
+                  }
+                  setOffNotice(null);
+                  if (speakingWord) speech.stop();
+                  else speech.play({ key: wordKey, text: word.en });
+                }}
               />
               <SavedButton saved={saved} onPress={onSave} />
             </View>
@@ -204,8 +215,9 @@ export function VocabCard({
               })
             : null}
 
-          {speech.error ? (
+          {speech.error || offNotice ? (
             <View
+              testID="vocab-audio-notice"
               accessibilityRole="alert"
               style={{
                 width: '100%',
@@ -216,7 +228,7 @@ export function VocabCard({
               }}
             >
               <AppText variant="caption" tone="warning">
-                {speech.error}
+                {speech.error ?? offNotice}
               </AppText>
             </View>
           ) : null}

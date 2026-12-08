@@ -116,6 +116,7 @@ type Palette = {
     | 'sessionDock'
     | 'sessionNote'
     | 'sessionAction'
+    | 'sessionPromise'
     | 'sheetList'
     | 'sheetTall'
     | 'sheetCompact',

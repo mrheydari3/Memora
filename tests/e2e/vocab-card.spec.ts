@@ -227,11 +227,18 @@ test('three independent controls, one voice at a time, silenced on the next card
   expect((await speech(page)).cancelled).toBeGreaterThan(beforeLeaving);
 });
 
-test('speech off is a visible, disabled control, not a silent tap', async ({ page }) => {
+test('speech off explains itself instead of going inert', async ({ page }) => {
   await seedSession(page, introSession('en-a1-0003'));
   await openV4(page, '/session');
 
+  // The control stays reachable (a keyboard learner must be able to ask), and a
+  // press says why nothing was spoken rather than doing nothing at all.
   const word = page.getByRole('button', { name: /Text-to-Speech is off/ });
   await expect(word).toBeVisible();
-  await expect(word).toBeDisabled();
+  await expect(word).toBeEnabled();
+  await word.click();
+  await expect(page.getByTestId('vocab-audio-notice')).toContainText(
+    'Text-to-Speech is off. Turn it on in Settings'
+  );
+  await expect.poll(async () => page.evaluate(() => Boolean(window.speechSynthesis))).toBeTruthy();
 });

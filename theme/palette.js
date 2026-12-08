@@ -237,16 +237,19 @@ const heights = {
   /**
    * The session's reserved bottom action area. It is a fixed frame, not a
    * measurement of its contents: 8 + 40 (the one-line caption/verdict slot) +
-   * 6 + 56 (the action row, which is also the rating row's height) + 8.
+   * 6 + 56 (the action row, which is also the rating row's height) + 6 + 20
+   * (the session's standing promise) + 8.
    * The dock reserves it from the question's first frame, so the Continue
    * button, the answer tiles and the question card never move when feedback
    * appears. Growing it is a design change, not a content change.
    */
-  sessionDock: 118,
+  sessionDock: 144,
   /** One line of feedback, or two at 200% text. The dock grows with this. */
   sessionNote: 40,
   /** The action slot: one primary button, or the four rating tiles. */
   sessionAction: 56,
+  /** The session-kind promise, kept where it has always been: under the action. */
+  sessionPromise: 20,
   sheetList: 360,
   sheetTall: 500,
   sheetCompact: 320,
