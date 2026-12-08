@@ -114,18 +114,20 @@ export function HapticPressable({
 
   const handlePressIn = useCallback<NonNullable<PressableProps['onPressIn']>>(
     (event) => {
-      if (!disabled) {
-        const pointer = readPointer(event);
-        const result = deliverInteraction({
-          intent,
-          target: localTarget,
-          modality: modalityFromPointer({ ...pointer, platform: Platform.OS }),
-          phase: 'pressed',
-          dedupe: false,
-        });
-        pressedId.current = result.rejected ? null : result.event.id;
-      }
+      // The control's own press feedback runs first, on the frame of the press,
+      // exactly as it did when Pressable's handler was the only one. The engine's
+      // bookkeeping follows it: feedback must never delay the visual response.
       onPressIn?.(event);
+      if (disabled) return;
+      const pointer = readPointer(event);
+      const result = deliverInteraction({
+        intent,
+        target: localTarget,
+        modality: modalityFromPointer({ ...pointer, platform: Platform.OS }),
+        phase: 'pressed',
+        dedupe: false,
+      });
+      pressedId.current = result.rejected ? null : result.event.id;
     },
     [disabled, intent, localTarget, onPressIn]
   );
