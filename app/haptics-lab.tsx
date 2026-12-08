@@ -278,21 +278,21 @@ function HapticLab() {
               stay at zero.
             </AppText>
             <Button label="Disabled button" disabled onPress={() => record('disabled button')} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ gap: 12 }}>
               <IconButton
                 icon="star"
                 accessibilityLabel="Disabled icon button"
                 disabled
                 onPress={() => record('disabled icon')}
               />
-              <View style={{ flex: 1 }}>
-                <RatingButtons
-                  previews={[]}
-                  disabled
-                  onRate={(value) => record(`disabled rating ${value}`)}
-                  testID="lab-rating-disabled"
-                />
-              </View>
+              {/* The four tiles keep the full card width: sharing a line with
+                  the icon left them 42px wide at 320, under the 44px rule. */}
+              <RatingButtons
+                previews={[]}
+                disabled
+                onRate={(value) => record(`disabled rating ${value}`)}
+                testID="lab-rating-disabled"
+              />
             </View>
             <CountLine
               label="disabled presses"
