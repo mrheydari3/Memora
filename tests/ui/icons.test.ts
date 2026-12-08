@@ -133,9 +133,12 @@ test('the animated mode has no reachable path, file or preference left', () => {
     'motionsSettled',
     'playOneShot',
     'OneShotHandle',
-    'springLiquidLayoutTo',
-    'liquidSpring',
   ];
+
+  // `springLiquidLayoutTo` and `liquidSpring` are deliberately not on this list:
+  // they are the dock's lens width spring, not icon motion. The motion
+  // restoration brought them back on purpose, and tests/ui/motion.test.ts pins
+  // the pre-engine values they carry.
 
   const offenders: string[] = [];
   for (const file of uiSources()) {

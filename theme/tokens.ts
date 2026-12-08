@@ -157,6 +157,7 @@ type Palette = {
     base: number;
     slow: number;
     spring: { speed: number; bounciness: number };
+    liquidSpring: { speed: number; bounciness: number };
   };
   sheet: {
     scrimBlur: number;

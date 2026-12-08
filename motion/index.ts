@@ -9,7 +9,7 @@
  * Every helper reads the OS "reduce motion" preference at the moment it starts,
  * so a user who asked for less motion gets the end state immediately.
  *
- * Tokens live in `theme/palette.js` (`motion.fast|base|slow|spring`).
+ * Tokens live in `theme/palette.js` (`motion.fast|base|slow|spring|liquidSpring`).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform } from 'react-native';
@@ -190,6 +190,23 @@ export function springLiquidTo(
   }).start();
 }
 
+/** The lens's width uses the HTML spring and cannot run on the native driver. */
+export function springLiquidLayoutTo(
+  value: Animated.Value,
+  toValue: number,
+  options: { reduced?: boolean } = {}
+): void {
+  if (options.reduced ?? prefersReducedMotion()) {
+    value.setValue(toValue);
+    return;
+  }
+  Animated.spring(value, {
+    toValue,
+    ...motion.liquidSpring,
+    useNativeDriver: false,
+  }).start();
+}
+
 /**
  * Spring one value to `toValue` and resolve when it settles. Card paging uses
  * this so the swap waits for the physical motion instead of a clock, and
@@ -354,10 +371,11 @@ export function usePressFeedback(options: PressOptions = {}) {
 /**
  * Stagger — the delay for the nth member of an entrance group.
  *
- * Short and capped: four steps of 24ms is enough to read as a cascade, while a
- * forty-row list still finishes inside a single breath.
+ * The pre-engine cadence: 40ms between siblings, capped at eight steps. This is
+ * the rhythm the app shipped with before 1.1.0 shortened it, restored here
+ * because the shorter cascade did not read as the same entrance.
  */
-export function staggerDelay(index: number, step = 24, cap = 4): number {
+export function staggerDelay(index: number, step = 40, cap = 8): number {
   return Math.min(Math.max(0, index), cap) * step;
 }
 
