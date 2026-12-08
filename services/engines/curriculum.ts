@@ -25,7 +25,7 @@ import type { LevelCode, VocabWord } from './types';
 export const WORDS_PER_LESSON = 12;
 export const LESSONS_PER_UNIT = 4;
 
-type RawWord = { id: string; front: string; back: string; example?: string };
+type RawWord = { id: string; front: string; back: string; example?: string; examples?: string[] };
 
 export type Level = {
   code: LevelCode;
@@ -93,6 +93,7 @@ function toWord(entry: RawWord, level: LevelCode): VocabWord {
     en: entry.front,
     fa: entry.back,
     ...(entry.example ? { example: entry.example } : {}),
+    ...(entry.examples && entry.examples.length > 0 ? { examples: entry.examples } : {}),
   };
 }
 

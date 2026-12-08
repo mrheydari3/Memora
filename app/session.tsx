@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, TextInput, View, useWindowDimensions } from 'react-native';
+import { ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { engineMessage, useLearningStore } from '../store/useLearningStore';
 import { useSettingsStore } from '../store/useSettingsStore';
@@ -12,11 +12,9 @@ import {
   type MatchTap,
 } from '../services/engines/session';
 import { previewsFor } from '../services/memory-engin/live';
-import { formatDueIn } from '../services/engines/memory';
 import type { Memory, Rating } from '../services/engines/types';
 import {
   AppText,
-  AudioButton,
   Button,
   Eyebrow,
   HeaderIcon,
@@ -24,7 +22,6 @@ import {
   Icon,
   Meter,
   Pane,
-  SavedButton,
   SkeletonBlock,
   SkeletonGroup,
   SkeletonText,
@@ -37,31 +34,15 @@ import {
 import { Screen } from '../components/Screen';
 import { RatingButtons, type RatingPreview } from '../components/RatingButtons';
 import { HapticPressable } from '../components/haptics/HapticPressable';
+import { AnswerTile, type AnswerTileState } from '../components/session/AnswerTile';
+import { SessionDock } from '../components/session/SessionDock';
+import { VocabCard } from '../components/session/VocabCard';
+import { ListeningPrompt } from '../components/session/ListeningPrompt';
 import { deliverInteraction } from '../services/interaction-runtime';
 import { PageHeader } from '../components/v3/PageHeader';
-import { heights, spacing, typography } from '../theme/tokens';
+import { spacing, typography } from '../theme/tokens';
 
-function feedbackDetail(
-  step: NonNullable<ReturnType<typeof currentStep>>,
-  word: NonNullable<ReturnType<typeof stepWord>>,
-  feedback: { correct: boolean; chosen: string; expected: string }
-): string {
-  const expected = expectedAnswer(step);
-  if (step.kind !== 'choice') {
-    return `${word.en} — ${word.fa}${
-      !feedback.correct && expected ? ` · answer: ${expected}` : ''
-    }`;
-  }
-  // For reverse choices the chosen text is the English side; do not print the
-  // same word twice as both prompt and answer.
-  const prompt = step.direction === 'fa-en' ? word.fa : word.en;
-  const chosen = feedback.chosen || (step.direction === 'fa-en' ? word.en : word.fa);
-  return `${prompt} — ${chosen}${
-    !feedback.correct && expected && expected !== feedback.chosen
-      ? ` · answer: ${expected}`
-      : ''
-  }`;
-}
+const SESSION_MAX_WIDTH = 760;
 
 export default function SessionScreen() {
   const router = useRouter();
@@ -292,8 +273,8 @@ export default function SessionScreen() {
   // A reload on a card whose answer is still on screen has index 0 but a done
   // count, and that is still a resumed session rather than a fresh one.
   const resumed = (startIndex ?? 0) > 0 || (startDone ?? 0) > 0;
-  const title =
-    session.kind === 'review' ? 'Review' : session.kind === 'practice' ? session.label : session.label;
+  const title = session.kind === 'review' ? 'Review' : session.label;
+  const isVocabStep = step.kind === 'intro' || step.kind === 'rate';
 
   const header = (
     <PageHeader
@@ -321,122 +302,158 @@ export default function SessionScreen() {
           </HapticPressable>
         ) : undefined
       }
-      maxWidth={760}
+      maxWidth={SESSION_MAX_WIDTH}
     />
   );
 
-  const footer = (
-    <View
-      testID="session-footer"
-      style={{
-        paddingHorizontal: spacing.screen,
-        paddingTop: 12,
-        paddingBottom: 24,
-        backgroundColor: colors.surface,
-        alignItems: 'center',
-      }}
-    >
-      <View style={{ width: '100%', maxWidth: 760, gap: 10 }}>
-        {/* Choice outcomes are written inside the option rows themselves. A
-            fixed panel here grew by ~100px and pushed the fourth option under
-            it on a phone — the one thing it must never cover. */}
-        {feedback && step.kind !== 'choice' ? (
-          <View
-            accessibilityRole="alert"
-            style={{
-              backgroundColor: feedback.correct ? colors.successSoft : colors.warningSoft,
-              borderRadius: radii.control,
-              padding: 12,
-              gap: 2,
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Icon
-                name={feedback.correct ? 'check-circle' : 'x-circle'}
-                size={iconSize.md}
-                color={feedback.correct ? colors.success : colors.warning}
-              />
-              <AppText variant="body" weight="semibold" tone={feedback.correct ? 'success' : 'warning'}>
-                {feedback.correct ? 'Correct' : 'Not quite'}
-              </AppText>
-            </View>
-            <AppText variant="bodySm" tone="muted">
-              {feedbackDetail(step, word, feedback)}
-            </AppText>
-          </View>
-        ) : null}
-
-        {actionError ? (
-          <AppText variant="caption" tone="tertiary" align="center">
-            {engineMessage(actionError)}
-          </AppText>
-        ) : null}
-
-        {step.kind === 'rate' ? (
-          session.revealed ? (
-            <RatingButtons
-              previews={previews as readonly RatingPreview[]}
-              onRate={(value) => {
-                playAnswerSound(value >= 3);
-                rate(value);
-              }}
+  /**
+   * The note line. It never restates an answer: the cloze answer is drawn in
+   * the sentence itself, and a choice's verdict is drawn in its own row. What
+   * is left is guidance, plus the one thing the learner cannot see — the
+   * correct spelling of a typed answer.
+   */
+  const note = (() => {
+    if (step.kind === 'match') {
+      return feedback ? 'Round complete.' : 'Match all four pairs to continue.';
+    }
+    if (feedback) {
+      // A choice's verdict is already written in its own row, so repeating it
+      // here would be the duplicate the fix removes. A typed answer has no row
+      // to carry it, so the verdict lives here — beside the spelling when the
+      // exercise is spelling. Neither case restates a cloze answer: that one is
+      // now drawn inside the sentence itself.
+      if (step.kind === 'choice') {
+        return <NoteLine label="Answer recorded." />;
+      }
+      return (
+        <VerdictLine
+          tone={feedback.correct ? 'success' : 'warning'}
+          label={feedback.correct ? 'Correct' : 'Not quite'}
+          detail={step.kind === 'spell' ? word.en : undefined}
+          icon={
+            <Icon
+              name={feedback.correct ? 'check-circle' : 'warning-circle'}
+              size={iconSize.sm}
+              color={feedback.correct ? colors.success : colors.warning}
             />
-          ) : (
-            <Button label="Show answer" icon="eye" onPress={reveal} />
-          )
-        ) : feedback ? (
-          <Button label="Continue" icon="arrow-right" onPress={() => next()} />
-        ) : step.kind === 'intro' ? (
-          <Button
-            label={session.revealed ? 'Continue' : 'Show meaning'}
-            icon={session.revealed ? 'arrow-right' : 'eye'}
-            onPress={advance}
-          />
-        ) : step.kind === 'choice' ? (
-          <AppText variant="caption" tone="tertiary" align="center">
-            Choose one answer. Keys 1–4 work too.
-          </AppText>
-        ) : step.kind === 'match' ? (
-          <AppText variant="caption" tone="tertiary" align="center">
-            Match all four pairs to continue.
+          }
+        />
+      );
+    }
+    switch (step.kind) {
+      case 'choice':
+        return 'Choose one answer. Keys 1–4 work too.';
+      case 'spell':
+        return 'Type the English word, then check.';
+      case 'cloze':
+        return 'Fill the blank, then check. The answer appears in the sentence.';
+      case 'intro':
+        return session.revealed
+          ? 'Read both examples, then continue.'
+          : 'Read the word, then reveal the meaning.';
+      case 'rate':
+        return session.revealed
+          ? 'Rate your recall honestly. Reading alone never counts.'
+          : 'Say the meaning to yourself, then reveal.';
+      default:
+        return undefined;
+    }
+  })();
+
+  const action = (() => {
+    if (step.kind === 'rate' && session.revealed) {
+      return (
+        <RatingButtons
+          previews={previews as readonly RatingPreview[]}
+          onRate={(value) => {
+            playAnswerSound(value >= 3);
+            rate(value);
+          }}
+        />
+      );
+    }
+    if (feedback) {
+      return <Button label="Continue" icon="arrow-right" onPress={() => next()} />;
+    }
+    if (step.kind === 'intro') {
+      return (
+        <Button
+          label={session.revealed ? 'Continue' : 'Show meaning'}
+          icon={session.revealed ? 'arrow-right' : 'eye'}
+          onPress={advance}
+        />
+      );
+    }
+    if (step.kind === 'rate') {
+      return <Button label="Show answer" icon="eye" onPress={reveal} />;
+    }
+    if (step.kind === 'spell' || step.kind === 'cloze') {
+      return (
+        <Button
+          label="Check answer"
+          icon="check"
+          onPress={submitText}
+          disabled={!typed.trim()}
+        />
+      );
+    }
+    // A choice is answered in its own row, and a matching round advances itself.
+    // The action stays in the same slot, disabled, so the button does not jump
+    // into existence when the engine answers.
+    return <Button label="Continue" icon="arrow-right" onPress={() => undefined} disabled />;
+  })();
+
+  const dock = (
+    <SessionDock
+      note={
+        typeof note === 'string' ? (
+          <AppText variant="caption" tone="tertiary" align="center" numberOfLines={2}>
+            {note}
           </AppText>
         ) : (
-          <Button label="Check answer" icon="check" onPress={submitText} disabled={!typed.trim()} />
-        )}
-
-        <AppText variant="caption" tone="tertiary" align="center">
-          {session.kind === 'lesson'
-            ? 'A lesson introduces a word, then asks you to recall it. Display alone never counts.'
-            : session.kind === 'review'
-              ? 'Your rating updates FSRS. Undo restores the previous schedule exactly.'
-              : 'Practice never changes your review schedule.'}
-        </AppText>
-      </View>
-    </View>
+          note
+        )
+      }
+      noteAlert={Boolean(feedback) && step.kind !== 'choice' && step.kind !== 'match'}
+      action={action}
+      maxWidth={SESSION_MAX_WIDTH}
+    />
   );
 
-  return (
-    <Screen
-      scroll
-      fill
-      gutter
-      contentMaxWidth={760}
-      header={header}
-      footer={footer}
-      edges={['top', 'left', 'right']}
+  /**
+   * The body does not scroll; the card inside it does.
+   *
+   * That is the difference between a card that *fills* the content area and a
+   * card that merely sits in a column that happens to be tall: inside the
+   * shell's scroll view the content grows with its children, so a flex child
+   * has no bounded height to fill and an internal scroll never engages. With a
+   * non-scrolling body the shell hands the session exactly the space between
+   * the app bar and the reserved dock, and the vocabulary card takes it. The
+   * other exercises keep a scroll region of their own, so a long option or a
+   * 200% text size is still reachable.
+   */
+  const stage = (
+    <View
+      style={{
+        flex: 1,
+        minHeight: 0,
+        width: '100%',
+        maxWidth: SESSION_MAX_WIDTH,
+        alignSelf: 'center',
+        paddingHorizontal: spacing.screen,
+        paddingTop: 8,
+        paddingBottom: 12,
+        gap: 12,
+      }}
     >
-      <View
-        style={{
-          flex: 1,
-          paddingTop: 12,
-          gap: 14,
-          paddingBottom: 20,
-        }}
-      >
-        <View style={{ gap: 6 }}>
+        <View style={{ gap: 6 }} testID="session-progress">
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <AppText variant="caption" tone="tertiary" numberOfLines={1} style={{ flex: 1 }}>
-              {session.kind === 'lesson' ? 'Lesson session' : session.kind === 'review' ? 'Scheduled review' : 'Practice session'}
+              {session.kind === 'lesson'
+                ? 'Lesson session'
+                : session.kind === 'review'
+                  ? 'Scheduled review'
+                  : 'Practice session'}
             </AppText>
             <AppText variant="caption" tone="tertiary">
               {session.done} of {session.total}
@@ -445,39 +462,131 @@ export default function SessionScreen() {
           <Meter value={progress} label={`Session progress: ${session.done} of ${session.total} steps`} />
         </View>
 
-        <View
-          style={{
-            flex: 1,
-            justifyContent: 'center',
-            gap: 14,
-          }}
-        >
+        {actionError ? (
+          <AppText variant="caption" tone="tertiary" align="center">
+            {engineMessage(actionError)}
+          </AppText>
+        ) : null}
+
+        <View style={{ flex: 1, minHeight: 0, gap: 12 }}>
           <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-            <LevelBadge code={word.level} />
+            {/* The vocabulary card carries its own CEFR badge; the compact row
+                keeps it for every other exercise, and always carries the
+                session's own state tags. */}
+            {!isVocabStep ? <LevelBadge code={word.level} /> : null}
             {session.kind === 'practice' ? <Tag tone="accent">Practice</Tag> : null}
             {session.kind === 'review' ? <Tag tone="accent">Scheduled</Tag> : null}
             {resumed ? <Tag>Resumed</Tag> : null}
           </View>
 
-          <StepView
-            step={step}
-            word={word}
-            revealed={session.revealed}
-            feedback={feedback}
-            typed={typed}
-            setTyped={setTyped}
-            inputRef={inputRef}
-            saved={state.bookmarks.includes(word.id)}
-            onSave={() => toggleBookmark(word.id)}
-            onChoose={choose}
-            onSubmitText={submitText}
-            onContinue={advance}
-            memory={memory}
-            onMatch={match}
-          />
+          {isVocabStep ? (
+            <StepView
+              step={step}
+              word={word}
+              revealed={session.revealed}
+              feedback={feedback}
+              typed={typed}
+              setTyped={setTyped}
+              inputRef={inputRef}
+              saved={state.bookmarks.includes(word.id)}
+              onSave={() => toggleBookmark(word.id)}
+              onChoose={choose}
+              onSubmitText={submitText}
+              onContinue={() => next()}
+              memory={memory}
+              onMatch={match}
+              speechRate={state.prefs.speechRate}
+            />
+          ) : (
+            <ScrollView
+              testID="session-body-scroll"
+              style={{ flex: 1 }}
+              contentContainerStyle={{ flexGrow: 1, gap: 12 }}
+              showsVerticalScrollIndicator={false}
+            >
+              <StepView
+                step={step}
+                word={word}
+                revealed={session.revealed}
+                feedback={feedback}
+                typed={typed}
+                setTyped={setTyped}
+                inputRef={inputRef}
+                saved={state.bookmarks.includes(word.id)}
+                onSave={() => toggleBookmark(word.id)}
+                onChoose={choose}
+                onSubmitText={submitText}
+                onContinue={() => next()}
+                memory={memory}
+                onMatch={match}
+                speechRate={state.prefs.speechRate}
+              />
+            </ScrollView>
+          )}
         </View>
-      </View>
+    </View>
+  );
+
+  return (
+    <Screen
+      scroll={false}
+      header={header}
+      footer={dock}
+      edges={['top', 'bottom', 'left', 'right']}
+    >
+      {stage}
     </Screen>
+  );
+}
+
+/**
+ * The dock's verdict line for a typed answer.
+ *
+ * It says the outcome and, for spelling, the word that was expected. It never
+ * repeats a cloze answer: that one is written into the sentence itself. The
+ * line is the result of the answer, so it is announced as one.
+ */
+function VerdictLine({
+  label,
+  detail,
+  tone,
+  icon,
+}: {
+  label: string;
+  detail?: string;
+  tone: 'success' | 'warning';
+  icon: React.ReactNode;
+}) {
+  return (
+    <View
+      accessibilityRole="alert"
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 6,
+        flexWrap: 'wrap',
+      }}
+    >
+      {icon}
+      <AppText variant="caption" weight="semibold" tone={tone}>
+        {label}
+      </AppText>
+      {detail ? (
+        <AppText variant="caption" tone="tertiary" numberOfLines={1} style={{ flexShrink: 1 }}>
+          · {detail}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
+/** A neutral one-line note, for a card whose verdict is drawn somewhere else. */
+function NoteLine({ label }: { label: string }) {
+  return (
+    <AppText variant="caption" tone="tertiary" align="center">
+      {label}
+    </AppText>
   );
 }
 
@@ -496,6 +605,7 @@ function StepView({
   onContinue,
   memory,
   onMatch,
+  speechRate,
 }: {
   step: NonNullable<ReturnType<typeof currentStep>>;
   word: NonNullable<ReturnType<typeof stepWord>>;
@@ -511,90 +621,26 @@ function StepView({
   onContinue: () => void;
   memory?: Memory;
   onMatch: (taps: MatchTap[]) => void;
+  /** The learner's configured English rate, for the card's three audio controls. */
+  speechRate?: number;
 }) {
-  // The failure is drawn below the action row instead of floating over the
-  // word: automatic playback fails often enough that obscuring the card would
-  // make the exercise unreadable.
-  const [speechError, setSpeechError] = useState<string | null>(null);
-  useEffect(() => {
-    setSpeechError(null);
-  }, [word.id, step.kind]);
-
   if (step.kind === 'intro' || step.kind === 'rate') {
     return (
-      <Pane tone="scene" style={{ gap: 14 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-          <Eyebrow>{step.kind === 'intro' ? 'New word' : 'Due now'}</Eyebrow>
-          <View style={{ flexDirection: 'row', gap: 2 }}>
-            <AudioButton
-              text={word.en}
-              backText={word.fa}
-              small
-              auto
-              onError={setSpeechError}
-            />
-            <SavedButton saved={saved} onPress={onSave} />
-          </View>
-        </View>
-        {speechError ? (
-          <View
-            accessibilityRole="alert"
-            style={{
-              width: '100%',
-              paddingHorizontal: 10,
-              paddingVertical: 8,
-              borderRadius: radii.control,
-              backgroundColor: colors.warningSoft,
-            }}
-          >
-            <AppText variant="caption" tone="warning">
-              {speechError}
-            </AppText>
-          </View>
-        ) : null}
-        <AppText variant="display" headingLevel={1} language="en" style={{ letterSpacing: -1 }}>
-          {word.en}
-        </AppText>
-        {revealed ? (
-          <View style={{ gap: 12 }}>
-            <AppText variant="title" language="fa" tone="default" style={{ textAlign: 'left' }}>
-              {word.fa}
-            </AppText>
-            {word.example ? (
-              <AppText variant="body" tone="muted">
-                “{word.example}”
-              </AppText>
-            ) : null}
-            {step.kind === 'rate' && memory ? (
-              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                <Tag>{memory.reps} reviews</Tag>
-                <Tag>{memory.state}</Tag>
-                {memory.lapses > 0 ? <Tag tone="warning">{memory.lapses} lapses</Tag> : null}
-                <Tag>Due {formatDueIn(memory.due)}</Tag>
-              </View>
-            ) : (
-              <Tag>Introduced now</Tag>
-            )}
-          </View>
-        ) : (
-          <View style={{ gap: 8 }}>
-            <View style={{ height: 10, width: '70%', borderRadius: radii.pill, backgroundColor: fills.tile }} />
-            <View style={{ height: 10, width: '44%', borderRadius: radii.pill, backgroundColor: fills.tile }} />
-            <AppText variant="bodySm" tone="tertiary" style={{ marginTop: 6 }}>
-              {step.kind === 'intro'
-                ? 'Meaning hidden — read the word, then reveal.'
-                : 'Say the meaning to yourself, then reveal. Rating an unrevealed answer would be guessing.'}
-            </AppText>
-          </View>
-        )}
-      </Pane>
+      <VocabCard
+        word={word}
+        revealed={revealed}
+        memory={memory}
+        saved={saved}
+        onSave={onSave}
+        rate={speechRate}
+      />
     );
   }
 
   if (step.kind === 'choice') {
     const promptPersian = step.direction === 'fa-en';
     return (
-      <View style={{ flex: 1, gap: spacing.gutter }}>
+      <View testID="choice-step" style={{ flex: 1, minHeight: 0, gap: spacing.gutter }}>
         <Pane testID="choice-prompt" tone="scene" style={{ gap: spacing.gutter, alignItems: 'center' }}>
           <View style={{ alignSelf: 'stretch', alignItems: 'center' }}>
             <Eyebrow>
@@ -606,28 +652,7 @@ function StepView({
             </Eyebrow>
           </View>
           {step.audio ? (
-            <View style={{ alignItems: 'center', gap: 8, paddingVertical: 8, alignSelf: 'stretch' }}>
-              <AudioButton text={word.en} label="Play the word" auto onError={setSpeechError} />
-              <AppText variant="bodySm" tone="tertiary">
-                Audio only — the word is hidden.
-              </AppText>
-              {speechError ? (
-                <View
-                  accessibilityRole="alert"
-                  style={{
-                    width: '100%',
-                    paddingHorizontal: 10,
-                    paddingVertical: 8,
-                    borderRadius: radii.control,
-                    backgroundColor: colors.warningSoft,
-                  }}
-                >
-                  <AppText variant="caption" tone="warning">
-                    {speechError}
-                  </AppText>
-                </View>
-              ) : null}
-            </View>
+            <ListeningPrompt text={word.en} />
           ) : promptPersian ? (
             <AppText variant="title" language="fa" align="center" style={{ alignSelf: 'stretch' }}>
               {step.prompt}
@@ -644,19 +669,18 @@ function StepView({
             </AppText>
           )}
         </Pane>
+
+        {/* The grid takes the rest of the flexible area, so the last option
+            ends where the dock begins. Its tiles keep their own heights: the
+            grid's height is set by the shell, not by the feedback. */}
         <View
           testID="choice-options"
           accessibilityRole="radiogroup"
           accessibilityLabel="Answer options"
-          style={{
-            flex: 1,
-            flexDirection: 'column',
-            gap: spacing.row,
-            alignItems: 'stretch',
-          }}
+          style={{ flex: 1, flexDirection: 'column', gap: spacing.row, alignItems: 'stretch' }}
         >
           {step.options.map((option, index) => {
-            const state =
+            const state: AnswerTileState =
               feedback === null
                 ? 'idle'
                 : option.correct
@@ -664,100 +688,17 @@ function StepView({
                   : option.id === feedback.chosen || option.text === feedback.chosen
                     ? 'wrong'
                     : 'dim';
-            const outcome =
-              state === 'correct' ? 'Correct' : state === 'wrong' ? 'Not quite' : null;
-            const bg =
-              state === 'correct'
-                ? colors.successSoft
-                : state === 'wrong'
-                  ? colors.errorSoft
-                  : fills.control;
             return (
-              <HapticPressable
+              <AnswerTile
                 key={option.id}
-                intent="answer.select"
-                onPress={() => onChoose(option.id)}
+                index={index}
+                text={option.text}
+                language={step.direction === 'en-fa' ? 'fa' : 'en'}
+                state={state}
                 disabled={feedback !== null}
-                accessibilityRole="radio"
-                accessibilityState={{ disabled: feedback !== null }}
-                aria-checked={
-                  feedback !== null &&
-                  (option.id === feedback.chosen || option.text === feedback.chosen)
-                }
-                accessibilityLabel={`${index + 1}. ${option.text}${outcome ? ` — ${outcome}` : ''}`}
-                style={({ pressed }) => ({
-                  flex: 1,
-                  width: '100%',
-                  minHeight: heights.hit,
-                  borderRadius: radii.control,
-                  backgroundColor: bg,
-                  paddingHorizontal: spacing.row,
-                  paddingVertical: spacing.gutter,
-                  justifyContent: 'center',
-                  opacity: state === 'dim' ? 0.55 : pressed ? 0.8 : 1,
-                })}
-              >
-                <View
-                  style={{
-                    flex: 1,
-                    width: '100%',
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: spacing.gutter,
-                  }}
-                >
-                  <View
-                    testID="choice-number"
-                    style={{
-                      width: 24,
-                      height: 24,
-                      borderRadius: radii.pill,
-                      backgroundColor: fills.tile,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                    }}
-                  >
-                    {outcome ? (
-                      <Icon
-                        name={state === 'correct' ? 'check' : 'x'}
-                        size={iconSize.sm}
-                        color={state === 'correct' ? colors.success : colors.warning}
-                      />
-                    ) : (
-                      <AppText variant="caption" tone="tertiary">
-                        {index + 1}
-                      </AppText>
-                    )}
-                  </View>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <AppText
-                      variant="body"
-                      weight="medium"
-                      align="center"
-                      language={step.direction === 'en-fa' ? 'fa' : 'en'}
-                    >
-                      {option.text}
-                    </AppText>
-                    {outcome ? (
-                      /* Same tokens as the rest of Nocturne Focus: the verdict
-                         sits in the row it belongs to, where nothing can cover
-                         another option. Announced as the result of the answer. */
-                      <AppText
-                        variant="caption"
-                        weight="semibold"
-                        align="center"
-                        tone={state === 'correct' ? 'success' : 'warning'}
-                        accessibilityRole="alert"
-                      >
-                        {outcome}
-                      </AppText>
-                    ) : null}
-                  </View>
-                  {/* Balances the badge column so the answer stays centered in the row. */}
-                  <View aria-hidden style={{ width: 24, height: 24, flexShrink: 0 }} />
-                </View>
-              </HapticPressable>
+                onPress={() => onChoose(option.id)}
+                testID={`answer-tile-${index + 1}`}
+              />
             );
           })}
         </View>
@@ -781,11 +722,39 @@ function StepView({
             </>
           ) : (
             <>
-              <AppText variant="bodyLg" language="en" style={{ lineHeight: typography.headline.lineHeight }}>
+              {/* The sentence keeps one body of text. Before submission the blank
+                  is a blank; after it, the correct word is written straight into
+                  the same line — right answer or wrong — in the success colour
+                  with a semibold run, and never in a second card. */}
+              <AppText
+                testID="cloze-prompt"
+                variant="bodyLg"
+                language="en"
+                style={{ lineHeight: typography.bodyLg.lineHeight }}
+              >
                 {step.before}
-                <AppText variant="bodyLg" tone="accent">
-                  {' ________ '}
-                </AppText>
+                {feedback ? (
+                  <AppText
+                    testID="cloze-reveal"
+                    variant="bodyLg"
+                    language="en"
+                    weight="semibold"
+                    tone="success"
+                  >
+                    {step.answer}
+                  </AppText>
+                ) : (
+                  <AppText
+                    testID="cloze-blank"
+                    variant="bodyLg"
+                    tone="tertiary"
+                    aria-hidden
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                  >
+                    {' ________ '}
+                  </AppText>
+                )}
                 {step.after}
               </AppText>
               <AppText variant="bodySm" tone="muted" language="fa" style={{ textAlign: 'left' }}>
@@ -796,6 +765,7 @@ function StepView({
         </Pane>
         <TextInput
           ref={inputRef}
+          testID="answer-input"
           value={typed}
           onChangeText={setTyped}
           onSubmitEditing={() => (feedback ? onContinue() : onSubmitText())}
@@ -804,7 +774,11 @@ function StepView({
           placeholderTextColor={colors.outline}
           autoCapitalize="none"
           autoCorrect={false}
-          accessibilityLabel="Your answer in English"
+          accessibilityLabel={
+            feedback
+              ? `Your answer: ${typed || 'empty'}. ${feedback.correct ? 'Correct' : 'Not quite'}`
+              : 'Your answer in English'
+          }
           style={{
             minHeight: 52,
             borderRadius: radii.control,
@@ -818,18 +792,6 @@ function StepView({
             fontSize: typography.bodyLg.fontSize,
           }}
         />
-        {feedback ? (
-          <Pane tone="inset" style={{ gap: 2 }}>
-            <AppText variant="caption" tone="tertiary">
-              {step.kind === 'spell' ? 'Correct spelling' : 'The sentence reads'}
-            </AppText>
-            <AppText variant="body" language="en">
-              {step.kind === 'spell'
-                ? word.en
-                : `${step.before}${step.answer}${step.after}`}
-            </AppText>
-          </Pane>
-        ) : null}
       </View>
     );
   }
@@ -917,13 +879,15 @@ function MatchStep({
     const selected = side === 'en' ? selectedEn === id : selectedFa === id;
     const isWrong = wrong.includes(id);
     return (
-      <Pressable
+      <HapticPressable
         key={`${side}-${id}`}
+        intent="answer.select"
         onPress={() => pick(side, id)}
         disabled={isMatched || disabled}
         accessibilityRole="button"
         accessibilityLabel={text}
         aria-pressed={selected}
+        testID={`match-${side}-${id}`}
         style={({ pressed }) => ({
           flex: 1,
           minHeight: 48,
@@ -945,12 +909,12 @@ function MatchStep({
         <AppText variant="bodySm" weight="medium" language={side === 'fa' ? 'fa' : 'en'} align="center">
           {text}
         </AppText>
-      </Pressable>
+      </HapticPressable>
     );
   };
 
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 12 }} testID="match-step">
       <Pane tone="scene" style={{ gap: 4 }}>
         <Eyebrow>Match the pairs</Eyebrow>
         <AppText variant="bodySm" tone="muted">
@@ -969,11 +933,8 @@ function SessionSkeleton() {
   const { width } = useWindowDimensions();
   return (
     <Screen
-      scroll
-      fill
-      gutter
-      contentMaxWidth={760}
-      edges={['top', 'left', 'right']}
+      scroll={false}
+      edges={['top', 'bottom', 'left', 'right']}
       header={
         <PageHeader
           title="Session"
@@ -982,38 +943,34 @@ function SessionSkeleton() {
               <SkeletonBlock width={44} height={44} radius={22} />
             </SkeletonGroup>
           }
-          maxWidth={760}
+          maxWidth={SESSION_MAX_WIDTH}
         />
       }
       footer={
-        <View
-          style={{
-            paddingHorizontal: spacing.screen,
-            paddingTop: 12,
-            paddingBottom: 24,
-            backgroundColor: colors.surface,
-            alignItems: 'center',
-          }}
-        >
-          <View style={{ width: '100%', maxWidth: 760, minHeight: 76 }}>
+        <SessionDock
+          note={<SkeletonBlock width="60%" height={14} radius={5} />}
+          action={
             <SkeletonGroup label="Loading session controls">
-              <View style={{ gap: 10 }}>
-                <SkeletonBlock height={56} radius={14} />
-                <SkeletonText
-                  lines={width >= 700 ? 1 : 2}
-                  lineHeight={14}
-                  gap={5}
-                  lastLineWidth="70%"
-                  style={{ alignSelf: 'center', width: '76%' }}
-                />
-              </View>
+              <SkeletonBlock height={52} radius={14} />
             </SkeletonGroup>
-          </View>
-        </View>
+          }
+          maxWidth={SESSION_MAX_WIDTH}
+        />
       }
     >
-      <View style={{ flex: 1, paddingTop: 12, gap: 14, paddingBottom: 20 }}>
-        <SkeletonGroup label="Loading session" gap={14}>
+      <View
+        style={{
+          flex: 1,
+          width: '100%',
+          maxWidth: SESSION_MAX_WIDTH,
+          alignSelf: 'center',
+          paddingHorizontal: spacing.screen,
+          paddingTop: 8,
+          gap: 12,
+          paddingBottom: 12,
+        }}
+      >
+        <SkeletonGroup label="Loading session" gap={12}>
           <View style={{ gap: 6 }}>
             <View
               style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}
@@ -1024,13 +981,7 @@ function SessionSkeleton() {
             <SkeletonBlock height={8} radius={999} />
           </View>
 
-          <View
-            style={{
-              flex: 1,
-              justifyContent: 'center',
-              gap: 14,
-            }}
-          >
+          <View style={{ flex: 1, gap: 12 }}>
             <View style={{ flexDirection: 'row', gap: 6 }}>
               <SkeletonBlock width={36} height={24} radius={9} />
               <SkeletonBlock width={72} height={24} radius={999} />
@@ -1044,11 +995,7 @@ function SessionSkeleton() {
                 </View>
               </View>
               <SkeletonBlock width="64%" height={52} radius={10} />
-              <View style={{ gap: 8 }}>
-                <SkeletonBlock width="70%" height={10} radius={999} />
-                <SkeletonBlock width="44%" height={10} radius={999} />
-              </View>
-              <SkeletonText lines={width >= 700 ? 1 : 2} lineHeight={12} gap={6} />
+              <SkeletonText lines={width >= 700 ? 2 : 3} lineHeight={12} gap={6} />
             </Pane>
           </View>
         </SkeletonGroup>
