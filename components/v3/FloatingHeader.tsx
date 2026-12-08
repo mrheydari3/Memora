@@ -1,7 +1,8 @@
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { ViewStyle } from 'react-native';
-import { alpha, glass, heights, rims, spacing } from '../../theme/tokens';
+import { glass, heights, rims, spacing } from '../../theme/tokens';
 import { v3 } from '../../theme/v3';
+import { HEADER_RIM } from './HeaderGlass';
 import { useTextScale } from '../../hooks/useTextScale';
 
 type FloatingHeaderProps = {
@@ -22,16 +23,17 @@ type FloatingHeaderProps = {
  * the page column and its 20px gutter, so the app bar and the body share one
  * left edge, and the body scrolls beneath it.
  *
- * The material is the bar's own background, not a layer in it. It used to be a
- * BlurView plus an ink wash, both absolutely filling the bar underneath the
- * content row. On iOS WebKit that filtered layer painted over its siblings: the
- * band drew, the mark and the actions did not, in Safari and in the installed
- * app alike, and a z-index on the row did not move it. There is no filtered
- * layer now and nothing inside the bar is positioned; the content row is the
- * bar's only child and paints in normal flow. The tint is a gradient built from
- * the glass tokens, darker at the welded edge and lighter where the page slides
- * under it, which is the same smoked glass over the page without a compositor
- * deciding the order.
+ * The material is the dock's, value for value: the bar carries the same
+ * `glass.appBar` ink wash (20%) the tab bar uses, over the same
+ * `glass.blurHeader` (40) `dark` refraction, which `HeaderGlass` lays under the
+ * bar at the bar's measured height. The wash is the bar's own background and
+ * the content row is its only child, in normal flow — the filter is not in the
+ * bar at all, because on iOS WebKit a filtered layer inside it painted the band
+ * over the mark and the actions (`docs/audit/phase11/batch-10-device-defects.md`).
+ *
+ * The rim is the dock's too: one 1px `rims.soft` edge, where the page slides
+ * under the chrome. Where `backdrop-filter` is unsupported the wash stays and
+ * the surface degrades exactly as the tab bar does.
  */
 export function FloatingHeader({
   children,
@@ -60,19 +62,11 @@ export function FloatingHeader({
 }
 
 /**
- * `backgroundImage` is the one web-only property here: react-native-web maps it
- * to CSS, and a native build falls back to the flat ink of the same token.
+ * The dock's wash, not a gradient of its own: one translucency for both chrome
+ * surfaces, so the two cannot drift apart. The refraction under it comes from
+ * `HeaderGlass`, which is why nothing here filters or positions the content.
  */
-const BAR_TINT: ViewStyle =
-  Platform.OS === 'web'
-    ? {
-        backgroundColor: glass.appBar,
-        backgroundImage: `linear-gradient(180deg, ${alpha(glass.strong, 0.78)} 0%, ${alpha(
-          glass.strong,
-          0.52
-        )} 58%, ${glass.appBar} 100%)`,
-      }
-    : { backgroundColor: glass.appBar };
+const BAR_TINT: ViewStyle = { backgroundColor: glass.appBar };
 
 const styles = StyleSheet.create({
   bar: {
@@ -80,8 +74,9 @@ const styles = StyleSheet.create({
     minHeight: heights.pageHeader,
     borderBottomLeftRadius: v3.appBar.radius,
     borderBottomRightRadius: v3.appBar.radius,
-    // §10: the chrome rim. One edge only, where the page scrolls under it.
-    borderBottomWidth: 1,
+    // §10: the chrome rim. One edge only, where the page scrolls under it —
+    // and the same 1px the frosted band grows by, so the two end together.
+    borderBottomWidth: HEADER_RIM,
     borderBottomColor: rims.soft,
     ...BAR_TINT,
   },

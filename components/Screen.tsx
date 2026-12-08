@@ -12,6 +12,7 @@ import { useIsFocused } from 'expo-router';
 import { useViewportInsets } from '../hooks/useViewportInsets';
 import { heights, motion, spacing, tabBar } from '../theme/tokens';
 import { v3 } from '../theme/v3';
+import { HeaderGlass } from './v3/HeaderGlass';
 import { useReveal } from '../motion';
 import { useLaunchReveal } from '../motion/LaunchReveal';
 
@@ -72,6 +73,11 @@ type ScreenProps = {
  *
  * The bar is painted above the body and its measured height pads the body, so
  * the content starts below it and scrolls up beneath its glass on the way back.
+ * The glass is real: `HeaderGlass` lays the dock's own refraction under the bar
+ * at the bar's measured height, so the page is frosted where it passes beneath
+ * the chrome instead of being cut off at the band's edge. It is absolute and it
+ * is not the header's child, so it reserves no space, moves no content, and
+ * cannot paint over the mark and the actions.
  *
  * The canvas is one opaque colour and nothing else: no colour fields, no glow,
  * no animated layer behind the content. Panes still read as glass because they
@@ -232,6 +238,12 @@ export function Screen({
             children
           )}
         </Animated.View>
+        {/* The band's frosting: one level below the header's 20 and above the
+            body's content, at the bar's measured height with the bar's bottom
+            curve. Absolute, so the body's padding — and every measurement the
+            boot specs take — is unchanged. Rendered after the body so the
+            filter samples settled content rather than a first frame. */}
+        {header ? <HeaderGlass height={headerHeight} /> : null}
         {/* A fixed footer carries the home-indicator inset itself: the screen's
             safe-area edges cover the notch and the side cuts, while a route with
             no floating tab bar still keeps its last control above the indicator. */}
