@@ -132,7 +132,10 @@ export const C1_EXAMPLES_2: Record<string, ExamplePatch> = {
     replace: "The two ministers swapped portfolios in a reshuffle nobody had expected.",
     add: ["Investors swapped bonds for cash as soon as the news broke."],
   },
-  "en-c1-0687": { add: ["The warranty turned out to be a rip-off that covered almost nothing."] },
+  "en-c1-0687": {
+    replace: "Seventy dollars for a plain T-shirt seemed like a rip-off to me.",
+    add: ["The warranty turned out to be a rip-off that covered almost nothing."],
+  },
   "en-c1-0688": {
     replace: "An auction of paintings from the estate raised twice the estimate.",
     add: ["The building went to auction after the bank withdrew its support."],
@@ -313,6 +316,7 @@ export const C1_EXAMPLES_2: Record<string, ExamplePatch> = {
   },
   "en-c1-0758": { add: ["His dismissal of the evidence was brief and unconvincing."] },
   "en-c1-0759": {
+    replace: "Conventional wisdom has it that a book should never be judged by its cover.",
     add: ["Conventional wisdom holds that voters punish governments for raising taxes."],
   },
   "en-c1-0760": {
@@ -772,7 +776,10 @@ export const C1_EXAMPLES_2: Record<string, ExamplePatch> = {
     replace: "The grapes were still on the vine when the frost came.",
     add: ["A vine had grown right across the kitchen window."],
   },
-  "en-c1-0938": { add: ["Beans supply as much protein as many cuts of meat."] },
+  "en-c1-0938": {
+    replace: "Nutritionists argue that most adults already get enough protein without supplements.",
+    add: ["Beans supply as much protein as many cuts of meat."],
+  },
   "en-c1-0939": {
     add: ["The mustard was so strong it brought tears to my eyes."],
   },

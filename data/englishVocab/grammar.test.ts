@@ -74,13 +74,25 @@ test('every example contains a valid form of its own headword', () => {
   assert.deepEqual(missing, []);
 });
 
+/**
+ * A sentence opens on a capital (or an opening quote before one) and closes on
+ * a full stop, question or exclamation. `a crowded room` is a dictionary gloss,
+ * not something a learner can say, and the word count alone cannot tell them
+ * apart — "An exhausted builder" is three words and still not a sentence.
+ */
+const SHAPE = /^[A-Z\u201c\u2018"']/;
+const END = /[.!?][\u201d\u2019"']?$/;
+
 test('every example is a real sentence, not a dictionary fragment', () => {
-  const short = ALL.flatMap(({ level, entry }) =>
+  const bad = ALL.flatMap(({ level, entry }) =>
     sentencesOf(entry)
-      .filter((text) => words(text) < 3)
+      .filter((text) => {
+        const trimmed = text.trim();
+        return words(trimmed) < 3 || !SHAPE.test(trimmed) || !END.test(trimmed);
+      })
       .map((text) => `${level} ${entry.id} ${entry.front}: "${text}"`)
   );
-  assert.deepEqual(short, []);
+  assert.deepEqual(bad, []);
 });
 
 test('no English example contains Persian text', () => {

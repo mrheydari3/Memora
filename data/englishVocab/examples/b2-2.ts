@@ -1073,7 +1073,10 @@ export const B2_EXAMPLES_2: Record<string, ExamplePatch> = {
     replace: "We left our purchases in the store by mistake.",
     add: ["Keep the receipt as proof of purchase."],
   },
-  "en-b2-1460": { add: ["The company exports most of its furniture to Germany."] },
+  "en-b2-1460": {
+    replace: "Almost every engine the plant builds is exported to Europe.",
+    add: ["The company exports most of its furniture to Germany."],
+  },
   "en-b2-1461": { add: ["The new road is a long-term investment."] },
   "en-b2-1462": { add: ["She works the night shift at the hospital."] },
   "en-b2-1463": { add: ["The bartender recommended a local beer."] },

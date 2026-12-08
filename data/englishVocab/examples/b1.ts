@@ -18,7 +18,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   },
   "en-b1-0005": { add: ["Every night the frogs in the garden keep us awake."] },
   "en-b1-0006": { add: ["The tiger paced along the back of its enclosure at the zoo."] },
-  "en-b1-0007": { add: ["A spider had built its web across the bathroom window."] },
+  "en-b1-0007": {
+    replace: "She is terrified of spiders and checks the room twice before bed.",
+    add: ["A spider had built its web across the bathroom window."]
+  },
   "en-b1-0008": { add: ["We took the cat to the vet because she had stopped eating."] },
   "en-b1-0009": { add: ["We had turkey with roast potatoes for dinner on Sunday."] },
   "en-b1-0010": { add: ["Our neighbour's kitten climbed the curtain and could not get down."] },
@@ -26,8 +29,14 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0012": { add: ["A donkey stood by the gate, waiting to be fed."] },
   "en-b1-0013": { add: ["The dog's fur was still wet from the river."] },
   "en-b1-0014": { add: ["The farmer kept a bull in the field behind the barn."] },
-  "en-b1-0015": { add: ["The goats climbed the rocky slope without any trouble."] },
-  "en-b1-0016": { add: ["Building the road would destroy the wildlife in the valley."] },
+  "en-b1-0015": {
+    replace: "A goat was standing on the roof of the old shed.",
+    add: ["The goats climbed the rocky slope without any trouble."]
+  },
+  "en-b1-0016": {
+    replace: "The island is famous for its wildlife and its quiet beaches.",
+    add: ["Building the road would destroy the wildlife in the valley."]
+  },
   "en-b1-0017": { add: ["Owls hunt small animals in the dark."] },
   "en-b1-0018": { add: ["The male birds are brighter than the females."] },
   "en-b1-0019": { add: ["Two of the female elephants were expecting babies."] },
@@ -51,10 +60,19 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0026": { add: ["The penguins at the zoo line up for their fish every afternoon."] },
   "en-b1-0027": { add: ["A giraffe can reach leaves that no other animal can touch."] },
   "en-b1-0028": { add: ["My aunt's parrot says good morning to everyone who walks in."] },
-  "en-b1-0029": { add: ["We rode a camel across the sand to the old village."] },
-  "en-b1-0030": { add: ["The cattle were moved to a higher field before the rain came."] },
+  "en-b1-0029": {
+    replace: "A camel can walk for days without drinking any water.",
+    add: ["We rode a camel across the sand to the old village."]
+  },
+  "en-b1-0030": {
+    replace: "He keeps cattle on the land behind his father's farm.",
+    add: ["The cattle were moved to a higher field before the rain came."]
+  },
   "en-b1-0031": { add: ["He gave her a single rose on their anniversary."] },
-  "en-b1-0032": { add: ["A bee flew in through the window and landed on the jam."] },
+  "en-b1-0032": {
+    replace: "The garden was full of bees working on the lavender.",
+    add: ["A bee flew in through the window and landed on the jam."]
+  },
   "en-b1-0033": { add: ["Ants had found the sugar and were carrying it away."] },
   "en-b1-0034": { add: ["The app crashed again because of a bug in the latest update."] },
   "en-b1-0035": { add: ["She found the answer on a forum while searching the web."] },
@@ -80,7 +98,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0040": { add: ["Her curly hair was impossible to control in the rain."] },
   "en-b1-0041": { add: ["My uncle has been bald since he was thirty."] },
   "en-b1-0042": { add: ["Many men start to go bald in their forties."] },
-  "en-b1-0043": { add: ["He shaves every morning before he leaves for work."] },
+  "en-b1-0043": {
+    replace: "He cut himself while trying to shave in a hurry.",
+    add: ["He shaves every morning before he leaves for work."]
+  },
   "en-b1-0044": { add: ["He grew a mustache during the holidays and kept it."] },
   "en-b1-0045": { add: ["She twisted her ankle on the stairs and had to rest it."] },
   "en-b1-0046": { add: ["These boots are too tight around the heel."] },
@@ -104,12 +125,21 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
       "We need to fix a date for the meeting before Friday.",
     ],
   },
-  "en-b1-0062": { add: ["I need a haircut before the wedding on Saturday."] },
-  "en-b1-0063": { add: ["The exchange rate was better at the bank than at the airport."] },
+  "en-b1-0062": {
+    replace: "He came back from the barber with a very short haircut.",
+    add: ["I need a haircut before the wedding on Saturday."]
+  },
+  "en-b1-0063": {
+    replace: "The exchange rate made our hotel much more expensive than planned.",
+    add: ["The exchange rate was better at the bank than at the airport."]
+  },
   "en-b1-0064": { add: ["The cash machine outside the station was out of money."] },
   "en-b1-0065": { add: ["She bought two bottles of perfume at the duty-free shop."] },
   "en-b1-0066": { add: ["It is not the number of hours you work that counts."] },
-  "en-b1-0067": { add: ["The government has raised the tax on petrol again."] },
+  "en-b1-0067": {
+    replace: "The government raised the tax on cigarettes again this year.",
+    add: ["The government has raised the tax on petrol again."]
+  },
   "en-b1-0068": { add: ["He does not have a penny left until payday."] },
   "en-b1-0069": { add: ["The total cost of the trip came to less than we expected."] },
   "en-b1-0070": {
@@ -121,14 +151,20 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0073": { add: ["A large amount of the money was never recovered."] },
   "en-b1-0074": { add: ["I pay my rent by transfer from my bank account."] },
   "en-b1-0075": { add: ["She spent a huge sum on the wedding and regretted it."] },
-  "en-b1-0076": { add: ["The minimum wage went up in April."] },
+  "en-b1-0076": {
+    replace: "The hourly wage is low, but the tips are quite good.",
+    add: ["The minimum wage went up in April."]
+  },
   "en-b1-0077": {
     add: [
       "His new job comes with a salary of forty thousand a year.",
       "She asked for a higher salary after two years in the role.",
     ],
   },
-  "en-b1-0078": { add: ["They took out a loan to pay for the kitchen."] },
+  "en-b1-0078": {
+    replace: "The bank refused the loan because he had no steady income.",
+    add: ["They took out a loan to pay for the kitchen."]
+  },
   "en-b1-0079": { add: ["The bus fare has gone up twice this year."] },
   "en-b1-0080": { add: ["We paid a deposit of two hundred pounds on the flat."] },
   "en-b1-0081": { add: ["The shop gave me a refund because the jacket was torn."] },
@@ -153,29 +189,44 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
     add: ["Two soldiers helped the villagers clear the road."],
   },
   "en-b1-0094": { add: ["The detective asked us where we had been that evening."] },
-  "en-b1-0095": { add: ["The keeper of the lighthouse lived there alone for years."] },
+  "en-b1-0095": {
+    replace: "The keeper feeds the animals before the gates open.",
+    add: ["The keeper of the lighthouse lived there alone for years."]
+  },
   "en-b1-0096": {
     replace: "Farming is hard work in this part of the country.",
     add: ["They changed their farming methods to use less water."],
   },
   "en-b1-0097": { add: ["The butcher cut the meat into thin slices for us."] },
-  "en-b1-0098": { add: ["A reporter from the local paper called to ask about the fire."] },
+  "en-b1-0098": {
+    replace: "She worked as a reporter for the city paper for six years.",
+    add: ["A reporter from the local paper called to ask about the fire."]
+  },
   "en-b1-0099": { add: ["The seller agreed to leave the furniture in the flat."] },
   "en-b1-0100": { add: ["There were three buyers interested in the house."] },
   "en-b1-0101": { add: ["The saleswoman found my size in the back of the shop."] },
   "en-b1-0102": { add: ["The salesman explained the difference between the two models."] },
   "en-b1-0103": { add: ["The sailors were glad to see land after three weeks at sea."] },
   "en-b1-0104": { add: ["She works part-time while she finishes her studies."] },
-  "en-b1-0105": { add: ["The builder said the roof would take two weeks."] },
+  "en-b1-0105": {
+    replace: "The builder promised the roof would be finished by Friday.",
+    add: ["The builder said the roof would take two weeks."]
+  },
   "en-b1-0106": { add: ["The baker starts work at four in the morning."] },
   "en-b1-0107": { add: ["The politician refused to answer questions about the budget."] },
   "en-b1-0108": { add: ["My brother and I never discuss politics at dinner."] },
-  "en-b1-0109": { add: ["My driving instructor says I need more practice on roundabouts."] },
+  "en-b1-0109": {
+    replace: "My instructor says I am finally ready for the driving test.",
+    add: ["My driving instructor says I need more practice on roundabouts."]
+  },
   "en-b1-0110": { add: ["The hairdresser cut too much off the back."] },
   "en-b1-0111": { add: ["The director asked for one more take of the final scene."] },
   "en-b1-0112": { add: ["The scientists published their results after five years of work."] },
   "en-b1-0113": { add: ["He has been unemployed since the factory closed."] },
-  "en-b1-0114": { add: ["We need an experienced driver for this route."] },
+  "en-b1-0114": {
+    replace: "It takes an experienced eye to spot a mistake like that.",
+    add: ["We need an experienced driver for this route."]
+  },
   "en-b1-0115": { add: ["Every employee gets two weeks of paid holiday."] },
   "en-b1-0116": { add: ["She applied for three jobs before she got an interview."] },
   "en-b1-0117": { add: ["Teaching is a profession that demands a lot of patience."] },
@@ -194,12 +245,21 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0125": { add: ["Keep your résumé to two pages at most."] },
   "en-b1-0126": { add: ["The hairstylist suggested a shorter cut for summer."] },
   "en-b1-0127": { add: ["A guard checked our bags at the entrance."] },
-  "en-b1-0128": { add: ["She found the flat through a letting agency."] },
+  "en-b1-0128": {
+    replace: "The agency found him work within two weeks of his call.",
+    add: ["She found the flat through a letting agency."]
+  },
   "en-b1-0129": { add: ["The chemist said I should take the tablets with food."] },
-  "en-b1-0130": { add: ["She is an expert on ancient coins."] },
+  "en-b1-0130": {
+    replace: "They hired an expert to look at the cracks in the wall.",
+    add: ["She is an expert on ancient coins."]
+  },
   "en-b1-0131": { add: ["My employer pays for my train ticket."] },
   "en-b1-0132": { add: ["The centre helps young people find employment."] },
-  "en-b1-0133": { add: ["The assistant brought the files I asked for."] },
+  "en-b1-0133": {
+    replace: "The assistant booked the room and confirmed the time in writing.",
+    add: ["The assistant brought the files I asked for."]
+  },
   "en-b1-0134": {
     add: [
       "I have an interview on Monday morning at ten.",
@@ -209,7 +269,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0135": { add: ["The journalist interviewed three families for the story."] },
   "en-b1-0136": { add: ["Firefighters arrived within five minutes of the call."] },
   "en-b1-0137": { add: ["The musicians tuned their instruments before the show."] },
-  "en-b1-0138": { add: ["The writer spent five years on her second book."] },
+  "en-b1-0138": {
+    replace: "The writer answered questions for an hour after the reading.",
+    add: ["The writer spent five years on her second book."]
+  },
   "en-b1-0139": { add: ["The travel agent found us a cheaper flight."] },
   "en-b1-0140": { add: ["The factory employs over two hundred people."] },
   "en-b1-0141": { add: ["The service in that restaurant is slow but the food is good."] },
@@ -253,8 +316,14 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0157": { add: ["Tourism brings thousands of visitors to the island each summer."] },
   "en-b1-0158": { add: ["The crew helped us find our seats before take-off."] },
   "en-b1-0159": { add: ["The architect showed us three designs for the extension."] },
-  "en-b1-0160": { add: ["I picked up a brochure about the walking tours at the hotel."] },
-  "en-b1-0161": { add: ["He always carries a clean handkerchief in his pocket."] },
+  "en-b1-0160": {
+    replace: "The brochure promised a sea view, but we got the car park.",
+    add: ["I picked up a brochure about the walking tours at the hotel."]
+  },
+  "en-b1-0161": {
+    replace: "He took a handkerchief from his pocket and wiped his face.",
+    add: ["He always carries a clean handkerchief in his pocket."]
+  },
   "en-b1-0162": {
     add: [
       "His collar was too tight, so he loosened it.",
@@ -263,7 +332,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   },
   "en-b1-0163": { add: ["She undressed the baby and put him in the bath."] },
   "en-b1-0164": { add: ["I packed socks, underwear and two shirts for the trip."] },
-  "en-b1-0165": { add: ["The new logo is much easier to read from a distance."] },
+  "en-b1-0165": {
+    replace: "The new logo appears on every letter the company sends out.",
+    add: ["The new logo is much easier to read from a distance."]
+  },
   "en-b1-0166": { add: ["She fixed the notice to the board with a pin."] },
   "en-b1-0167": { add: ["Take a pullover with you because it gets cold at night."] },
   "en-b1-0168": {
@@ -301,11 +373,17 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0189": { add: ["I like the style of that old building near the river."] },
   "en-b1-0190": { add: ["Short jackets are the latest trend this autumn."] },
   "en-b1-0191": { add: ["Can you sew a button on for me?"] },
-  "en-b1-0192": { add: ["She wore a silk dress to her sister's wedding."] },
+  "en-b1-0192": {
+    replace: "She wore a silk scarf that her grandmother had given her.",
+    add: ["She wore a silk dress to her sister's wedding."]
+  },
   "en-b1-0193": { add: ["The shop is no longer open on Sundays."] },
   "en-b1-0194": { add: ["It rained for days and the river rose quickly."] },
   "en-b1-0195": { add: ["The baby cried all day long, so nobody slept."] },
-  "en-b1-0196": { add: ["Once upon a time a fisherman found a golden box in the water."] },
+  "en-b1-0196": {
+    replace: "Once upon a time, this street was full of small shops.",
+    add: ["Once upon a time a fisherman found a golden box in the water."]
+  },
   "en-b1-0197": { add: ["They promised to stay friends forever."] },
   "en-b1-0198": { add: ["You can stay as long as you keep the room tidy."] },
   "en-b1-0199": { add: ["It took ages to get through the traffic."] },
@@ -328,8 +406,14 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0216": { add: ["Meanwhile, the children were setting the table."] },
   "en-b1-0217": { add: ["We hardly ever watch television in the evening."] },
   "en-b1-0218": { add: ["A recent study found that young people sleep less."] },
-  "en-b1-0219": { add: ["The letter arrived overnight, so he had it by Friday."] },
-  "en-b1-0220": { add: ["He is doing a temporary job at the post office."] },
+  "en-b1-0219": {
+    replace: "We made an overnight stop in Paris on the way south.",
+    add: ["The letter arrived overnight, so he had it by Friday."]
+  },
+  "en-b1-0220": {
+    replace: "He took a temporary job while looking for something permanent.",
+    add: ["He is doing a temporary job at the post office."]
+  },
   "en-b1-0221": { add: ["The annual report comes out at the end of March."] },
   "en-b1-0222": { add: ["During that period he lived with his grandparents."] },
   "en-b1-0223": { add: ["I check my monthly spending at the end of every month."] },
@@ -339,10 +423,19 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
     add: ["The teacher explained that information is an uncountable noun."],
   },
   "en-b1-0226": { add: ["Underline the words you do not know and look them up later."] },
-  "en-b1-0227": { add: ["Children learn the alphabet before they learn to read."] },
+  "en-b1-0227": {
+    replace: "Children learn the alphabet long before they can read properly.",
+    add: ["Children learn the alphabet before they learn to read."]
+  },
   "en-b1-0228": { add: ["Your punctuation is good, but you need more paragraphs."] },
-  "en-b1-0229": { add: ["The word bread has a short vowel sound."] },
-  "en-b1-0230": { add: ["Some children find it hard to say two consonants together."] },
+  "en-b1-0229": {
+    replace: "Every word on the list contains a long vowel.",
+    add: ["The word bread has a short vowel sound."]
+  },
+  "en-b1-0230": {
+    replace: "The name begins with a consonant, not a vowel.",
+    add: ["Some children find it hard to say two consonants together."]
+  },
   "en-b1-0231": { add: ["Use the pronoun they when you talk about a group."] },
   "en-b1-0232": { add: ["The preposition in changes meaning in several phrases."] },
   "en-b1-0233": { add: ["Modals like should and could do not take an s in the third person."] },
@@ -356,31 +449,46 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0241": { add: ["Its is the possessive form of it, without an apostrophe."] },
   "en-b1-0242": { add: ["Every question mark in your essay should follow a real question."] },
   "en-b1-0243": { add: ["Use the article the when you mean a specific building."] },
-  "en-b1-0244": { add: ["In this tense we use have with the past participle."] },
+  "en-b1-0244": {
+    replace: "The past tense of go is went, which learners often get wrong.",
+    add: ["In this tense we use have with the past participle."],
+  },
   "en-b1-0245": { add: ["I cannot pronounce the name of that village."] },
   "en-b1-0246": { add: ["The passive is useful when you do not know who did it."] },
   "en-b1-0247": { add: ["The verb needs an object to make sense in that sentence."] },
   "en-b1-0248": { add: ["This word has a different meaning in medicine."] },
   "en-b1-0249": { add: ["Her education was interrupted by the war."] },
   "en-b1-0250": { add: ["Your handwriting is easier to read when you use a pen."] },
-  "en-b1-0251": { add: ["The written test takes an hour and has forty questions."] },
+  "en-b1-0251": {
+    replace: "The written exam lasts two hours and offers no choice of questions.",
+    add: ["The written test takes an hour and has forty questions."]
+  },
   "en-b1-0252": { add: ["The topic of the essay was life in a big city."] },
   "en-b1-0253": {
     replace: "New staff get three weeks of training before they start.",
     add: ["She is training for the marathon in October."],
   },
-  "en-b1-0254": { add: ["You are not allowed to use a calculator in this exam."] },
+  "en-b1-0254": {
+    replace: "The examiner allowed a calculator for the second paper.",
+    add: ["You are not allowed to use a calculator in this exam."]
+  },
   "en-b1-0255": { add: ["The magazine is aimed at readers who love cooking."] },
   "en-b1-0256": { add: ["There are thirty pupils in my daughter's class."] },
   "en-b1-0257": { add: ["The timetable is pinned on the bulletin board by the office."] },
   "en-b1-0258": { add: ["Somebody had written a joke on the message board."] },
   "en-b1-0259": { add: ["Art is no longer part of the curriculum at that school."] },
   "en-b1-0260": { add: ["He starts elementary school in September."] },
-  "en-b1-0261": { add: ["Most children go to secondary school at eleven."] },
+  "en-b1-0261": {
+    replace: "My cousin starts secondary school in September and is very nervous.",
+    add: ["Most children go to secondary school at eleven."]
+  },
   "en-b1-0262": { add: ["The lecture on climate change lasted two hours."] },
   "en-b1-0263": { add: ["I have to hand in a two thousand word essay on Friday."] },
   "en-b1-0264": { add: ["The verb go is irregular, so its past is went."] },
-  "en-b1-0265": { add: ["She framed her certificate and hung it above the desk."] },
+  "en-b1-0265": {
+    replace: "You will get a certificate when you finish the course.",
+    add: ["She framed her certificate and hung it above the desk."]
+  },
   "en-b1-0266": { add: ["The ink has run out, so the printer will not work."] },
   "en-b1-0267": { add: ["Your composition is good, but check the spelling."] },
   "en-b1-0268": {
@@ -392,7 +500,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0269": { add: ["Please fill in the questionnaire and leave it at the desk."] },
   "en-b1-0270": { add: ["The final score was three to one."] },
   "en-b1-0271": { add: ["It took me a week to unpack after the move."] },
-  "en-b1-0272": { add: ["As a foreigner he needed to show his passport."] },
+  "en-b1-0272": {
+    replace: "As a foreigner, he needed a permit before he could work there.",
+    add: ["As a foreigner he needed to show his passport."]
+  },
   "en-b1-0273": { add: ["My visa runs out in March, so I must apply for a new one."] },
   "en-b1-0274": { add: ["Parking near the station is expensive during the week."] },
   "en-b1-0275": {
@@ -459,7 +570,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
     ],
   },
   "en-b1-0303": { add: ["They took a cruise around the islands for their anniversary."] },
-  "en-b1-0304": { add: ["The band is internationally known but still lives here."] },
+  "en-b1-0304": {
+    replace: "Her books are internationally known and have been widely translated.",
+    add: ["The band is internationally known but still lives here."]
+  },
   "en-b1-0305": { add: ["He was fined for speeding on the motorway."] },
   "en-b1-0306": {
     add: [
@@ -469,7 +583,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   },
   "en-b1-0307": { add: ["The crossing was calm, so nobody felt sick."] },
   "en-b1-0308": { add: ["I have a reservation for two at eight o'clock."] },
-  "en-b1-0309": { add: ["The ferry leaves every hour until midnight."] },
+  "en-b1-0309": {
+    replace: "We took the ferry across the water just after sunrise.",
+    add: ["The ferry leaves every hour until midnight."]
+  },
   "en-b1-0310": { add: ["We slept in a small cabin by the lake."] },
   "en-b1-0311": { add: ["The distance between the two villages is about five kilometres."] },
   "en-b1-0312": { add: ["Fuel has become much more expensive this year."] },
@@ -482,7 +599,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
       "He loads the van every morning before six.",
     ],
   },
-  "en-b1-0317": { add: ["The hotel offers free transportation to the airport."] },
+  "en-b1-0317": {
+    replace: "The company pays for transportation between the hotel and the site.",
+    add: ["The hotel offers free transportation to the airport."]
+  },
   "en-b1-0318": {
     add: [
       "She went abroad for the first time at nineteen.",
@@ -490,7 +610,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
     ],
   },
   "en-b1-0319": { add: ["The narrow street was difficult to drive through."] },
-  "en-b1-0320": { add: ["Our final destination was a village near the border."] },
+  "en-b1-0320": {
+    replace: "Our destination was a small village two hours further north.",
+    add: ["Our final destination was a village near the border."]
+  },
   "en-b1-0321": { add: ["Every winter the same cycle of illness goes round the office."] },
   "en-b1-0322": { add: ["My parents visit us every second weekend."] },
   "en-b1-0323": { add: ["Two cars were involved in a crash on the bridge."] },
@@ -499,7 +622,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0326": { add: ["Her grandfather was an alcoholic for most of his life."] },
   "en-b1-0327": { add: ["Most customers said they were satisfied with the service."] },
   "en-b1-0328": { add: ["She was delighted when her brother arrived unexpectedly."] },
-  "en-b1-0329": { add: ["It was unkind of me to laugh at his mistake."] },
+  "en-b1-0329": {
+    replace: "That was an unkind thing to say about her work.",
+    add: ["It was unkind of me to laugh at his mistake."]
+  },
   "en-b1-0330": { add: ["A middle-aged couple moved in next door last month."] },
   "en-b1-0331": { add: ["He seemed uninterested in anything I suggested."] },
   "en-b1-0332": { add: ["The tablets made me sleepy, so I went to bed early."] },
@@ -540,7 +666,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0349": { add: ["He has a busy social life but few close friends."] },
   "en-b1-0350": { add: ["Our daughter is independent and does not ask for help."] },
   "en-b1-0351": { add: ["Damn, I have left my phone at home."] },
-  "en-b1-0352": { add: ["Cheers, that was a great evening."] },
+  "en-b1-0352": {
+    replace: "Cheers! The results came out better than any of us hoped.",
+    add: ["Cheers, that was a great evening."]
+  },
   "en-b1-0353": {
     replace: "It takes courage to change one's mind after a decision.",
     add: ["The ability to change one's mind is a sign of maturity."],
@@ -701,7 +830,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0448": { add: ["The bus is never on time in the morning."] },
   "en-b1-0449": { add: ["I did not break the glass on purpose."] },
   "en-b1-0450": { add: ["She politely refused the second cup of tea."] },
-  "en-b1-0451": { add: ["We were pleasantly surprised by the hotel."] },
+  "en-b1-0451": {
+    replace: "The evening turned out pleasantly warm for the middle of October.",
+    add: ["We were pleasantly surprised by the hotel."]
+  },
   "en-b1-0452": { add: ["The delay was partly my fault."] },
   "en-b1-0453": { add: ["The jacket fits perfectly, so I will take it."] },
   "en-b1-0454": { add: ["It was not at all what I expected."] },
@@ -764,9 +896,15 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0498": { add: ["She dived into the pool without hesitating."] },
   "en-b1-0499": { add: ["He is a strong swimmer and crosses the lake every summer."] },
   "en-b1-0500": { add: ["The rider fell off when the horse turned sharply."] },
-  "en-b1-0501": { add: ["A cyclist was hurt at the junction this morning."] },
+  "en-b1-0501": {
+    replace: "Every morning a cyclist passes the house at six.",
+    add: ["A cyclist was hurt at the junction this morning."]
+  },
   "en-b1-0502": { add: ["The athletes train for six hours a day."] },
-  "en-b1-0503": { add: ["She became champion of the region at nineteen."] },
+  "en-b1-0503": {
+    replace: "She became champion at the age of nineteen and retired at twenty-two.",
+    add: ["She became champion of the region at nineteen."]
+  },
   "en-b1-0504": { add: ["The captain spoke to the team before the match."] },
   "en-b1-0505": {
     add: [
@@ -779,10 +917,19 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0508": { add: ["The coach changed the team at half time."] },
   "en-b1-0509": { add: ["The judge asked the witness to speak more slowly."] },
   "en-b1-0510": { add: ["The temple on the hill is over a thousand years old."] },
-  "en-b1-0511": { add: ["She said a short prayer before the meal."] },
-  "en-b1-0512": { add: ["The priest visited the family every week."] },
+  "en-b1-0511": {
+    replace: "His prayer was answered sooner than he had expected.",
+    add: ["She said a short prayer before the meal."]
+  },
+  "en-b1-0512": {
+    replace: "The priest spoke to the family after the Sunday service.",
+    add: ["The priest visited the family every week."]
+  },
   "en-b1-0513": { add: ["Besides the cost, the journey takes too long."] },
-  "en-b1-0514": { add: ["The bags are in back of the car."] },
+  "en-b1-0514": {
+    replace: "There is a small garden in back of the house.",
+    add: ["The bags are in back of the car."]
+  },
   "en-b1-0515": { add: ["The book is long, in fact it took me a month."] },
   "en-b1-0516": { add: ["I found the letter by accident while cleaning."] },
   "en-b1-0517": { add: ["The flight was delayed because of the fog."] },
@@ -806,8 +953,14 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0530": { add: ["The runners did four laps of the track."] },
   "en-b1-0531": { add: ["She started gymnastics when she was five."] },
   "en-b1-0532": { add: ["He won the singing contest at school."] },
-  "en-b1-0533": { add: ["The diver entered the water without a splash."] },
-  "en-b1-0534": { add: ["Boxing is a hard sport to watch in person."] },
+  "en-b1-0533": {
+    replace: "The diver found a piece of the wreck on the seabed.",
+    add: ["The diver entered the water without a splash."]
+  },
+  "en-b1-0534": {
+    replace: "He took up boxing when he was fifteen and never stopped.",
+    add: ["Boxing is a hard sport to watch in person."]
+  },
   "en-b1-0535": { add: ["I like fruit, in particular peaches."] },
   "en-b1-0536": { add: ["We walked instead of taking the bus."] },
   "en-b1-0537": { add: ["I have a question regarding the invoice."] },
@@ -843,7 +996,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   },
   "en-b1-0560": { add: ["The path became steeper after the bridge."] },
   "en-b1-0561": { add: ["Do not stand too close to the edge of the cliff."] },
-  "en-b1-0562": { add: ["We walked along the canal to the old market."] },
+  "en-b1-0562": {
+    replace: "The canal runs beside the old warehouses near the station.",
+    add: ["We walked along the canal to the old market."]
+  },
   "en-b1-0563": {
     replace: "The rain forest is home to thousands of species.",
     add: ["They spent a week in the rain forest with a guide."],
@@ -854,7 +1010,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
       "She painted the room in colorful stripes.",
     ],
   },
-  "en-b1-0565": { add: ["We walked for miles along the sandy beach."] },
+  "en-b1-0565": {
+    replace: "The children ran down the sandy path towards the water.",
+    add: ["We walked for miles along the sandy beach."]
+  },
   "en-b1-0566": { add: ["He wore a navy blue jacket to the interview."] },
   "en-b1-0567": {
     add: [
@@ -895,7 +1054,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
       "The town is built around an ancient wall.",
     ],
   },
-  "en-b1-0583": { add: ["The cave stays cool even on the hottest day."] },
+  "en-b1-0583": {
+    replace: "We sheltered in a cave until the worst of the rain passed.",
+    add: ["The cave stays cool even on the hottest day."]
+  },
   "en-b1-0584": {
     add: [
       "We explored the old part of the city on foot.",
@@ -904,8 +1066,14 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   },
   "en-b1-0585": { add: ["We recycle glass, paper and metal at home."] },
   "en-b1-0586": { add: ["The wheat crop was ruined by the rain."] },
-  "en-b1-0587": { add: ["They cut a path through the jungle."] },
-  "en-b1-0588": { add: ["Parking in this zone is limited to one hour."] },
+  "en-b1-0587": {
+    replace: "They walked for three days through thick jungle to reach the river.",
+    add: ["They cut a path through the jungle."]
+  },
+  "en-b1-0588": {
+    replace: "Parking is not allowed in the loading zone outside the shop.",
+    add: ["Parking in this zone is limited to one hour."]
+  },
   "en-b1-0589": { add: ["She has a real talent for drawing faces."] },
   "en-b1-0590": { add: ["The gate is made of metal and wood."] },
   "en-b1-0591": { add: ["The kitchen was in a terrible mess."] },
@@ -930,13 +1098,19 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
     replace: "The wind can blow very hard on this coast.",
     add: ["A cold wind began to blow from the east."],
   },
-  "en-b1-0602": { add: ["Lightning struck the tree at the end of the garden."] },
+  "en-b1-0602": {
+    replace: "The storm brought thunder, lightning and hail within an hour.",
+    add: ["Lightning struck the tree at the end of the garden."]
+  },
   "en-b1-0603": { add: ["It was freezing, so we stayed indoors."] },
   "en-b1-0604": { add: ["The flood covered the lower half of the village."] },
   "en-b1-0605": { add: ["The weather forecast promised sun for the weekend."] },
   "en-b1-0606": { add: ["The winter has been mild, with very little snow."] },
   "en-b1-0607": { add: ["The thunder woke the baby at three in the morning."] },
-  "en-b1-0608": { add: ["The climate here is dry and hot in summer."] },
+  "en-b1-0608": {
+    replace: "The climate here is far too wet for growing grapes.",
+    add: ["The climate here is dry and hot in summer."]
+  },
   "en-b1-0609": { add: ["The atmosphere at the party was relaxed."] },
   "en-b1-0610": {
     add: [
@@ -1057,7 +1231,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
       "Bright colours attract children.",
     ],
   },
-  "en-b1-0644": { add: ["The main attraction of the town is its beach."] },
+  "en-b1-0644": {
+    replace: "The castle is still the main attraction in this part of Wales.",
+    add: ["The main attraction of the town is its beach."]
+  },
   "en-b1-0645": { add: ["We expect the parcel to arrive on Tuesday."] },
   "en-b1-0646": { add: ["He dislikes waiting in queues."] },
   "en-b1-0647": { add: ["The party was a complete surprise."] },
@@ -1094,13 +1271,19 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
     ],
   },
   "en-b1-0660": { add: ["The assignment is due at the end of the month."] },
-  "en-b1-0661": { add: ["We made an arrangement to meet on Thursday."] },
+  "en-b1-0661": {
+    replace: "The arrangements for the wedding are almost finished now.",
+    add: ["We made an arrangement to meet on Thursday."]
+  },
   "en-b1-0662": { add: ["His appearance had changed since the last photo."] },
   "en-b1-0663": { add: ["The announcement was made just before noon."] },
   "en-b1-0664": { add: ["She is speaking at a conference in Berlin."] },
   "en-b1-0665": { add: ["I had difficulty finding the address."] },
   "en-b1-0666": { add: ["The correction appears at the top of the page."] },
-  "en-b1-0667": { add: ["Everyone made a small contribution to the present."] },
+  "en-b1-0667": {
+    replace: "Everyone made a contribution to the leaving present for Sara.",
+    add: ["Everyone made a small contribution to the present."]
+  },
   "en-b1-0668": { add: ["The translation is good but a little formal."] },
   "en-b1-0669": {
     add: [
@@ -1110,7 +1293,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   },
   "en-b1-0670": { add: ["Working conditions in the factory have improved."] },
   "en-b1-0671": { add: ["In addition, we need two more chairs."] },
-  "en-b1-0672": { add: ["Her explanation made the rule easier to understand."] },
+  "en-b1-0672": {
+    replace: "His explanation for the delay did not convince anyone at the meeting.",
+    add: ["Her explanation made the rule easier to understand."]
+  },
   "en-b1-0673": { add: ["His presentation lasted half an hour."] },
   "en-b1-0674": { add: ["The preparation took longer than the cooking."] },
   "en-b1-0675": { add: ["You need permission to park here."] },
@@ -1133,7 +1319,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
       "The noise outside drew everyone's attention.",
     ],
   },
-  "en-b1-0685": { add: ["The description in the advert was accurate."] },
+  "en-b1-0685": {
+    replace: "The description on the website was nothing like the room we got.",
+    add: ["The description in the advert was accurate."]
+  },
   "en-b1-0686": { add: ["I did not like the ending of the film."] },
   "en-b1-0687": { add: ["There was dirt on the windows after the rain."] },
   "en-b1-0688": { add: ["A stranger asked me for directions."] },
@@ -1156,7 +1345,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   },
   "en-b1-0701": { add: ["Keep the plan a secret until Friday."] },
   "en-b1-0702": { add: ["You have a choice of two sizes."] },
-  "en-b1-0703": { add: ["Each individual case is looked at separately."] },
+  "en-b1-0703": {
+    replace: "Each individual is responsible for their own safety equipment.",
+    add: ["Each individual case is looked at separately."]
+  },
   "en-b1-0704": { add: ["The children say there is a ghost in the attic."] },
   "en-b1-0705": { add: ["Her voice sounded tired on the phone."] },
   "en-b1-0706": { add: ["We had trouble finding the address."] },
@@ -1295,7 +1487,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0756": { add: ["He turned up late without telling anyone."] },
   "en-b1-0757": { add: ["The concert takes place in the park on Sunday."] },
   "en-b1-0758": { add: ["The car broke down on the motorway."] },
-  "en-b1-0759": { add: ["Her dream of opening a shop came true last year."] },
+  "en-b1-0759": {
+    replace: "If you keep practising, that dream might come true one day.",
+    add: ["Her dream of opening a shop came true last year."]
+  },
   "en-b1-0760": { add: ["Let us take a break and come back at four."] },
   "en-b1-0761": {
     replace: "She moved closer to take advantage of the shade.",
@@ -1323,7 +1518,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
     replace: "Every user needs a name and a password.",
     add: ["The app asks each user to agree to the terms."],
   },
-  "en-b1-0773": { add: ["The heating system needs replacing."] },
+  "en-b1-0773": {
+    replace: "The heating system broke down in the middle of the coldest week.",
+    add: ["The heating system needs replacing."]
+  },
   "en-b1-0774": { add: ["A robot now packs the boxes in that warehouse."] },
   "en-b1-0775": { add: ["The graphics in the new game look almost real."] },
   "en-b1-0776": {
@@ -1352,11 +1550,17 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0788": { add: ["Upload the photos before you close the page."] },
   "en-b1-0789": { add: ["The diagram shows how the parts fit together."] },
   "en-b1-0790": { add: ["The equipment is checked before every climb."] },
-  "en-b1-0791": { add: ["There is no scientific evidence for that claim."] },
+  "en-b1-0791": {
+    replace: "Her approach to the problem was careful and scientific.",
+    add: ["There is no scientific evidence for that claim."]
+  },
   "en-b1-0792": { add: ["The samples were sent to the lab on Monday."] },
   "en-b1-0793": { add: ["Book in advance if you want a seat by the window."] },
   "en-b1-0794": { add: ["The expedition lasted three months in total."] },
-  "en-b1-0795": { add: ["I will update the list tomorrow morning."] },
+  "en-b1-0795": {
+    replace: "I will update the schedule as soon as the dates are confirmed.",
+    add: ["I will update the list tomorrow morning."]
+  },
   "en-b1-0796": { add: ["Her technique improved after a few lessons."] },
   "en-b1-0797": { add: ["I searched everywhere for the receipt."] },
   "en-b1-0798": {
@@ -1365,7 +1569,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
       "We did some research before buying the car.",
     ],
   },
-  "en-b1-0799": { add: ["Photocopy the form and keep the original."] },
+  "en-b1-0799": {
+    replace: "Please photocopy the contract and bring one copy to the meeting.",
+    add: ["Photocopy the form and keep the original."]
+  },
   "en-b1-0800": {
     add: [
       "The bulb in the hall has gone again.",
@@ -1509,23 +1716,44 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
     ],
   },
   "en-b1-0848": { add: ["I will have the usual, please."] },
-  "en-b1-0849": { add: ["The city has a rich cultural life."] },
-  "en-b1-0850": { add: ["The road was dusty after weeks without rain."] },
-  "en-b1-0851": { add: ["He bought a stylish coat that suits him well."] },
+  "en-b1-0849": {
+    replace: "The city holds a cultural festival every September in the old square.",
+    add: ["The city has a rich cultural life."]
+  },
+  "en-b1-0850": {
+    replace: "The books were dusty after twenty years in the attic.",
+    add: ["The road was dusty after weeks without rain."]
+  },
+  "en-b1-0851": {
+    replace: "He wore a stylish black coat to the interview.",
+    add: ["He bought a stylish coat that suits him well."]
+  },
   "en-b1-0852": { add: ["Smoking is forbidden inside the building."] },
   "en-b1-0853": {
     replace: "Places on the course are limited to twenty.",
     add: ["The view was limited by the tall trees."],
   },
   "en-b1-0854": { add: ["Her shoes were shiny after she polished them."] },
-  "en-b1-0855": { add: ["We found an inexpensive hotel near the station."] },
-  "en-b1-0856": { add: ["Two of the answers on the form were incorrect."] },
+  "en-b1-0855": {
+    replace: "We found an inexpensive hotel within walking distance of the beach.",
+    add: ["We found an inexpensive hotel near the station."]
+  },
+  "en-b1-0856": {
+    replace: "Two of my answers were incorrect, so I lost valuable points.",
+    add: ["Two of the answers on the form were incorrect."]
+  },
   "en-b1-0857": { add: ["The visit was unexpected, so the house was untidy."] },
   "en-b1-0858": { add: ["Eating late every night is unhealthy."] },
-  "en-b1-0859": { add: ["The colour is unimportant; the size is what matters."] },
+  "en-b1-0859": {
+    replace: "Do not waste the whole meeting on unimportant details.",
+    add: ["The colour is unimportant; the size is what matters."]
+  },
   "en-b1-0860": { add: ["The name of the winner is still unknown."] },
   "en-b1-0861": { add: ["It is unlikely that the shop will reopen this year."] },
-  "en-b1-0862": { add: ["That extra meeting was completely unnecessary."] },
+  "en-b1-0862": {
+    replace: "Half of the questions on the form are unnecessary.",
+    add: ["That extra meeting was completely unnecessary."]
+  },
   "en-b1-0863": { add: ["The talk was uninteresting and most people left early."] },
   "en-b1-0864": {
     add: [
@@ -1544,25 +1772,43 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0873": { add: ["The seats were uncomfortable, so we stood for the second half."] },
   "en-b1-0874": { add: ["She told an incredible story about the storm."] },
   "en-b1-0875": { add: ["We were prepared for rain, but the sun shone all day."] },
-  "en-b1-0876": { add: ["The general opinion was that the plan would work."] },
-  "en-b1-0877": { add: ["This bike is used, but the brakes are new."] },
+  "en-b1-0876": {
+    replace: "The general ordered his troops to withdraw before dawn.",
+    add: ["The general opinion was that the plan would work."]
+  },
+  "en-b1-0877": {
+    replace: "This shop sells used books at about half the normal price.",
+    add: ["This bike is used, but the brakes are new."]
+  },
   "en-b1-0878": { add: ["The map is out of date, so the new road is missing."] },
   "en-b1-0879": { add: ["The lift is out of order until Thursday."] },
   "en-b1-0880": { add: ["I bought a second-hand desk for the study."] },
   "en-b1-0881": { add: ["An elderly woman asked me to help with her bags."] },
   "en-b1-0882": { add: ["He keeps his personal papers in a locked drawer."] },
   "en-b1-0883": { add: ["The result was disappointing after so much practice."] },
-  "en-b1-0884": { add: ["It was frightening to drive in the fog."] },
-  "en-b1-0885": { add: ["A hot bath is the most relaxing part of my day."] },
+  "en-b1-0884": {
+    replace: "The drive through the storm was genuinely frightening for the children.",
+    add: ["It was frightening to drive in the fog."]
+  },
+  "en-b1-0885": {
+    replace: "Two quiet weeks by the sea would be relaxing after a term like this.",
+    add: ["A hot bath is the most relaxing part of my day."]
+  },
   "en-b1-0886": { add: ["The burning smell came from the toaster."] },
   "en-b1-0887": { add: ["The new job is challenging but interesting."] },
   "en-b1-0888": { add: ["The kitchen bin smelled disgusting."] },
-  "en-b1-0889": { add: ["It was embarrassing to forget his name twice."] },
+  "en-b1-0889": {
+    replace: "It was an embarrassing mistake and I apologised straight away.",
+    add: ["It was embarrassing to forget his name twice."]
+  },
   "en-b1-0890": { add: ["It was surprising how quickly the children settled in."] },
   "en-b1-0891": { add: ["The signs at the station are confusing."] },
   "en-b1-0892": { add: ["It is annoying when the bus does not come."] },
   "en-b1-0893": { add: ["The state of the changing rooms was shocking."] },
-  "en-b1-0894": { add: ["He told an amusing story about his first day at work."] },
+  "en-b1-0894": {
+    replace: "The speech was short and amusing, which nobody in the hall expected.",
+    add: ["He told an amusing story about his first day at work."]
+  },
   "en-b1-0895": { add: ["The journey is tiring, so I sleep on the train."] },
   "en-b1-0896": { add: ["It seems unfair that she has to work every weekend."] },
   "en-b1-0897": { add: ["The map was useless without a compass."] },
@@ -1578,7 +1824,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
     add: ["There is a hidden cost to that cheap flight."],
   },
   "en-b1-0906": { add: ["She hid the presents in the wardrobe."] },
-  "en-b1-0907": { add: ["The children play in the backyard after school."] },
+  "en-b1-0907": {
+    replace: "The children built a snowman in the backyard after lunch.",
+    add: ["The children play in the backyard after school."]
+  },
   "en-b1-0908": { add: ["The letters were in the top drawer of the chest of drawers."] },
   "en-b1-0909": { add: ["The office is on the first floor, above the shop."] },
   "en-b1-0910": { add: ["The kitchen is on the ground floor at the back."] },
@@ -1587,7 +1836,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0913": { add: ["There is nothing in the fridge, so we must shop."] },
   "en-b1-0914": { add: ["We share the housework on Saturdays."] },
   "en-b1-0915": { add: ["The pipe under the sink is leaking."] },
-  "en-b1-0916": { add: ["The heater in the bathroom takes a while to warm up."] },
+  "en-b1-0916": {
+    replace: "The heater in the bedroom makes a strange noise at night.",
+    add: ["The heater in the bathroom takes a while to warm up."]
+  },
   "en-b1-0917": { add: ["The central heating comes on at six."] },
   "en-b1-0918": { add: ["There is a small rug beside the bed."] },
   "en-b1-0919": { add: ["I do the ironing while I listen to the radio."] },
@@ -1603,22 +1855,37 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0924": { add: ["The neighborhood is quiet after eight in the evening."] },
   "en-b1-0925": { add: ["He climbed the ladder to clear the leaves."] },
   "en-b1-0926": { add: ["She took a tissue from her bag and blew her nose."] },
-  "en-b1-0927": { add: ["The vase broke when it fell off the shelf."] },
+  "en-b1-0927": {
+    replace: "He knocked the vase off the table and it broke in three pieces.",
+    add: ["The vase broke when it fell off the shelf."]
+  },
   "en-b1-0928": { add: ["The fountain in the square runs all summer."] },
   "en-b1-0929": { add: ["The plates are in the cupboard above the sink."] },
   "en-b1-0930": { add: ["The drugstore on the corner stays open until ten."] },
   "en-b1-0931": { add: ["The fire station is behind the post office."] },
   "en-b1-0932": { add: ["He has gone to the barbershop for a short cut."] },
-  "en-b1-0933": { add: ["She has an appointment at the salon on Friday."] },
+  "en-b1-0933": {
+    replace: "She has her hair cut at a salon near the station.",
+    add: ["She has an appointment at the salon on Friday."]
+  },
   "en-b1-0934": { add: ["The house was in a terrible state when we bought it."] },
   "en-b1-0935": { add: ["We bought fruit from a stall in the market."] },
   "en-b1-0936": { add: ["The site of the new school is behind the church."] },
   "en-b1-0937": { add: ["They rented a cottage by the sea for a week."] },
-  "en-b1-0938": { add: ["The beach hut has room for two chairs and a table."] },
+  "en-b1-0938": {
+    replace: "We slept in a wooden hut halfway up the mountain.",
+    add: ["The beach hut has room for two chairs and a table."]
+  },
   "en-b1-0939": { add: ["She works in a small studio at the top of the house."] },
   "en-b1-0940": { add: ["The clock tower can be seen from the whole town."] },
-  "en-b1-0941": { add: ["The palace is open to visitors in the summer."] },
-  "en-b1-0942": { add: ["He put the cup back on the saucer."] },
+  "en-b1-0941": {
+    replace: "The palace opens to visitors for two months every summer.",
+    add: ["The palace is open to visitors in the summer."]
+  },
+  "en-b1-0942": {
+    replace: "She put the cup back on the saucer without saying a word.",
+    add: ["He put the cup back on the saucer."]
+  },
   "en-b1-0943": { add: ["Mind the step by the front door."] },
   "en-b1-0944": { add: ["The light switch is behind the door."] },
   "en-b1-0945": { add: ["We ate by candle light when the power failed."] },
@@ -1627,12 +1894,21 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0948": { add: ["The bathtub takes ten minutes to fill."] },
   "en-b1-0949": { add: ["We put the tent up in the dark."] },
   "en-b1-0950": { add: ["We are out of toothpaste, so add it to the list."] },
-  "en-b1-0951": { add: ["One sandal came off in the sand."] },
+  "en-b1-0951": {
+    replace: "One sandal came off in the mud near the river bank.",
+    add: ["One sandal came off in the sand."]
+  },
   "en-b1-0952": { add: ["The hair dryer stopped working after five minutes."] },
-  "en-b1-0953": { add: ["Put the bread in the oven for twenty minutes."] },
+  "en-b1-0953": {
+    replace: "The oven needs cleaning before we use it again.",
+    add: ["Put the bread in the oven for twenty minutes."]
+  },
   "en-b1-0954": { add: ["The faucet in the kitchen drips all night."] },
   "en-b1-0955": { add: ["The dishwasher is full, so we will wash up by hand."] },
-  "en-b1-0956": { add: ["Put the kettle on while I find the cups."] },
+  "en-b1-0956": {
+    replace: "Put the kettle on and we can talk about it properly.",
+    add: ["Put the kettle on while I find the cups."]
+  },
   "en-b1-0957": {
     add: [
       "My morning routine takes about half an hour.",
@@ -1650,7 +1926,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   },
   "en-b1-0962": { add: ["The flat is in a modern unit near the river."] },
   "en-b1-0963": { add: ["The travel section of the paper is on page twelve."] },
-  "en-b1-0964": { add: ["The old district is full of narrow streets."] },
+  "en-b1-0964": {
+    replace: "Houses in this district cost twice what they did five years ago.",
+    add: ["The old district is full of narrow streets."]
+  },
   "en-b1-0965": { add: ["The company has its base in the north."] },
   "en-b1-0966": { add: ["We walked in the wrong direction for twenty minutes."] },
   "en-b1-0967": {
@@ -1659,7 +1938,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   },
   "en-b1-0968": { add: ["He took a step backward when the dog barked."] },
   "en-b1-0969": { add: ["The train goes directly to the airport."] },
-  "en-b1-0970": { add: ["The furthest village is two hours from here."] },
+  "en-b1-0970": {
+    replace: "The furthest village is a three-hour walk from the nearest road.",
+    add: ["The furthest village is two hours from here."]
+  },
   "en-b1-0971": { add: ["There is a nearby bakery that opens at six."] },
   "en-b1-0972": { add: ["Prices went down after the sale started."] },
   "en-b1-0973": { add: ["Rents have gone up again this year."] },
@@ -1684,7 +1966,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-0981": { add: ["The cat was hiding underneath the table."] },
   "en-b1-0982": { add: ["A van was parked in front of the gate."] },
   "en-b1-0983": { add: ["There is a village about five kilometres ahead."] },
-  "en-b1-0984": { add: ["The southern part of the island is quieter."] },
+  "en-b1-0984": {
+    replace: "The southern part of the country is much warmer in winter.",
+    add: ["The southern part of the island is quieter."]
+  },
   "en-b1-0985": { add: ["We drove southwest for two hours."] },
   "en-b1-0986": { add: ["The wind is coming from the southeast."] },
   "en-b1-0987": { add: ["The northwest coast gets a lot of rain."] },
@@ -1701,7 +1986,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
     ],
   },
   "en-b1-0995": { add: ["The dishes are in the sink, waiting to be washed."] },
-  "en-b1-0996": { add: ["Do not touch the paint until it is dry."] },
+  "en-b1-0996": {
+    replace: "Keep in touch with the friends you made on the course.",
+    add: ["Do not touch the paint until it is dry."]
+  },
   "en-b1-0997": { add: ["You can use my phone if yours is dead."] },
   "en-b1-0998": { add: ["The path leads down to the beach."] },
   "en-b1-0999": { add: ["We continued along the coast road."] },
@@ -1712,7 +2000,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
     ],
   },
   "en-b1-1001": { add: ["We reached the village just before dark."] },
-  "en-b1-1002": { add: ["Divide the class into four groups."] },
+  "en-b1-1002": {
+    replace: "Divide the bill between the four of us, please.",
+    add: ["Divide the class into four groups."]
+  },
   "en-b1-1003": {
     add: [
       "This job requires a driving licence.",
@@ -1771,7 +2062,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
       "The flat has only the basic furniture.",
     ],
   },
-  "en-b1-1031": { add: ["The upper shelves are too high for me."] },
+  "en-b1-1031": {
+    replace: "Their flat is on the upper floor of a very old building.",
+    add: ["The upper shelves are too high for me."]
+  },
   "en-b1-1032": { add: ["The road is smooth all the way to the coast."] },
   "en-b1-1033": { add: ["I would like a plain omelette, please."] },
   "en-b1-1034": { add: ["The track is rough after the winter."] },
@@ -1794,8 +2088,14 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
     ],
   },
   "en-b1-1048": { add: ["The floor was sticky after the party."] },
-  "en-b1-1049": { add: ["The cafe is cozy on a cold day."] },
-  "en-b1-1050": { add: ["The view from the hill is spectacular at sunset."] },
+  "en-b1-1049": {
+    replace: "The cafe was cozy, so we stayed for a second coffee.",
+    add: ["The cafe is cozy on a cold day."]
+  },
+  "en-b1-1050": {
+    replace: "The view from the top of the hill was absolutely spectacular.",
+    add: ["The view from the hill is spectacular at sunset."]
+  },
   "en-b1-1051": { add: ["The old church is magnificent inside."] },
   "en-b1-1052": { add: ["It is natural to feel nervous before an exam."] },
   "en-b1-1053": { add: ["This ring is valuable, so keep it in a safe."] },
@@ -1808,8 +2108,14 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-1060": { add: ["It is difficult to park near the market."] },
   "en-b1-1061": { add: ["His handwriting is small and neat."] },
   "en-b1-1062": { add: ["He had a nasty fall on the stairs."] },
-  "en-b1-1063": { add: ["Driving at night on that road is scary."] },
-  "en-b1-1064": { add: ["It is typical of him to arrive without calling."] },
+  "en-b1-1063": {
+    replace: "The film was far too scary for my younger brother.",
+    add: ["Driving at night on that road is scary."]
+  },
+  "en-b1-1064": {
+    replace: "It was a typical Monday: three meetings before lunch.",
+    add: ["It is typical of him to arrive without calling."]
+  },
   "en-b1-1065": { add: ["They went to a fancy restaurant for her birthday."] },
   "en-b1-1066": { add: ["Moving house is a stressful time."] },
   "en-b1-1067": { add: ["It was obvious that she had been crying."] },
@@ -1818,8 +2124,14 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-1070": { add: ["The feedback from parents was very positive."] },
   "en-b1-1071": { add: ["There are frequent buses into town."] },
   "en-b1-1072": { add: ["She has an extraordinary memory for names."] },
-  "en-b1-1073": { add: ["Her former colleague now works in Berlin."] },
-  "en-b1-1074": { add: ["A giant poster covered the whole wall."] },
+  "en-b1-1073": {
+    replace: "Her former colleague now runs a small hotel in Lisbon.",
+    add: ["Her former colleague now works in Berlin."]
+  },
+  "en-b1-1074": {
+    replace: "The company is a giant in the mobile phone market.",
+    add: ["A giant poster covered the whole wall."]
+  },
   "en-b1-1075": { add: ["The instructions are complicated, so read them twice."] },
   "en-b1-1076": { add: ["The damaged books were removed from the shelf."] },
   "en-b1-1077": { add: ["Living near the station has one big advantage."] },
@@ -1843,7 +2155,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-1085": { add: ["The purpose of the meeting is to agree a budget."] },
   "en-b1-1086": { add: ["The gate is made of iron."] },
   "en-b1-1087": { add: ["The fire alarm went off during the exam."] },
-  "en-b1-1088": { add: ["A flag hung from the window on the holiday."] },
+  "en-b1-1088": {
+    replace: "The flag was lowered at sunset on the last day of term.",
+    add: ["A flag hung from the window on the holiday."]
+  },
   "en-b1-1089": { add: ["He has a good sense of direction."] },
   "en-b1-1090": { add: ["She plays an important role in the team."] },
   "en-b1-1091": { add: ["Taking the train is the cheapest option."] },
@@ -1868,15 +2183,24 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   },
   "en-b1-1098": { add: ["We received an inquiry about the flat."] },
   "en-b1-1099": { add: ["The money goes to a local charity."] },
-  "en-b1-1100": { add: ["A monument stands where the old market was."] },
-  "en-b1-1101": { add: ["The antique clock belonged to her grandfather."] },
+  "en-b1-1100": {
+    replace: "They built a monument to the soldiers who died in the village.",
+    add: ["A monument stands where the old market was."]
+  },
+  "en-b1-1101": {
+    replace: "My aunt collects antique furniture from markets in the countryside.",
+    add: ["The antique clock belonged to her grandfather."]
+  },
   "en-b1-1102": {
     add: [
       "This is a good opportunity to learn a new skill.",
       "He took the opportunity to apologize.",
     ],
   },
-  "en-b1-1103": { add: ["His behavior at the table surprised everyone."] },
+  "en-b1-1103": {
+    replace: "His behavior at the meeting surprised everyone in the room.",
+    add: ["His behavior at the table surprised everyone."]
+  },
   "en-b1-1104": { add: ["The children invented a monster under the bed."] },
   "en-b1-1105": { add: ["We sat in the front row of the theatre."] },
   "en-b1-1106": { add: ["A second car is a luxury we cannot afford."] },
@@ -1894,7 +2218,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-1113": { add: ["That is a poor excuse for missing the meeting."] },
   "en-b1-1114": { add: ["We finally met face to face after months of email."] },
   "en-b1-1115": { add: ["Get in touch if you need anything."] },
-  "en-b1-1116": { add: ["He sent a short greeting at New Year."] },
+  "en-b1-1116": {
+    replace: "He sent a warm greeting to everyone who had helped him.",
+    add: ["He sent a short greeting at New Year."]
+  },
   "en-b1-1117": {
     add: [
       "They had an argument about the bill.",
@@ -1934,7 +2261,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
       "The salad is accompanied by fresh bread.",
     ],
   },
-  "en-b1-1131": { add: ["He dialed the number twice before it answered."] },
+  "en-b1-1131": {
+    replace: "Dial the number again if nobody answers the first time.",
+    add: ["He dialed the number twice before it answered."]
+  },
   "en-b1-1132": {
     add: [
       "Let me introduce you to my colleague.",
@@ -1972,7 +2302,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-1143": { add: ["Connect the printer to the laptop with this cable."] },
   "en-b1-1144": { add: ["She greeted every guest at the door."] },
   "en-b1-1145": { add: ["The internet connection is slow upstairs."] },
-  "en-b1-1146": { add: ["Religion plays a small part in his daily life."] },
+  "en-b1-1146": {
+    replace: "In this country religion still shapes the way people vote.",
+    add: ["Religion plays a small part in his daily life."]
+  },
   "en-b1-1147": { add: ["She insisted on paying for the meal."] },
   "en-b1-1148": { add: ["He handled the complaint calmly."] },
   "en-b1-1149": {
@@ -2129,7 +2462,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-1185": { add: ["Daily life in the village has changed little."] },
   "en-b1-1186": { add: ["She babysits for us on Friday evenings."] },
   "en-b1-1187": { add: ["Our babysitter is a student from the next street."] },
-  "en-b1-1188": { add: ["His death was announced on the local news."] },
+  "en-b1-1188": {
+    replace: "The death of her father changed everything for the whole family.",
+    add: ["His death was announced on the local news."]
+  },
   "en-b1-1189": { add: ["They married in a small church in June."] },
   "en-b1-1190": { add: ["Madam, your table is ready."] },
   "en-b1-1191": {
@@ -2140,7 +2476,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
     replace: "He has always been a lover of classical music.",
     add: ["They became lovers during the summer they spent in Rome."],
   },
-  "en-b1-1193": { add: ["My teenage son never tidies his room."] },
+  "en-b1-1193": {
+    replace: "The teenage boys spent the whole afternoon at the swimming pool.",
+    add: ["My teenage son never tidies his room."]
+  },
   "en-b1-1194": { add: ["The form asks for your age and sex."] },
   "en-b1-1195": { add: ["Their friendship began at school and lasted fifty years."] },
   "en-b1-1196": { add: ["The event raised money for the hospital."] },
@@ -2184,7 +2523,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
       "The fireworks started at nine and lasted half an hour.",
     ],
   },
-  "en-b1-1214": { add: ["He planned a romantic dinner for her birthday."] },
+  "en-b1-1214": {
+    replace: "They met in Rome, which sounds more romantic than it was.",
+    add: ["He planned a romantic dinner for her birthday."]
+  },
   "en-b1-1215": {
     add: [
       "She has twenty years of experience in teaching.",
@@ -2203,9 +2545,15 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-1220": { add: ["They broke up just before the summer."] },
   "en-b1-1221": { add: ["She gave me a hug at the station."] },
   "en-b1-1222": { add: ["They fell in love on a train to Edinburgh."] },
-  "en-b1-1223": { add: ["The bride arrived ten minutes late."] },
+  "en-b1-1223": {
+    replace: "The bride arrived twenty minutes late and nobody minded at all.",
+    add: ["The bride arrived ten minutes late."]
+  },
   "en-b1-1224": { add: ["The groom thanked everyone for coming."] },
-  "en-b1-1225": { add: ["They got a divorce after twelve years."] },
+  "en-b1-1225": {
+    replace: "Her parents went through a divorce when she was ten.",
+    add: ["They got a divorce after twelve years."]
+  },
   "en-b1-1226": {
     add: [
       "My generation grew up without smartphones.",
@@ -2217,7 +2565,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-1229": { add: ["The result of the test will come by post."] },
   "en-b1-1230": { add: ["Learning to drive was a real challenge."] },
   "en-b1-1231": { add: ["The main issue is the cost of parking."] },
-  "en-b1-1232": { add: ["It remains a mystery how the keys got into the garden."] },
+  "en-b1-1232": {
+    replace: "The whole thing is still a mystery to the local police.",
+    add: ["It remains a mystery how the keys got into the garden."]
+  },
   "en-b1-1233": { add: ["The shop has a wide range of boots."] },
   "en-b1-1234": { add: ["She changed her profile picture last week."] },
   "en-b1-1235": { add: ["There is a reward for anyone who finds the dog."] },
@@ -2228,7 +2579,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
     ],
   },
   "en-b1-1237": { add: ["He was chewing gum during the whole interview."] },
-  "en-b1-1238": { add: ["The self-service checkout was quicker than the queue."] },
+  "en-b1-1238": {
+    replace: "Most petrol stations here are self-service now.",
+    add: ["The self-service checkout was quicker than the queue."]
+  },
   "en-b1-1239": {
     replace: "This chili is too hot for me.",
     add: ["Add a little chili to the sauce."],
@@ -2280,7 +2634,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
     replace: "She added pineapple to the fruit salad.",
     add: ["A whole pineapple is cheaper at the market."],
   },
-  "en-b1-1263": { add: ["The peach was soft and sweet."] },
+  "en-b1-1263": {
+    replace: "She cut a peach in half and gave me one of the pieces.",
+    add: ["The peach was soft and sweet."]
+  },
   "en-b1-1264": { add: ["There was coconut in the cake."] },
   "en-b1-1265": {
     add: [
@@ -2347,7 +2704,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
     replace: "Do not eat raw eggs.",
     add: ["The fish was still raw in the middle."],
   },
-  "en-b1-1285": { add: ["We had barbecued chicken in the garden."] },
+  "en-b1-1285": {
+    replace: "We had barbecued chicken with rice in the garden on Sunday.",
+    add: ["We had barbecued chicken in the garden."]
+  },
   "en-b1-1286": {
     replace: "Add the powder to a cup of warm water.",
     add: ["The powder is kept in a sealed tin."],
@@ -2358,7 +2718,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
       "The boiled potatoes were already cold.",
     ],
   },
-  "en-b1-1288": { add: ["The peas are frozen, so they will keep."] },
+  "en-b1-1288": {
+    replace: "The lake was frozen solid for most of January.",
+    add: ["The peas are frozen, so they will keep."]
+  },
   "en-b1-1289": { add: ["Water freezes at zero degrees."] },
   "en-b1-1290": { add: ["This tea has a strong flavor."] },
   "en-b1-1291": { add: ["Her diet includes a lot of vegetables."] },
@@ -2378,7 +2741,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-1295": { add: ["They published the book in March."] },
   "en-b1-1296": { add: ["The publication of the report was delayed."] },
   "en-b1-1297": { add: ["He won a small amount on the lottery."] },
-  "en-b1-1298": { add: ["She wrote a poem for her sister's wedding."] },
+  "en-b1-1298": {
+    replace: "He wrote a poem for his daughter's wedding last spring.",
+    add: ["She wrote a poem for her sister's wedding."]
+  },
   "en-b1-1299": { add: ["The poet read from her new collection."] },
   "en-b1-1300": { add: ["He reads poetry before going to sleep."] },
   "en-b1-1301": { add: ["The nightclub on the corner closed at three."] },
@@ -2425,7 +2791,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
       "I read a review before booking the hotel.",
     ],
   },
-  "en-b1-1322": { add: ["I like a thriller when I cannot sleep."] },
+  "en-b1-1322": {
+    replace: "I read a spy thriller on the flight to Istanbul.",
+    add: ["I like a thriller when I cannot sleep."]
+  },
   "en-b1-1323": {
     replace: "We went to see a comedy at the cinema.",
     add: ["The comedy made the whole audience laugh."],
@@ -2438,12 +2807,18 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
     add: ["The video clip has been watched a million times."],
   },
   "en-b1-1328": { add: ["We sunbathed on the beach all afternoon."] },
-  "en-b1-1329": { add: ["We spent a week at the seaside in August."] },
+  "en-b1-1329": {
+    replace: "We spent a day at the seaside and came home sunburnt.",
+    add: ["We spent a week at the seaside in August."]
+  },
   "en-b1-1330": { add: ["The audience clapped for five minutes."] },
   "en-b1-1331": { add: ["A statue of the poet stands in the square."] },
   "en-b1-1332": { add: ["I jog along the river three times a week."] },
   "en-b1-1333": { add: ["The circus comes to town every spring."] },
-  "en-b1-1334": { add: ["She does yoga before breakfast."] },
+  "en-b1-1334": {
+    replace: "She does yoga every morning before the children wake up.",
+    add: ["She does yoga before breakfast."]
+  },
   "en-b1-1335": { add: ["It was a pleasure to meet your family."] },
   "en-b1-1336": { add: ["He is writing a biography of a jazz singer."] },
   "en-b1-1337": { add: ["Food is an important part of every culture."] },
@@ -2461,7 +2836,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
     ],
   },
   "en-b1-1343": { add: ["The exhibition runs until the end of May."] },
-  "en-b1-1344": { add: ["We spent the morning in the gallery."] },
+  "en-b1-1344": {
+    replace: "We spent the afternoon in an art gallery near the river.",
+    add: ["We spent the morning in the gallery."]
+  },
   "en-b1-1345": { add: ["The police are still looking for the killer."] },
   "en-b1-1346": { add: ["The prisoner was released in June."] },
   "en-b1-1347": { add: ["The attack happened just after midnight."] },
@@ -2473,7 +2851,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   },
   "en-b1-1349": { add: ["They had a quarrel about the car."] },
   "en-b1-1350": { add: ["The bomb was found in a parked van."] },
-  "en-b1-1351": { add: ["The criminal was caught two days later."] },
+  "en-b1-1351": {
+    replace: "The court found him not guilty of any criminal offence.",
+    add: ["The criminal was caught two days later."]
+  },
   "en-b1-1352": { add: ["He spent five years in prison."] },
   "en-b1-1353": { add: ["The gun was never found."] },
   "en-b1-1354": {
@@ -2482,7 +2863,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
       "The rules have not changed since 1999.",
     ],
   },
-  "en-b1-1355": { add: ["The killing shocked the whole village."] },
+  "en-b1-1355": {
+    replace: "The police are investigating a series of killings in the north.",
+    add: ["The killing shocked the whole village."]
+  },
   "en-b1-1356": {
     add: [
       "The murder remains unsolved.",
@@ -2491,7 +2875,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   },
   "en-b1-1357": { add: ["He was sent to jail for a year."] },
   "en-b1-1358": { add: ["Crime has fallen in this area."] },
-  "en-b1-1359": { add: ["The murderer was arrested in Spain."] },
+  "en-b1-1359": {
+    replace: "The murderer was caught after a week-long search of the woods.",
+    add: ["The murderer was arrested in Spain."]
+  },
   "en-b1-1360": { add: ["Two men robbed the post office."] },
   "en-b1-1361": {
     add: [
@@ -2504,8 +2891,14 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-1364": { add: ["The old boiler exploded in the basement."] },
   "en-b1-1365": { add: ["It is common sense to lock the door at night."] },
   "en-b1-1366": { add: ["The driver was called a hero after the fire."] },
-  "en-b1-1367": { add: ["There was a long silence after his question."] },
-  "en-b1-1368": { add: ["The headline said the road would reopen."] },
+  "en-b1-1367": {
+    replace: "After the announcement there was a long silence in the hall.",
+    add: ["There was a long silence after his question."]
+  },
+  "en-b1-1368": {
+    replace: "The story made the front-page headline of every newspaper.",
+    add: ["The headline said the road would reopen."]
+  },
   "en-b1-1369": { add: ["The title of the book is a single word."] },
   "en-b1-1370": {
     add: [
@@ -2513,7 +2906,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
       "The decision was a political one.",
     ],
   },
-  "en-b1-1371": { add: ["The election is in May."] },
+  "en-b1-1371": {
+    replace: "The election will be held in May, a year earlier than expected.",
+    add: ["The election is in May."]
+  },
   "en-b1-1372": {
     add: [
       "The government announced new funding for schools.",
@@ -2521,10 +2917,16 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
     ],
   },
   "en-b1-1373": { add: ["Most people voted for the change."] },
-  "en-b1-1374": { add: ["She went to the embassy to renew her passport."] },
+  "en-b1-1374": {
+    replace: "You need to take your passport to the embassy in person.",
+    add: ["She went to the embassy to renew her passport."]
+  },
   "en-b1-1375": { add: ["He treats criticism as if it were an enemy."] },
   "en-b1-1376": { add: ["The battle lasted three days."] },
-  "en-b1-1377": { add: ["Her brother joined the air force at twenty."] },
+  "en-b1-1377": {
+    replace: "He served in the air force for twelve years before retiring.",
+    add: ["Her brother joined the air force at twenty."]
+  },
   "en-b1-1378": { add: ["Both sides want peace."] },
   "en-b1-1379": {
     add: [
@@ -2551,7 +2953,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-1386": { add: ["He took an aspirin and lay down."] },
   "en-b1-1387": { add: ["She has used a wheelchair since the accident."] },
   "en-b1-1388": { add: ["He felt weak after the illness."] },
-  "en-b1-1389": { add: ["She has been unwell since Monday."] },
+  "en-b1-1389": {
+    replace: "She stayed at home because she felt unwell after lunch.",
+    add: ["She has been unwell since Monday."]
+  },
   "en-b1-1390": { add: ["Take one tablet with water after food."] },
   "en-b1-1391": { add: ["His illness kept him at home for a month."] },
   "en-b1-1392": {
@@ -2563,7 +2968,10 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-1395": { add: ["I was exhausted after the night shift."] },
   "en-b1-1396": { add: ["He felt depressed for weeks after losing the job."] },
   "en-b1-1397": { add: ["The sight of the sea made her smile."] },
-  "en-b1-1398": { add: ["An ambulance arrived within ten minutes."] },
+  "en-b1-1398": {
+    replace: "An ambulance arrived within six minutes of the phone call.",
+    add: ["An ambulance arrived within ten minutes."]
+  },
   "en-b1-1399": { add: ["The child has an earache and a temperature."] },
   "en-b1-1400": { add: ["Sitting all day gives me a backache."] },
   "en-b1-1401": { add: ["The stress at work was affecting his sleep."] },
@@ -2585,9 +2993,15 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
     ],
   },
   "en-b1-1409": { add: ["I have a sore throat and a headache."] },
-  "en-b1-1410": { add: ["The first aid kit is in the car."] },
+  "en-b1-1410": {
+    replace: "She keeps a first-aid kit in the boot of the car.",
+    add: ["The first aid kit is in the car."]
+  },
   "en-b1-1411": { add: ["The cut will bleed for a few minutes."] },
-  "en-b1-1412": { add: ["She takes a pill every morning."] },
+  "en-b1-1412": {
+    replace: "Take one pill with water after breakfast each morning.",
+    add: ["She takes a pill every morning."]
+  },
   "en-b1-1413": { add: ["The pharmacy closes at six."] },
   "en-b1-1414": { add: ["He coughed all night and kept everyone awake."] },
   "en-b1-1415": {
@@ -2604,8 +3018,14 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-1421": { add: ["My legs ache after the long walk."] },
   "en-b1-1422": { add: ["I relax by cooking on Sunday afternoons."] },
   "en-b1-1423": { add: ["Reading is my favourite form of relaxation."] },
-  "en-b1-1424": { add: ["The clinic opens at eight."] },
-  "en-b1-1425": { add: ["The session lasts forty minutes."] },
+  "en-b1-1424": {
+    replace: "He goes to a clinic in the city for his back twice a week.",
+    add: ["The clinic opens at eight."]
+  },
+  "en-b1-1425": {
+    replace: "The training session lasts two hours and ends with questions.",
+    add: ["The session lasts forty minutes."]
+  },
   "en-b1-1426": { add: ["The depth of the pool is two metres."] },
   "en-b1-1427": { add: ["He has lost weight since the summer."] },
   "en-b1-1428": { add: ["A couple from the next street offered to help."] },
@@ -2627,13 +3047,19 @@ export const B1_EXAMPLES: Record<string, ExamplePatch> = {
   "en-b1-1441": { add: ["The parcel weighs just under two kilos."] },
   "en-b1-1442": { add: ["The maximum speed here is thirty."] },
   "en-b1-1443": { add: ["The minimum age to join is sixteen."] },
-  "en-b1-1444": { add: ["Prices rose by five percent last year."] },
+  "en-b1-1444": {
+    replace: "Nearly forty percent of the staff now work from home.",
+    add: ["Prices rose by five percent last year."]
+  },
   "en-b1-1445": { add: ["She plays the flute in the school orchestra."] },
   "en-b1-1446": { add: ["The guitarist broke a string in the second song."] },
   "en-b1-1447": { add: ["He has played the trumpet since he was nine."] },
   "en-b1-1448": { add: ["The recording is not clear enough to hear."] },
   "en-b1-1449": { add: ["Turn the volume down, please."] },
-  "en-b1-1450": { add: ["The orchestra tuned before the concert."] },
+  "en-b1-1450": {
+    replace: "The orchestra tuned up while the audience found their seats.",
+    add: ["The orchestra tuned before the concert."]
+  },
   "en-b1-1451": { add: ["The festival is full of folk music and dancing."] },
   "en-b1-1452": { add: ["We lived there for six years."] },
 

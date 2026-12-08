@@ -17,6 +17,17 @@ import { ENGLISH_LEVELS } from '../data/englishVocab/index.ts';
 
 const PERSIAN = /[\u0600-\u06FF\u200c]/;
 
+/**
+ * A sentence, not a dictionary fragment.
+ *
+ * "a crowded room" is a gloss, not something a learner can say, so an example
+ * has to open on a capital and close on a full stop, question or exclamation.
+ * The same rule is asserted by the coverage test; keeping one definition here
+ * means the audit the authors run and the test that gates the merge agree.
+ */
+const SHAPE = /^[A-Z\u201c\u2018"']/;
+const END = /[.!?][\u201d\u2019"']?$/;
+
 const levelArg = process.argv.find((arg) => arg.startsWith('--level='))?.split('=')[1];
 const asJson = process.argv.includes('--json');
 
@@ -32,6 +43,7 @@ const totals = {
   withoutHeadword: 0,
   persian: 0,
   tooShort: 0,
+  fragment: 0,
   duplicate: 0,
   spanUnmapped: 0,
 };
@@ -41,7 +53,15 @@ const problems = [];
 const perLevel = {};
 
 for (const level of levels) {
-  const row = { entries: 0, oneExample: 0, twoExamples: 0, noExample: 0, withoutHeadword: 0, duplicate: 0 };
+  const row = {
+    entries: 0,
+    oneExample: 0,
+    twoExamples: 0,
+    noExample: 0,
+    withoutHeadword: 0,
+    duplicate: 0,
+    fragment: 0,
+  };
   for (const entry of level.words) {
     totals.entries += 1;
     row.entries += 1;
@@ -74,6 +94,11 @@ for (const level of levels) {
       if (text.split(/\s+/).filter(Boolean).length < 3) {
         totals.tooShort += 1;
         problems.push(`${level.code} ${entry.id} ${entry.front} — too short: "${text}"`);
+      }
+      if (!SHAPE.test(text.trim()) || !END.test(text.trim())) {
+        totals.fragment += 1;
+        problems.push(`${level.code} ${entry.id} ${entry.front} — not a sentence: "${text}"`);
+        row.fragment += 1;
       }
       const analysis = analyzeExample(text, entry.front);
       if (!analysis) {
@@ -115,11 +140,12 @@ if (asJson) {
   console.log(`headword not mentioned ${totals.withoutHeadword}`);
   console.log(`Persian in an example  ${totals.persian}`);
   console.log(`under three words      ${totals.tooShort}`);
+  console.log(`not a sentence         ${totals.fragment}`);
   console.log(`duplicate sentences    ${totals.duplicate}`);
   console.log('');
   for (const [code, row] of Object.entries(perLevel)) {
     console.log(
-      `  ${code}: ${row.entries} entries · ${row.twoExamples} two · ${row.oneExample} one · ${row.noExample} none · ${row.withoutHeadword} no headword · ${row.duplicate} duplicate`
+      `  ${code}: ${row.entries} entries · ${row.twoExamples} two · ${row.oneExample} one · ${row.noExample} none · ${row.withoutHeadword} no headword · ${row.duplicate} duplicate · ${row.fragment} fragment`
     );
   }
   console.log(`\n${problems.length} problem(s)`);
