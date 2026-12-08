@@ -89,6 +89,25 @@ compensate for weak spacing. Route cards, answer options, inputs, notices and
 the navigation rail separate by fill; current/selected state comes from the
 fill and the visible label, never a new edge.
 
+### Chrome surfaces
+
+The app bar and the tab dock are one material, and it is the only place the app
+blurs a backdrop:
+
+| Ingredient | Value | Where |
+| --- | --- | --- |
+| Refraction | `glass.blurHeader` (40), `tint="dark"` | `HeaderGlass` under the bar; the dock's clip layer |
+| Wash | `glass.appBar` (20% ink) | The bar's own background; the dock's clip layer |
+| Edge | 1px `rims.soft` — bottom only on the bar, all round on the dock | Both |
+| Curve | `v3.appBar.radius` (20) below the bar, `tabBar.height / 2` for the dock | Both |
+
+The filter is never a child of `page-header-bar`: on iOS WebKit a promoted
+`backdrop-filter` layer inside the bar painted the band over its own content
+(`docs/audit/phase11/batch-10-device-defects.md`). `HeaderGlass` is a sibling of
+the header — level 19 under the header's 20 — so the mark, the title and the
+actions always paint above it. Where `backdrop-filter` is unsupported both
+surfaces keep their wash and lose only the refraction.
+
 ## 3. Primitives
 
 ### v4 — the shipping UI
