@@ -405,9 +405,11 @@ export default function SessionScreen() {
 
   // The session's standing promise, unchanged copy, kept in the dock where it
   // has always been — now in reserved space, so it can never push the action.
+  // A lesson carries none: its caption was struck from the design and no longer
+  // renders, while the dock still reserves the line's space for every kind.
   const promise =
     session.kind === 'lesson'
-      ? 'A lesson introduces a word, then asks you to recall it. Display alone never counts.'
+      ? undefined
       : session.kind === 'review'
         ? 'Your rating updates FSRS. Undo restores the previous schedule exactly.'
         : 'Practice never changes your review schedule.';
@@ -426,9 +428,11 @@ export default function SessionScreen() {
       noteAlert={Boolean(feedback) && step.kind !== 'choice' && step.kind !== 'match'}
       action={action}
       promise={
-        <AppText variant="caption" tone="tertiary" align="center">
-          {promise}
-        </AppText>
+        promise ? (
+          <AppText variant="caption" tone="tertiary" align="center">
+            {promise}
+          </AppText>
+        ) : undefined
       }
       maxWidth={SESSION_MAX_WIDTH}
     />
@@ -661,15 +665,9 @@ function StepView({
     return (
       <View testID="choice-step" style={{ flex: 1, minHeight: 0, gap: spacing.gutter }}>
         <Pane testID="choice-prompt" tone="scene" style={{ gap: spacing.gutter, alignItems: 'center' }}>
-          <View style={{ alignSelf: 'stretch', alignItems: 'center' }}>
-            <Eyebrow>
-              {step.audio
-                ? 'Listen, then choose the meaning'
-                : promptPersian
-                  ? 'Choose the English word'
-                  : 'Choose the Persian meaning'}
-            </Eyebrow>
-          </View>
+          {/* No instruction line above the prompt: the word and the four
+              answers already say what the step asks, and the label was struck
+              from the design. Both directions drop it. */}
           {step.audio ? (
             <ListeningPrompt text={word.en} />
           ) : promptPersian ? (

@@ -12,9 +12,14 @@
  * The reserved sizes are tokens (`heights.sessionDock`, `sessionNote`,
  * `sessionAction`, `sessionPromise`), and they are minimums: at 200% text a line
  * may wrap and the dock grows with it instead of clipping the words.
+ *
+ * It paints no surface of its own. The feedback block used to sit on a raised
+ * fill that read as a second card over the page; the dock now leaves the canvas
+ * bare behind the note, the action and the reserved promise line. Every slot
+ * keeps its box, so removing the fill moves nothing.
  */
 import { View } from 'react-native';
-import { colors, heights, spacing } from '../../theme/tokens';
+import { heights, spacing } from '../../theme/tokens';
 
 export function SessionDock({
   note,
@@ -43,7 +48,6 @@ export function SessionDock({
         paddingHorizontal: spacing.screen,
         paddingTop: 8,
         paddingBottom: 8,
-        backgroundColor: colors.surface,
         alignItems: 'center',
       }}
     >
