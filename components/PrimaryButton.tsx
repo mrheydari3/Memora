@@ -1,6 +1,5 @@
 import { Button } from './Button';
-
-type IconName = React.ComponentProps<typeof import('@expo/vector-icons').MaterialIcons>['name'];
+import type { IconName } from './icons/registry';
 
 type PrimaryButtonProps = {
   label: string;

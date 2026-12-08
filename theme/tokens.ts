@@ -63,7 +63,8 @@ type Palette = {
     | 'accentFaint'
     | 'accentSoft'
     | 'accentLine'
-    | 'accentActive',
+    | 'accentActive'
+    | 'iconAccent',
     string
   >;
   fills: Record<'subtle' | 'inset' | 'tile' | 'control' | 'track', string>;
