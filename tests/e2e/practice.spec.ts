@@ -13,6 +13,7 @@ import type {
   MistakeEvent,
 } from '../../services/engines/types';
 import { openV4, readRoot, seedV4, waitForLaunch } from './v4';
+import { defaultSettings } from '../../store/useSettingsStore';
 
 /**
  * Practice modes, exercised through the real runner and real curriculum.
@@ -72,6 +73,15 @@ async function currentStep(page: Page): Promise<Step> {
 
 async function start(page: Page, mode: PracticeMode): Promise<void> {
   await seedV4(page, { introduced: 40, weak: mode === 'difficult' ? 4 : 0 });
+  if (mode === 'listening') {
+    // Listening practice plays its prompt through speech synthesis, and a
+    // learner cannot perform it with Text-to-Speech off: the tile is blocked on
+    // purpose (STAB-022). This spec is about session integrity, so it turns
+    // speech on first, as the Settings screen would.
+    await page.addInitScript((value) => {
+      if (!localStorage.getItem('memory:settings')) localStorage.setItem('memory:settings', value);
+    }, JSON.stringify({ ...defaultSettings, ttsEnabled: true }));
+  }
   await openV4(page, '/practice');
   await page.getByRole('button', { name: new RegExp(TITLES[mode]) }).click();
   await expect(page).toHaveURL(/\/session$/);

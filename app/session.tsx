@@ -877,6 +877,12 @@ function MatchStep({
 
   const pick = (side: 'en' | 'fa', id: string) => {
     if (disabled || matched.includes(id)) return;
+    // A new tap supersedes the error state: the flash is cosmetic, and letting
+    // its timer run while the learner keeps going meant the previous wrong side
+    // was still selected, so the next tap joined the new word to the stale one
+    // and the round could never complete (STAB-020 follow-up).
+    clearWrongTimer();
+    setWrong([]);
     taps.current.push({ side, pairId: id });
     const nextEn = side === 'en' ? id : selectedEn;
     const nextFa = side === 'fa' ? id : selectedFa;
@@ -893,13 +899,14 @@ function MatchStep({
           onSubmit([...taps.current]);
         }
       } else {
-        clearWrongTimer();
+        // Clear both sides at once, so the next tap starts a fresh pair and the
+        // 520 ms timer only owns the red flash.
         setWrong([nextEn, nextFa]);
+        setSelectedEn(null);
+        setSelectedFa(null);
         wrongTimer.current = setTimeout(() => {
           wrongTimer.current = null;
           setWrong([]);
-          setSelectedEn(null);
-          setSelectedFa(null);
         }, 520);
       }
     }

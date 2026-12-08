@@ -29,6 +29,7 @@ const engines = only ? [only] : Object.keys(ENGINES);
 // A route that only renders a card is not a route that matters.
 const ROUTES = [
   { label: 'home', path: '/' },
+  { label: 'home-alias', path: '/home' },
   { label: 'learn', path: '/learn' },
   { label: 'review', path: '/review' },
   { label: 'practice', path: '/practice' },
@@ -39,6 +40,17 @@ const ROUTES = [
   { label: 'word', path: '/word/en-a1-0001' },
   { label: 'statistics', path: '/statistics' },
   { label: 'settings', path: '/settings' },
+  { label: 'settings-tts', path: '/settings/tts' },
+  { label: 'settings-offline', path: '/settings/offline' },
+  { label: 'saved', path: '/saved' },
+  { label: 'difficult', path: '/difficult' },
+  { label: 'achievements', path: '/achievements' },
+  { label: 'library', path: '/library' },
+  { label: 'unit', path: '/unit/u-a1-1' },
+  { label: 'results', path: '/results' },
+  { label: 'session', path: '/session' },
+  { label: 'haptics-lab', path: '/haptics-lab' },
+  { label: 'interaction-lab', path: '/interaction-lab' },
   { label: 'not-found', path: '/this-route-does-not-exist' },
 ];
 
