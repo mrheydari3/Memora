@@ -1,136 +1,139 @@
 /**
- * Vocabulary audit + grammar metadata generator (offline, deterministic).
+ * The offline span generator for the vocabulary card.
  *
- * Two jobs, both run by hand and committed — never at runtime, and never with an
- * AI call:
+ * Run by hand and commit the result — never at runtime, never with an AI call:
  *
- *   1. AUDIT every entry of the bundled CEFR pack: does its example actually
- *      contain the headword, is the example English-only, is it a duplicate, is
- *      it long enough to demonstrate the word?
- *   2. WRITE the validated target spans into `data/englishVocab/grammar.ts`, so
- *      the card reads a stored range instead of searching the sentence.
- *
- * Usage:
- *   node --import ./scripts/ts-resolve.mjs scripts/enrich-vocab.mjs          # report only
+ *   node --import ./scripts/ts-resolve.mjs scripts/enrich-vocab.mjs          # report
  *   node --import ./scripts/ts-resolve.mjs scripts/enrich-vocab.mjs --write  # rewrite metadata
+ *
+ * It reads the merged entries (base data + `data/englishVocab/examples/*`), runs
+ * the grammar engine over every sentence, and writes the character range of the
+ * headword's mention into `data/englishVocab/grammar.ts`. The card then reads a
+ * stored range per example instead of searching the sentence, so it can never
+ * highlight letters that merely look like the word.
  */
 import { writeFileSync } from 'node:fs';
-import { analyzeExample, GRAMMAR_ROLES } from '../services/engines/grammar.ts';
-import { a1Vocab } from '../data/englishVocab/a1.ts';
-import { a2Vocab } from '../data/englishVocab/a2.ts';
-import { b1Vocab } from '../data/englishVocab/b1.ts';
-import { b2Vocab } from '../data/englishVocab/b2.ts';
-import { c1Vocab } from '../data/englishVocab/c1.ts';
 
-const LEVELS = [
-  ['a1', a1Vocab],
-  ['a2', a2Vocab],
-  ['b1', b1Vocab],
-  ['b2', b2Vocab],
-  ['c1', c1Vocab],
-];
+import { analyzeExample, GRAMMAR_ROLES } from '../services/engines/grammar.ts';
+import { ENGLISH_LEVELS } from '../data/englishVocab/index.ts';
 
 const PERSIAN = /[\u0600-\u06FF\u200c]/;
 const write = process.argv.includes('--write');
+const levelArg = process.argv.find((arg) => arg.startsWith('--level='))?.split('=')[1];
+
+const levels = ENGLISH_LEVELS.filter((level) => !levelArg || level.code === levelArg);
 
 const totals = {
   entries: 0,
-  withExample: 0,
-  withoutExample: 0,
+  sentences: 0,
+  twoExamples: 0,
+  oneExample: 0,
+  noExample: 0,
   withSpan: 0,
   withoutSpan: 0,
   persianInExample: 0,
   duplicateExample: 0,
   tooShort: 0,
-  twoExamples: 0,
-  unmappedRole: 0,
 };
 const seen = new Set();
 const problems = [];
 const rows = [];
 
-for (const [level, entries] of LEVELS) {
-  for (const entry of entries) {
+for (const level of levels) {
+  for (const entry of level.words) {
     totals.entries += 1;
-    const example = entry.example?.trim() ?? '';
-    if (!example) {
-      totals.withoutExample += 1;
-      problems.push(`${level} ${entry.id} ${entry.front} — no example`);
-      rows.push([entry.id, null]);
-      continue;
+    const sentences = [entry.example, ...(entry.examples ?? [])].filter(
+      (text) => typeof text === 'string' && text.trim().length > 0
+    );
+    totals.sentences += sentences.length;
+    if (sentences.length >= 2) totals.twoExamples += 1;
+    else if (sentences.length === 1) {
+      totals.oneExample += 1;
+      problems.push(`${level.code} ${entry.id} ${entry.front} — only one example`);
+    } else {
+      totals.noExample += 1;
+      problems.push(`${level.code} ${entry.id} ${entry.front} — no example`);
     }
-    totals.withExample += 1;
-    if (PERSIAN.test(example)) {
-      totals.persianInExample += 1;
-      problems.push(`${level} ${entry.id} ${entry.front} — Persian text inside the English example`);
+
+    const spans = [];
+    for (const text of sentences) {
+      if (PERSIAN.test(text)) {
+        totals.persianInExample += 1;
+        problems.push(`${level.code} ${entry.id} ${entry.front} — Persian inside the example`);
+      }
+      if (text.split(/\s+/).filter(Boolean).length < 3) {
+        totals.tooShort += 1;
+        problems.push(`${level.code} ${entry.id} ${entry.front} — too short: "${text}"`);
+      }
+      const key = text.toLowerCase().replace(/\s+/g, ' ').trim();
+      if (seen.has(key)) {
+        totals.duplicateExample += 1;
+        problems.push(`${level.code} ${entry.id} ${entry.front} — duplicate example`);
+      }
+      seen.add(key);
+
+      const analysis = analyzeExample(text, entry.front);
+      if (!analysis) {
+        totals.withoutSpan += 1;
+        problems.push(`${level.code} ${entry.id} ${entry.front} — never mentions the headword: "${text}"`);
+        continue;
+      }
+      if (!GRAMMAR_ROLES.includes(analysis.role)) {
+        problems.push(`${level.code} ${entry.id} ${entry.front} — unmapped role ${analysis.role}`);
+      }
+      totals.withSpan += 1;
+      spans.push({ pos: analysis.role, start: analysis.start, end: analysis.end });
     }
-    const key = example.toLowerCase();
-    if (seen.has(key)) {
-      totals.duplicateExample += 1;
-      problems.push(`${level} ${entry.id} ${entry.front} — duplicate example`);
-    }
-    seen.add(key);
-    if (example.split(/\s+/).filter(Boolean).length < 2) {
-      totals.tooShort += 1;
-      problems.push(`${level} ${entry.id} ${entry.front} — example too short to show meaning`);
-    }
-    const analysis = analyzeExample(example, entry.front);
-    if (!analysis) {
-      totals.withoutSpan += 1;
-      problems.push(`${level} ${entry.id} ${entry.front} — example never mentions the headword: "${example}"`);
-      rows.push([entry.id, null]);
-      continue;
-    }
-    if (!GRAMMAR_ROLES.includes(analysis.role)) totals.unmappedRole += 1;
-    totals.withSpan += 1;
-    rows.push([entry.id, analysis]);
+    rows.push([entry.id, spans]);
   }
 }
 
-const byRole = {};
-for (const [, analysis] of rows) {
-  if (!analysis) continue;
-  byRole[analysis.role] = (byRole[analysis.role] ?? 0) + 1;
-}
-
-console.log('Vocabulary audit');
-console.log('----------------');
+console.log('Vocabulary span audit');
+console.log('---------------------');
 console.log(`entries                ${totals.entries}`);
-console.log(`with one example       ${totals.withExample}`);
-console.log(`without an example     ${totals.withoutExample}`);
+console.log(`sentences              ${totals.sentences}`);
 console.log(`with two examples      ${totals.twoExamples}`);
-console.log(`validated target span  ${totals.withSpan}`);
-console.log(`no target span         ${totals.withoutSpan}`);
-console.log(`Persian in example     ${totals.persianInExample}`);
+console.log(`with one example       ${totals.oneExample}`);
+console.log(`without an example     ${totals.noExample}`);
+console.log(`validated spans        ${totals.withSpan}`);
+console.log(`sentences with no span ${totals.withoutSpan}`);
+console.log(`Persian in an example  ${totals.persianInExample}`);
 console.log(`duplicate examples     ${totals.duplicateExample}`);
-console.log(`examples under 2 words ${totals.tooShort}`);
-console.log('roles                  ' + JSON.stringify(byRole));
+console.log(`examples under 3 words ${totals.tooShort}`);
 console.log(`\n${problems.length} row(s) need attention`);
 for (const problem of problems.slice(0, 40)) console.log(`  ${problem}`);
 if (problems.length > 40) console.log(`  … ${problems.length - 40} more`);
 
 if (write) {
-  const lines = rows.map(([id, analysis]) => {
-    return analysis
-      ? `  ${JSON.stringify(id)}: { pos: '${analysis.role}', start: ${analysis.start}, end: ${analysis.end} },`
-      : `  ${JSON.stringify(id)}: null,`;
+  const lines = rows.map(([id, spans]) => {
+    const single = spans[0];
+    const list = spans
+      .map((span) => `{ pos: '${span.pos}', start: ${span.start}, end: ${span.end} }`)
+      .join(', ');
+    const mirror = single
+      ? ` pos: '${single.pos}', start: ${single.start}, end: ${single.end},`
+      : ` pos: 'other', start: 0, end: 0,`;
+    return `  ${JSON.stringify(id)}: {${mirror} spans: [${list}] },`;
   });
   const header = `// Generated by scripts/enrich-vocab.mjs — do not edit by hand.
 //
-// The stored, validated form of every vocabulary entry's grammar metadata: the
-// role the headword plays in its bundled example and the exact character range
-// that mentions it. \`start\`/\`end\` are indexed into the entry's own example
-// string in data/englishVocab/*.ts; a test re-derives both and fails on drift.
+// The stored, validated form of every vocabulary entry's grammar metadata: for
+// each of the entry's example sentences, the role the headword plays there and
+// the exact character range that mentions it. \`spans[i]\` belongs to example
+// \`i\` (the bundled sentence first, then the layer's added one); a test
+// re-derives every range from the sentence and fails on drift.
 //
-// Entries with no example (or whose example never mentions the headword) are
-// \`null\`: the card then draws the sentence without a highlight rather than
-// guessing at one.
+// \`pos\`/\`start\`/\`end\` mirror \`spans[0]\` so the card's badge can read one role
+// without indexing. There is one colour path: the role here is looked up in
+// \`grammarColors\`, and no renderer ever guesses a span with a substring search.
 
 import type { GrammarRole } from '../../services/engines/grammar';
 
-export type StoredGrammar = { pos: GrammarRole; start: number; end: number };
+export type StoredSpan = { pos: GrammarRole; start: number; end: number };
 
-export const ENGLISH_GRAMMAR: Record<string, StoredGrammar | null> = {
+export type StoredGrammar = StoredSpan & { spans: StoredSpan[] };
+
+export const ENGLISH_GRAMMAR: Record<string, StoredGrammar> = {
 ${lines.join('\n')}
 };
 `;

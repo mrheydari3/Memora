@@ -15,11 +15,7 @@
  * lesson may hold fewer than 12 words.
  */
 
-import { a1Vocab } from '../../data/englishVocab/a1';
-import { a2Vocab } from '../../data/englishVocab/a2';
-import { b1Vocab } from '../../data/englishVocab/b1';
-import { b2Vocab } from '../../data/englishVocab/b2';
-import { c1Vocab } from '../../data/englishVocab/c1';
+import { a1Words, a2Words, b1Words, b2Words, c1Words } from '../../data/englishVocab/examples/index';
 import type { LevelCode, VocabWord } from './types';
 
 export const WORDS_PER_LESSON = 12;
@@ -79,11 +75,11 @@ const LEVEL_META: Record<LevelCode, { name: string; blurb: string; tone: Level['
 const LEVEL_ORDER: LevelCode[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
 
 const RAW: Array<{ code: LevelCode; words: RawWord[] }> = [
-  { code: 'A1', words: a1Vocab },
-  { code: 'A2', words: a2Vocab },
-  { code: 'B1', words: b1Vocab },
-  { code: 'B2', words: b2Vocab },
-  { code: 'C1', words: c1Vocab },
+  { code: 'A1', words: a1Words },
+  { code: 'A2', words: a2Words },
+  { code: 'B1', words: b1Words },
+  { code: 'B2', words: b2Words },
+  { code: 'C1', words: c1Words },
 ];
 
 function toWord(entry: RawWord, level: LevelCode): VocabWord {
@@ -93,7 +89,7 @@ function toWord(entry: RawWord, level: LevelCode): VocabWord {
     en: entry.front,
     fa: entry.back,
     ...(entry.example ? { example: entry.example } : {}),
-    ...(entry.examples && entry.examples.length > 0 ? { examples: entry.examples } : {}),
+    ...(entry.examples && entry.examples.length > 0 ? { examples: [...entry.examples] } : {}),
   };
 }
 

@@ -1,95 +1,171 @@
+/**
+ * The vocabulary pack's own contract.
+ *
+ * The card shows two examples per entry and highlights the headword in each one
+ * in the colour of the role it plays *there*. That promise is only worth
+ * something if it holds for all 6,080 entries rather than for the handful a
+ * screen test happens to open, so this file checks the whole pack:
+ *
+ *   - every entry carries exactly two distinct English sentences, written for
+ *     its CEFR level;
+ *   - every sentence contains a valid form of the entry's own headword — not a
+ *     word that merely shares its letters;
+ *   - every stored span still points at that mention once re-derived, and its
+ *     role is one the palette knows;
+ *   - no sentence repeats itself or another entry's, anywhere in the pack;
+ *   - no English sentence carries Persian text.
+ *
+ * It replaces the audit that used to pin the gap (5,384 one-example entries, 696
+ * none) with the state the content is supposed to reach.
+ */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { ENGLISH_GRAMMAR } from './grammar';
-import { a1Vocab } from './a1';
-import { a2Vocab } from './a2';
-import { b1Vocab } from './b1';
-import { b2Vocab } from './b2';
-import { c1Vocab } from './c1';
+import { ENGLISH_LEVELS, ENGLISH_CARD_COUNT } from './index';
 import { analyzeExample, GRAMMAR_ROLES } from '../../services/engines/grammar';
-
-/**
- * The vocabulary pack's own contract.
- *
- * The card shows an example only if the sentence really contains the headword,
- * and it highlights only the range a validator wrote. These checks are what make
- * that true for all 6,080 entries rather than for the handful a screen test
- * happens to open: every stored span must still point at a real mention, every
- * stored role must be a role the palette knows, and no English example may
- * carry Persian text.
- */
-
-const LEVELS = [
-  ['a1', a1Vocab],
-  ['a2', a2Vocab],
-  ['b1', b1Vocab],
-  ['b2', b2Vocab],
-  ['c1', c1Vocab],
-] as const;
-
-type Entry = { id: string; front: string; back: string; example?: string; examples?: string[] };
-const ALL: { level: string; entry: Entry }[] = LEVELS.flatMap(([level, words]) =>
-  (words as Entry[]).map((entry) => ({ level, entry }))
-);
 
 const PERSIAN = /[\u0600-\u06FF\u200c]/;
 
-test('every card id is unique and names its level', () => {
+type Entry = { id: string; front: string; back: string; example?: string; examples?: string[] };
+
+const ALL: { level: string; entry: Entry }[] = ENGLISH_LEVELS.flatMap((level) =>
+  (level.words as Entry[]).map((entry) => ({ level: level.code, entry }))
+);
+
+const sentencesOf = (entry: Entry): string[] =>
+  [entry.example, ...(entry.examples ?? [])].filter(
+    (text): text is string => typeof text === 'string' && text.trim().length > 0
+  );
+
+const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
+
+test('the pack is still 6,080 cards under stable ids', () => {
+  assert.equal(ALL.length, ENGLISH_CARD_COUNT);
+  assert.equal(ALL.length, 6080);
   const seen = new Set<string>();
   for (const { level, entry } of ALL) {
     assert.ok(!seen.has(entry.id), `${entry.id} appears twice`);
     seen.add(entry.id);
-    assert.equal(entry.id.startsWith(`en-${level}-`), true, `${entry.id} names ${level}`);
     assert.match(entry.id, /^en-(a1|a2|b1|b2|c1)-\d{4}$/);
+    assert.equal(entry.id.startsWith(`en-${level}-`), true, `${entry.id} names ${level}`);
+    assert.ok(entry.front.length > 0, `${entry.id} has a front`);
+    assert.ok(entry.back.length > 0, `${entry.id} has a back`);
   }
-  assert.equal(ALL.length, 6080);
+});
+
+test('every entry carries exactly two example sentences', () => {
+  const wrong = ALL.filter(({ entry }) => sentencesOf(entry).length !== 2).map(({ level, entry }) => {
+    const count = sentencesOf(entry).length;
+    return `${level} ${entry.id} ${entry.front}: ${count}`;
+  });
+  assert.deepEqual(wrong, []);
+});
+
+test('every example contains a valid form of its own headword', () => {
+  const missing: string[] = [];
+  for (const { level, entry } of ALL) {
+    for (const text of sentencesOf(entry)) {
+      if (!analyzeExample(text, entry.front)) {
+        missing.push(`${level} ${entry.id} ${entry.front}: "${text}"`);
+      }
+    }
+  }
+  assert.deepEqual(missing, []);
+});
+
+/**
+ * A sentence opens on a capital (or an opening quote before one) and closes on
+ * a full stop, question or exclamation. `a crowded room` is a dictionary gloss,
+ * not something a learner can say, and the word count alone cannot tell them
+ * apart — "An exhausted builder" is three words and still not a sentence.
+ */
+const SHAPE = /^[A-Z\u201c\u2018"']/;
+const END = /[.!?][\u201d\u2019"']?$/;
+
+test('every example is a real sentence, not a dictionary fragment', () => {
+  const bad = ALL.flatMap(({ level, entry }) =>
+    sentencesOf(entry)
+      .filter((text) => {
+        const trimmed = text.trim();
+        return words(trimmed) < 3 || !SHAPE.test(trimmed) || !END.test(trimmed);
+      })
+      .map((text) => `${level} ${entry.id} ${entry.front}: "${text}"`)
+  );
+  assert.deepEqual(bad, []);
 });
 
 test('no English example contains Persian text', () => {
-  const bad = ALL.filter(({ entry }) =>
-    [entry.example, ...(entry.examples ?? [])].some((text) => text && PERSIAN.test(text))
+  const bad = ALL.flatMap(({ level, entry }) =>
+    sentencesOf(entry)
+      .filter((text) => PERSIAN.test(text))
+      .map((text) => `${level} ${entry.id}: "${text}"`)
   );
-  assert.deepEqual(
-    bad.map(({ entry }) => entry.id),
-    []
-  );
+  assert.deepEqual(bad, []);
 });
 
-test('every entry that has an example has stored grammar metadata', () => {
-  const missing = ALL.filter(({ entry }) => entry.example && !(entry.id in ENGLISH_GRAMMAR));
-  assert.deepEqual(
-    missing.map(({ entry }) => entry.id),
-    []
-  );
+test('no sentence is duplicated, on its own card or anywhere in the pack', () => {
+  const seen = new Map<string, string>();
+  const duplicates: string[] = [];
+  for (const { level, entry } of ALL) {
+    for (const text of sentencesOf(entry)) {
+      const key = text.toLowerCase().replace(/\s+/g, ' ').trim();
+      const owner = seen.get(key);
+      if (owner) duplicates.push(`${level} ${entry.id} repeats ${owner}: "${text}"`);
+      else seen.set(key, `${level} ${entry.id}`);
+    }
+  }
+  assert.deepEqual(duplicates, []);
 });
 
-test('every stored span points at the headword, re-derived from the example', () => {
+test('every sentence has a stored span that re-derives exactly', () => {
   const broken: string[] = [];
-  for (const { entry } of ALL) {
+  for (const { level, entry } of ALL) {
+    const sentences = sentencesOf(entry);
     const stored = ENGLISH_GRAMMAR[entry.id];
-    if (!stored) continue;
-    const text = entry.example ?? '';
-    assert.ok(text, `${entry.id} stores a span but has no example`);
-    if (stored.start < 0 || stored.end > text.length || stored.end <= stored.start) {
-      broken.push(`${entry.id}: range outside the sentence`);
+    if (!stored) {
+      broken.push(`${level} ${entry.id}: no stored metadata`);
       continue;
     }
-    const slice = text.slice(stored.start, stored.end);
-    if (!/[\p{L}]/u.test(slice)) broken.push(`${entry.id}: range is not a word`);
-    const derived = analyzeExample(text, entry.front);
-    if (!derived) {
-      broken.push(`${entry.id}: the example never mentions "${entry.front}"`);
+    if (stored.spans.length !== sentences.length) {
+      broken.push(`${level} ${entry.id}: ${stored.spans.length} spans for ${sentences.length} sentences`);
       continue;
     }
-    if (derived.start !== stored.start || derived.end !== stored.end) {
-      broken.push(`${entry.id}: stored ${stored.start}-${stored.end}, derived ${derived.start}-${derived.end}`);
-    }
-    if (derived.role !== stored.pos) {
-      broken.push(`${entry.id}: stored role ${stored.pos}, derived ${derived.role}`);
-    }
-    if (!GRAMMAR_ROLES.includes(stored.pos)) {
-      broken.push(`${entry.id}: ${stored.pos} is not a grammar role`);
+    sentences.forEach((text, index) => {
+      const span = stored.spans[index];
+      if (!span || !GRAMMAR_ROLES.includes(span.pos)) {
+        broken.push(`${level} ${entry.id} example ${index + 1}: ${span?.pos ?? 'no role'} is not a grammar role`);
+        return;
+      }
+      if (span.start < 0 || span.end > text.length || span.end <= span.start) {
+        broken.push(`${level} ${entry.id} example ${index + 1}: range outside the sentence`);
+        return;
+      }
+      const slice = text.slice(span.start, span.end);
+      if (!/[\p{L}]/u.test(slice)) {
+        broken.push(`${level} ${entry.id} example ${index + 1}: range is not a word`);
+        return;
+      }
+      if (/\s$/.test(slice) || /^\s/.test(slice)) {
+        broken.push(`${level} ${entry.id} example ${index + 1}: range carries whitespace`);
+        return;
+      }
+      const derived = analyzeExample(text, entry.front);
+      if (!derived) {
+        broken.push(`${level} ${entry.id} example ${index + 1}: the sentence never mentions "${entry.front}"`);
+        return;
+      }
+      if (derived.start !== span.start || derived.end !== span.end) {
+        broken.push(
+          `${level} ${entry.id} example ${index + 1}: stored ${span.start}-${span.end}, derived ${derived.start}-${derived.end}`
+        );
+      }
+      if (derived.role !== span.pos) {
+        broken.push(`${level} ${entry.id} example ${index + 1}: stored role ${span.pos}, derived ${derived.role}`);
+      }
+    });
+    if (stored.pos !== stored.spans[0]?.pos || stored.start !== stored.spans[0]?.start || stored.end !== stored.spans[0]?.end) {
+      broken.push(`${level} ${entry.id}: the mirrored badge span disagrees with spans[0]`);
     }
   }
   assert.deepEqual(broken, []);
@@ -98,22 +174,5 @@ test('every stored span points at the headword, re-derived from the example', ()
 test('the stored metadata covers the whole pack, not a sample', () => {
   const keys = Object.keys(ENGLISH_GRAMMAR);
   assert.equal(keys.length, ALL.length);
-  const highlighted = Object.values(ENGLISH_GRAMMAR).filter(Boolean).length;
-  assert.equal(highlighted, 5250);
-});
-
-test('the pack reports its example coverage honestly', () => {
-  const withExample = ALL.filter(({ entry }) => Boolean(entry.example?.trim())).length;
-  const withoutExample = ALL.filter(({ entry }) => !entry.example?.trim()).length;
-  const twoOrMore = ALL.filter(({ entry }) => {
-    const texts = [entry.example, ...(entry.examples ?? [])].filter(Boolean);
-    return new Set(texts.map((text) => text!.toLowerCase())).size >= 2;
-  }).length;
-  assert.equal(withExample + withoutExample, ALL.length);
-  // The bundled pack ships one English example per entry; the card shows a
-  // second only when an entry actually carries one, so this number is reported
-  // rather than assumed. See the engineering report for the enrichment backlog.
-  assert.equal(twoOrMore, 0);
-  assert.equal(withExample, 5384);
-  assert.equal(withoutExample, 696);
+  for (const { entry } of ALL) assert.ok(entry.id in ENGLISH_GRAMMAR, `${entry.id} has metadata`);
 });
