@@ -1,11 +1,11 @@
 import { Animated } from 'react-native';
 import { AppText } from '../AppText';
-import { MaterialIcons } from '../Icon';
+import { Icon } from '../Icon';
 import { usePressFeedback } from '../../motion';
 import { HapticPressable } from '../haptics/HapticPressable';
 import { alpha, colors, fills, heights, iconSize, radii } from '../../theme/tokens';
 
-type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
+type IconName = React.ComponentProps<typeof Icon>['name'];
 
 export type ActionTone = 'primary' | 'quiet' | 'success' | 'danger';
 
@@ -38,7 +38,7 @@ type ActionButtonProps = {
  * washes of their state colour. A disabled action keeps its box but drops to
  * the quiet fill and the outline ink, so it never looks tappable.
  *
- * The icon is decoration: `MaterialIcons` hides its glyph from assistive tech,
+ * The icon is decoration: `Icon` hides its glyph from assistive tech,
  * and the button's name is the visible label.
  */
 export function ActionButton({
@@ -85,7 +85,7 @@ export function ActionButton({
           {label}
         </AppText>
         {icon && !disabled && (
-          <MaterialIcons name={icon} size={iconSize.lg} color={palette.ink} />
+          <Icon name={icon} size={iconSize.lg} color={palette.ink} />
         )}
       </HapticPressable>
     </Animated.View>

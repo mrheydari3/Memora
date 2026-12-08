@@ -8,7 +8,7 @@ import {
   AppText,
   EmptyPanel,
   Eyebrow,
-  MaterialIcons,
+  Icon,
   Meter,
   Pane,
   SectionTitle,
@@ -21,16 +21,16 @@ import {
   radii,
 } from '../components/v4';
 
-const ICONS: Record<string, React.ComponentProps<typeof MaterialIcons>['name']> = {
-  sparkle: 'auto-awesome',
-  book: 'menu-book',
+const ICONS: Record<string, React.ComponentProps<typeof Icon>['name']> = {
+  sparkle: 'sparkle',
+  book: 'book-open-text',
   check: 'check-circle',
-  clock: 'schedule',
-  flame: 'local-fire-department',
-  trophy: 'emoji-events',
-  chart: 'insights',
-  layers: 'layers',
-  target: 'track-changes',
+  clock: 'clock',
+  flame: 'flame',
+  trophy: 'trophy',
+  chart: 'chart-line-up',
+  layers: 'stack',
+  target: 'crosshair',
 };
 
 export default function AchievementsScreen() {
@@ -84,7 +84,7 @@ export default function AchievementsScreen() {
 
         {all.length === 0 ? (
           <EmptyPanel
-            icon="emoji-events"
+            icon="trophy"
             title="No achievements yet"
             body="Milestones appear here once activity is recorded."
           />
@@ -104,7 +104,7 @@ export default function AchievementsScreen() {
                       backgroundColor: entry.earned ? colors.accentActive : fills.tile,
                     }}
                   >
-                    <MaterialIcons
+                    <Icon
                       name={ICONS[entry.icon] ?? 'star'}
                       size={iconSize.xl}
                       color={entry.earned ? colors.primary : colors.outline}

@@ -50,7 +50,7 @@ export default function UnitScreen() {
     return (
       <V4Screen title="Unit" back>
         <EmptyPanel
-          icon="map"
+          icon="map-trifold"
           title="That unit does not exist"
           body="Pick a level from Learn to see its units."
           action={{ label: 'Go to Learn', onPress: () => pushOnce(router, '/learn') }}

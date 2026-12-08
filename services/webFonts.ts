@@ -7,14 +7,16 @@
  *
  *  - `Inter_500Medium` / `Inter_600SemiBold`: every `ListRow` title (settings,
  *    deck menus, sheets) disappeared while the 400/700 weights looked fine.
- *  - `material`: the icon font. Every `MaterialIcons` glyph collapsed to zero
- *    width, so a route opened by URL (not by tapping through from Home) showed
- *    blank icon buttons, empty deck tiles and an empty speaker control.
  *
  * The font files themselves are healthy — re-registering the same family names
- * from a static URL loads them and the glyphs come back. Native is untouched:
+ * from a static URL loads them and the text comes back. Native is untouched:
  * on iOS/Android `useFonts` keeps loading the packaged assets, so only the web
  * path needs this.
+ *
+ * Icons are not here any more. The app drew its first year of glyphs with the
+ * Material icon font, and a failing face was why a URL-opened route showed blank
+ * icon buttons. Glyphs are `react-native-svg` drawings now, so there is no icon
+ * face to repair and nothing about an icon depends on a font load.
  *
  * The face is added only after its load succeeds: adding a failing face leaves
  * Chrome with an error face that renders zero-height text. `swap` paints the
@@ -28,10 +30,6 @@ const FACES = [
   { family: 'Inter_500Medium', url: '/fonts/Inter_500Medium.ttf' },
   { family: 'Inter_600SemiBold', url: '/fonts/Inter_600SemiBold.ttf' },
   { family: 'Inter_700Bold', url: '/fonts/Inter_700Bold.ttf' },
-  // The same file @expo/vector-icons ships, served statically instead of
-  // through the dev asset endpoint that fails. The family name must stay
-  // `material` — that is what components/Icon.tsx puts on every glyph.
-  { family: 'material', url: '/fonts/MaterialIcons.ttf' },
   // Arabic-script coverage for the Persian card backs, quiz answers and deck
   // subtitles. Inter has no Arabic glyphs, and without this the copy depends
   // on an OS font that may not exist (the audit machine has none, so the quiz

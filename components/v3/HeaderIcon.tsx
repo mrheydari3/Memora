@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Animated } from 'react-native';
-import { MaterialIcons } from '../Icon';
+import { Icon } from '../Icon';
 import { colors, fills, iconSize } from '../../theme/tokens';
 import { v3 } from '../../theme/v3';
 import { HapticPressable } from '../haptics/HapticPressable';
 import { usePressFeedback } from '../../motion';
 
-type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
+type IconName = React.ComponentProps<typeof Icon>['name'];
 
 type HeaderIconProps = {
   icon: IconName;
@@ -93,7 +93,7 @@ export function HeaderIcon({
           },
         ]}
       >
-        <MaterialIcons name={icon} size={iconSize.lg} color={iconColor} />
+        <Icon name={icon} size={iconSize.lg} color={iconColor} />
       </Animated.View>
     </HapticPressable>
   );

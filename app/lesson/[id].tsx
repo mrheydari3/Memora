@@ -51,7 +51,7 @@ export default function LessonScreen() {
     return (
       <V4Screen title="Lesson" back>
         <EmptyPanel
-          icon="map"
+          icon="map-trifold"
           title="That lesson does not exist"
           body="Pick a level from Learn to find its lessons."
           action={{ label: 'Go to Learn', onPress: () => pushOnce(router, '/learn') }}

@@ -18,7 +18,7 @@ import {
   Button,
   Eyebrow,
   LevelBadge,
-  MaterialIcons,
+  Icon,
   Pane,
   Row,
   SectionTitle,
@@ -31,16 +31,16 @@ import {
   useWide,
 } from '../../components/v4';
 
-const MODE_ICONS: Record<PracticeMode, React.ComponentProps<typeof MaterialIcons>['name']> = {
-  quick: 'bolt',
-  reverse: 'swap-horiz',
+const MODE_ICONS: Record<PracticeMode, React.ComponentProps<typeof Icon>['name']> = {
+  quick: 'play',
+  reverse: 'arrows-left-right',
   spelling: 'keyboard',
-  listening: 'volume-up',
-  matching: 'grid-view',
-  cloze: 'format-quote',
-  speed: 'speed',
-  difficult: 'error-outline',
-  mixed: 'auto-awesome',
+  listening: 'headphones',
+  matching: 'squares-four',
+  cloze: 'quotes',
+  speed: 'timer',
+  difficult: 'lightning',
+  mixed: 'sparkle',
 };
 
 const MODES: PracticeMode[] = [
@@ -244,7 +244,7 @@ export default function PracticeScreen() {
                             : colors.accentSoft,
                         }}
                       >
-                        <MaterialIcons
+                        <Icon
                           name={MODE_ICONS[mode]}
                           size={iconSize.lg}
                           color={isWeak ? colors.warning : colors.primary}
@@ -253,7 +253,7 @@ export default function PracticeScreen() {
                       {isWeak && weakTotal > 0 ? (
                         <Tag tone="warning">{weakTotal}</Tag>
                       ) : (
-                        <MaterialIcons name="arrow-forward" size={iconSize.md} color={colors.outline} />
+                        <Icon name="arrow-right" size={iconSize.md} color={colors.outline} />
                       )}
                     </View>
                     <View style={{ gap: 3 }}>

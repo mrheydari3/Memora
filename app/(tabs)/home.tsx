@@ -31,7 +31,7 @@ import {
   Eyebrow,
   HeaderIcon,
   LevelBadge,
-  MaterialIcons,
+  Icon,
   Meter,
   Pane,
   ProgressRail,
@@ -180,12 +180,12 @@ export default function HomeScreen() {
       actions={
         <>
           <HeaderIcon
-            icon="search"
+            icon="magnifying-glass"
             label="Open dictionary"
             onPress={() => pushOnce(router, '/dictionary')}
           />
           <HeaderIcon
-            icon="insights"
+            icon="chart-bar"
             label="Open statistics"
             onPress={() => pushOnce(router, '/statistics')}
           />
@@ -205,7 +205,7 @@ export default function HomeScreen() {
               backgroundColor: colors.warningSoft,
             }}
           >
-            <HeaderIcon icon="wifi-off" label="Offline" onPress={() => {}} />
+            <HeaderIcon icon="wifi-slash" label="Offline" onPress={() => {}} />
             <AppText variant="bodySm" tone="warning" style={{ flex: 1 }}>
               Offline. Your curriculum, queue and progress are stored on this device.
             </AppText>
@@ -230,11 +230,11 @@ export default function HomeScreen() {
               >
                 <Eyebrow>{rec.eyebrow}</Eyebrow>
                 {view.overdue > 0 ? (
-                  <Tag tone="warning" icon="schedule">
+                  <Tag tone="warning" icon="calendar-check">
                     {view.overdue} overdue
                   </Tag>
                 ) : view.streak > 0 ? (
-                  <Tag tone="quiet" icon="local-fire-department">
+                  <Tag tone="quiet" icon="flame">
                     {view.streak} day streak
                   </Tag>
                 ) : null}
@@ -328,7 +328,7 @@ export default function HomeScreen() {
                     {view.reviewsToday === 1 ? 'scheduled review' : 'scheduled reviews'}
                   </AppText>
                 </View>
-                <Tag tone={view.goalComplete ? 'success' : 'quiet'} icon={view.goalComplete ? 'check' : 'local-fire-department'}>
+                <Tag tone={view.goalComplete ? 'success' : 'quiet'} icon={view.goalComplete ? 'check' : 'flame'}>
                   {goal.badge}
                 </Tag>
               </View>
@@ -412,7 +412,7 @@ export default function HomeScreen() {
                       justifyContent: 'center',
                     }}
                   >
-                    <MaterialIcons name="error-outline" size={iconSize.lg} color={colors.warning} />
+                    <Icon name="warning-circle" size={iconSize.lg} color={colors.warning} />
                   </View>
                   <View style={{ flex: 1, gap: 2 }}>
                     <AppText variant="body" weight="semibold">

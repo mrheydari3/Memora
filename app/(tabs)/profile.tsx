@@ -16,7 +16,7 @@ import {
   Eyebrow,
   HeaderIcon,
   LevelBadge,
-  MaterialIcons,
+  Icon,
   Meter,
   Pane,
   ProgressRail,
@@ -33,15 +33,15 @@ import {
 import type { LevelCode } from '../../services/engines/types';
 
 const ACHIEVEMENT_ICONS: Record<string, React.ComponentProps<typeof HeaderIcon>['icon']> = {
-  sparkle: 'auto-awesome',
-  book: 'menu-book',
+  sparkle: 'sparkle',
+  book: 'book-open-text',
   check: 'check-circle',
-  clock: 'schedule',
-  flame: 'local-fire-department',
-  trophy: 'emoji-events',
-  chart: 'insights',
-  layers: 'layers',
-  target: 'track-changes',
+  clock: 'clock',
+  flame: 'flame',
+  trophy: 'trophy',
+  chart: 'chart-line-up',
+  layers: 'stack',
+  target: 'crosshair',
 };
 
 export default function ProfileScreen() {
@@ -83,7 +83,7 @@ export default function ProfileScreen() {
       tabClearance
       actions={
         <HeaderIcon
-          icon="settings"
+          icon="gear-six"
           label="Open Settings"
           onPress={() => pushOnce(router, '/settings')}
         />
@@ -102,7 +102,7 @@ export default function ProfileScreen() {
           >
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, flexShrink: 1 }}>
               <LevelBadge code={level.code} />
-              <Tag icon="local-fire-department">{view.streak} day streak</Tag>
+              <Tag icon="flame">{view.streak} day streak</Tag>
             </View>
             <AppText variant="caption" tone="tertiary">
               {greetingLabel(now)}
@@ -146,7 +146,7 @@ export default function ProfileScreen() {
           />
           {isNew ? (
             <EmptyPanel
-              icon="insights"
+              icon="chart-line-up"
               title="Your record starts with one word"
               body="Finish a short lesson and this page will show your streak, mastery and achievements from real activity."
               action={{
@@ -183,19 +183,19 @@ export default function ProfileScreen() {
             <Row
               title="Statistics"
               subtitle="Scheduled reviews, recall, activity, forecast and coverage"
-              icon="insights"
+              icon="chart-bar"
               onPress={() => pushOnce(router, '/statistics')}
             />
             <Row
               title="Achievements"
               subtitle={`${earned} of ${allAchievements.length} earned from measured activity`}
-              icon="emoji-events"
+              icon="trophy"
               onPress={() => pushOnce(router, '/achievements' as never)}
             />
             <Row
               title="Saved words"
               subtitle={`${saved} ${saved === 1 ? 'word' : 'words'} bookmarked`}
-              icon="bookmark"
+              icon="bookmark-simple"
               onPress={() => pushOnce(router, '/saved' as never)}
             />
             <Row
@@ -205,13 +205,13 @@ export default function ProfileScreen() {
                   ? `${difficult} ${difficult === 1 ? 'word' : 'words'} with a lapse or a miss`
                   : 'No difficult words recorded yet'
               }
-              icon="error-outline"
+              icon="lightning"
               onPress={() => pushOnce(router, '/difficult' as never)}
             />
             <Row
               title="Settings"
               subtitle="Algorithm, offline data, speech and accessibility"
-              icon="settings"
+              icon="gear-six"
               onPress={() => pushOnce(router, '/settings')}
             />
           </Pane>
@@ -257,7 +257,7 @@ export default function ProfileScreen() {
                       justifyContent: 'center',
                     }}
                   >
-                    <MaterialIcons
+                    <Icon
                       name={ACHIEVEMENT_ICONS[entry.icon] ?? 'star'}
                       size={iconSize.md}
                       color={entry.earned ? colors.primary : colors.outline}

@@ -6,8 +6,8 @@
  *
  * The v3 structure rules cover the drift that used to be fixed by hand:
  *
- *   1. Icon sizes — `<MaterialIcons …>` (and any `*Icons` glyph) must take
- *      `size` from `iconSize`, never a numeric literal.
+ *   1. Icon sizes — `<Icon>`, `<DestinationIcon>` and any `*Icons` glyph must
+ *      take `size` from `iconSize`, never a numeric literal.
  *   2. Top-level insets — in `app/`, a `Surface tone="inset"` must sit inside a
  *      pane, menu or sheet. `inset` is nested content, not a page card.
  *   3. Redundant Surface defaults — `radius="pane"` and `padding="md"` restate
@@ -61,6 +61,12 @@ const BORDER_ALLOWLIST = new Set([
   'components/v3/FloatingHeader.tsx',
   'components/v3/Surface.tsx',
 ]);
+
+/**
+ * The components that draw a glyph. `Icon` is the one door; the others wrap it
+ * with a control's shape, and all of them must size the glyph from a token.
+ */
+const GLYPH_TAGS = new Set(['Icon', 'DestinationIcon', 'MaterialIcons']);
 
 const BORDER_PROPERTY =
   /^border(?:Top|Bottom|Left|Right|Start|End)?(?:Width|Color|Style)$/;
@@ -346,7 +352,7 @@ function checkSourceFile(rel, sourceFile) {
         }
       }
 
-      if (/Icons$/.test(tag)) {
+      if (GLYPH_TAGS.has(tag) || /Icons$/.test(tag)) {
         const size = numericSize(node, sourceFile);
         if (size !== null) {
           const attr = attribute(node, 'size', sourceFile) ?? node;

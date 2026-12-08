@@ -1,7 +1,7 @@
 import { Platform, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { goBackOr } from '../../services/navigation';
-import { MaterialIcons } from '../../components/Icon';
+import { Icon } from '../../components/Icon';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useInstallStore } from '../../store/useInstallStore';
 import { useOfflineStore } from '../../store/useOfflineStore';
@@ -18,7 +18,7 @@ import {
 import { colors, iconSize } from '../../theme/tokens';
 
 const installedMark = (
-  <MaterialIcons name="check-circle" size={iconSize.md} color={colors.success} />
+  <Icon name="check-circle" size={iconSize.md} color={colors.success} />
 );
 
 const CACHE_DESCRIPTION =
@@ -133,7 +133,7 @@ export default function OfflineScreen() {
         opacity: pressed ? 0.65 : 1,
       })}
     >
-      <MaterialIcons name="close" size={iconSize.md} color={colors.onSurfaceVariant} />
+      <Icon name="x" size={iconSize.md} color={colors.onSurfaceVariant} />
     </Pressable>
   );
 
@@ -150,7 +150,7 @@ export default function OfflineScreen() {
         />
       ) : mode === 'installed' ? (
         <SettingsLine
-          icon="download-done"
+          icon="seal-check"
           tone={colors.success}
           title="Installed"
           subtitle="Memora opens from your home screen. Cached pages stay available offline."
@@ -159,7 +159,7 @@ export default function OfflineScreen() {
         />
       ) : mode === 'prompt' ? (
         <SettingsLine
-          icon="download"
+          icon="download-simple"
           tone={colors.info}
           title="Install Memora"
           subtitle="Open from your home screen. Cached pages stay available offline."
@@ -169,7 +169,7 @@ export default function OfflineScreen() {
         />
       ) : mode === 'ios-hint' ? (
         <SettingsLine
-          icon="ios-share"
+          icon="share-network"
           tone={colors.info}
           title="Add to Home Screen"
           subtitle="In Safari, tap Share, then choose “Add to Home Screen”."
@@ -178,7 +178,7 @@ export default function OfflineScreen() {
         />
       ) : mode === 'ios-browser' ? (
         <SettingsLine
-          icon="open-in-browser"
+          icon="arrow-square-out"
           tone={colors.info}
           title="Safari tab"
           subtitle="Memora is open in a browser tab, not from your Home Screen."
@@ -186,7 +186,7 @@ export default function OfflineScreen() {
         />
       ) : (
         <SettingsLine
-          icon="open-in-browser"
+          icon="arrow-square-out"
           tone={colors.info}
           title="Browser tab"
           subtitle="Memora is open in a tab. This browser has not offered an install prompt."
@@ -220,7 +220,7 @@ export default function OfflineScreen() {
           <RevealItem index={1}>
             <SettingsChapter label="Cache">
               <SettingsLine
-                icon="cloud-off"
+                icon="wifi-slash"
                 tone={colors.info}
                 title="Offline cache"
                 subtitle="Keep the app shell and recent pages on this device."
@@ -237,12 +237,12 @@ export default function OfflineScreen() {
             </SettingsChapter>
             {failed && offline.detail ? (
               <View style={{ marginTop: 10, paddingHorizontal: 4 }}>
-                <SettingsFootnote icon="error-outline">{offline.detail}</SettingsFootnote>
+                <SettingsFootnote icon="warning-circle">{offline.detail}</SettingsFootnote>
               </View>
             ) : null}
             {offline.updateWaiting ? (
               <View style={{ marginTop: 10, paddingHorizontal: 4 }}>
-                <SettingsFootnote icon="update">
+                <SettingsFootnote icon="arrows-clockwise">
                   A newer offline version is ready. Reopen Memora to apply it.
                 </SettingsFootnote>
               </View>
@@ -252,19 +252,19 @@ export default function OfflineScreen() {
           <RevealItem index={2}>
             <SettingsChapter label="How it works">
               <SettingsLine
-                icon="touch-app"
+                icon="hand-tap"
                 tone={colors.info}
                 title="Open a page first"
                 subtitle="A page needs one connection before it can be cached."
               />
               <SettingsLine
-                icon="download-done"
+                icon="seal-check"
                 tone={colors.info}
                 title="Recent pages are cached"
                 subtitle="The app shell and the pages you open are stored."
               />
               <SettingsLine
-                icon="cloud-off"
+                icon="wifi-slash"
                 tone={colors.info}
                 title="Reopen offline"
                 subtitle="Cached pages open without a connection; older entries may ask for one."
@@ -275,7 +275,7 @@ export default function OfflineScreen() {
 
           <RevealItem index={3}>{installSection}</RevealItem>
 
-          <SettingsFootnote icon="info-outline">
+          <SettingsFootnote icon="info">
             Offline caching covers the app shell and recent pages. Older pages can age out of the
             bounded cache, and fonts or pronunciation audio are stored only after a page uses them.
             Your course and review history stay on this device; Memora sends no telemetry.

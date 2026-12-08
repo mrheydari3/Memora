@@ -138,7 +138,7 @@ function HapticLab() {
           title="Haptic lab"
           leading={
             <HeaderIcon
-              icon="arrow-back"
+              icon="arrow-left"
               label="Back to Home"
               onPress={() => router.replace('/home')}
             />
@@ -222,7 +222,7 @@ function HapticLab() {
                 onPress={() => record('icon')}
               />
               <HeaderIcon
-                icon="add"
+                icon="plus"
                 label="Header control"
                 onPress={() => record('header')}
               />

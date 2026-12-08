@@ -229,7 +229,7 @@ function SheetMenu({
           {current && (
             <MenuItem
               label="Back"
-              icon="arrow-back"
+              icon="arrow-left"
               onPress={() => closeSubmenu(true)}
               accessibilityLabel={`Back to ${title ?? label}`}
             />

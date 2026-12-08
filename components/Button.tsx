@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import { ActivityIndicator, Animated, StyleSheet, View } from 'react-native';
 import type { ViewStyle } from 'react-native';
-import { MaterialIcons } from './Icon';
+import { Icon } from './Icon';
 import { AppText } from './AppText';
 import { colors, fills, heights, iconSize, shadow, veil } from '../theme/tokens';
 import { usePressFeedback } from '../motion';
 import { HapticPressable } from './haptics/HapticPressable';
 
-type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
+type IconName = React.ComponentProps<typeof Icon>['name'];
 
 export type ButtonVariant = 'primary' | 'primaryQuiet' | 'secondary' | 'outline' | 'text';
 export type ButtonSize = 'md' | 'lg';
@@ -145,7 +145,7 @@ export function Button({
           ) : (
             <>
               {icon && (
-                <MaterialIcons
+                <Icon
                   name={icon}
                   size={iconSize.lg}
                   color={glyph}

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import type { MaterialIcons } from '../Icon';
+import type { Icon } from '../Icon';
 
-export type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
+export type IconName = React.ComponentProps<typeof Icon>['name'];
 
 /** A trigger's viewport rectangle, used to anchor a floating panel. */
 export type AnchorRect = {
