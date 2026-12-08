@@ -46,6 +46,7 @@
     "test:fixtures": "node --import ./scripts/ts-resolve.mjs --test tests/ui/fixtures.test.ts",
     "perf": "node --import ./scripts/ts-resolve.mjs scripts/phase9-perf.mjs --runs=3",
     "perf:batch7": "node --import ./scripts/ts-resolve.mjs scripts/perf-batch7.mjs --runs=7",
+    "perf:stage-c": "node --import ./scripts/ts-resolve.mjs scripts/stage-c-perf.mjs --runs=5",
     "test:e2e": "playwright test",
     "test:flows": "playwright test tests/e2e/flows.spec.ts",
     "check:design": "node scripts/check-design-tokens.mjs",
