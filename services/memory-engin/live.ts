@@ -29,6 +29,7 @@
  */
 
 import type { BootedEngine } from './bootstrap';
+import type { EngineErrorCode } from './errors';
 import type { EngineRecord, ModelIdentity, ScheduledCardState } from './types';
 import {
   emptyMemory,
@@ -204,7 +205,15 @@ export function fromEngineRecord(
   };
 }
 
-export type SchedulingRefusal = 'engine-unavailable';
+/**
+ * A refusal keeps the engine's own code (STAB-014).
+ *
+ * Every adapter failure used to be flattened into `engine-unavailable`, so a
+ * corrupt record and a scheduler rejection both told the learner to reopen
+ * Memora — advice that cannot help either one. The code travels with the
+ * refusal and the notice is worded per cause.
+ */
+export type SchedulingRefusal = 'engine-unavailable' | EngineErrorCode;
 
 export type ScheduleOutcome =
   | {
@@ -254,7 +263,7 @@ export function scheduleAnswer(input: {
 
   const record = toEngineRecord(current, input.wordId, identityOf(engine), input.now);
   const rated = engine.adapter.rate(record, input.rating, input.now);
-  if (!rated.ok) return { ok: false, reason: 'engine-unavailable' };
+  if (!rated.ok) return { ok: false, reason: rated.error.code };
   return {
     ok: true,
     memory: keepHistory(fromEngineRecord(rated.record, current, input.rating, input.now)),

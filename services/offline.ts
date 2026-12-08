@@ -218,6 +218,24 @@ function statusMessage(error: unknown): string {
   return 'The offline cache could not be registered. Check your connection and try again.';
 }
 
+/**
+ * A marker the document carries once an ownership cleanup has finished.
+ *
+ * The preview path runs its cleanup in the background, and the browser spec used
+ * to poll for the effect over a fixed 30 s window. Under a saturated dev server
+ * the cleanup arrived after that window (STAB-038), so the wait is now on the
+ * work finishing rather than on a duration.
+ */
+function markCleanup(phase: 'cleaned' | 'failed'): void {
+  try {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.memoraOffline = phase;
+    }
+  } catch {
+    // A marker that cannot be written changes nothing about the cleanup.
+  }
+}
+
 function setFailed(error: unknown): void {
   useOfflineStore.getState().setStatus({
     phase: 'failed',
@@ -412,7 +430,11 @@ async function reconcile(enabled: boolean): Promise<void> {
       runtimeEntries: 0,
       updateWaiting: false,
     });
-    await enforceOwnedCacheOnly();
+    try {
+      await enforceOwnedCacheOnly();
+    } finally {
+      markCleanup('cleaned');
+    }
     return;
   }
 
@@ -474,7 +496,9 @@ export function initOfflineLifecycle(): void {
       phase: 'preview',
       detail: 'Offline cache is enabled in the production app. This preview does not register it.',
     });
-    void enforceOwnedCacheOnly().catch(() => undefined);
+    void enforceOwnedCacheOnly()
+      .then(() => markCleanup('cleaned'))
+      .catch(() => markCleanup('failed'));
     return;
   }
 

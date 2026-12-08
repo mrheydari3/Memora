@@ -18,6 +18,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { bootEngine, resetEngineBoot, type BootedEngine } from '../../services/memory-engin/bootstrap';
+import { installSchedulingEngine } from '../../services/memory-engin/live';
 import type { EngineRating, EngineRecord } from '../../services/memory-engin/types';
 import { emptyMemory, rateMemory } from '../../services/engines/memory';
 import {
@@ -49,6 +50,12 @@ async function scheduler(): Promise<BootedEngine> {
   cached = boot.engine;
   return boot.engine;
 }
+
+// A new library schedules on FSRS-7, and an answer without an installed engine
+// is kept but not scheduled (STAB-015). Hydration installs it; so does this.
+test.before(async () => {
+  installSchedulingEngine(await scheduler());
+});
 
 function baseState(overrides: Partial<AppState> = {}): AppState {
   return {

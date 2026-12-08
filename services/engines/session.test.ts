@@ -27,6 +27,15 @@ import { installSchedulingEngine } from '../memory-engin/live';
 import { localDateKey } from './format';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
+
+// A new library is scheduled by FSRS-7 (STAB-016), so an engine has to be
+// installed the way hydration installs it. Without one the engine refuses to
+// schedule and, by design, credits no introduction (STAB-015).
+test.before(async () => {
+  const boot = await bootEngine();
+  assert.ok(boot.ok, 'the shipped scheduler boots for the engine-backed tests');
+  installSchedulingEngine(boot.ok ? boot.engine : null);
+});
 const DAY = 86_400_000;
 
 const PREFS: Prefs = {
@@ -72,11 +81,22 @@ function answer(stateIn: AppState, correct: boolean, now: Date = NOW): AppState 
 
   if (step.kind === 'intro') return continueSession(stateIn, now);
   if (step.kind === 'match') {
-    return submitMatchRound(
-      stateIn,
-      step.pairs.map((pair) => ({ wordId: pair.id, correct })),
-      now
+    // A round is a sequence of joins, not a verdict: a wrong answer is a join of
+    // two different pairs, followed by the real ones.
+    const taps = step.pairs.flatMap((pair, index) =>
+      correct
+        ? [
+            { side: 'en' as const, pairId: pair.id },
+            { side: 'fa' as const, pairId: pair.id },
+          ]
+        : [
+            { side: 'en' as const, pairId: pair.id },
+            { side: 'fa' as const, pairId: step.pairs[(index + 1) % step.pairs.length].id },
+            { side: 'en' as const, pairId: pair.id },
+            { side: 'fa' as const, pairId: pair.id },
+          ]
     );
+    return submitMatchRound(stateIn, taps, now);
   }
   if (step.kind === 'rate') {
     return rateReview(revealAnswer(stateIn), correct ? 3 : 1, now);
@@ -269,7 +289,10 @@ test('matching counts once per pair', () => {
   current = { ...current, session };
   const after = submitMatchRound(
     current,
-    step.pairs.map((pair) => ({ wordId: pair.id, correct: true })),
+    step.pairs.flatMap((pair) => [
+      { side: 'en' as const, pairId: pair.id },
+      { side: 'fa' as const, pairId: pair.id },
+    ]),
     NOW
   );
   assert.equal(after.session?.done, step.pairs.length);
@@ -282,9 +305,24 @@ test('a matching round keeps a mistake for every missed pair', () => {
   const step = session.steps[0];
   assert.equal(step.kind, 'match');
   if (step.kind !== 'match') return;
+  // The first pair's English is joined to the second pair's Persian, which is
+  // the miss for both of them; everything else is joined correctly.
   const after = submitMatchRound(
     { ...state(), session },
-    step.pairs.map((pair, index) => ({ wordId: pair.id, correct: index >= 2 })),
+    step.pairs.flatMap((pair, index) => {
+      if (index === 0) {
+        return [
+          { side: 'en' as const, pairId: pair.id },
+          { side: 'fa' as const, pairId: step.pairs[1].id },
+          { side: 'en' as const, pairId: pair.id },
+          { side: 'fa' as const, pairId: pair.id },
+        ];
+      }
+      return [
+        { side: 'en' as const, pairId: pair.id },
+        { side: 'fa' as const, pairId: pair.id },
+      ];
+    }),
     NOW
   );
   assert.equal(after.mistakes.length, 2);

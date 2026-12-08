@@ -32,6 +32,10 @@ export type DedupeOptions = {
 export type Dedupe = {
   /** True when this delivery may proceed. Records the delivery when it may. */
   shouldDispatch: (key: string, cooldown: number) => boolean;
+  /** True when the delivery is outside its cooldown, without recording it. */
+  isFresh: (key: string, cooldown: number) => boolean;
+  /** Record a delivery that actually reached a channel. */
+  record: (key: string) => void;
   /** Live entry count, for the bounded-growth test and the lab. */
   size: () => number;
   reset: () => void;
@@ -72,17 +76,31 @@ export function createDedupe({ max = 32, ttl = 5_000, now = () => Date.now() }: 
     }
   };
 
+  const isFresh = (key: string, cooldown: number, at: number): boolean => {
+    const seen = entries.get(key);
+    return !(seen !== undefined && at - seen < cooldown);
+  };
+
+  const record = (key: string, at: number): void => {
+    entries.delete(key);
+    entries.set(key, at);
+    prune(at);
+  };
+
   return {
+    isFresh(key, cooldown) {
+      const at = now();
+      prune(at);
+      return isFresh(key, cooldown, at);
+    },
+    record(key) {
+      record(key, now());
+    },
     shouldDispatch(key, cooldown) {
       const at = now();
       prune(at);
-
-      const seen = entries.get(key);
-      if (seen !== undefined && at - seen < cooldown) return false;
-
-      entries.delete(key);
-      entries.set(key, at);
-      prune(at);
+      if (!isFresh(key, cooldown, at)) return false;
+      record(key, at);
       return true;
     },
     size: () => entries.size,

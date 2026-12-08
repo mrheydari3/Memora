@@ -16,6 +16,7 @@ import {
   resumeSession,
   type EngineFailure,
   type EngineResult,
+  type MatchTap,
 } from '../services/engines/session';
 import type { AppState, LevelCode, PracticeMode as Mode, Rating } from '../services/engines/types';
 import {
@@ -103,7 +104,7 @@ type LearningStore = {
   /** Load the FSRS-7 scheduler when a session is about to schedule a card. */
   prepareScheduler: () => Promise<void>;
   undo: () => void;
-  match: (results: { wordId: string; correct: boolean }[]) => void;
+  match: (taps: MatchTap[]) => void;
   pause: () => void;
   resume: () => void;
   discard: () => void;
@@ -132,6 +133,12 @@ const ENGINE_MESSAGES: Record<EngineFailure, string> = {
   'not-revealed': 'Reveal the answer before rating it.',
   'nothing-to-undo': 'There is nothing to undo.',
   'engine-unavailable': 'Scheduling is paused until the memory engine loads. Reopen Memora to retry.',
+  'model-unavailable': 'Scheduling is paused until the memory engine loads. Reopen Memora to retry.',
+  'invalid-record': "This word's saved schedule could not be read, so the answer was kept but not scheduled. Its history is intact.",
+  'invalid-input': 'That answer could not be scheduled. Try it again.',
+  'not-scheduled': 'This card has no schedule yet, so there was nothing to advance.',
+  'scheduler-failed': 'The scheduler could not place this card. Your answer was not added to its schedule; try again.',
+  'policy-invalid': 'The scheduling policy could not be read, so nothing was scheduled.',
 };
 
 export function engineMessage(reason: EngineFailure): string {
@@ -441,7 +448,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     },
     rate: (rating) => apply(attemptRating(get().state, rating)),
     undo: () => apply(attemptUndo(get().state)),
-    match: (results) => apply(attemptMatch(get().state, results)),
+    match: (taps) => apply(attemptMatch(get().state, taps)),
     pause: () => run((state) => (state.session ? pauseSession(state) : state)),
     resume: () => run((state) => (state.session ? resumeSession(state) : state)),
     discard: () => run((state) => discardSession(state)),

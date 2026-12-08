@@ -120,7 +120,10 @@ export default function HomeScreen() {
         pushOnce(router, '/session');
         return;
       case 'review':
+        // The queue emptied between render and press: send the learner to the
+        // lobby, which says why, instead of doing nothing at all (STAB-031).
         if (startReview()) pushOnce(router, '/session');
+        else pushOnce(router, '/review');
         return;
       case 'lesson':
         if (rec.lessonId && startLesson(rec.lessonId)) pushOnce(router, '/session');

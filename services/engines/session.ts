@@ -362,6 +362,8 @@ const PRACTICE_LABELS_TITLE: Record<PracticeMode, string> = {
 type MemoryUpdate = {
   memory: Memory;
   firstIntroduction: boolean;
+  /** False when no schedule was advanced (practice, or a refused engine). */
+  scheduled: boolean;
   /** The stored schedule was unreadable and was repaired, history kept. */
   repaired?: boolean;
 };
@@ -391,6 +393,7 @@ function recordAnswer(
         wrong: current.wrong + (correct ? 0 : 1),
       },
       firstIntroduction: false,
+      scheduled: false,
       repaired: false,
     };
   }
@@ -406,6 +409,10 @@ function recordAnswer(
     // An activated store whose engine is not installed records the answer and
     // its counters, but does not advance a schedule with the wrong model: the
     // word stays due and the next answer schedules it once the engine is back.
+    //
+    // It is also not an introduction (STAB-015). The old branch reported one,
+    // so the day's new-word count and the session's "new words" total credited
+    // a word that has no `introducedAt` and no schedule at all.
     return {
       memory: {
         ...current,
@@ -413,13 +420,15 @@ function recordAnswer(
         correct: current.correct + (correct ? 1 : 0),
         wrong: current.wrong + (correct ? 0 : 1),
       },
-      firstIntroduction,
+      firstIntroduction: false,
+      scheduled: false,
       repaired: false,
     };
   }
   return {
     memory: { ...scheduled.memory, lastRating: rating },
     firstIntroduction,
+    scheduled: true,
     repaired: scheduled.repaired,
   };
 }
@@ -493,7 +502,15 @@ export type EngineFailure =
   | 'round-invalid'
   | 'not-revealed'
   | 'nothing-to-undo'
-  | 'engine-unavailable';
+  | 'engine-unavailable'
+  // The scheduler's own codes travel through instead of all reading as
+  // "reopen Memora" (STAB-014).
+  | 'invalid-record'
+  | 'invalid-input'
+  | 'not-scheduled'
+  | 'scheduler-failed'
+  | 'model-unavailable'
+  | 'policy-invalid';
 
 export type EngineResult =
   | {
@@ -610,7 +627,11 @@ export function attemptAnswer(
   // A lesson answer writes the review row it always wrote; a practice answer
   // writes only the ledger row. Both carry one id, which is what lets the audit
   // pair the two collections row for row.
-  const reviewId = session.kind === 'lesson' && scored ? eventId('review', now) : null;
+  // A row is graded only when a schedule actually advanced (STAB-015). A
+  // refused engine left the card due; writing a rated row would consume the
+  // daily allowance and put a rating in the history that scheduled nothing.
+  const graded = scored && update.scheduled;
+  const reviewId = session.kind === 'lesson' && graded ? eventId('review', now) : null;
   const reviews =
     reviewId !== null
       ? [
@@ -633,7 +654,7 @@ export function attemptAnswer(
       wordId: step.wordId,
       at: now.toISOString(),
       source: session.kind === 'lesson' ? 'lesson' : 'practice',
-      rating: scored ? rating : null,
+      rating: graded ? rating : null,
       correct,
       exercise: step.kind,
     },
@@ -726,9 +747,59 @@ function advance(state: AppState, session: ActiveSession, now: Date = new Date()
  * Complete a matching round. A round counts only when it reports exactly the
  * pairs on screen, each once; the step then credits the pairs it matched.
  */
+/** One side of a match the learner joined. The engine replays these taps. */
+export type MatchTap = { side: 'en' | 'fa'; pairId: string };
+
+type MatchRound =
+  | { status: 'complete'; missed: Set<string> }
+  | { status: 'incomplete' }
+  | { status: 'invalid' };
+
+/**
+ * Replay a matching round from the learner's taps.
+ *
+ * The round used to arrive as a per-word `correct` flag, which the engine
+ * trusted: a caller that said every pair was right scheduled every word Good
+ * (STAB-020). Correctness is derived here from the joins themselves — a pair is
+ * correct only if it was never part of a wrong join.
+ */
+export function replayMatchRound(
+  step: Extract<Step, { kind: 'match' }>,
+  taps: readonly MatchTap[]
+): MatchRound {
+  const pairs = new Map(step.pairs.map((pair) => [pair.id, pair]));
+  const matched = new Set<string>();
+  const missed = new Set<string>();
+  let english: string | null = null;
+  let persian: string | null = null;
+
+  for (const tap of taps) {
+    if ((tap.side !== 'en' && tap.side !== 'fa') || !pairs.has(tap.pairId)) {
+      return { status: 'invalid' };
+    }
+    // A matched pair is inert: tapping it again is a no-op, not a new join.
+    if (matched.has(tap.pairId)) continue;
+    if (tap.side === 'en') english = tap.pairId;
+    else persian = tap.pairId;
+    if (english && persian) {
+      if (english === persian) matched.add(english);
+      else {
+        missed.add(english);
+        missed.add(persian);
+      }
+      english = null;
+      persian = null;
+    }
+  }
+
+  if (english !== null || persian !== null) return { status: 'incomplete' };
+  if (matched.size !== step.pairs.length) return { status: 'incomplete' };
+  return { status: 'complete', missed };
+}
+
 export function attemptMatch(
   state: AppState,
-  results: { wordId: string; correct: boolean }[],
+  taps: readonly MatchTap[],
   now: Date = new Date()
 ): EngineResult {
   const session = state.session;
@@ -739,18 +810,14 @@ export function attemptMatch(
   if (session.answers.some((answer) => answer.stepIndex === session.index)) {
     return reject(state, 'duplicate-answer');
   }
-  if (!Array.isArray(results) || results.length !== step.pairs.length) {
-    return reject(state, 'round-incomplete');
+  if (!Array.isArray(taps)) return reject(state, 'round-incomplete');
+  for (const pair of step.pairs) {
+    if (!getWord(pair.id)) return reject(state, 'unknown-word');
   }
 
-  const pairs = new Map(step.pairs.map((pair) => [pair.id, pair]));
-  const seen = new Set<string>();
-  for (const result of results) {
-    if (!pairs.has(result.wordId)) return reject(state, 'round-invalid');
-    if (!getWord(result.wordId)) return reject(state, 'unknown-word');
-    if (seen.has(result.wordId)) return reject(state, 'duplicate-answer');
-    seen.add(result.wordId);
-  }
+  const round = replayMatchRound(step, taps);
+  if (round.status === 'invalid') return reject(state, 'round-invalid');
+  if (round.status === 'incomplete') return reject(state, 'round-incomplete');
 
   const scored = session.kind !== 'practice';
   const answers: Answer[] = [...session.answers];
@@ -760,34 +827,39 @@ export function attemptMatch(
   let mistakes = state.mistakes;
   let firstIntroductions = 0;
 
-  for (const result of results) {
-    const update = recordAnswer(state, result.wordId, state.memory[result.wordId], result.correct, now, scored);
-    updates.push({ wordId: result.wordId, memory: update.memory });
+  // Every pair of the step is credited, in the step's own order, and its
+  // correctness comes from the replay rather than from the caller.
+  for (const pair of step.pairs) {
+    const correct = !round.missed.has(pair.id);
+    const update = recordAnswer(state, pair.id, state.memory[pair.id], correct, now, scored);
+    updates.push({ wordId: pair.id, memory: update.memory });
     if (update.firstIntroduction) firstIntroductions += 1;
     answers.push({
-      wordId: result.wordId,
+      wordId: pair.id,
       stepIndex: session.index,
-      correct: result.correct,
+      correct,
       chosen: 'matched pair',
       expected: 'matched pair',
       at: now.toISOString(),
-      key: answerKey(session.id, session.index, result.wordId),
+      key: answerKey(session.id, session.index, pair.id),
     });
-    const key = answerKey(session.id, session.index, result.wordId);
+    const key = answerKey(session.id, session.index, pair.id);
     // A matching round credits one answer per pair, so it writes one row per
-    // pair: the ledger counts matched pairs, not rounds.
-    const reviewId = scored ? eventId('review', now) : null;
-    const rating = (result.correct ? 3 : 1) as Rating;
-    const stateBefore = stateBeforeOf(state.memory[result.wordId], now);
+    // pair: the ledger counts matched pairs, not rounds. A pair whose schedule
+    // was refused writes evidence without a grade (STAB-015).
+    const graded = scored && update.scheduled;
+    const reviewId = graded ? eventId('review', now) : null;
+    const rating = (correct ? 3 : 1) as Rating;
+    const stateBefore = stateBeforeOf(state.memory[pair.id], now);
     if (reviewId !== null) {
       reviews = [
         ...reviews,
         {
           id: reviewId,
-          wordId: result.wordId,
+          wordId: pair.id,
           at: now.toISOString(),
           rating,
-          correct: result.correct,
+          correct,
           source: 'lesson',
           stateBefore,
         },
@@ -796,17 +868,17 @@ export function attemptMatch(
     ledgerAnswers.push({
       id: reviewId ?? eventId('answer', now),
       key,
-      wordId: result.wordId,
+      wordId: pair.id,
       at: now.toISOString(),
       source: scored ? 'lesson' : 'practice',
-      rating: scored ? rating : null,
-      correct: result.correct,
+      rating: graded ? rating : null,
+      correct,
       exercise: 'match',
     });
-    if (!result.correct) {
+    if (!correct) {
       // Append to the in-progress list: a round can miss more than one pair,
       // and using the original state would keep only the last mistake.
-      mistakes = mistake(mistakes, result.wordId, step, 'wrong pair', 'matched pair', now);
+      mistakes = mistake(mistakes, pair.id, step, 'wrong pair', 'matched pair', now);
     }
   }
 
@@ -820,7 +892,7 @@ export function attemptMatch(
       ...session,
       answers,
       // Credit the pairs that were matched, not the size of the step.
-      done: session.done + seen.size,
+      done: session.done + step.pairs.length,
       newlyIntroduced: (session.newlyIntroduced ?? 0) + firstIntroductions,
     },
   };
@@ -828,17 +900,17 @@ export function attemptMatch(
   return { ok: true, state: advance(withMemory, withMemory.session as ActiveSession, now) };
 }
 
-/** Legacy shim: the boolean results are re-validated against the round. */
+/** Legacy name, same contract: the engine replays the taps and decides. */
 export function submitMatchRound(
   state: AppState,
-  results: { wordId: string; correct: boolean }[],
+  taps: readonly MatchTap[],
   now: Date = new Date()
 ): AppState {
   const step = state.session ? currentStep(state.session) : null;
   // Legacy contract: an unanswerable card discards the session. The typed path
   // rejects and hydration filters the step out before it is reached.
   if (step && !getWord(step.wordId)) return discardSession(state);
-  return attemptMatch(state, results, now).state;
+  return attemptMatch(state, taps, now).state;
 }
 
 export function revealAnswer(state: AppState): AppState {
@@ -873,7 +945,7 @@ export function attemptRating(
 
   const before = state.memory[step.wordId] ?? emptyMemory(now);
   const scheduled = scheduleAnswer({ state, wordId: step.wordId, memory: before, rating, now });
-  if (!scheduled.ok) return reject(state, 'engine-unavailable');
+  if (!scheduled.ok) return reject(state, scheduled.reason as EngineFailure);
   const after = { ...scheduled.memory, lastRating: rating };
   // Hard is a successful recall, and both schedulers already counted it as one
   // (`correct = rating === 1 ? 0 : 1`). The stored row said otherwise, so
@@ -1121,8 +1193,10 @@ export function prepareSession(state: AppState): AppState {
   const steps = session.steps.filter((step) => Boolean(getWord(step.wordId)));
   if (steps.length === session.steps.length) return state;
   if (steps.length === 0) return { ...state, session: null };
-  const weight = (step: Step) => (step.kind === 'match' ? step.pairs.length : 1);
-  const total = Math.max(1, steps.reduce((sum, step) => sum + weight(step), 0));
+  // `stepWeight`, not a second copy of it: the copy counted an `intro` as 1
+  // while the engine credits it 0, so a repaired session reported a total it
+  // could never reach (STAB-023).
+  const total = Math.max(1, steps.reduce((sum, step) => sum + stepWeight(step), 0));
   return {
     ...state,
     session: {

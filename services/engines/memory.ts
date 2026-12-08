@@ -127,7 +127,7 @@ export function sanitizeMemory(memory: Memory, now: Date = new Date()): Memory {
       : null;
   const introducedAt = validDate(memory.introducedAt);
 
-  return {
+  const next: Memory = {
     ...memory,
     due: due.toISOString(),
     stability,
@@ -145,6 +145,14 @@ export function sanitizeMemory(memory: Memory, now: Date = new Date()): Memory {
     introducedAt: introducedAt ? introducedAt.toISOString() : null,
     lastRating,
   };
+  // A record forced back to New must not keep FSRS-7 fields: `stabilityFast`
+  // plus a model stamp is exactly what `hasEngine7State` reads, so leaving them
+  // produced a hybrid record that a later reader would trust (STAB-036).
+  if (state === 'New') {
+    delete next.stabilityFast;
+    delete next.model;
+  }
+  return next;
 }
 
 /**

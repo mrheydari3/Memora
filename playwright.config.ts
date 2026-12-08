@@ -1,7 +1,12 @@
 import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
+import { devPortFor } from './scripts/dev-port';
 
 const externalBaseURL = process.env.BASE_URL;
+// The port belongs to this worktree, so a server for another checkout cannot be
+// mistaken for ours (STAB-024).
+const devPort = Number(process.env.MEMORA_DEV_PORT ?? devPortFor(__dirname));
+const devBaseURL = `http://127.0.0.1:${devPort}`;
 
 // Linux's chrome-headless-shell aborts in Skia when a glyph needs a system
 // fallback but fontconfig has no configuration. The app already ships every
@@ -29,7 +34,7 @@ export default defineConfig({
   workers: Number(process.env.PLAYWRIGHT_WORKERS ?? 4),
   reporter: [['list']],
   use: {
-    baseURL: externalBaseURL ?? 'http://localhost:8081',
+    baseURL: externalBaseURL ?? devBaseURL,
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 1,
     colorScheme: 'dark',
@@ -37,14 +42,15 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } } }],
   // When BASE_URL points at an already-running server, do not start a second
-  // Expo instance on 8081. This lets CI and the Phase 5 flows target the
-  // workspace's reserved preview port.
+  // Expo instance. Otherwise start one on this worktree's own port and never
+  // reuse a listener we did not start: a foreign build on the same port made a
+  // full run test another checkout (STAB-024).
   webServer: externalBaseURL
     ? undefined
     : {
-        command: 'BROWSER=none npx expo start --web --port 8081',
-        url: 'http://localhost:8081',
-        reuseExistingServer: true,
+        command: `BROWSER=none npx expo start --web --port ${devPort}`,
+        url: devBaseURL,
+        reuseExistingServer: false,
         timeout: 180_000,
       },
 });
