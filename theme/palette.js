@@ -79,6 +79,13 @@ const colors = {
   accentSoft: 'rgba(124, 187, 255, 0.12)',
   accentLine: 'rgba(124, 187, 255, 0.34)',
   accentActive: 'rgba(124, 187, 255, 0.14)',
+  /**
+   * The icon pack's second tone: the soft accent shape behind a glyph's stroke.
+   * Low enough to stay quiet under text, strong enough to read as a second
+   * colour rather than a grey, one step below `accentLine` so an inactive dock
+   * glyph can take `outlineVariant` and an active one this value.
+   */
+  iconAccent: 'rgba(124, 187, 255, 0.26)',
 };
 
 /**
@@ -357,6 +364,8 @@ const motion = {
   base: 260,
   slow: 420,
   spring: { speed: 45, bounciness: 0 },
+  /** The bouncy settle the liquid-glass tab lens uses (the HTML spring). */
+  liquidSpring: { speed: 20, bounciness: 9 },
 };
 
 /**

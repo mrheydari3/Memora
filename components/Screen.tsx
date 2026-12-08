@@ -8,6 +8,7 @@ import type {
   NativeSyntheticEvent,
   ScrollViewInstance,
 } from 'react-native';
+import { useIsFocused } from 'expo-router';
 import { useViewportInsets } from '../hooks/useViewportInsets';
 import { heights, motion, spacing, tabBar } from '../theme/tokens';
 import { v3 } from '../theme/v3';
@@ -38,14 +39,9 @@ type ScreenProps = {
    */
   contentMaxWidth?: number;
   /**
-   * The body's one-time entrance fade. On by default, so a route's first paint
-   * settles instead of snapping. Turn it off for a screen that owns its own
-   * entrance (a live session).
-   *
-   * It is a mount animation, not a focus animation: replaying it every time a tab
-   * came back meant a full-screen style write on every navigation, which is the
-   * single heaviest motion on a phone. The tab bar's lens already says where you
-   * arrived; the page does not have to re-enter to say it again.
+   * Fade/rise the body every time the screen takes focus. On by default: every
+   * route then enters with the same motion, including a tab you come back to.
+   * Turn it off for a screen that owns its own entrance (a live session).
    */
   animate?: boolean;
   /**
@@ -106,14 +102,25 @@ export function Screen({
   scrollRef,
   onScroll,
 }: ScreenProps) {
+  const focused = useIsFocused();
+  // A pass counter, not the boolean: returning to a tab must replay the entrance.
+  const [pass, setPass] = useState(0);
   // Seed with the standard PageHeader height so the first paint is already
   // below the bar; a custom header corrects this on its first layout.
   const [headerHeight, setHeaderHeight] = useState(header ? heights.pageHeader : 0);
+  const seenFocus = useRef(false);
 
-  // Opacity only, and only on mount. A translate on the whole body layerised the
-  // entire screen and repainted it for the length of the animation; a fade at the
-  // fast step is one style write over an already-painted tree.
-  const reveal = useReveal('screen', { distance: 0, duration: motion.fast });
+  useEffect(() => {
+    if (!focused) return;
+    // The first focus is the mount itself, whose reveal already runs.
+    if (!seenFocus.current) {
+      seenFocus.current = true;
+      return;
+    }
+    setPass((value) => value + 1);
+  }, [focused]);
+
+  const reveal = useReveal(pass, { distance: 8, duration: motion.base });
   const launched = useLaunchReveal();
   const headerReveal = useReveal(launched ? 'screen-header-ready' : 'screen-header-pending', {
     distance: 4,

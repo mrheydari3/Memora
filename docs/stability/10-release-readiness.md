@@ -5,13 +5,13 @@
 | Gate | Command | Result |
 | --- | --- | --- |
 | typecheck | `npx tsc --noEmit` | **pass**, no output |
-| unit | `npm test` | **626 pass, 0 fail** + 3 worker-build tests |
+| unit | `npm test` | **638 pass, 0 fail** + 3 worker-build tests |
 | engine integrity | `npm run test:engine` | **169 pass, 0 fail** |
 | memory engine | `npm run test:engine` (the CI job's command) | **169 pass, 0 fail** |
 | storage | `node --import ./scripts/ts-resolve.mjs --test "services/storage/**/*.test.ts"` | **130 pass, 0 fail** |
 | surfaces | `npm run test:surfaces` | **11 pass** (24 routes) |
 | fixtures | `npm run test:fixtures` | **13 pass** |
-| design files | `npm run check:design` | **clean**, 69 files |
+| design files | `npm run check:design` | **clean**, 71 files |
 | production build | `npm run build:web` | **pass** — `memora-v4-shell-979021da81a5`, 19 precached paths |
 | boot / offline | `npm run test:boot` | **34 pass, 0 fail** |
 | e2e (export) | `BASE_URL=… npx playwright test` | see below |

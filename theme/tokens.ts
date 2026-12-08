@@ -63,7 +63,8 @@ type Palette = {
     | 'accentFaint'
     | 'accentSoft'
     | 'accentLine'
-    | 'accentActive',
+    | 'accentActive'
+    | 'iconAccent',
     string
   >;
   fills: Record<'subtle' | 'inset' | 'tile' | 'control' | 'track', string>;
@@ -157,6 +158,7 @@ type Palette = {
     base: number;
     slow: number;
     spring: { speed: number; bounciness: number };
+    liquidSpring: { speed: number; bounciness: number };
   };
   sheet: {
     scrimBlur: number;

@@ -1,5 +1,11 @@
 # Motion cost, measured
 
+> **Later change.** The owner asked for the icons to stay static but the page and
+> button motion to feel as it did before the Interaction Engine. The dock lens
+> width spring, the focus-replayed 260 ms page entrance and the 40 ms stagger were
+> restored afterwards, so the `after` column below describes commit `bc3485c`, not
+> today's build. The icons, and the removal of the motion channel, are unchanged.
+
 Two production exports of the same app, measured on the same machine, with the
 same seed and the same real presses:
 
