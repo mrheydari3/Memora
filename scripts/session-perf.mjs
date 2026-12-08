@@ -15,6 +15,9 @@ import { chromium } from '@playwright/test';
 import { buildV4Root } from '../tests/e2e/v4.ts';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8082';
+// The dock exists on every build, so a before/after comparison can share it even
+// when the card's own markup changed.
+const DOCK = process.env.PERF_TARGET ?? '[data-testid="session-footer"]';
 const runs = Number(
   (process.argv.find((argument) => argument.startsWith('--runs=')) ?? '--runs=3').split('=')[1]
 );
@@ -84,8 +87,16 @@ const results = [];
 
 for (let run = 0; run < runs; run += 1) {
   for (const scenario of [
-    { name: 'vocab-card', root: reviewRoot(), target: '[data-testid="vocab-card"]' },
-    { name: 'cloze-card', root: clozeRoot(), target: '[data-testid="cloze-prompt"]' },
+    {
+      name: 'review-card',
+      root: reviewRoot(),
+      target: DOCK === 'auto' ? '[data-testid="vocab-card"]' : DOCK,
+    },
+    {
+      name: 'cloze-card',
+      root: clozeRoot(),
+      target: DOCK === 'auto' ? '[data-testid="cloze-prompt"]' : DOCK,
+    },
   ]) {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },

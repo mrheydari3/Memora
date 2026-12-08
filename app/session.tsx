@@ -332,7 +332,7 @@ export default function SessionScreen() {
           detail={step.kind === 'spell' ? word.en : undefined}
           icon={
             <Icon
-              name={feedback.correct ? 'check-circle' : 'warning-circle'}
+              name={feedback.correct ? 'check-circle' : 'x-circle'}
               size={iconSize.sm}
               color={feedback.correct ? colors.success : colors.warning}
             />
