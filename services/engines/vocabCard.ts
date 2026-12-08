@@ -28,27 +28,31 @@ export function grammarRoleOf(word: VocabWord): GrammarRole {
 }
 
 /**
- * A stored span is trusted only while it still points at a real mention of the
- * headword; a corrected example invalidates its stored range, and the analysis
- * recomputes rather than highlighting the wrong letters.
+ * The stored span for one example, trusted only while it still points at a real
+ * mention of the headword in *that* sentence.
+ *
+ * Each entry carries one span per example, in order, so the second sentence is
+ * highlighted from its own range rather than re-searched. A corrected sentence
+ * invalidates its stored range and the card draws no highlight: guessing there
+ * is what would colour an unrelated word that merely shares the letters.
  */
-function storedSpan(text: string, word: VocabWord): GrammarSpan | null {
-  const stored = ENGLISH_GRAMMAR[word.id];
+function storedSpan(text: string, word: VocabWord, index: number): GrammarSpan | null {
+  const stored = ENGLISH_GRAMMAR[word.id]?.spans[index];
   if (!stored) return null;
   if (stored.start < 0 || stored.end > text.length || stored.end <= stored.start) return null;
   const slice = text.slice(stored.start, stored.end);
-  const analysed = analyzeExample(text, word.en);
-  if (!analysed || analysed.start !== stored.start || analysed.end !== stored.end) return null;
-  if (analysed.text.toLowerCase() !== slice.toLowerCase()) return null;
+  if (!/[\p{L}]/u.test(slice)) return null;
+  if (slice !== slice.trim()) return null;
   return { start: stored.start, end: stored.end, role: stored.pos };
 }
 
 /**
  * Every example the card can show, in order.
  *
- * The pack stores one English example per entry. An entry that carries a
- * curated second example (`examples`) shows both; an entry with one shows one,
- * rather than the card inventing a sentence it cannot vouch for.
+ * The pack ships two English examples per entry (the bundled sentence plus the
+ * one written for it). An entry that carries fewer shows fewer — the card never
+ * invents a sentence it cannot vouch for — and one that carries more shows the
+ * first two.
  */
 export function examplesOf(word: VocabWord): VocabExample[] {
   const texts: string[] = [];
@@ -62,6 +66,6 @@ export function examplesOf(word: VocabWord): VocabExample[] {
     key: `${word.id}:${index + 1}`,
     label: index === 0 ? 'Example 01' : 'Example 02',
     text,
-    span: storedSpan(text, word) ?? (analyzeExample(text, word.en) ?? null),
+    span: storedSpan(text, word, index) ?? (analyzeExample(text, word.en) ?? null),
   }));
 }
