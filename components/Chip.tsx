@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, View } from 'react-native';
 import { AppText } from './AppText';
-import { MaterialIcons } from './Icon';
+import { Icon } from './Icon';
 import { colors, fills, heights, iconSize, radii } from '../theme/tokens';
 import { springTo, usePressFeedback } from '../motion';
 import { HapticPressable } from './haptics/HapticPressable';
@@ -9,7 +9,7 @@ import { HapticPressable } from './haptics/HapticPressable';
 type ChipProps = {
   label: string;
   /** A glyph before the label; with no label the pill holds just the icon. */
-  icon?: React.ComponentProps<typeof MaterialIcons>['name'];
+  icon?: React.ComponentProps<typeof Icon>['name'];
   /** A colour swatch before the label, e.g. the card-colour filter. */
   dot?: string;
   /**
@@ -122,7 +122,7 @@ export function Chip({
           />
         )}
         {icon && (
-          <MaterialIcons
+          <Icon
             name={icon}
             size={iconSize.sm}
             color={filled ? colors.onPrimary : active ? colors.primary : colors.onSurfaceVariant}

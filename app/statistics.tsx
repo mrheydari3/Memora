@@ -87,7 +87,7 @@ export default function StatisticsScreen() {
 
         {!hasActivity ? (
           <EmptyPanel
-            icon="query-stats"
+            icon="chart-bar"
             title="No activity in this range yet"
             body="Statistics fill from real reviews, lessons and practice. Finish one session and this page starts measuring."
             action={{ label: 'Go to Home', onPress: () => pushOnce(router, '/home') }}

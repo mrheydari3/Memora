@@ -132,7 +132,7 @@ function InteractionLab() {
         <PageHeader
           title="Interaction lab"
           leading={
-            <HeaderIcon icon="arrow-back" label="Back to Home" onPress={() => router.replace('/home')} />
+            <HeaderIcon icon="arrow-left" label="Back to Home" onPress={() => router.replace('/home')} />
           }
         />
       }
@@ -201,7 +201,7 @@ function InteractionLab() {
             <Button label="Secondary button" variant="secondary" onPress={() => undefined} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <IconButton icon="star" accessibilityLabel="Icon button" onPress={() => undefined} />
-              <HeaderIcon icon="add" label="Header control" onPress={() => undefined} />
+              <HeaderIcon icon="plus" label="Header control" onPress={() => undefined} />
               <ActionButton label="Action pill" icon="check" tone="quiet" fullWidth={false} onPress={() => undefined} />
             </View>
             <Chip
@@ -260,7 +260,7 @@ function InteractionLab() {
                 <ActionButton label="Real correct" icon="check" tone="quiet" onPress={() => runOutcome('outcome.correct')} />
               </View>
               <View style={{ flex: 1 }}>
-                <ActionButton label="Real incorrect" icon="close" tone="quiet" onPress={() => runOutcome('outcome.incorrect')} />
+                <ActionButton label="Real incorrect" icon="x" tone="quiet" onPress={() => runOutcome('outcome.incorrect')} />
               </View>
             </View>
             <RatingButtons previews={[]} onRate={() => undefined} testID="lab-rating" />
@@ -277,7 +277,7 @@ function InteractionLab() {
               <View style={{ flex: 1 }}>
                 <ActionButton
                   label="I felt it"
-                  icon="touch-app"
+                  icon="hand-tap"
                   tone="quiet"
                   onPress={() => interactionRecord.markDeviceVerified(true)}
                 />
@@ -285,7 +285,7 @@ function InteractionLab() {
               <View style={{ flex: 1 }}>
                 <ActionButton
                   label="Clear"
-                  icon="clear"
+                  icon="x"
                   tone="quiet"
                   onPress={() => interactionRecord.markDeviceVerified(false)}
                 />

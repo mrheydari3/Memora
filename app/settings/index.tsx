@@ -25,7 +25,7 @@ import type { AppState } from '../../services/engines/types';
 import { isNewLibrary } from '../../services/memory-engin/live';
 import { pickJsonFile } from '../../services/import';
 import { exportJson } from '../../services/export';
-import { MaterialIcons } from '../../components/Icon';
+import { Icon } from '../../components/Icon';
 import { AppText, RevealItem, Screen, ToggleSwitch } from '../../components';
 import {
   PageHeader,
@@ -90,7 +90,7 @@ function NoticeLine({
   text,
   muted = false,
 }: {
-  icon: React.ComponentProps<typeof MaterialIcons>['name'];
+  icon: React.ComponentProps<typeof Icon>['name'];
   tone: string;
   text: string;
   muted?: boolean;
@@ -103,7 +103,7 @@ function NoticeLine({
         importantForAccessibility="no-hide-descendants"
         style={{ paddingTop: 1 }}
       >
-        <MaterialIcons name={icon} size={iconSize.sm} color={tone} />
+        <Icon name={icon} size={iconSize.sm} color={tone} />
       </View>
       <AppText variant="bodySm" tone={muted ? 'muted' : 'warning'} style={{ flexShrink: 1 }}>
         {text}
@@ -484,7 +484,7 @@ export default function SettingsScreen() {
           <RevealItem index={1}>
             <Chapter label="Study">
               <SettingsLine
-                icon="record-voice-over"
+                icon="user-sound"
                 title="Text-to-Speech"
                 subtitle="Read cards aloud in two voices"
                 value={settings.ttsEnabled ? 'On' : 'Off'}
@@ -497,7 +497,7 @@ export default function SettingsScreen() {
           <RevealItem index={2}>
             <Chapter label="Interaction">
               <SettingsLine
-                icon="vibration"
+                icon="vibrate"
                 tone={colors.warning}
                 title="Haptic Feedback"
                 subtitle="Tactile feedback for navigation, actions and learning interactions."
@@ -514,7 +514,7 @@ export default function SettingsScreen() {
                 }
               />
               <SettingsLine
-                icon="accessibility"
+                icon="person-arms-spread"
                 title="Reduce motion"
                 subtitle={
                   settings.motionPreference === 'reduced'
@@ -540,7 +540,7 @@ export default function SettingsScreen() {
           <RevealItem index={3}>
             <Chapter label="Review">
               <SettingsLine
-                icon="volume-up"
+                icon="speaker-high"
                 tone={colors.warning}
                 title="Sound effects"
                 subtitle="Cues for correct and wrong answers"
@@ -583,7 +583,7 @@ export default function SettingsScreen() {
                   it is in rather than offering the opt-in it used to be. */}
               {learning.engine?.id === 'FSRS-7' || isNewLibrary(learning) ? (
                 <SettingsLine
-                  icon="memory"
+                  icon="brain"
                   title="New scheduler"
                   subtitle={
                     isNewLibrary(learning)
@@ -598,7 +598,7 @@ export default function SettingsScreen() {
               ) : null}
               {learning.engine?.id === 'FSRS-7' ? (
                 <SettingsLine
-                  icon="undo"
+                  icon="arrow-u-up-left"
                   title="Return to the previous scheduler"
                   subtitle="Restores the copy saved before the switch; answers given after it are not in that copy"
                   onPress={() => setEngineStep({ kind: 'confirm-return' })}
@@ -606,7 +606,7 @@ export default function SettingsScreen() {
                 />
               ) : isNewLibrary(learning) ? null : (
                 <SettingsLine
-                  icon="auto-awesome"
+                  icon="sparkle"
                   title="Switch to the new scheduler"
                   subtitle={
                     learning.engineOptOut
@@ -649,13 +649,13 @@ export default function SettingsScreen() {
                       </AppText>
                     </View>
                     <SettingsLine
-                      icon="auto-awesome"
+                      icon="sparkle"
                       title={`Switch all ${formatCount(engineCounts.words)} words`}
                       subtitle={engineBusy ? 'Working…' : 'Nothing is changed until you confirm'}
                       onPress={() => void switchScheduler()}
                     />
                     <SettingsLine
-                      icon="close"
+                      icon="x"
                       title="Not now"
                       subtitle="Keep the current scheduler"
                       onPress={() => setEngineStep(null)}
@@ -674,14 +674,14 @@ export default function SettingsScreen() {
                       </AppText>
                     </View>
                     <SettingsLine
-                      icon="undo"
+                      icon="arrow-u-up-left"
                       tone={colors.warning}
                       title="Go back and drop what came after"
                       subtitle={engineBusy ? 'Working…' : 'Nothing is changed until you confirm'}
                       onPress={() => void returnScheduler()}
                     />
                     <SettingsLine
-                      icon="close"
+                      icon="x"
                       title="Stay on the new scheduler"
                       subtitle="Nothing is changed"
                       onPress={() => setEngineStep(null)}
@@ -744,21 +744,21 @@ export default function SettingsScreen() {
           <RevealItem index={5}>
             <Chapter label="Data">
               <SettingsLine
-                icon="cloud-off"
+                icon="wifi-slash"
                 title="Offline & install"
                 subtitle={offlineSubtitle}
                 value={offlineValue}
                 onPress={() => pushOnce(router, '/settings/offline')}
               />
               <SettingsLine
-                icon="upload"
+                icon="upload-simple"
                 title="Export backup"
                 subtitle="Complete v4 progress, history and legacy data"
                 onPress={handleExportAll}
               />
               {snapshot ? (
                 <SettingsLine
-                  icon="history"
+                  icon="clock-counter-clockwise"
                   title="Recover previous progress"
                   subtitle={`Snapshot from ${formatWhen(snapshot.takenAt)} · ${formatCount(
                     snapshot.words
@@ -767,7 +767,7 @@ export default function SettingsScreen() {
                 />
               ) : null}
               <SettingsLine
-                icon="download"
+                icon="download-simple"
                 title="Restore backup"
                 subtitle="Import a Memora v4 or older v3 JSON backup"
                 onPress={handlePickBackup}
@@ -798,7 +798,7 @@ export default function SettingsScreen() {
                   onPress={applyPending}
                 />
                 <SettingsLine
-                  icon="close"
+                  icon="x"
                   title="Keep my current progress"
                   subtitle="Nothing is changed"
                   onPress={() => setPending(null)}
@@ -819,10 +819,10 @@ export default function SettingsScreen() {
                 <NoticeLine icon="warning" tone={colors.warning} text={settingsWarning} />
               ) : null}
               {settingsSaveError ? (
-                <NoticeLine icon="error-outline" tone={colors.warning} text={settingsSaveError} />
+                <NoticeLine icon="warning-circle" tone={colors.warning} text={settingsSaveError} />
               ) : null}
               {dataNotice ? (
-                <NoticeLine icon="info-outline" tone={colors.outline} text={dataNotice} muted />
+                <NoticeLine icon="info" tone={colors.outline} text={dataNotice} muted />
               ) : null}
             </View>
           ) : null}
@@ -835,7 +835,7 @@ export default function SettingsScreen() {
               paddingHorizontal: 4,
             }}
           >
-            <MaterialIcons name="lock-outline" size={iconSize.sm} color={colors.outline} />
+            <Icon name="lock-simple" size={iconSize.sm} color={colors.outline} />
             <AppText variant="caption" tone="tertiary" style={{ flexShrink: 1 }}>
               {APP_VERSION
                 ? `Memora ${APP_VERSION} · Backups are plain JSON. Keep a copy somewhere safe.`

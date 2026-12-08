@@ -50,7 +50,7 @@ export default function WordScreen() {
     return (
       <V4Screen title="Word" back>
         <EmptyPanel
-          icon="search-off"
+          icon="magnifying-glass"
           title="That word is not in the curriculum"
           body="Search the dictionary to find one that is."
           action={{ label: 'Open dictionary', onPress: () => pushOnce(router, '/dictionary') }}
@@ -148,7 +148,7 @@ export default function WordScreen() {
           ) : null}
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Tag>{`${word.level} · ${word.id}`}</Tag>
-            {saved ? <Tag tone="accent" icon="bookmark">Saved</Tag> : null}
+            {saved ? <Tag tone="accent" icon="bookmark-simple">Saved</Tag> : null}
           </View>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Button

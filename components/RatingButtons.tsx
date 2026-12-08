@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { AppText } from './AppText';
-import { MaterialIcons } from './Icon';
+import { Icon } from './Icon';
 import { HapticPressable } from './haptics/HapticPressable';
 import type { Rating } from '../services/engines/types';
 import { colors, fills, iconSize, radii } from '../theme/tokens';
@@ -31,13 +31,13 @@ export const RATING_LABELS: Record<Rating, string> = {
  *
  * They are a second signal, never the only one: the word and the interval are
  * both still on the tile, and the control's accessible name is built from them.
- * The glyph is decoration, hidden from assistive tech by `MaterialIcons`.
+ * The glyph is decoration, hidden from assistive tech by `Icon`.
  */
-export const RATING_ICONS: Record<Rating, React.ComponentProps<typeof MaterialIcons>['name']> = {
-  1: 'replay',
-  2: 'trending-flat',
+export const RATING_ICONS: Record<Rating, React.ComponentProps<typeof Icon>['name']> = {
+  1: 'arrow-counter-clockwise',
+  2: 'lightning',
   3: 'check',
-  4: 'bolt',
+  4: 'star',
 };
 
 export type RatingPreview = { rating: Rating; label: string };
@@ -86,7 +86,7 @@ export function RatingButtons({
               {preview?.label ?? ''}
             </AppText>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <MaterialIcons
+              <Icon
                 name={RATING_ICONS[value]}
                 size={iconSize.sm}
                 color={colors.onSurfaceVariant}

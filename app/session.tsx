@@ -20,7 +20,7 @@ import {
   Eyebrow,
   HeaderIcon,
   LevelBadge,
-  MaterialIcons,
+  Icon,
   Meter,
   Pane,
   SavedButton,
@@ -288,7 +288,7 @@ export default function SessionScreen() {
   const header = (
     <PageHeader
       title={title}
-      leading={<HeaderIcon icon="close" label="Close session" onPress={closeSession} />}
+      leading={<HeaderIcon icon="x" label="Close session" onPress={closeSession} />}
       actions={
         session.kind === 'review' && session.undo.length > 0 ? (
           <HapticPressable
@@ -304,7 +304,7 @@ export default function SessionScreen() {
               justifyContent: 'center',
             }}
           >
-            <MaterialIcons name="undo" size={iconSize.sm} color={colors.primary} />
+            <Icon name="arrow-u-up-left" size={iconSize.sm} color={colors.primary} />
             <AppText variant="bodySm" tone="accent" weight="semibold">
               Undo
             </AppText>
@@ -341,8 +341,8 @@ export default function SessionScreen() {
             }}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <MaterialIcons
-                name={feedback.correct ? 'check-circle' : 'error-outline'}
+              <Icon
+                name={feedback.correct ? 'check-circle' : 'x-circle'}
                 size={iconSize.md}
                 color={feedback.correct ? colors.success : colors.warning}
               />
@@ -372,14 +372,14 @@ export default function SessionScreen() {
               }}
             />
           ) : (
-            <Button label="Show answer" icon="visibility" onPress={reveal} />
+            <Button label="Show answer" icon="eye" onPress={reveal} />
           )
         ) : feedback ? (
-          <Button label="Continue" icon="arrow-forward" onPress={() => next()} />
+          <Button label="Continue" icon="arrow-right" onPress={() => next()} />
         ) : step.kind === 'intro' ? (
           <Button
             label={session.revealed ? 'Continue' : 'Show meaning'}
-            icon={session.revealed ? 'arrow-forward' : 'visibility'}
+            icon={session.revealed ? 'arrow-right' : 'eye'}
             onPress={advance}
           />
         ) : step.kind === 'choice' ? (
@@ -709,8 +709,8 @@ function StepView({
                     }}
                   >
                     {outcome ? (
-                      <MaterialIcons
-                        name={state === 'correct' ? 'check' : 'close'}
+                      <Icon
+                        name={state === 'correct' ? 'check' : 'x'}
                         size={iconSize.sm}
                         color={state === 'correct' ? colors.success : colors.warning}
                       />

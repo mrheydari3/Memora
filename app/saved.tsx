@@ -37,7 +37,7 @@ export default function SavedScreen() {
       <View style={{ paddingTop: 8, gap: 14 }}>
         {words.length === 0 ? (
           <EmptyPanel
-            icon="bookmark-border"
+            icon="bookmark-simple"
             title="No saved words yet"
             body="Use the bookmark on a word or in a session. Saved words stay on this device and are available offline."
             action={{ label: 'Open dictionary', onPress: () => pushOnce(router, '/dictionary') }}

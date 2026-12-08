@@ -1,25 +1,25 @@
 /**
- * DestinationIcon — the dock's five glyphs, drawn by the one icon pack.
+ * DestinationIcon — the dock's and the rail's five glyphs.
  *
- * Geometry and licence: `@animateicons/react@0.13.0`, `lucide` set, by Avijit Dey
- * (https://github.com/Avijit07x/animateicons, https://animateicons.in), MIT. The
- * paths used to live here; they now live with every other glyph in
- * `components/icons/pack.tsx`, character for character and with the attribution
- * beside them (`docs/interaction-engine/07-licences.md`), so the dock and the
- * rest of the app draw from one place instead of two.
+ * The five route ids (`home`, `learn`, `review`, `practice`, `profile`) are
+ * navigation identity; `DESTINATION_ICONS` in the registry is the one table that
+ * turns them into Phosphor names (`house`, `book-open`, `cards`, `target`,
+ * `user-circle`). This adapter adds the dock's tone and nothing else.
  *
- * What this file still decides is the dock's *tone*, and only its tone: the
- * selected destination takes the accent wash behind the line work, an inactive
- * one a quiet outline wash. Same glyph, same size, same stroke — a colour
- * change, never a size jump, so the bar does not shift when you move between
- * tabs.
+ * Tone: the selected destination is the accent front layer over `accentLine`; an
+ * inactive one is the muted front layer over `outlineVariant`. Same glyph, same
+ * weight, same size — a colour change, never a size jump, so the bar does not
+ * shift when you move between tabs.
+ *
+ * Artwork: Phosphor Icons, `@phosphor-icons/core@2.1.1`, MIT. The paths live in
+ * `components/icons/phosphor.ts` with the licence beside them.
  *
  * The glyph itself is decoration: `aria-hidden` keeps it out of the accessible
  * name, and the pressable that contains it owns the name and the role.
  */
 import { colors } from '../../theme/tokens';
 import { Icon } from './pack';
-import type { DestinationIconName } from './registry';
+import { DESTINATION_ICONS, type DestinationIconName } from './registry';
 
 export function DestinationIcon({
   name,
@@ -28,7 +28,7 @@ export function DestinationIcon({
   selected = false,
 }: {
   name: DestinationIconName;
-  /** The caller's tint token; it reaches the strokes, which own no colour. */
+  /** The caller's tint token; it reaches the front layer, which owns no colour. */
   color: string;
   size?: number;
   /** The bar's current destination: accent wash here, quiet wash elsewhere. */
@@ -36,7 +36,7 @@ export function DestinationIcon({
 }) {
   return (
     <Icon
-      name={name}
+      name={DESTINATION_ICONS[name]}
       size={size}
       color={color}
       accent={selected ? colors.accentLine : colors.outlineVariant}
@@ -44,4 +44,5 @@ export function DestinationIcon({
   );
 }
 
+export { DESTINATION_ICONS };
 export type { DestinationIconName };

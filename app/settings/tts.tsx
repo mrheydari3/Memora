@@ -140,7 +140,7 @@ export default function TTSSettingsScreen() {
           <RevealItem index={1}>
             <SettingsChapter label="Playback">
               <SettingsLine
-                icon="record-voice-over"
+                icon="user-sound"
                 title="Text-to-Speech"
                 subtitle={settings.ttsEnabled ? 'Speaks cards aloud' : 'Silent'}
                 trailing={
@@ -152,7 +152,7 @@ export default function TTSSettingsScreen() {
                 }
               />
               <SettingsLine
-                icon="volume-up"
+                icon="speaker-high"
                 title="Read entire card"
                 subtitle="Front, then back, in one pass"
                 trailing={
@@ -164,7 +164,7 @@ export default function TTSSettingsScreen() {
                 }
               />
               <SettingsLine
-                icon="play-circle-outline"
+                icon="play-circle"
                 title="Automatic playback"
                 subtitle="Starts speaking as soon as a card appears"
                 trailing={
@@ -212,7 +212,7 @@ export default function TTSSettingsScreen() {
           <RevealItem index={3}>
             <SettingsChapter label="Sound check">
               <SettingsLine
-                icon="play-arrow"
+                icon="play"
                 tone={colors.success}
                 title="Preview voices"
                 subtitle="Hear a sample in both languages — front first, then back"
@@ -230,7 +230,7 @@ export default function TTSSettingsScreen() {
             </SettingsChapter>
           </RevealItem>
 
-          <SettingsFootnote icon="hearing">
+          <SettingsFootnote icon="headphones">
             Speech uses the voices installed on this device. If a language has no installed voice,
             Memora says so instead of reading it in another voice. Memora does not upload your
             cards.

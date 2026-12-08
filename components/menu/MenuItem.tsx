@@ -2,7 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { Pressable } from 'react-native';
 import type { AccessibilityState, ViewStyle } from 'react-native';
-import { MaterialIcons } from '../Icon';
+import { Icon } from '../Icon';
 import { AppText } from '../AppText';
 import { useMenuContext } from './MenuContext';
 import type { AnchorRect, IconName, WebFocusable } from './types';
@@ -196,7 +196,7 @@ export function MenuItem({
             importantForAccessibility="no-hide-descendants"
             style={{ width: iconSize.lg, alignItems: 'center', flexShrink: 0 }}
           >
-            <MaterialIcons name={icon} size={iconSize.lg} color={glyph} />
+            <Icon name={icon} size={iconSize.lg} color={glyph} />
           </View>
         )}
 
@@ -223,9 +223,9 @@ export function MenuItem({
 
         {trailing ??
           (selected ? (
-            <MaterialIcons name="check" size={iconSize.lg} color={colors.primary} />
+            <Icon name="check" size={iconSize.lg} color={colors.primary} weight="fill" />
           ) : hasSubmenu ? (
-            <MaterialIcons name="chevron-right" size={iconSize.md} color={colors.outline} />
+            <Icon name="caret-right" size={iconSize.md} color={colors.outline} />
           ) : null        )}
       </HapticPressable>
     </View>

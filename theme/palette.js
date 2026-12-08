@@ -80,12 +80,16 @@ const colors = {
   accentLine: 'rgba(124, 187, 255, 0.34)',
   accentActive: 'rgba(124, 187, 255, 0.14)',
   /**
-   * The icon pack's second tone: the soft accent shape behind a glyph's stroke.
-   * Low enough to stay quiet under text, strong enough to read as a second
-   * colour rather than a grey, one step below `accentLine` so an inactive dock
-   * glyph can take `outlineVariant` and an active one this value.
+   * The icon pack's second tone: Phosphor's duotone back layer.
+   *
+   * Every duotone glyph paints its secondary shape with this value unless its
+   * caller passes a quieter one, so the second tone is one palette decision and
+   * never a literal in a screen. Low enough to stay quiet under text, strong
+   * enough to read as a colour rather than a grey, and one step below
+   * `accentLine` so an inactive dock glyph can take `outlineVariant` while the
+   * selected one takes the fuller accent.
    */
-  iconAccent: 'rgba(124, 187, 255, 0.26)',
+  iconSecondary: 'rgba(124, 187, 255, 0.26)',
 };
 
 /**
@@ -210,7 +214,7 @@ const heights = {
   sheetCompact: 320,
 };
 
-/** Six icon steps. MaterialIcons sizes come from here, never a raw number. */
+/** Six icon steps. Icon sizes come from here, never a raw number. */
 const iconSize = {
   xs: 13,
   sm: 16,

@@ -14,7 +14,7 @@
 import { View } from 'react-native';
 import { useViewportInsets } from '../hooks/useViewportInsets';
 import { AppText } from './AppText';
-import { MaterialIcons } from './Icon';
+import { Icon } from './Icon';
 import { useLearningStore } from '../store/useLearningStore';
 import { colors, iconSize, radii, spacing, tabBar } from '../theme/tokens';
 
@@ -49,16 +49,16 @@ export function StorageNotice() {
    */
   const iconFor = (notice: Notice) =>
     notice.kind === 'engine'
-      ? 'memory'
+      ? 'brain'
       : notice.kind === 'trimmed'
-        ? 'auto-delete'
+        ? 'trash'
         : notice.kind === 'conflict'
-          ? 'sync'
+          ? 'arrows-clockwise'
           : notice.kind === 'repaired'
-            ? 'healing'
+            ? 'wrench'
             : notice.kind === 'quota'
-              ? 'storage'
-              : 'cloud-off';
+              ? 'database'
+              : 'cloud-slash';
 
   return (
     <View
@@ -97,7 +97,7 @@ export function StorageNotice() {
             backgroundColor: colors.surfaceContainerHighest,
           }}
         >
-          <MaterialIcons name={iconFor(notice)} size={iconSize.md} color={colors.warning} />
+          <Icon name={iconFor(notice)} size={iconSize.md} color={colors.warning} />
           <AppText variant="caption" style={{ flex: 1 }}>
             {notice.message}
           </AppText>

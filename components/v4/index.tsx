@@ -14,7 +14,7 @@ import { AppText } from '../AppText';
 import { Button } from '../Button';
 import { IconButton } from '../IconButton';
 import { Screen } from '../Screen';
-import { MaterialIcons } from '../Icon';
+import { Icon } from '../Icon';
 import { PageHeader } from '../v3/PageHeader';
 import { Surface } from '../v3/Surface';
 import { HeaderIcon } from '../v3/HeaderIcon';
@@ -314,7 +314,7 @@ export function Tag({
 }: {
   children: React.ReactNode;
   tone?: 'quiet' | 'accent' | 'success' | 'warning' | 'error';
-  icon?: React.ComponentProps<typeof MaterialIcons>['name'];
+  icon?: React.ComponentProps<typeof Icon>['name'];
 }) {
   const map = {
     quiet: { bg: fills.tile, fg: colors.onSurfaceVariant },
@@ -337,7 +337,7 @@ export function Tag({
         maxWidth: '100%',
       }}
     >
-      {icon ? <MaterialIcons name={icon} size={iconSize.sm} color={map.fg} /> : null}
+      {icon ? <Icon name={icon} size={iconSize.sm} color={map.fg} /> : null}
       <AppText variant="caption" weight="semibold" style={{ color: map.fg, flexShrink: 1 }}>
         {children}
       </AppText>
@@ -413,7 +413,7 @@ export function Row({
   subtitle?: React.ReactNode;
   right?: React.ReactNode;
   onPress?: () => void;
-  icon?: React.ComponentProps<typeof MaterialIcons>['name'];
+  icon?: React.ComponentProps<typeof Icon>['name'];
   rtl?: boolean;
   subtitleLanguage?: string;
 }) {
@@ -439,7 +439,7 @@ export function Row({
             justifyContent: 'center',
           }}
         >
-          <MaterialIcons name={icon} size={iconSize.lg} color={colors.onSurfaceVariant} />
+          <Icon name={icon} size={iconSize.lg} color={colors.onSurfaceVariant} />
         </View>
       ) : null}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
@@ -464,7 +464,7 @@ export function Row({
           subtitle
         )}
       </View>
-      {right ?? <MaterialIcons name="chevron-right" size={iconSize.lg} color={colors.outline} />}
+      {right ?? <Icon name="caret-right" size={iconSize.lg} color={colors.outline} />}
     </View>
   );
   if (!onPress) return body;
@@ -520,7 +520,9 @@ export function WordRow({
       onPress={onPress}
       right={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {saved ? <MaterialIcons name="bookmark" size={iconSize.sm} color={colors.primary} /> : null}
+          {saved ? (
+            <Icon name="bookmark-simple" size={iconSize.sm} color={colors.primary} weight="fill" />
+          ) : null}
           <Tag tone={status === 'Due' ? 'accent' : status === 'Mastered' ? 'success' : 'quiet'}>
             {status}
           </Tag>
@@ -547,11 +549,11 @@ export function SearchEntry({ onPress, label = 'Search English or Persian' }: { 
         opacity: pressed ? 0.75 : 1,
       })}
     >
-      <MaterialIcons name="search" size={iconSize.lg} color={colors.outline} />
+      <Icon name="magnifying-glass" size={iconSize.lg} color={colors.outline} />
       <AppText variant="body" tone="tertiary" style={{ flex: 1 }}>
         {label}
       </AppText>
-      <MaterialIcons name="chevron-right" size={iconSize.md} color={colors.outline} />
+      <Icon name="caret-right" size={iconSize.md} color={colors.outline} />
     </Pressable>
   );
 }
@@ -648,7 +650,7 @@ export function AudioButton({
   return (
     <View style={{ alignItems: 'center', gap: 4, position: 'relative', zIndex: 60 }}>
       <IconButton
-        icon={settings.ttsEnabled ? 'volume-up' : 'volume-off'}
+        icon={settings.ttsEnabled ? 'speaker-high' : 'speaker-slash'}
         size={small ? 'sm' : 'md'}
         accessibilityLabel={settings.ttsEnabled ? label : `${label} — Text-to-Speech is off`}
         disabled={!settings.ttsEnabled}
@@ -695,7 +697,10 @@ export function SavedButton({
 }) {
   return (
     <IconButton
-      icon={saved ? 'bookmark' : 'bookmark-border'}
+      icon="bookmark-simple"
+      // Fill is the one state weight in the pack: a saved word reads solid, an
+      // unsaved one outline. The accessible name carries the meaning either way.
+      iconWeight={saved ? 'fill' : 'regular'}
       size="md"
       accessibilityLabel={saved ? 'Remove from saved' : 'Save word'}
       onPress={onPress}
@@ -717,7 +722,7 @@ export function EmptyPanel({
    * says it in words. It is decoration: the title is the label, so an empty
    * state never depends on a picture to be understood.
    */
-  icon?: React.ComponentProps<typeof MaterialIcons>['name'];
+  icon?: React.ComponentProps<typeof Icon>['name'];
 }) {
   return (
     <Pane tone="inset" style={{ alignItems: 'center', gap: 8, paddingVertical: 28 }}>
@@ -736,7 +741,7 @@ export function EmptyPanel({
             marginBottom: 2,
           }}
         >
-          <MaterialIcons name={icon} size={iconSize.lg} color={colors.outline} />
+          <Icon name={icon} size={iconSize.lg} color={colors.outline} />
         </View>
       ) : null}
       <AppText variant="body" weight="semibold" align="center">
@@ -785,7 +790,7 @@ export function useWide() {
   return wide;
 }
 
-export { AppText, HeaderIcon, Button, MaterialIcons, colors, fills, radii, spacing, iconSize };
+export { AppText, HeaderIcon, Button, Icon, colors, fills, radii, spacing, iconSize };
 export type { LevelCode };
 
 const styles = StyleSheet.create({
