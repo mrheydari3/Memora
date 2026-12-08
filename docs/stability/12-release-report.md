@@ -6,7 +6,7 @@ layout was redesigned; no stored schedule, review row or schema field changed.
 
 ## What changed
 
-### Defects closed (19 from the registry, plus one found by the gates)
+### Defects closed (19 from the registry, plus two found by the gates)
 
 | ID | Severity | What changed |
 | --- | --- | --- |
@@ -30,6 +30,7 @@ layout was redesigned; no stored schedule, review row or schema field changed.
 | STAB-036 | P3 | A record forced back to New drops its FSRS-7 fields |
 | STAB-038 | P3 | The preview cleanup publishes a readiness marker; the spec waits on it |
 | STAB-040 | P3 | **Pre-existing, found by the gates:** a synthetic touch tap on a settings switch is occasionally dropped (2/8 on `a82aa8f`); the spec presses with `click` (10/10) |
+| STAB-041 | P3 | **Found by the export gate:** one run reloaded the settings page before the queued write landed and read the pre-tap document (never alone: 6/6); the spec now waits for the stored value before reloading |
 
 ### Defects found while running the gates
 
@@ -55,14 +56,14 @@ tests, and `scripts/stage-c-perf.mjs`.
 | Gate | Result |
 | --- | --- |
 | `tsc --noEmit` | pass, no output |
-| unit (`npm test`) | 638 pass, 0 fail (+3 worker-build) |
+| unit (`npm test`) | 644 pass, 0 fail (+3 worker-build) |
 | engine integrity | 169 pass, 0 fail |
 | storage and concurrency | 130 pass, 0 fail |
 | surfaces | 11 pass (24 routes) |
 | fixtures | 13 pass |
-| design tokens | clean, 71 files |
+| design tokens | clean, 72 files |
 | production build | pass |
-| boot / offline | 34 pass, 0 fail |
+| boot / offline | 37 pass, 0 fail |
 | e2e — dev server | 237 pass, 0 fail |
 | e2e — production export (CI selection) | 221 pass, 0 fail, 10 skipped |
 | cross-browser audit (Chromium + WebKit, 24 routes at 320 and 1440) | **pass, both engines**: 48 route-widths each, 0 axe nodes, 0 targets under 44 px, no horizontal overflow, 0 focus misses, 0 console errors, text zoom grows |

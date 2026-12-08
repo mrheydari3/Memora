@@ -32,8 +32,10 @@ type PageHeaderProps = {
  *
  * On a tab page it carries the brand (the mark and "Memora" are the h1); on a
  * stack page it carries the 44px back control and the route name as the h1.
- * `FloatingHeader` owns the top-edge crop, rounding and blur; the content still lands
- * on the page's 760px column, so the app bar and the body share one left edge.
+ * `FloatingHeader` owns the top-edge crop, the rounding and the dock's wash;
+ * `Screen` lays the dock's refraction under the bar (`HeaderGlass`), so the page
+ * is frosted where it passes beneath the chrome. The content still lands on the
+ * page's 760px column, so the app bar and the body share one left edge.
  *
  * At 200% text on a 320px phone, a leading control and two trailing actions can
  * leave less than one word of title width. The title moves below that control

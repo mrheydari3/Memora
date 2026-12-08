@@ -5,14 +5,14 @@
 | Gate | Command | Tests | What it proves |
 | --- | --- | ---: | --- |
 | typecheck | `npx tsc --noEmit` | — | the whole tree, including specs, compiles |
-| unit | `npm test` | 638 + 3 | engines, storage, interaction, data, UI copy, build stamping |
+| unit | `npm test` | 644 + 3 | engines, storage, interaction, data, UI copy, build stamping |
 | engine integrity | `npm run test:engine` | 169 | FSRS-7 on every path that touches a schedule |
 | memory engine | `npm run test:memory` | see below | the live engine over stored histories |
 | storage | `npm run test:storage` | 130 | schema, migration, chunking, recovery, two-tab merge |
 | surfaces | `npm run test:surfaces` | 11 | every route in the census renders the shell it declares |
 | fixtures | `npm run test:fixtures` | 13 | the seeded libraries stay valid and deterministic |
-| design files | `npm run check:design` | 71 files | no stray hex, no second palette, tokens only |
-| boot / offline | `npm run test:boot` | 34 | the production export with the network cut |
+| design files | `npm run check:design` | 72 files | no stray hex, no second palette, tokens only |
+| boot / offline | `npm run test:boot` | 37 | the production export with the network cut |
 | e2e (export) | `BASE_URL=… npx playwright test` (CI selection) | 221 passed, 10 skipped | the whole app against the built export |
 | e2e (dev) | `npm run test:e2e` | same specs | the same app against Metro |
 | cross-browser | `npx playwright test -c playwright.cross-browser.config.ts` | Chromium + WebKit | the same contracts in two engines |

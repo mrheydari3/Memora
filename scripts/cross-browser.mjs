@@ -137,6 +137,45 @@ for (const engineName of engines) {
             colorScheme: getComputedStyle(document.documentElement).colorScheme,
             schemeSupported: CSS.supports('color-scheme', 'dark'),
             focusVisibleSupported: CSS.supports('selector(:focus-visible)'),
+            // The header's frosted band, measured against the dock's own
+            // material on the same page: same filter, same box, no pointer, and
+            // the bar's curve. A route without a bar is not applicable; a route
+            // with a bar and no band is a failure.
+            headerGlass: (() => {
+              const bar = document.querySelector('[data-testid="page-header-bar"]');
+              const glass = document.querySelector('[data-testid="page-header-glass"]');
+              const dock = document.querySelector('[role="tablist"]');
+              const filterOf = (root) => {
+                if (!root) return null;
+                for (const element of root.querySelectorAll('*')) {
+                  const style = getComputedStyle(element);
+                  if (style.backdropFilter && style.backdropFilter !== 'none') {
+                    return style.backdropFilter;
+                  }
+                }
+                return null;
+              };
+              if (!bar) return { applicable: false };
+              if (!glass) return { applicable: true, present: false };
+              const barBox = bar.getBoundingClientRect();
+              const glassBox = glass.getBoundingClientRect();
+              const style = getComputedStyle(glass);
+              const filter = filterOf(glass);
+              const dockFilter = filterOf(dock);
+              return {
+                applicable: true,
+                present: true,
+                filter,
+                dockFilter,
+                matchesDock: dockFilter ? filter === dockFilter : null,
+                aligned:
+                  Math.abs(barBox.width - glassBox.width) <= 1 &&
+                  Math.abs(barBox.height - glassBox.height) <= 1 &&
+                  Math.abs(barBox.top - glassBox.top) <= 1,
+                radius: parseFloat(style.borderBottomLeftRadius),
+                pointerEvents: style.pointerEvents,
+              };
+            })(),
           };
         });
 
@@ -183,6 +222,26 @@ for (const engineName of engines) {
         if (entry.focus.some((f) => f && !f.ring)) engineResult.failures.push(`${label}: focus without ring`);
         const errors = consoleErrors.length + pageErrors.length;
         if (errors) engineResult.failures.push(`${label}: ${errors} console/page errors`);
+        const glass = entry.headerGlass;
+        if (glass?.applicable && !glass.present) {
+          engineResult.failures.push(`${label}: the app bar has no frosted band`);
+        } else if (glass?.present) {
+          if (!/blur\(/.test(glass.filter ?? '')) {
+            engineResult.failures.push(`${label}: the header band has no backdrop filter`);
+          }
+          if (glass.matchesDock === false) {
+            engineResult.failures.push(`${label}: the header blur differs from the dock's`);
+          }
+          if (!glass.aligned) {
+            engineResult.failures.push(`${label}: the header band is not the bar's box`);
+          }
+          if (glass.radius !== 20) {
+            engineResult.failures.push(`${label}: the header band lost the bar's 20px curve`);
+          }
+          if (glass.pointerEvents !== 'none') {
+            engineResult.failures.push(`${label}: the header band can take a pointer`);
+          }
+        }
       } catch (error) {
         engineResult.failures.push(`${label}: ${String(error).slice(0, 200)}`);
       }
