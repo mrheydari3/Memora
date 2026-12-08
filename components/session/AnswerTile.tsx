@@ -11,6 +11,11 @@
  *
  * The badge is always the same 24×24 box, so a check or an error mark replaces
  * the number without nudging the answer text.
+ *
+ * The verdict word lives in that leading status slot, not centred under the
+ * answer: it starts at the badge's trailing edge, in the line the tile already
+ * reserves, left-aligned. The copy under the meaning is gone, and because the
+ * line was reserved before the answer there is still nothing to move.
  */
 import { View } from 'react-native';
 import { AppText } from '../AppText';
@@ -113,18 +118,27 @@ export function AnswerTile({
           {/* Reserved on every frame: the same line box whether or not a
               verdict exists. The placeholder is a non-breaking space at zero
               opacity, so it lays out exactly like the verdict and is never
-              announced. */}
+              announced.
+
+              The line is pulled back to the badge's trailing edge
+              (`-spacing.gutter` is the badge/text gap), so the verdict reads as
+              the leading status slot's own label instead of a second line under
+              the meaning. The pull-back is horizontal only: the line keeps its
+              reserved height and the row cannot grow. */}
           <View
+            testID="choice-status-line"
             style={{
               minHeight: typography.caption.lineHeight,
               justifyContent: 'center',
+              marginLeft: -spacing.gutter,
             }}
           >
             {outcome ? (
               <AppText
+                testID="choice-verdict"
                 variant="caption"
                 weight="semibold"
-                align="center"
+                align="left"
                 tone={state === 'correct' ? 'success' : 'warning'}
                 accessibilityRole="alert"
               >
