@@ -27,9 +27,19 @@ import {
 } from './session';
 import { emptyMemory } from './memory';
 import { auditLedger, overview } from './stats';
+import { bootEngine } from '../memory-engin/bootstrap';
+import { installSchedulingEngine } from '../memory-engin/live';
 import type { ActiveSession, AppState, Memory, ReviewEvent, Step } from './types';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
+
+// Same reason as session.test.ts: a new library schedules on FSRS-7, and the
+// boundary tests are about validation, not about a missing engine.
+test.before(async () => {
+  const boot = await bootEngine();
+  assert.ok(boot.ok, 'the shipped scheduler boots for the boundary tests');
+  installSchedulingEngine(boot.ok ? boot.engine : null);
+});
 const WORD = ALL_WORDS[0];
 const OTHER = ALL_WORDS[1];
 const THIRD = ALL_WORDS[2];
@@ -151,7 +161,7 @@ test('D-2.1 a matching round cannot credit a word outside the round', () => {
   };
   const state = baseState({ session: sessionOf('lesson', [step]) });
 
-  const after = submitMatchRound(state, [{ wordId: FOURTH.id, correct: true }], NOW);
+  const after = submitMatchRound(state, [{ side: 'en', pairId: FOURTH.id }], NOW);
 
   assert.equal(after, state, 'a foreign id must leave the round untouched');
   assert.equal(after.session?.done, 0, 'no completion credit');
@@ -170,7 +180,7 @@ test('D-2.1 a partial matching round cannot complete the step', () => {
   };
   const state = baseState({ session: sessionOf('lesson', [step]) });
 
-  const after = submitMatchRound(state, [{ wordId: WORD.id, correct: true }], NOW);
+  const after = submitMatchRound(state, [{ side: 'en', pairId: WORD.id }], NOW);
 
   assert.equal(after, state, 'three pairs require three results');
 });
@@ -187,12 +197,14 @@ test('D-2.1 a duplicated pair in one round is counted once', () => {
   };
   const state = baseState({ session: sessionOf('lesson', [step]) });
 
+  // Two joins complete only one pair, and the repeated id is inert.
   const after = submitMatchRound(
     state,
     [
-      { wordId: WORD.id, correct: true },
-      { wordId: OTHER.id, correct: true },
-      { wordId: OTHER.id, correct: true },
+      { side: 'en', pairId: WORD.id },
+      { side: 'fa', pairId: WORD.id },
+      { side: 'en', pairId: OTHER.id },
+      { side: 'fa', pairId: OTHER.id },
     ],
     NOW
   );
@@ -212,11 +224,17 @@ test('D-2.1 a complete round credits the pairs that were matched', () => {
   // A second step keeps the session open, so the credit is observable.
   const state = baseState({ session: sessionOf('lesson', [step, { kind: 'intro', wordId: THIRD.id }]) });
 
+  // Both pairs are joined to their own partner. The round used to be described
+  // by a per-word `correct` flag, which the engine trusted; correctness now
+  // comes from the joins, so a two-pair round can only be all right or all
+  // wrong — one wrong join confuses two words. The mixed case is the next test.
   const after = submitMatchRound(
     state,
     [
-      { wordId: WORD.id, correct: true },
-      { wordId: OTHER.id, correct: false },
+      { side: 'en', pairId: WORD.id },
+      { side: 'fa', pairId: WORD.id },
+      { side: 'en', pairId: OTHER.id },
+      { side: 'fa', pairId: OTHER.id },
     ],
     NOW
   );
@@ -225,8 +243,39 @@ test('D-2.1 a complete round credits the pairs that were matched', () => {
   assert.equal(after.reviews.length, 2, 'one ledger row per pair');
   // One matched pair, one advance of each per-word counter (D-2.8).
   assert.equal(after.memory[WORD.id]?.correct, 1);
-  assert.equal(after.memory[OTHER.id]?.wrong, 1);
+  assert.equal(after.memory[OTHER.id]?.correct, 1);
   assert.equal(after.memory[WORD.id]?.exposures, 1);
+});
+
+test('D-2.1 a wrong join is a miss for both words it joined', () => {
+  const step: Step = {
+    kind: 'match',
+    wordId: WORD.id,
+    pairs: [
+      { id: WORD.id, en: WORD.en, fa: WORD.fa },
+      { id: OTHER.id, en: OTHER.en, fa: OTHER.fa },
+    ],
+  };
+  const state = baseState({ session: sessionOf('lesson', [step, { kind: 'intro', wordId: THIRD.id }]) });
+
+  // OTHER's English is joined to WORD's Persian, then both are joined properly.
+  const after = submitMatchRound(
+    state,
+    [
+      { side: 'en', pairId: OTHER.id },
+      { side: 'fa', pairId: WORD.id },
+      { side: 'en', pairId: WORD.id },
+      { side: 'fa', pairId: WORD.id },
+      { side: 'en', pairId: OTHER.id },
+      { side: 'fa', pairId: OTHER.id },
+    ],
+    NOW
+  );
+
+  assert.equal(after.session?.done, 2, 'both pairs still count once');
+  assert.equal(after.memory[WORD.id]?.wrong, 1, 'the confused word is a miss');
+  assert.equal(after.memory[OTHER.id]?.wrong, 1, 'both sides of the join are');
+  assert.equal(after.memory[WORD.id]?.correct, 0);
 });
 
 test('D-2.5 an unknown word in a restored session does not discard the session', () => {

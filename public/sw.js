@@ -471,6 +471,13 @@ async function handleRequest(request, event) {
     } catch (error) {
       console.warn('Memora cache write failed:', error);
     }
+    if (!response.ok) {
+      // A deployment that dropped a hashed asset, or a transient 5xx, must not
+      // beat bytes this tab already holds: a cached copy keeps an open tab on a
+      // coherent shell until its next navigation (STAB-021).
+      const held = await caches.match(request);
+      if (held) return held;
+    }
     return response;
   }
 

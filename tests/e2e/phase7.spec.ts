@@ -27,9 +27,14 @@ test('a development preview removes a stale worker and never registers one', asy
   await waitForLaunch(page);
   await expect(page.getByText('Only online in this preview', { exact: true })).toBeVisible();
 
-  // The preview unregisters owned workers after hydration, asynchronously. Ten
-  // seconds was enough alone but not with four workers competing for one Metro
-  // server; the unicorn is a slower first paint, not a live registration.
+  // The preview unregisters owned workers after hydration, asynchronously. Wait
+  // for the app to say the cleanup finished rather than for a guessed duration:
+  // under four workers the work itself arrived late (STAB-038).
+  await page.waitForFunction(
+    () => document.documentElement.dataset.memoraOffline === 'cleaned',
+    undefined,
+    { timeout: 45_000 }
+  );
   await expect
     .poll(
       () =>

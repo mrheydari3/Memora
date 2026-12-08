@@ -26,6 +26,8 @@ import {
 } from '../../services/engines/session';
 import { appendLedger, auditEventLedger, ledgerHead, undoLedger } from '../../services/engines/ledger';
 import { emptyMemory } from '../../services/engines/memory';
+import { bootEngine } from '../../services/memory-engin/bootstrap';
+import { installSchedulingEngine } from '../../services/memory-engin/live';
 import { mergeLearningStates } from '../../services/storage/merge';
 import {
   hydrateLearningState,
@@ -38,6 +40,15 @@ import type { ActiveSession, AppState, Step } from '../../services/engines/types
 import { buildFixture, emptyState, FixtureStorage, type FixtureId } from './fixtures';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
+
+// These scenarios start from a new library, which schedules on FSRS-7. Without
+// an installed engine the answer is kept but not scheduled (STAB-015), so the
+// ledger would have no review row to mirror.
+test.before(async () => {
+  const boot = await bootEngine();
+  assert.ok(boot.ok, 'the shipped scheduler boots for the ledger tests');
+  installSchedulingEngine(boot.ok ? boot.engine : null);
+});
 const WORD = ALL_WORDS[0];
 const OTHER = ALL_WORDS[1];
 
@@ -193,11 +204,17 @@ test('a matching round writes one row per pair, not one per round', () => {
     ],
   };
   const state = baseState({ session: sessionOf('lesson', [match]) });
+  // OTHER's English is joined to WORD's Persian first, so the miss exists before
+  // either pair is matched; both pairs are then joined properly.
   const result = attemptMatch(
     state,
     [
-      { wordId: WORD.id, correct: true },
-      { wordId: OTHER.id, correct: false },
+      { side: 'en', pairId: OTHER.id },
+      { side: 'fa', pairId: WORD.id },
+      { side: 'en', pairId: WORD.id },
+      { side: 'fa', pairId: WORD.id },
+      { side: 'en', pairId: OTHER.id },
+      { side: 'fa', pairId: OTHER.id },
     ],
     NOW
   );

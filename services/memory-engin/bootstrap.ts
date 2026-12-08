@@ -168,7 +168,22 @@ async function runBoot(policy: ResolvedPolicy, options: SchedulerBootOptions): P
           initMs: Date.now() - started,
           attempts: attempt,
           reschedule: (input: { readonly history: readonly { readonly rating: number; readonly reviewTime: Date }[] }) => {
-            const first = input.history[0]?.reviewTime ?? new Date(0);
+            // No history is the empty case, and `Reschedule` throws on it. Every
+            // caller pre-checks today, which is not a contract a future caller
+            // should have to know (STAB-035): return a New card, without asking
+            // the scheduler to parse an empty history.
+            if (input.history.length === 0) {
+              return {
+                state: 0,
+                stability: 0,
+                stabilityFast: 0,
+                difficulty: 0,
+                scheduledDays: 0,
+                learningStep: 0,
+                dueAt: input.history[0]?.reviewTime ?? new Date(0),
+              };
+            }
+            const first = input.history[0].reviewTime;
             const initialCard = { ...scheduler.newCard({ now: first }), cardId: 'migration' };
             const result = rescheduler.reschedule({
               history: input.history.map((row: { rating: number; reviewTime: Date }) => ({

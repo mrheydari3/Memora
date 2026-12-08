@@ -85,13 +85,18 @@ export function RatingButtons({
             <AppText variant="caption" tone="tertiary" numberOfLines={1}>
               {preview?.label ?? ''}
             </AppText>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            {/* At 320px four chips leave about 60px each: the icon and label
+                have to wrap rather than run past the edge, which the three-width
+                sweep reports as clipped text. */}
+            <View
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap', justifyContent: 'center' }}
+            >
               <Icon
                 name={RATING_ICONS[value]}
                 size={iconSize.sm}
                 color={colors.onSurfaceVariant}
               />
-              <AppText variant="bodySm" weight="semibold">
+              <AppText variant="bodySm" weight="semibold" style={{ flexShrink: 1, textAlign: 'center' }}>
                 {RATING_LABELS[value]}
               </AppText>
             </View>

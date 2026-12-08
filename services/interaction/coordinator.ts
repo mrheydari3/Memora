@@ -100,6 +100,8 @@ export type Coordinator = {
   settle: (event: InteractionEvent) => void;
   /** Test/debug: the bounded dedupe size. */
   dedupeSize: () => number;
+  /** Test/debug: how many accepted events are still open (bounded). */
+  openSize: () => number;
   reset: () => void;
 };
 
@@ -124,6 +126,15 @@ function refusedEvent(
 }
 
 const SUPPRESSED_REPORT: ChannelReport = { status: 'suppressed', reason: null, owner: null };
+
+/**
+ * The ceiling on accepted-but-unsettled events.
+ *
+ * Nothing in production calls `commit`/`cancel`/`fail`/`settle`, so a map that
+ * only those calls cleared grew by one entry per press for the life of the tab
+ * (STAB-018). The oldest entry is dropped once this many are open.
+ */
+const OPEN_MAX = 64;
 
 function refusedResult(event: InteractionEvent, rejected: DeliveryResult['rejected']): DeliveryResult {
   return {
@@ -201,10 +212,15 @@ export function createCoordinator({
     // is exempt: it emits no cue, so recording it would silence the acceptance
     // that follows a few milliseconds later — the exact opposite of one cue per
     // accepted interaction.
+    // Only a delivery that actually reaches a channel may arm the cooldown. The
+    // old order recorded the key before policy ran, so a press whose cue was
+    // suppressed by a preference still silenced the next real press (STAB-017).
     let duplicate = false;
+    let dedupeKey: string | null = null;
     if ((input.dedupe ?? true) && preset.cooldown > 0 && phase !== 'pressed') {
       const key = keyFor(input.intent, input.target);
-      if (!isLegalKey(key) || !dedupe.shouldDispatch(key, preset.cooldown)) duplicate = true;
+      if (!isLegalKey(key) || !dedupe.isFresh(key, preset.cooldown)) duplicate = true;
+      else dedupeKey = key;
     }
 
     // A press that is still down has earned nothing yet — not a tick and not a
@@ -235,6 +251,12 @@ export function createCoordinator({
       channels.colour = { status: colourDelivery.status, reason: colourDelivery.reason, owner: null };
     }
 
+    const cueReached =
+      channels.haptic.status === 'dispatched' ||
+      channels.haptic.status === 'system-managed' ||
+      channels.colour.status === 'dispatched';
+    if (dedupeKey && cueReached) dedupe.record(dedupeKey);
+
     diagnostics.open({
       id,
       intent: input.intent,
@@ -249,7 +271,9 @@ export function createCoordinator({
     diagnostics.report(id, channels);
 
     const incremented = {
-      accepted: duplicate ? 0 : 1,
+      // A still-down press is not an accepted interaction (STAB-019): the
+      // acceptance is the release, and counting both made one tap report two.
+      accepted: duplicate || phase === 'pressed' ? 0 : 1,
       duplicates: duplicate ? 1 : 0,
       hapticsDispatched: channels.haptic.status === 'dispatched' ? 1 : 0,
       hapticsSystemManaged: channels.haptic.status === 'system-managed' ? 1 : 0,
@@ -259,7 +283,14 @@ export function createCoordinator({
     // Counters are deltas; the diagnostics store accumulates the totals.
     diagnostics.count(incremented);
 
-    if (!duplicate) open.set(id, event);
+    if (!duplicate) {
+      open.set(id, event);
+      while (open.size > OPEN_MAX) {
+        const oldest = open.keys().next();
+        if (oldest.done) break;
+        open.delete(oldest.value);
+      }
+    }
 
     return { event, decisions, channels, duplicate, rejected: null };
   };
@@ -295,6 +326,7 @@ export function createCoordinator({
     settle: (event) => transition(event, 'settled'),
 
     dedupeSize: () => dedupe.size(),
+    openSize: () => open.size,
     reset: () => {
       dedupe.reset();
       open.clear();

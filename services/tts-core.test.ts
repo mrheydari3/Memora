@@ -174,3 +174,117 @@ test('a warmed catalogue starts the first request in the caller\'s turn', async 
   const result = await pending;
   assert.equal(result.ok, true);
 });
+
+// ---- Stage C: the utterance queue -----------------------------------------
+//
+// The adapter above resolves every utterance inside `speak`, which cannot show
+// what happens between two utterances. These use one that stays open until the
+// test finishes it, the way a real engine does.
+
+const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+function openAdapter(voices: TtsVoice[]) {
+  const spoken: string[] = [];
+  let stops = 0;
+  let pending: { text: string; done: () => void; stopped: () => void } | null = null;
+
+  const adapter: TtsAdapter = {
+    getVoices: async () => voices,
+    stop: () => {
+      stops += 1;
+      const current = pending;
+      pending = null;
+      current?.stopped();
+    },
+    speak: (text, options) => {
+      spoken.push(text);
+      pending = { text, done: options.onDone, stopped: options.onStopped };
+    },
+  };
+
+  return {
+    adapter,
+    spoken,
+    get stops() {
+      return stops;
+    },
+    finish() {
+      const current = pending;
+      pending = null;
+      current?.done();
+    },
+    get current() {
+      return pending?.text ?? null;
+    },
+  };
+}
+
+test('a second request cancels the first so two utterances never overlap', async () => {
+  const fake = openAdapter([EN]);
+  const controller = createTtsController({ adapter: fake.adapter, getSettings: () => ({ ttsEnabled: true }) });
+
+  const first = controller.speak({ text: 'first', language: 'en-US' });
+  await tick();
+  const second = controller.speak({ text: 'second', language: 'en-US' });
+  await tick();
+
+  // Only the newest utterance is live, and the old one resolved as cancelled.
+  assert.equal(fake.current, 'second');
+  const firstResult = await first;
+  assert.equal(firstResult.ok, false);
+  assert.equal(firstResult.ok ? 'ok' : firstResult.reason, 'cancelled');
+
+  fake.finish();
+  const secondResult = await second;
+  assert.equal(secondResult.ok, true);
+  assert.deepEqual(fake.spoken, ['first', 'second']);
+});
+
+test('stopping for a route change cancels the utterance that is speaking', async () => {
+  const fake = openAdapter([EN]);
+  const controller = createTtsController({ adapter: fake.adapter, getSettings: () => ({ ttsEnabled: true }) });
+
+  const speaking = controller.speak({ text: 'card', language: 'en-US' });
+  await tick();
+  await controller.stop();
+
+  const result = await speaking;
+  assert.equal(result.ok, false);
+  assert.equal(result.ok ? 'ok' : result.reason, 'cancelled');
+  assert.equal(fake.current, null, 'nothing is left to overlap the next screen');
+});
+
+test('speech recovers after the app was away and stopped the engine', async () => {
+  const fake = openAdapter([EN]);
+  const controller = createTtsController({ adapter: fake.adapter, getSettings: () => ({ ttsEnabled: true }) });
+
+  // A backgrounded tab has its utterance stopped by the system, not by us; the
+  // next tap must speak again rather than staying wedged on a dead generation.
+  const backgrounded = controller.speak({ text: 'before', language: 'en-US' });
+  await tick();
+  fake.adapter.stop();
+  await backgrounded;
+
+  const after = controller.speak({ text: 'after', language: 'en-US' });
+  await tick();
+  fake.finish();
+  const result = await after;
+  assert.equal(result.ok, true, 'the controller is not stuck after the interruption');
+  assert.deepEqual(fake.spoken, ['before', 'after']);
+});
+
+test('a card stops once for the queue and never between its two halves', async () => {
+  const fake = openAdapter([EN, FA]);
+  const controller = createTtsController({ adapter: fake.adapter, getSettings: () => ({ ttsEnabled: true }) });
+
+  const card = controller.speakCard({ text: 'word', language: 'en-US' }, { text: 'واژه', language: 'fa-IR' }, true);
+  await tick();
+  assert.equal(fake.current, 'word');
+  fake.finish();
+  await tick();
+  assert.equal(fake.current, 'واژه');
+  assert.equal(fake.stops, 1, 'one stop for the card, not one per half');
+  fake.finish();
+  const result = await card;
+  assert.equal(result.ok, true);
+});

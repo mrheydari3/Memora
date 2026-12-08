@@ -9,6 +9,7 @@ import {
   expectedAnswer,
   sessionProgress,
   stepWord,
+  type MatchTap,
 } from '../services/engines/session';
 import { previewsFor } from '../services/memory-engin/live';
 import { formatDueIn } from '../services/engines/memory';
@@ -234,9 +235,13 @@ export default function SessionScreen() {
     answerText(typed);
   };
 
+  // The handler reads the current step, so it is assigned to a ref every render
+  // and the listener is attached once. The old dependency-less effect removed
+  // and re-added a window listener on every render of the answer path (STAB-030).
+  const onKeyRef = useRef<(event: KeyboardEvent) => void>(() => {});
+
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const onKey = (event: KeyboardEvent) => {
+    onKeyRef.current = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const typing = target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA';
       // A focused typing field owns Enter; it advances through its own
@@ -260,9 +265,14 @@ export default function SessionScreen() {
         else advance();
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
   });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const listener = (event: KeyboardEvent) => onKeyRef.current(event);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
 
   if (!loaded) return <SessionSkeleton />;
 
@@ -413,7 +423,7 @@ export default function SessionScreen() {
       contentMaxWidth={760}
       header={header}
       footer={footer}
-      edges={['top', 'bottom', 'left', 'right']}
+      edges={['top', 'left', 'right']}
     >
       <View
         style={{
@@ -500,7 +510,7 @@ function StepView({
   onSubmitText: () => void;
   onContinue: () => void;
   memory?: Memory;
-  onMatch: (results: { wordId: string; correct: boolean }[]) => void;
+  onMatch: (taps: MatchTap[]) => void;
 }) {
   // The failure is drawn below the action row instead of floating over the
   // word: automatic playback fails often enough that obscuring the card would
@@ -834,13 +844,15 @@ function MatchStep({
 }: {
   step: Extract<NonNullable<ReturnType<typeof currentStep>>, { kind: 'match' }>;
   disabled: boolean;
-  onSubmit: (results: { wordId: string; correct: boolean }[]) => void;
+  onSubmit: (taps: MatchTap[]) => void;
 }) {
   const [selectedEn, setSelectedEn] = useState<string | null>(null);
   const [selectedFa, setSelectedFa] = useState<string | null>(null);
   const [matched, setMatched] = useState<string[]>([]);
   const [wrong, setWrong] = useState<string[]>([]);
-  const [missed, setMissed] = useState<string[]>([]);
+  // Every join the learner made, in order. The engine replays these; the screen
+  // no longer tells it which pairs were "correct" (STAB-020).
+  const taps = useRef<MatchTap[]>([]);
   const wrongTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearWrongTimer = () => {
@@ -856,7 +868,7 @@ function MatchStep({
     setSelectedFa(null);
     setMatched([]);
     setWrong([]);
-    setMissed([]);
+    taps.current = [];
     return clearWrongTimer;
   }, [step]);
 
@@ -865,6 +877,13 @@ function MatchStep({
 
   const pick = (side: 'en' | 'fa', id: string) => {
     if (disabled || matched.includes(id)) return;
+    // A new tap supersedes the error state: the flash is cosmetic, and letting
+    // its timer run while the learner keeps going meant the previous wrong side
+    // was still selected, so the next tap joined the new word to the stale one
+    // and the round could never complete (STAB-020 follow-up).
+    clearWrongTimer();
+    setWrong([]);
+    taps.current.push({ side, pairId: id });
     const nextEn = side === 'en' ? id : selectedEn;
     const nextFa = side === 'fa' ? id : selectedFa;
     if (side === 'en') setSelectedEn(id);
@@ -877,19 +896,17 @@ function MatchStep({
         setSelectedFa(null);
         if (nextMatched.length === step.pairs.length) {
           clearWrongTimer();
-          onSubmit(
-            step.pairs.map((pair) => ({ wordId: pair.id, correct: !missed.includes(pair.id) }))
-          );
+          onSubmit([...taps.current]);
         }
       } else {
-        clearWrongTimer();
+        // Clear both sides at once, so the next tap starts a fresh pair and the
+        // 520 ms timer only owns the red flash.
         setWrong([nextEn, nextFa]);
-        setMissed((current) => [...new Set([...current, nextEn, nextFa])]);
+        setSelectedEn(null);
+        setSelectedFa(null);
         wrongTimer.current = setTimeout(() => {
           wrongTimer.current = null;
           setWrong([]);
-          setSelectedEn(null);
-          setSelectedFa(null);
         }, 520);
       }
     }
@@ -956,7 +973,7 @@ function SessionSkeleton() {
       fill
       gutter
       contentMaxWidth={760}
-      edges={['top', 'bottom', 'left', 'right']}
+      edges={['top', 'left', 'right']}
       header={
         <PageHeader
           title="Session"

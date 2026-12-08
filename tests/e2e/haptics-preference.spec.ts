@@ -39,6 +39,25 @@ async function seedSettings(page: Page, settings: Record<string, unknown>) {
 
 const switchOn = (page: Page) => page.getByRole('switch', { name: 'Haptic feedback' });
 
+/**
+ * Wait until the queued settings write has landed in storage.
+ *
+ * The switch paints its new position from the optimistic store, and the write
+ * itself is queued behind a serial queue. On a loaded CI machine the reload
+ * below can therefore run while the write is still in flight and read the old
+ * document — measured once in the full export suite, never rerunning the file
+ * alone. Waiting for the stored value makes the reload assert durability rather
+ * than a timing window, so the test still fails if the write never happens.
+ */
+async function expectStored(page: Page, needle: string) {
+  await expect
+    .poll(async () => page.evaluate(() => localStorage.getItem('memory:settings')), {
+      timeout: 5000,
+      message: 'the queued settings write landed',
+    })
+    .toContain(needle);
+}
+
 test('a stored "off" preference can be turned on, and it stays on', async ({ page }) => {
   await seedSettings(page, { hapticsEnabled: false });
   await seedV4(page);
@@ -54,8 +73,12 @@ test('a stored "off" preference can be turned on, and it stays on', async ({ pag
   ).toBeVisible();
 
   await expect(haptics).not.toBeChecked();
-  await haptics.tap();
+  // A tap, not a touch tap: these projects are desktop Chromium, and a
+  // synthetic touch can be dropped while the settings pane's entrance transform
+  // is still settling — a pre-existing flake measured at 2/8 on `a82aa8f`.
+  await haptics.click();
   await expect(haptics).toBeChecked();
+  await expectStored(page, '"hapticsEnabled":true');
 
   await page.reload();
   await waitForLaunch(page);
@@ -78,8 +101,12 @@ test('the default-on preference turns off, and the off state persists', async ({
   await expect(haptics).toBeEnabled();
   await expect(haptics).toBeChecked();
 
-  await haptics.tap();
+  // A tap, not a touch tap: these projects are desktop Chromium, and a
+  // synthetic touch can be dropped while the settings pane's entrance transform
+  // is still settling — a pre-existing flake measured at 2/8 on `a82aa8f`.
+  await haptics.click();
   await expect(haptics).not.toBeChecked();
+  await expectStored(page, '"hapticsEnabled":false');
 
   await page.reload();
   await waitForLaunch(page);

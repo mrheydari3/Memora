@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { useToday } from '../../hooks/useToday';
 import { pushOnce } from '../../services/navigation';
+import { useSettingsStore } from '../../store/useSettingsStore';
 import { SessionConflict, type SessionConflictAction } from '../../components/SessionConflict';
 import { LEVELS } from '../../services/engines/curriculum';
 import { PRACTICE_LABELS } from '../../services/engines/exercises';
@@ -76,6 +77,7 @@ export default function PracticeScreen() {
   const load = useLearningStore((store) => store.load);
   const startPractice = useLearningStore((store) => store.startPractice);
   const discard = useLearningStore((store) => store.discard);
+  const ttsEnabled = useSettingsStore((s) => s.settings.ttsEnabled);
   const [scope, setScope] = useState<LevelCode | 'ALL' | null>(null);
   const [conflict, setConflict] = useState<PracticeMode | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -106,6 +108,13 @@ export default function PracticeScreen() {
   };
 
   const begin = (mode: PracticeMode) => {
+    // Listening plays the prompt through speech synthesis. With TTS off the
+    // exercise cannot be performed at all, so the tile says so instead of
+    // opening a screen whose only control is disabled (STAB-022).
+    if (mode === 'listening' && !ttsEnabled) {
+      setNotice('Listening practice needs Text-to-Speech. Turn it on in Settings → Audio, or pick another mode.');
+      return;
+    }
     if (state.session) {
       setConflict(mode);
       return;
@@ -203,12 +212,14 @@ export default function PracticeScreen() {
             {MODES.map((mode) => {
               const meta = PRACTICE_LABELS[mode];
               const isWeak = mode === 'difficult';
+              const needsSpeech = mode === 'listening' && !ttsEnabled;
               return (
                 <Pressable
                   key={mode}
                   accessibilityRole="button"
                   /* The mode title, blurb, scope and arrow are already visible. */
                   onPress={() => begin(mode)}
+                  aria-disabled={needsSpeech || undefined}
                   style={({ pressed }) => ({
                     flexGrow: 1,
                     flexBasis: 250,
@@ -252,6 +263,7 @@ export default function PracticeScreen() {
                       <AppText variant="bodySm" tone="muted">
                         {meta.blurb}
                       </AppText>
+                      {needsSpeech ? <Tag tone="warning">Needs Speech</Tag> : null}
                     </View>
                     <AppText variant="caption" tone="tertiary">
                       {activeScope === 'ALL' ? 'All levels' : activeScope} · {INSTRUCTIONS[mode][0]}

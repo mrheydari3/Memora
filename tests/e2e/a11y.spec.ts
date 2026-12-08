@@ -16,12 +16,16 @@ import { waitForLaunch } from './v4';
  */
 
 const ROUTES = [
-  { label: 'home', path: '/' },
+  // The full route census (24), so axe runs on the same denominator the surface
+  // manifest uses rather than a subset of 18.
+  { label: 'home', path: '/home' },
+  { label: 'splash', path: '/' },
   { label: 'learn', path: '/learn' },
   { label: 'review', path: '/review' },
   { label: 'practice', path: '/practice' },
   { label: 'dictionary', path: '/dictionary' },
   { label: 'level', path: '/level/A1' },
+  { label: 'unit', path: '/unit/u-a1-1' },
   { label: 'lesson', path: '/lesson/l-a1-01' },
   { label: 'word', path: '/word/en-a1-0001' },
   { label: 'settings', path: '/settings' },
@@ -32,7 +36,11 @@ const ROUTES = [
   { label: 'achievements', path: '/achievements' },
   { label: 'saved', path: '/saved' },
   { label: 'difficult', path: '/difficult' },
+  { label: 'session', path: '/session' },
+  { label: 'results', path: '/results' },
   { label: 'library-redirect', path: '/library' },
+  { label: 'haptics-lab', path: '/haptics-lab' },
+  { label: 'interaction-lab', path: '/interaction-lab' },
   { label: 'not-found', path: '/this-route-does-not-exist' },
 ];
 
