@@ -95,6 +95,7 @@ export function NavRail() {
               name={item.icon}
               size={iconSize.lg}
               color={active ? colors.primary : colors.outline}
+              selected={active}
             />
             <AppText
               variant="body"

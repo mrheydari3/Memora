@@ -36,15 +36,23 @@ function sourcesUnder(directory: string, out: string[] = []): string[] {
 
 test('there is one icon set, drawn through one component', () => {
   const files = [...sourcesUnder('app'), ...sourcesUnder('components')];
-  const directImports = files.filter((file) => /from '@expo\/vector-icons'/.test(source(file)));
-  assert.deepEqual(directImports, ['components/Icon.tsx'], 'a second vector-icons import appeared');
 
+  // The icon font is gone: the pack replaced it, and nothing may reach back.
+  const directImports = files.filter((file) => /@expo\/vector-icons/.test(source(file)));
+  assert.deepEqual(directImports, [], 'an icon-font import came back');
+
+  // `components/Icon.tsx` is the single door in front of the pack, and it draws
+  // nothing itself: one component, one source.
   const icon = source('components/Icon.tsx');
-  // The glyph is text in a private-use code point: it must never join an
-  // accessible name and must never be its own stop.
-  assert.ok(icon.includes('accessible={false}'), 'glyphs stay out of the accessible tree');
-  assert.ok(icon.includes('aria-hidden'), 'glyphs are hidden from the ARIA tree');
+  assert.ok(/from '\.\/icons\/pack'/.test(icon), 'the icon component re-exports the pack');
+  assert.ok(!/glyphMap|fontFamily/.test(icon), 'the icon component draws no font glyph');
   assert.ok(!/https?:\/\//.test(icon), 'the set is local, not fetched');
+
+  // A glyph is decoration: it must never join an accessible name and must never
+  // be its own tab stop. That lives in the pack the component draws from.
+  const pack = source('components/icons/pack.tsx');
+  assert.ok(pack.includes('aria-hidden'), 'glyphs are hidden from the ARIA tree');
+  assert.ok(pack.includes('focusable={false}'), 'glyphs cannot take focus on web');
 });
 
 test('an empty state pairs one glyph with the words that name it', () => {

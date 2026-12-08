@@ -54,15 +54,17 @@ export default function TabLayout() {
               options={{
                 title: tab.title,
                 tabBarAccessibilityLabel: tab.title,
-                tabBarIcon: ({ color }) => (
-                  // One static 24px drawing per destination. The dock's pill and
-                  // its 44px target are unchanged; the navigator may hand back a
-                  // null tint, so the muted token is the fallback rather than no
-                  // colour.
+                tabBarIcon: ({ focused, color }) => (
+                  // One static 24px drawing per destination, from the app's one
+                  // icon pack. The dock's pill and its 44px target are unchanged;
+                  // the navigator may hand back a null tint, so the muted token is
+                  // the fallback rather than no colour. `focused` only changes the
+                  // glyph's second tone — never its size.
                   <DestinationIcon
                     name={tab.icon}
                     color={typeof color === 'string' ? color : colors.onSurfaceVariant}
                     size={24}
+                    selected={focused}
                   />
                 ),
               }}
