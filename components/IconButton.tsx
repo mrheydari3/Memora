@@ -1,11 +1,11 @@
 import { Animated, View } from 'react-native';
 import type { GestureResponderEvent } from 'react-native';
-import { MaterialIcons } from './Icon';
+import { Icon } from './Icon';
 import { alpha, colors, fills, heights, iconSize } from '../theme/tokens';
 import { usePressFeedback } from '../motion';
 import { HapticPressable } from './haptics/HapticPressable';
 
-type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
+type IconName = React.ComponentProps<typeof Icon>['name'];
 
 type IconButtonProps = {
   icon: IconName;
@@ -20,6 +20,12 @@ type IconButtonProps = {
   accessibilityLabel: string;
   /** Glyph size; defaults to the 18px step. */
   glyphSize?: number;
+  /**
+   * The glyph's weight. Omitted keeps the pack's own default (Duotone, or
+   * Regular for compact utilities); `fill` is for a control that reports an
+   * explicit selected, saved or completed state.
+   */
+  iconWeight?: React.ComponentProps<typeof Icon>['weight'];
   className?: string;
 };
 
@@ -48,6 +54,7 @@ export function IconButton({
   disabled = false,
   accessibilityLabel,
   glyphSize = iconSize.md,
+  iconWeight,
   className = '',
 }: IconButtonProps) {
   const diameter = DIAMETER[size];
@@ -95,7 +102,7 @@ export function IconButton({
               opacity: disabled ? 0.4 : 1,
             }}
           >
-            <MaterialIcons name={icon} size={glyphSize} color={glyph} />
+            <Icon name={icon} size={glyphSize} color={glyph} weight={iconWeight} />
           </View>
         </HapticPressable>
       </Animated.View>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Platform, View, TextInput } from 'react-native';
 import type { TextStyle } from 'react-native';
-import { MaterialIcons } from './Icon';
+import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { colors, fills, heights, iconSize, radii } from '../theme/tokens';
 
@@ -62,7 +62,7 @@ export function SearchBar({
           justifyContent: 'center',
         }}
       >
-        <MaterialIcons name="search" size={iconSize.md} color={colors.outline} />
+        <Icon name="magnifying-glass" size={iconSize.md} color={colors.outline} />
       </View>
       <TextInput
         className="flex-1 text-body font-inter-regular text-on-surface"
@@ -100,7 +100,7 @@ export function SearchBar({
           }}
         >
           <IconButton
-            icon="close"
+            icon="x"
             size="sm"
             glyphSize={iconSize.sm}
             onPress={() => onChangeText('')}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
-import { MaterialIcons } from '../Icon';
+import { Icon } from '../Icon';
 import { AppText } from '../AppText';
 import { Surface } from './Surface';
 import { ListDivider } from './ListDivider';
@@ -8,7 +8,7 @@ import { useTextScale } from '../../hooks/useTextScale';
 import { alpha, colors, iconSize, radii } from '../../theme/tokens';
 import { v3 } from '../../theme/v3';
 
-type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
+type IconName = React.ComponentProps<typeof Icon>['name'];
 
 const NUMERIC = { fontVariant: ['tabular-nums'] as const };
 
@@ -239,7 +239,7 @@ export function SettingsLine({
           flexShrink: 0,
         }}
       >
-        <MaterialIcons name={icon} size={iconSize.lg} color={tone} />
+        <Icon name={icon} size={iconSize.lg} color={tone} />
       </View>
 
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -280,7 +280,7 @@ export function SettingsLine({
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
-          <MaterialIcons name="chevron-right" size={iconSize.lg} color={colors.outline} />
+          <Icon name="caret-right" size={iconSize.lg} color={colors.outline} />
         </View>
       )}
     </>
@@ -340,7 +340,7 @@ export function SettingsFootnote({
       }}
     >
       <View style={{ paddingTop: 1 }}>
-        <MaterialIcons name={icon} size={iconSize.sm} color={colors.outline} />
+        <Icon name={icon} size={iconSize.sm} color={colors.outline} />
       </View>
       <AppText variant="caption" tone="tertiary" style={{ flexShrink: 1 }}>
         {children}

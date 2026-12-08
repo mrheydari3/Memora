@@ -52,7 +52,7 @@ export default function LevelScreen() {
     return (
       <V4Screen title="Level" back>
         <EmptyPanel
-          icon="map"
+          icon="map-trifold"
           title="That level does not exist"
           body="The curriculum has five levels: A1, A2, B1, B2 and C1."
           action={{ label: 'Go to Learn', onPress: () => pushOnce(router, '/learn') }}

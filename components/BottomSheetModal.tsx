@@ -114,7 +114,7 @@ export function SheetPanel({
           </View>
           {onClose && (
             <IconButton
-              icon="close"
+              icon="x"
               size="sm"
               glyphSize={iconSize.md}
               onPress={onClose}

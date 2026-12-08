@@ -262,7 +262,7 @@ export default function RootLayout() {
                 normal browser window; your progress has not been replaced.
               </AppText>
               <View style={{ marginTop: 20, width: 200 }}>
-                <PrimaryButton label="Try again" icon="refresh" onPress={retryLoad} />
+                <PrimaryButton label="Try again" icon="arrow-clockwise" onPress={retryLoad} />
               </View>
             </View>
           )}

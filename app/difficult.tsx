@@ -62,7 +62,7 @@ export default function DifficultScreen() {
         ) : null}
         {words.length === 0 ? (
           <EmptyPanel
-            icon="local-fire-department"
+            icon="lightning"
             title="No difficult words yet"
             body="Words you lapse or miss in recall are collected here with the reason, so practice can target them."
             action={{ label: 'Open Practice', onPress: () => pushOnce(router, '/practice') }}

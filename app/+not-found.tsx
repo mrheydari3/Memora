@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { MaterialIcons } from '../components/Icon';
+import { Icon } from '../components/Icon';
 import { AppText, Screen } from '../components';
 import { ActionButton, PageHeader, Surface } from '../components/v3';
 import { colors, iconSize, spacing } from '../theme/tokens';
@@ -66,7 +66,7 @@ export default function NotFoundScreen() {
               backgroundColor: colors.surfaceControl,
             }}
           >
-            <MaterialIcons name="map" size={iconSize.display} color={colors.primary} />
+            <Icon name="map-trifold" size={iconSize.display} color={colors.primary} />
           </View>
 
           <AppText

@@ -79,7 +79,7 @@ export default function LearnScreen() {
       tabClearance
       actions={
         <HeaderIcon
-          icon="search"
+          icon="magnifying-glass"
           label="Open dictionary"
           onPress={() => pushOnce(router, '/dictionary')}
         />

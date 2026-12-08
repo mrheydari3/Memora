@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { MaterialIcons } from '../Icon';
+import { Icon } from '../Icon';
 import { Menu } from './Menu';
 import type { AnchorRect, IconName, MenuAction } from './types';
 import { alpha, colors, iconSize, radii } from '../../theme/tokens';
@@ -45,7 +45,7 @@ type MeasurableNode = {
 export function ActionMenu({
   label,
   actions,
-  icon = 'more-vert',
+  icon = 'dots-three-vertical',
   sheetTitle,
   sheetSubtitle,
   width,
@@ -108,7 +108,7 @@ export function ActionMenu({
             backgroundColor: hovered && !disabled ? alpha(colors.surfaceControl, 0.9) : 'transparent',
           }}
         >
-          <MaterialIcons
+          <Icon
             name={icon}
             size={iconSize.lg}
             color={disabled ? colors.outlineSoft : colors.outline}

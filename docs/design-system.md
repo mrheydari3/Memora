@@ -66,6 +66,8 @@ sheets/menus and `card` for a focused learning card.
   headline 20/27, body 17/25, body 15/22, caption 12/17. Web sizes are
   rem-based so browser text zoom changes them.
 - Icons: 13/16/18/20/22/26/28 from `iconSize`; no raw icon numbers in screens.
+- Icons are **Phosphor**, Duotone by default, drawn by `components/Icon.tsx` from
+  one registry. See §5 for the weight and colour rules.
 
 The surviving v3 values in `theme/v3.ts` are only the app-bar geometry, spacing,
 radii, two type steps, the hero/deck rail and the 760px/420px measures still used
@@ -179,11 +181,33 @@ keeps its two-column pair grid.
 
 - Every interactive element has a visible `:focus-visible` ring: **2px solid
   `#7CBBFF`**, drawn inside the box.
-- The five tab destinations are **drawn SVG line icons**, not an icon font:
-  `components/TabIcon.tsx` (a house, an open book, stacked cards, a target and a
-  figure) on a 24×24 viewBox, stroke **1.75**, `fill="none"`, and
-  `stroke="currentColor"` so the tint, the selection lens and the focus ring stay
-  token-driven. The dock draws them at 24px, the ≥900 rail at 20px.
+- **One icon family: Phosphor.** `components/icons/phosphor.ts` holds the
+  official `@phosphor-icons/core@2.1.1` paths for every glyph the app draws —
+  duotone back and front layers, Regular and Fill — copied character for
+  character on Phosphor's 256-unit grid. `components/icons/pack.tsx` is the only
+  place that draws them: one `<svg>` on the app's **24-unit** viewBox, with a
+  single `scale(24 ÷ 256)` group, `fill="none"` on the root and the colour on the
+  paths. No glyph is redrawn, and nothing is fetched at runtime.
+- **Weights.** Duotone is the default. Regular is for the compact utilities that
+  are read as punctuation at 16px — chevrons, close, add, the small arrows, the
+  overflow dots, the search lens (`UTILITY_ICONS` in the registry, which sets
+  their default so no call site has to). Fill exists for one job: an explicit
+  selected, saved or completed state, and it is owned by the component that owns
+  that state (the saved bookmark, the selected menu row) — never picked by a
+  screen.
+- **Colour.** The front layer takes the caller's token tint; the duotone second
+  tone is `colors.iconSecondary` (a soft accent wash) unless a context passes its
+  own. Inactive dock destinations use the muted tint over `outlineVariant`, the
+  selected one the accent over `accentLine`: tone changes by state, size never
+  does. Success, warning and error glyphs take their semantic tokens, so nothing
+  in the set is rainbow, gradient or glowing.
+- **The dock** draws at `iconSize.nav`, the ≥900 rail at `iconSize.lg`, and both
+  render the same five glyphs through `DestinationIcon` so the surfaces cannot
+  drift. The artwork, its MIT licence and its attribution live together in
+  `components/icons/`.
+- A glyph is **decoration**: it is `aria-hidden`, cannot take focus, and carries
+  no label of its own — the control around it, or the words beside it, name it.
+  Haptics belong to that control; an icon never fires feedback.
 - Every target lays out at least **44×44 CSS px**. `hitSlop` is not a substitute
   on web.
 - A control’s accessible name must contain the visible label. Compound cards and

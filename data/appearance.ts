@@ -4,7 +4,7 @@
  * Languages come first because that is what most of this library holds: a
  * German deck, a French folder, a pronunciation deck. Subjects follow, so a
  * folder for law or biology still finds a glyph that means it. Every name exists
- * in the MaterialIcons glyph map, which is also why the list is explicit instead
+ * in the icon pack, which is also why the list is explicit instead
  * of generated — a name that is not there renders as an empty box.
  */
 

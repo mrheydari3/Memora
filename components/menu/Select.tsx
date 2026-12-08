@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { MaterialIcons } from '../Icon';
+import { Icon } from '../Icon';
 import { AppText } from '../AppText';
 import { Menu } from './Menu';
 import type { IconName, MenuAction } from './types';
@@ -98,7 +98,7 @@ export function Select({
         }}
       >
         {icon && (
-          <MaterialIcons name={icon} size={iconSize.sm} color={colors.outline} />
+          <Icon name={icon} size={iconSize.sm} color={colors.outline} />
         )}
         <AppText
           variant="bodySm"
@@ -109,7 +109,7 @@ export function Select({
         >
           {text}
         </AppText>
-        <MaterialIcons name="expand-more" size={iconSize.sm} color={colors.outline} />
+        <Icon name="caret-down" size={iconSize.sm} color={colors.outline} />
       </Pressable>
 
       <Menu

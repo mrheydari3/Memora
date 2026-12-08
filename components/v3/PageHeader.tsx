@@ -61,7 +61,7 @@ export function PageHeader({
   const stacked = Boolean(title && !brand && largeText && (leading || back || meta || actions));
 
   const leadingNode =
-    leading ?? (back ? <HeaderIcon icon="arrow-back" label="Go back" onPress={handleBack} /> : null);
+    leading ?? (back ? <HeaderIcon icon="arrow-left" label="Go back" onPress={handleBack} /> : null);
   const titleNode = title ? (
     <AppText
       variant="headline"
