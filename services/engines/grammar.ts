@@ -75,7 +75,14 @@ export type ExampleAnalysis = GrammarSpan & { text: string };
  * hyphens stay inside the token so `don't` is one word and `well-known` is one
  * headword; everything else (digits, whitespace, punctuation) separates.
  */
-const TOKEN = /[\p{L}\p{M}]+(?:['’\-][\p{L}\p{M}]+)*/gu;
+/**
+ * A token is a run of letters, marks and digits.
+ *
+ * A dot or an apostrophe stays inside it only when a letter follows, so an
+ * abbreviation (`a.m.`, `p.m.`, `e.g.`) is one token while the full stop that
+ * ends a sentence is a separator. `don't` is one word, `well-known` one headword.
+ */
+const TOKEN = /[\p{L}\p{M}\p{N}]+(?:[.'’\-][\p{L}\p{M}\p{N}]+)*/gu;
 
 export function tokenize(text: string): WordToken[] {
   const tokens: WordToken[] = [];
@@ -243,6 +250,7 @@ export function headwordRole(headword: string): GrammarRole {
 const IRREGULAR_VERBS: Record<string, string[]> = {
   be: ['am', 'is', 'are', 'was', 'were', 'been', 'being'],
   become: ['became', 'becoming'],
+  bend: ['bent', 'bending'],
   begin: ['began', 'begun', 'beginning'],
   break: ['broke', 'broken', 'breaking'],
   bring: ['brought', 'bringing'],
@@ -279,6 +287,7 @@ const IRREGULAR_VERBS: Record<string, string[]> = {
   know: ['knew', 'known', 'knowing'],
   lead: ['led', 'leading'],
   leave: ['left', 'leaving'],
+  lend: ['lent', 'lending'],
   let: ['let', 'letting'],
   lie: ['lay', 'lain', 'lying'],
   lose: ['lost', 'losing'],
@@ -476,17 +485,32 @@ export function inflectionsOf(headword: string, role: GrammarRole = headwordRole
 /**
  * Normalise a headword for matching.
  *
- * The pack spells abbreviations with a trailing period ("Mr.", "a.m."); the
- * tokenizer already splits on it, so the period must not become part of the
- * form or the sentence could never match.
+ * The pack spells entries with their dictionary punctuation: abbreviations keep
+ * a trailing period ("Mr.", "a.m."), an interjection keeps its mark ("damn!",
+ * "cheers!"), a question keeps its question mark ("How are you?"). None of that
+ * punctuation is part of the token the sentence contains, so it is stripped from
+ * the *end* only — `a.m` keeps its inner dot, which the tokenizer now preserves.
  */
 function normalizeHeadword(headword: string): string {
   return headword
     .trim()
     .toLowerCase()
-    .replace(/[.]+$/, '')
+    .replace(/[\s.?!…,;:]+$/, '')
     .replace(/\s+/g, ' ');
 }
+
+/**
+ * A gap the entry itself spells out: `no sooner ... than`, `would you like ...`.
+ *
+ * The ellipsis is the entry telling us its two halves are not adjacent in a real
+ * sentence, so those two entries are matched as an anchored pair instead of a
+ * contiguous phrase. Nothing else may use a gap: a phrasal verb takes one only
+ * from the separable list below.
+ */
+const HEADWORD_GAP = /\s*(?:\.\.\.|…)\s*/;
+
+/** How far apart the two halves of an ellipsis entry may sit. */
+const MAX_HEADWORD_GAP = 8;
 
 /** Forms for every candidate role, longest first so "came from" beats "come". */
 function allForms(headword: string): { form: string; tokens: string[] }[] {
@@ -516,6 +540,30 @@ function allForms(headword: string): { form: string; tokens: string[] }[] {
  * first mention wins, which is the sentence's subject in every example the pack
  * contains.
  */
+/**
+ * Phrasal entries whose object sits between the verb and the particle.
+ *
+ * English does this only for a separable set — "let me know", "give it back",
+ * "pick the children up" — and never for a prepositional verb like "look after"
+ * or "come from". Listing them explicitly keeps the allowance from turning into
+ * a wildcard that would match an unrelated pair of words across a sentence.
+ */
+const SEPARABLE_GAP = new Set<string>([
+  'let know',
+  'give back',
+  'pick up',
+  'turn on',
+  'turn off',
+  'put on',
+  'try on',
+  'cut off',
+  'fill in',
+  'keep on',
+]);
+
+/** How many tokens may sit between the verb and its particle. */
+const MAX_SEPARABLE_GAP = 2;
+
 export function findHeadwordSpan(
   text: string,
   headword: string
@@ -523,29 +571,65 @@ export function findHeadwordSpan(
   const tokens = tokenize(text);
   if (tokens.length === 0) return null;
   const lowered = tokens.map((token) => token.text.toLowerCase());
+  const normalized = normalizeHeadword(headword);
+
+  // An entry that spells out its own gap ("no sooner ... than") is matched as a
+  // prefix and a suffix around any run of words, and the span covers both ends:
+  // the construction *is* the target, so highlighting only one half would lie.
+  const gapParts = normalized.split(HEADWORD_GAP).filter((part) => part.length > 0);
+  if (gapParts.length === 2) {
+    const prefix = gapParts[0].split(/\s+/);
+    const suffix = gapParts[1].split(/\s+/);
+    for (let index = 0; index + prefix.length <= tokens.length; index += 1) {
+      const head = prefix.every((wanted, offset) => lowered[index + offset] === wanted);
+      if (!head) continue;
+      const from = index + prefix.length;
+      for (let gap = 0; gap <= MAX_HEADWORD_GAP; gap += 1) {
+        const to = from + gap;
+        if (to + suffix.length > tokens.length) break;
+        const tailMatches = suffix.every((wanted, offset) => lowered[to + offset] === wanted);
+        if (!tailMatches) continue;
+        const last = to + suffix.length - 1;
+        return {
+          start: tokens[index].start,
+          end: tokens[last].end,
+          form: text.slice(tokens[index].start, tokens[last].end),
+        };
+      }
+    }
+    return null;
+  }
+  // Only a listed separable verb may accept an object between its parts, and
+  // only one of two tokens wide: "let me know", not "let me ever know".
+  const maxGap = SEPARABLE_GAP.has(normalized) ? MAX_SEPARABLE_GAP : 0;
   for (const candidate of allForms(headword)) {
     const size = candidate.tokens.length;
     if (size === 0 || size > tokens.length) continue;
-    for (let index = 0; index + size <= tokens.length; index += 1) {
-      let matched = true;
-      for (let offset = 0; offset < size; offset += 1) {
-        const token = lowered[index + offset] ?? '';
-        const wanted = candidate.tokens[offset];
-        // The last token may carry a possessive or a contraction: "Life's" is a
-        // mention of "life", "He's" of "he". The apostrophe stays inside the
-        // token, so this is an exact suffix rule, not a substring search.
-        const possessive = offset === size - 1 && /^['’]s$/.test(token.slice(wanted.length));
-        if (token !== wanted && !(possessive && token.startsWith(wanted))) {
-          matched = false;
-          break;
+    const gapLimit = size > 1 ? maxGap : 0;
+    for (let index = 0; index < tokens.length; index += 1) {
+      for (let gap = 0; gap <= gapLimit; gap += 1) {
+        let matched = true;
+        for (let offset = 0; offset < size; offset += 1) {
+          const token = lowered[index + offset + (offset === 0 ? 0 : gap)] ?? '';
+          const wanted = candidate.tokens[offset];
+          // The last token may carry a possessive or a contraction: "Life's" is a
+          // mention of "life", "He's" of "he". The apostrophe stays inside the
+          // token, so this is an exact suffix rule, not a substring search.
+          const possessive = offset === size - 1 && /^['’]s$/.test(token.slice(wanted.length));
+          if (token !== wanted && !(possessive && token.startsWith(wanted))) {
+            matched = false;
+            break;
+          }
         }
+        if (!matched) continue;
+        const lastIndex = index + size - 1 + gap;
+        if (lastIndex >= tokens.length) continue;
+        return {
+          start: tokens[index].start,
+          end: tokens[lastIndex].end,
+          form: text.slice(tokens[index].start, tokens[lastIndex].end),
+        };
       }
-      if (!matched) continue;
-      return {
-        start: tokens[index].start,
-        end: tokens[index + size - 1].end,
-        form: text.slice(tokens[index].start, tokens[index + size - 1].end),
-      };
     }
   }
   return null;

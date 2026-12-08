@@ -43,6 +43,12 @@ export type Flashcard = {
   front: CardSide;
   back: CardSide;
   example?: string;
+  /**
+   * The card's further example sentences, in order. Additive: a card saved
+   * before the pack carried two examples simply has none, and the schedule, the
+   * review history and the card's own note are untouched.
+   */
+  examples?: string[];
   synonyms?: string;
   /**
    * The learner's own note for this card. Optional: cards saved before notes

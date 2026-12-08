@@ -21,9 +21,9 @@ export type VocabWord = {
   /** First bundled English example sentence, when the source has one. */
   example?: string;
   /**
-   * Curated additional English examples. The vocabulary card shows up to two;
-   * an entry without a second one shows its first alone rather than a sentence
-   * the data cannot vouch for. Additions never change the word's id.
+   * The further example sentences, in order. The pack ships two per word (the
+   * bundled sentence plus one written for it), so the card can show the word at
+   * work twice without inventing a sentence it cannot vouch for.
    */
   examples?: string[];
 };
