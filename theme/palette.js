@@ -180,6 +180,31 @@ const radii = {
   pill: 9999,
 };
 
+/**
+ * Part-of-speech colours — one tone per grammatical role.
+ *
+ * These are a *reading* language, not a verdict language: a highlighted verb is
+ * never "correct" and a highlighted noun is never "wrong". They are kept
+ * separate from `success`/`warning`/`error` on purpose, so a coloured word in an
+ * example can never be mistaken for answer feedback. Every value here is a
+ * light tint that clears 4.5:1 against the ink canvas and the scene face.
+ */
+const grammar = {
+  verb: '#7CBBFF',
+  noun: '#C4A7FF',
+  adjective: '#F1C75B',
+  adverb: '#5FD39A',
+  preposition: '#6FD6E5',
+  conjunction: '#F5A97F',
+  pronoun: '#A9BBD2',
+  determiner: '#8FA3BC',
+  interjection: '#E9A8D8',
+  /** A multi-word expression or phrasal verb: the role is the whole phrase. */
+  phrase: '#C9D3E0',
+  /** A headword whose role the data cannot establish: drawn, never guessed. */
+  other: '#BAC4D2',
+};
+
 /** Control and row heights. Nothing measures itself with a magic number. */
 const heights = {
   appbar: 56,
@@ -209,6 +234,22 @@ const heights = {
   toggle: 26,
   toggleWidth: 46,
   studyFooter: 108,
+  /**
+   * The session's reserved bottom action area. It is a fixed frame, not a
+   * measurement of its contents: 8 + 40 (the one-line caption/verdict slot) +
+   * 6 + 56 (the action row, which is also the rating row's height) + 6 + 20
+   * (the session's standing promise) + 8.
+   * The dock reserves it from the question's first frame, so the Continue
+   * button, the answer tiles and the question card never move when feedback
+   * appears. Growing it is a design change, not a content change.
+   */
+  sessionDock: 144,
+  /** One line of feedback, or two at 200% text. The dock grows with this. */
+  sessionNote: 40,
+  /** The action slot: one primary button, or the four rating tiles. */
+  sessionAction: 56,
+  /** The session-kind promise, kept where it has always been: under the action. */
+  sessionPromise: 20,
   sheetList: 360,
   sheetTall: 500,
   sheetCompact: 320,
@@ -449,6 +490,7 @@ module.exports = {
   weights,
   shadows,
   stateColors,
+  grammar,
   spacing,
   layout,
   sheet,

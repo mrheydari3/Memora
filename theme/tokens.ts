@@ -113,6 +113,10 @@ type Palette = {
     | 'toggle'
     | 'toggleWidth'
     | 'studyFooter'
+    | 'sessionDock'
+    | 'sessionNote'
+    | 'sessionAction'
+    | 'sessionPromise'
     | 'sheetList'
     | 'sheetTall'
     | 'sheetCompact',
@@ -129,6 +133,20 @@ type Palette = {
   >;
   shadows: Record<'pane' | 'action' | 'floating' | 'card', string>;
   stateColors: Record<'New' | 'Learning' | 'Relearning' | 'Review', string>;
+  grammar: Record<
+    | 'verb'
+    | 'noun'
+    | 'adjective'
+    | 'adverb'
+    | 'preposition'
+    | 'conjunction'
+    | 'pronoun'
+    | 'determiner'
+    | 'interjection'
+    | 'phrase'
+    | 'other',
+    string
+  >;
   spacing: Record<
     | 'screen'
     | 'gutter'
@@ -210,6 +228,11 @@ export const iconSize = palette.iconSize;
 export const typography = palette.typography;
 export const weights = palette.weights;
 export const stateColors = palette.stateColors;
+/**
+ * The one part-of-speech palette. Components read a role, never a hex value.
+ * Semantically separate from the answer-validation colours: see `theme/palette.js`.
+ */
+export const grammarColors = palette.grammar;
 export const spacing = palette.spacing;
 export const layout = palette.layout;
 export const motion = palette.motion;
