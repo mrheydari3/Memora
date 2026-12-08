@@ -56,12 +56,12 @@ tests, and `scripts/stage-c-perf.mjs`.
 | Gate | Result |
 | --- | --- |
 | `tsc --noEmit` | pass, no output |
-| unit (`npm test`) | 644 pass, 0 fail (+3 worker-build) |
+| unit (`npm test`) | 651 pass, 0 fail (+3 worker-build) |
 | engine integrity | 169 pass, 0 fail |
 | storage and concurrency | 130 pass, 0 fail |
 | surfaces | 11 pass (24 routes) |
 | fixtures | 13 pass |
-| design tokens | clean, 72 files |
+| design tokens | clean, 73 files |
 | production build | pass |
 | boot / offline | 37 pass, 0 fail |
 | e2e — dev server | 237 pass, 0 fail |
