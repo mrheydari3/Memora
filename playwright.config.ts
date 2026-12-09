@@ -25,6 +25,11 @@ if (process.platform === 'linux' && !process.env.FONTCONFIG_FILE) {
  */
 export default defineConfig({
   testDir: './tests/e2e',
+  // The prefetch spec needs the built export: it reloads the page with the
+  // network off, which only works when the shipped service worker has the shell.
+  // Against the dev server it has nowhere to come from, so it is only part of
+  // the run that points at the export (BASE_URL, the CI export job).
+  testIgnore: externalBaseURL ? [] : ['**/offline-prefetch.spec.ts'],
   timeout: 90_000,
   expect: { timeout: 10_000, toHaveScreenshot: { maxDiffPixelRatio: 0.02, animations: 'disabled' } },
   // Specs are independent: each test owns its browser context and seeds its
