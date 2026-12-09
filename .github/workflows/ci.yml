@@ -309,6 +309,13 @@ jobs:
       # Chromium and WebKit, both widths, the twelve routes that carry the
       # product; axe, overflow, tap targets, focus rings, text zoom and console
       # errors. Exit code 1 on any violation.
+      # Two deploys on one origin, offline deep links, a cold offline start and
+      # the missing-content case, in both engines (Phase 6).
+      - name: service worker deploys (chromium, webkit)
+        env:
+          BASE_URL: http://127.0.0.1:3107
+          FONTCONFIG_FILE: ${{ github.workspace }}/tests/e2e/fontconfig.conf
+        run: npx playwright test --config playwright.cross-browser.config.ts tests/e2e/phase6-deploy.spec.ts tests/e2e/phase7-budget.spec.ts
       - name: cross-browser audit
         env:
           BASE_URL: http://127.0.0.1:3107

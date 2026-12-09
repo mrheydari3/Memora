@@ -52,6 +52,13 @@ export type RepositoryWrite =
   | { ok: true; stored: string[]; evicted: string[] }
   | { ok: false; reason: RepositoryFailure };
 
+/** What a pressure eviction freed. */
+export type RepositoryEviction =
+  | { ok: true; evicted: string[]; bytes: number }
+  | { ok: false; reason: RepositoryFailure };
+
+export type RepositoryStats = { cards: number; bytes: number };
+
 /**
  * The eviction order.
  *
@@ -115,6 +122,13 @@ export type ContentRepository = {
   touch: (ids: readonly string[]) => Promise<void>;
   /** Everything stored, oldest use first. */
   list: () => Promise<StoredSummary[]>;
+  /** How many cards, and how many bytes they take on disk. */
+  stats: () => Promise<RepositoryStats>;
+  /**
+   * Remove up to `count` cards in the policy's order, never a protected one.
+   * Phase 7's budget manager is the only caller; the cap still belongs to `put`.
+   */
+  evict: (options: { count: number; protect?: readonly string[] }) => Promise<RepositoryEviction>;
   close: () => void;
 };
 
@@ -347,6 +361,74 @@ export function createContentRepository(options: RepositoryOptions = {}) {
     return (records ?? []).map(summaryOf).sort(byAge);
   }
 
+  function encodedBytes(record: StoredRecord): number {
+    // The bytes the record takes as JSON. Measured with the platform encoder, so
+    // a card with Persian text counts its UTF-8 bytes, not its code units.
+    try {
+      return new TextEncoder().encode(JSON.stringify(record)).length;
+    } catch {
+      return 0;
+    }
+  }
+
+  async function stats(): Promise<RepositoryStats> {
+    const records = await readOnly(async (store) => {
+      const all = await requestOf(store.getAll());
+      return all.map(liveRecord).filter((record): record is StoredRecord => Boolean(record));
+    });
+    const list = records ?? [];
+    return { cards: list.length, bytes: list.reduce((total, record) => total + encodedBytes(record), 0) };
+  }
+
+  /**
+   * Remove cards under pressure. One transaction, the policy's order, and the
+   * protected set is a hard floor: a card the open lesson teaches from cannot
+   * leave, even when the policy puts it first.
+   */
+  async function evict(options: { count: number; protect?: readonly string[] }): Promise<RepositoryEviction> {
+    const count = Math.max(0, Math.floor(options.count));
+    if (count === 0) return { ok: true, evicted: [], bytes: 0 };
+    const opened = await open();
+    if (opened.status === 'unavailable') return { ok: false, reason: 'unavailable' };
+    if (opened.status === 'blocked') return { ok: false, reason: 'blocked' };
+
+    const protect = new Set(options.protect ?? []);
+    const policy = fixedPolicy ?? contentPolicy();
+    const tx = opened.db.transaction(CONTENT_STORE, 'readwrite');
+    const done = transactionDone(tx);
+    const store = tx.objectStore(CONTENT_STORE);
+    let evicted: string[] = [];
+    let bytes = 0;
+
+    const read = store.getAll();
+    read.onsuccess = () => {
+      try {
+        const records = (read.result as unknown[])
+          .map(liveRecord)
+          .filter((record): record is StoredRecord => Boolean(record));
+        const candidates = records.filter((record) => !protect.has(record.id));
+        const chosen = new Set(policy.select(candidates.map(summaryOf), count));
+        const victims = candidates.filter((record) => chosen.has(record.id)).slice(0, count);
+        // A policy that names fewer than asked leaves the rest in place: a sweep
+        // never removes a card the policy did not choose.
+        for (const record of victims) {
+          store.delete(record.id);
+          evicted.push(record.id);
+          bytes += encodedBytes(record);
+        }
+      } catch {
+        tx.abort();
+      }
+    };
+
+    try {
+      await done;
+    } catch (error) {
+      return { ok: false, reason: reasonOf(error) };
+    }
+    return { ok: true, evicted, bytes };
+  }
+
   async function clear(): Promise<void> {
     const opened = await open();
     if (opened.status !== 'ready') return;
@@ -498,6 +580,8 @@ export function createContentRepository(options: RepositoryOptions = {}) {
     clear,
     touch,
     list,
+    stats,
+    evict,
     close() {
       if (!connection) return;
       void connection.then((opened) => {

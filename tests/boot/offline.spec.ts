@@ -209,6 +209,7 @@ test('turning it off unregisters and removes only Memora-owned caches', async ({
     for (const name of [
       'foreign-app',
       'memora-v4-runtime--another-app',
+      'memora-v4-content--another-app',
       'memory-v8',
       'memory-runtime',
       'memory-runtime-foreign',
@@ -229,6 +230,7 @@ test('turning it off unregisters and removes only Memora-owned caches', async ({
       expect.arrayContaining([
         'foreign-app',
         'memora-v4-runtime--another-app',
+        'memora-v4-content--another-app',
         'memory-runtime-foreign',
         meta.shellCache,
         meta.runtimeCache,
@@ -257,7 +259,13 @@ test('turning it off unregisters and removes only Memora-owned caches', async ({
     })
     .toEqual({
       registrations: 0,
-      keys: ['foreign-after-enable', 'foreign-app', 'memora-v4-runtime--another-app', 'memory-runtime-foreign'],
+      keys: [
+        'foreign-after-enable',
+        'foreign-app',
+        'memora-v4-content--another-app',
+        'memora-v4-runtime--another-app',
+        'memory-runtime-foreign',
+      ],
     });
   await page.screenshot({ path: 'screenshots/phase7-settings-cache-cleared.png' });
 

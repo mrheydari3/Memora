@@ -96,6 +96,9 @@ function manifestIconUrls(dist) {
  * with the worker active can still teach the first level when the network is
  * gone. It is best effort: a missing manifest only means the shell is what it
  * was before this phase, and registration must not fail for content.
+ *
+ * Phase 6 stores it in the content generation cache instead of the shell, so
+ * the manifest and the pack it names live and die together.
  */
 export function contentPrecacheUrls(distDirectory = 'dist') {
   const manifestPath = join(resolve(distDirectory), `${CONTENT_ROOT.replace(/^\//, '')}/manifest.json`);
@@ -165,6 +168,7 @@ export function stampServiceWorker({
   if (
     !template.includes("'__MEMORA_BUILD__'") ||
     !template.includes("['__MEMORA_PRECACHE__']") ||
+    !template.includes("['__MEMORA_CONTENT__']") ||
     !template.includes("['__MEMORA_CRITICAL__']")
   ) {
     throw new Error('public/sw.js is missing its build placeholders');
@@ -173,12 +177,14 @@ export function stampServiceWorker({
   const version = buildCacheVersion(dist);
   const indexHtml = readFileSync(index, 'utf8');
   const critical = criticalAssetUrls(indexHtml, dist);
-  const precache = Array.from(
-    new Set([...localAssetUrls(indexHtml, dist), ...critical, ...contentPrecacheUrls(dist)])
-  ).sort();
+  // The shell list is the app itself. Content is warmed from the manifest into
+  // its own generation cache, so it is never listed as a shell asset.
+  const precache = Array.from(new Set([...localAssetUrls(indexHtml, dist), ...critical])).sort();
+  const content = contentPrecacheUrls(dist);
   const worker = template
     .replace("'__MEMORA_BUILD__'", JSON.stringify(version))
     .replace("['__MEMORA_PRECACHE__']", JSON.stringify(precache))
+    .replace("['__MEMORA_CONTENT__']", JSON.stringify(content))
     .replace("['__MEMORA_CRITICAL__']", JSON.stringify(critical));
   const shellCache = `${CACHE_ROOT}-shell-${version}`;
   const runtimeCache = `${CACHE_ROOT}-runtime-${version}`;
@@ -186,8 +192,11 @@ export function stampServiceWorker({
     version,
     shellCache,
     runtimeCache,
+    manifestCache: `${CACHE_ROOT}-manifest`,
+    contentPrefix: `${CACHE_ROOT}-content-`,
     runtimeLimit: RUNTIME_LIMIT,
     precache,
+    content,
     critical,
   };
 
@@ -205,6 +214,7 @@ export function assertStampedServiceWorker(distDirectory = 'dist') {
   return (
     !source.includes('__MEMORA_BUILD__') &&
     !source.includes('__MEMORA_PRECACHE__') &&
+    !source.includes('__MEMORA_CONTENT__') &&
     !source.includes('__MEMORA_CRITICAL__')
   );
 }

@@ -81,7 +81,7 @@ test('stamping is repeatable and never mutates the source template', () => {
   }
 });
 
-test('the A1 pack joins the precache and never becomes critical', () => {
+test('the A1 pack joins the content warm list and never becomes a shell or critical asset', () => {
   const dist = fixture();
   try {
     const pack = '/content/v2/a1/all-0929-abcdef123456.json';
@@ -105,10 +105,17 @@ test('the A1 pack joins the precache and never becomes critical', () => {
     );
     assert.deepEqual(contentPrecacheUrls(dist), [pack]);
     const meta = stampServiceWorker({ distDirectory: dist, templatePath: template });
-    assert.ok(meta.precache.includes(pack), 'the level pack is cached at install');
+    assert.deepEqual(meta.content, [pack], 'the pack is warmed into its generation cache');
+    assert.equal(
+      meta.precache.includes(pack),
+      false,
+      'content is not a shell asset, so it is never stored twice'
+    );
     assert.ok(!meta.critical.includes(pack), 'content never blocks installation');
+    assert.equal(meta.critical.includes('/content/v1/manifest.json'), false);
     const worker = readFileSync(join(dist, 'sw.js'), 'utf8');
     assert.ok(worker.includes(pack));
+    assert.equal(worker.includes('__MEMORA_CONTENT__'), false);
   } finally {
     rmSync(dist, { recursive: true, force: true });
   }
@@ -120,6 +127,7 @@ test('no content manifest means no content in the precache', () => {
     assert.deepEqual(contentPrecacheUrls(dist), []);
     const meta = stampServiceWorker({ distDirectory: dist, templatePath: template });
     assert.equal(meta.precache.some((url) => url.startsWith('/content/')), false);
+    assert.deepEqual(meta.content, [], 'nothing is warmed when the export has no content');
   } finally {
     rmSync(dist, { recursive: true, force: true });
   }

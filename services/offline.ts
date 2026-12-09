@@ -17,6 +17,8 @@ import { Platform } from 'react-native';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useOfflineStore } from '../store/useOfflineStore';
 import {
+  CONTENT_CACHE_PREFIX,
+  MANIFEST_CACHE_NAME,
   OFFLINE_CACHE_ROOT,
   SERVICE_WORKER_SCOPE,
   SERVICE_WORKER_URL,
@@ -91,15 +93,24 @@ async function ownCacheNamesFromCaches(): Promise<string[]> {
   const runtimePrefix = `${OFFLINE_CACHE_ROOT}-runtime-`;
   try {
     const names = await caches.keys();
+    // Every cache the worker creates carries the marker. The shell cache is the
+    // one whose generation the runtime cache shares; a content generation and
+    // the manifest slot are marked under their own names.
     const marked = new Set<string>();
     for (const name of names) {
-      if (!name.startsWith(shellPrefix)) continue;
+      const candidate =
+        name.startsWith(shellPrefix) ||
+        name.startsWith(CONTENT_CACHE_PREFIX) ||
+        name === MANIFEST_CACHE_NAME;
+      if (!candidate) continue;
       const cache = await caches.open(name);
-      if (await cache.match(OWNER_MARKER_PATH)) marked.add(name.slice(shellPrefix.length));
+      if (await cache.match(OWNER_MARKER_PATH)) marked.add(name);
     }
     return names.filter((name) => {
-      if (name.startsWith(runtimePrefix)) return marked.has(name.slice(runtimePrefix.length));
-      if (name.startsWith(shellPrefix)) return marked.has(name.slice(shellPrefix.length));
+      if (name.startsWith(runtimePrefix)) return marked.has(`${shellPrefix}${name.slice(runtimePrefix.length)}`);
+      if (name.startsWith(shellPrefix)) return marked.has(name);
+      if (name.startsWith(CONTENT_CACHE_PREFIX)) return marked.has(name);
+      if (name === MANIFEST_CACHE_NAME) return marked.has(name);
       return false;
     });
   } catch {
