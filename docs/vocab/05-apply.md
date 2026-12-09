@@ -69,7 +69,7 @@ Persian layer for these cards.
   local data and starts fresh on the new pack.
 - Offline-first is unchanged: the same 18-path shell precache, the same
   chunked resources and the same runtime limits. Service worker:
-  `memora-v4-shell-f291d272309f` at the final build.
+  `memora-v4-shell-a6504060118f` at the final build.
 - Memory Engine 7 state and Nocturne Focus tokens are untouched.
 
 ## Gates
@@ -77,10 +77,10 @@ Persian layer for these cards.
 | Gate | Result |
 | --- | --- |
 | `npx tsc --noEmit` | clean |
-| `npm test` | 800 / 800 |
+| `npm test` | 811 / 811 |
 | service-worker tests | 5 / 5 |
 | `npm run test:engine` | 169 / 169 |
-| `npm run check:design` | clean (78 files) |
+| `npm run check:design` | clean (79 files) |
 | `npm run test:surfaces` | 11 / 11 |
 | `npm run test:fixtures` | 13 / 13 |
 | `npm run build:web` | 247 content files, 3,115,461 B |
