@@ -98,7 +98,7 @@ test('overview counts reviews, introductions and due words from real records', (
   assert.equal(view.newToday, 2);
   assert.equal(view.due, 1);
   assert.equal(view.mastered, 1);
-  assert.equal(view.levels.find((level) => level.code === 'A1')?.total, 586);
+  assert.equal(view.levels.find((level) => level.code === 'A1')?.total, 929);
 });
 
 test('activity covers the last seven days, not the whole history', () => {

@@ -191,8 +191,15 @@ const { BRITISH_FORM, ALLOWED_AMERICAN } = await import('../data/englishVocab/sp
  * the same table R1 uses, and `program`/`disk` keep their documented form.
  */
 const ALLOWED = new Set(ALLOWED_AMERICAN);
+/**
+ * The PDF prints `oclock` with no apostrophe. The word is `o'clock`, and the
+ * pack already holds that spelling; this one correction is what lets the card
+ * keep its Persian and its examples.
+ */
+const PRINTED = new Map([['oclock', "o'clock"]]);
 const europeanise = (word) =>
-  ALLOWED.has(word.toLowerCase()) ? word : (BRITISH_FORM.get(word.toLowerCase()) ?? word);
+  PRINTED.get(word.toLowerCase()) ??
+  (ALLOWED.has(word.toLowerCase()) ? word : (BRITISH_FORM.get(word.toLowerCase()) ?? word));
 
 /** Chicago-style: the pack as it stands, in curriculum order. */
 const pack = [];

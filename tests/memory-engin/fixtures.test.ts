@@ -193,21 +193,21 @@ test('F2 holds all four memory states across five levels', async () => {
 test('F3 is the whole curriculum, stored in chunks', async () => {
   const spec = await fixture('F3');
   assert.equal(spec.sentinel.counts.words, ALL_WORDS.length);
-  assert.equal(ALL_WORDS.length, 6_080);
+  assert.equal(ALL_WORDS.length, 5_746);
   assert.equal(spec.sentinel.counts.lessons, ALL_LESSONS.length);
-  assert.equal(ALL_LESSONS.length, 508);
+  assert.equal(ALL_LESSONS.length, 481);
   assert.equal(spec.sentinel.layout, 'chunked');
   assert.ok(spec.sentinel.counts.chunkKeys > 0, 'the chunked layout really wrote chunks');
 });
 
 test('F4 is the years-long worst case', async () => {
   const spec = await fixture('F4');
-  assert.equal(spec.sentinel.counts.words, 6_080);
+  assert.equal(spec.sentinel.counts.words, 5_746);
   assert.equal(spec.sentinel.counts.reviews, 18_250);
   assert.equal(spec.sentinel.counts.studyLog, 1_825);
   assert.equal(spec.sentinel.counts.practiceResults, 2_000);
   assert.equal(spec.sentinel.layout, 'chunked');
-  // 18,250 reviews at 100 per chunk is 183 review chunks plus 61 memory chunks.
+  // 18,250 reviews at 100 per chunk is 183 review chunks plus 58 memory chunks.
   assert.ok(spec.sentinel.counts.chunkKeys >= 183, 'one chunk per 100 reviews');
 });
 

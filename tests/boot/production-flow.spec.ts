@@ -161,7 +161,7 @@ test('review, Statistics, Settings and a cold deep link render from the export',
   // A cold deep link in a brand-new context: no in-app navigation state, no
   // prior route mount, just the static server's SPA fallback and the router.
   const cold = await newPage(browser, 390, 844);
-  await cold.goto(`${base}/word/en-a1-0001`, { waitUntil: 'domcontentloaded' });
+  await cold.goto(`${base}/word/en-a1-0360`, { waitUntil: 'domcontentloaded' });
   await waitForLaunch(cold);
   await expect(cold.getByRole('heading', { name: 'hi', exact: true })).toBeVisible();
   await expect(cold.getByText('سلام', { exact: true }).first()).toBeVisible();

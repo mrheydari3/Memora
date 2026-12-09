@@ -201,7 +201,7 @@ test('a pressed-down quota sweeps in order and offline teaching still works', as
   // A real content write through the worker: a resource this device does not
   // hold yet. The write is what wakes the manager — there is no timer to wait.
   const fetchedPath = await page.evaluate(async () => {
-    const response = await fetch('/content/v1/manifest.json');
+    const response = await fetch('/content/v2/manifest.json');
     const manifest = (await response.json()) as { levels: { code: string; resources: { path: string }[] }[] };
     const level = manifest.levels.find((entry) => entry.code === 'a1') ?? manifest.levels[0];
     const path = level.resources[level.resources.length - 1].path;

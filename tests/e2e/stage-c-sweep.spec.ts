@@ -20,7 +20,7 @@ const ROUTES = [
   { label: 'level', path: '/level/A1' },
   { label: 'unit', path: '/unit/u-a1-1' },
   { label: 'lesson', path: '/lesson/l-a1-01' },
-  { label: 'word', path: '/word/en-a1-0001' },
+  { label: 'word', path: '/word/en-a1-0360' },
   { label: 'settings', path: '/settings' },
   { label: 'settings-tts', path: '/settings/tts' },
   { label: 'settings-offline', path: '/settings/offline' },

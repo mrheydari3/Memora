@@ -14,6 +14,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 
+import { CONTENT_ROOT } from './ace-content.mjs';
+
 const CACHE_ROOT = 'memora-v4';
 const RUNTIME_LIMIT = 80;
 const EXCLUDED = new Set(['sw.js', 'sw-meta.json']);
@@ -99,14 +101,14 @@ function manifestIconUrls(dist) {
  * the manifest and the pack it names live and die together.
  */
 export function contentPrecacheUrls(distDirectory = 'dist') {
-  const manifestPath = join(resolve(distDirectory), 'content/v1/manifest.json');
+  const manifestPath = join(resolve(distDirectory), `${CONTENT_ROOT.replace(/^\//, '')}/manifest.json`);
   if (!existsSync(manifestPath)) return [];
   try {
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
     const levels = Array.isArray(manifest.levels) ? manifest.levels : [];
     const first = levels.find((level) => level && level.code === 'a1') ?? levels[0];
     const path = first?.pack?.path;
-    return typeof path === 'string' && path.startsWith('/content/v1/') ? [path] : [];
+    return typeof path === 'string' && path.startsWith(`${CONTENT_ROOT}/`) ? [path] : [];
   } catch {
     return [];
   }

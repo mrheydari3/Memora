@@ -18,7 +18,7 @@ import { openV4 } from './v4';
  */
 
 const OPTIONS = [
-  { id: 'en-a1-0001', text: 'سلام', correct: true },
+  { id: 'en-a1-0360', text: 'سلام', correct: true },
   { id: 'en-a1-0002', text: 'خداحافظ', correct: false },
   { id: 'en-a1-0004', text: 'خداحافظ (رسمی)', correct: false },
   { id: 'en-a1-0006', text: 'عصر به‌خیر', correct: false },
@@ -144,7 +144,7 @@ function drift(before: Box, after: Box): number {
 
 async function startChoice(page: Page, viewport: { width: number; height: number }): Promise<void> {
   await page.setViewportSize(viewport);
-  await seedSession(page, choiceSession('en-a1-0001', OPTIONS, 'hi'));
+  await seedSession(page, choiceSession('en-a1-0360', OPTIONS, 'hi'));
   await openV4(page, '/session');
   await expect(page.getByTestId('choice-options')).toBeVisible();
   await settle(page);
@@ -265,7 +265,7 @@ for (const viewport of [
 
 test('the lesson caption no longer renders, and its line stays reserved', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await seedSession(page, introSession('en-a1-0003'));
+  await seedSession(page, introSession('en-a1-0355'));
   await openV4(page, '/session');
   await expect(page.getByTestId('vocab-card')).toBeVisible();
   await settle(page);
@@ -293,7 +293,7 @@ test('the lesson caption no longer renders, and its line stays reserved', async 
   expect(measured.background).toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/);
 
   // A practice run keeps its own promise: only the lesson caption was struck.
-  await seedSession(page, choiceSession('en-a1-0001', OPTIONS, 'hi'));
+  await seedSession(page, choiceSession('en-a1-0360', OPTIONS, 'hi'));
   await openV4(page, '/session');
   await expect(page.getByTestId('session-promise')).toHaveText(
     'Practice never changes your review schedule.'

@@ -84,11 +84,11 @@ test('stamping is repeatable and never mutates the source template', () => {
 test('the A1 pack joins the content warm list and never becomes a shell or critical asset', () => {
   const dist = fixture();
   try {
-    const pack = '/content/v1/a1/all-0586-abcdef123456.json';
-    mkdirSync(join(dist, 'content/v1/a1'), { recursive: true });
+    const pack = '/content/v2/a1/all-0929-abcdef123456.json';
+    mkdirSync(join(dist, 'content/v2/a1'), { recursive: true });
     writeFileSync(join(dist, pack), '{"schema":1,"level":"a1","cards":[]}');
     writeFileSync(
-      join(dist, 'content/v1/manifest.json'),
+      join(dist, 'content/v2/manifest.json'),
       JSON.stringify({
         schema: 1,
         cardSize: 24,
@@ -112,7 +112,7 @@ test('the A1 pack joins the content warm list and never becomes a shell or criti
       'content is not a shell asset, so it is never stored twice'
     );
     assert.ok(!meta.critical.includes(pack), 'content never blocks installation');
-    assert.equal(meta.critical.includes('/content/v1/manifest.json'), false);
+    assert.equal(meta.critical.includes('/content/v2/manifest.json'), false);
     const worker = readFileSync(join(dist, 'sw.js'), 'utf8');
     assert.ok(worker.includes(pack));
     assert.equal(worker.includes('__MEMORA_CONTENT__'), false);

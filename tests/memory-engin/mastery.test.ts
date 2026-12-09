@@ -150,7 +150,7 @@ test('a ledger-covered store decides mastery from answers, and the counts move w
   );
   // Every word in this fixture has three successful recalls with long gaps, so
   // the evidence says every word. It is a count change the report must state.
-  assert.equal(mastered, 6_080);
+  assert.equal(mastered, 5_746);
 });
 
 test('one recall per word is not mastery, however the records were seeded', async (t) => {

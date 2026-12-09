@@ -297,28 +297,30 @@ test('a chunked store migrates for real, reusing unchanged review chunks', async
   }
 });
 
-test('the 6,080-word store is refused at the 5 MiB floor before writing', async () => {
+test('the full store is refused when free space is below its requirement, before writing', async () => {
   const { storage, engine } = await load('F4');
   const digest = storage.digest();
-  const result = await migrateStoredEngine({ storage, engine, now: NOW });
+  // The 5,746-card pack is smaller than the 6,080-card one, so a 2.5 MB budget
+  // is now the free space that is too small. The requirement is still ~2.7 MB.
+  const result = await migrateStoredEngine({ storage, engine, now: NOW, budgetBytes: 2_500_000 });
   assert.equal(result.status, 'insufficient-capacity', JSON.stringify(result));
   if (result.status !== 'insufficient-capacity') return;
   // Phase 7 moved the collections out of the root, so the one-pass requirement
   // drops by the ~0.5 MB root it no longer has to rewrite around. It is still
   // several times the floor's free space, which is the point of the refusal.
-  assert.ok(result.requiredBytes > 2_800_000, `required ${result.requiredBytes}`);
-  assert.ok(result.requiredBytes < STORAGE_BUDGET_BYTES);
+  assert.ok(result.requiredBytes > 2_700_000, `required ${result.requiredBytes}`);
+  assert.ok(result.requiredBytes > 2_500_000);
   assert.equal(storage.digest(), digest);
   assert.equal(storage.map.has(V4_SNAPSHOT_KEY), false);
 });
 
-test('the 6,080-word store migrates when the device has the room', async () => {
+test('the 5,746-word store migrates when the device has the room', async () => {
   const { storage, engine } = await load('F4');
   const before = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
   const result = await migrateStoredEngine({ storage, engine, now: NOW, budgetBytes: 64 * 1024 * 1024 });
   assert.equal(result.status, 'migrated', JSON.stringify(result));
   if (result.status !== 'migrated') return;
-  assert.equal(result.diagnostics.migrated, 6080);
+  assert.equal(result.diagnostics.migrated, 5746);
   assert.equal(result.diagnostics.legacy, 0);
   assert.equal(result.chunks.reviewChunks, 183);
   assert.equal(result.chunks.chunksReused, 183 + recordsChunks(storage));

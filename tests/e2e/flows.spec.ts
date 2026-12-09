@@ -116,7 +116,7 @@ test('lesson: introduction advances, recall keeps the fixed 12-recall denominato
   ).toBeVisible();
 
   await page.getByRole('button', { name: 'Show meaning' }).click();
-  await expect(page.getByText('استخر شنا', { exact: true }).last()).toBeVisible();
+  await expect(page.getByText('هر دو', { exact: true }).last()).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('radio').first().click();
   await expect(page.getByText(/Correct|Not quite/).first()).toBeVisible();
@@ -166,7 +166,7 @@ test('navigation: v4 tabs, deep links and the legacy /library redirect', async (
   await openV4(page, '/lesson/l-a1-01');
   await expect(page.getByRole('heading', { name: /A1 · Lesson 1/ })).toBeVisible();
   await expect(page.getByText('Words 1–12')).toBeVisible();
-  await openV4(page, '/word/en-a1-0001');
+  await openV4(page, '/word/en-a1-0360');
   await expect(page.getByRole('heading', { name: 'hi' })).toBeVisible();
   await expect(page.getByText('سلام', { exact: true }).first()).toBeVisible();
 
