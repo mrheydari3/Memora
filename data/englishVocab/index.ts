@@ -21,12 +21,23 @@ import { a1Words, a2Words, b1Words, b2Words, c1Words } from './examples/index';
 
 export type EnglishVocabEntry = {
   id: string;
+  /**
+   * The card's CEFR level, as data.
+   *
+   * The id is a frozen label: it keeps the level it was minted with for ever, so
+   * a saved word, its FSRS record and its review history never break. When a
+   * card's level is corrected, the id stays and this field changes. The course
+   * is built from this field, never from the id's prefix.
+   */
+  level: EnglishLevelCode;
   front: string;
   back: string;
   /** The primary example sentence. */
   example?: string;
   /** The further example sentences, in order; the card shows both. */
   examples?: string[];
+  /** The American form this card used, if any. Recorded, never displayed. */
+  variants?: string[];
 };
 
 export type EnglishLevelCode = 'a1' | 'a2' | 'b1' | 'b2' | 'c1';

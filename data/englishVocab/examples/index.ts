@@ -24,7 +24,8 @@ import { B2_EXAMPLES_1 } from './b2-1';
 import { B2_EXAMPLES_2 } from './b2-2';
 import { C1_EXAMPLES_1 } from './c1-1';
 import { C1_EXAMPLES_2 } from './c1-2';
-import { mergeExamples, type ExamplePatch } from './patch';
+import { mergeExamples, type ExamplePatch, type RawVocabEntry } from './patch';
+import { applySpelling } from '../spelling/index';
 
 /**
  * The whole layer in one map.
@@ -43,10 +44,20 @@ export const ENGLISH_EXAMPLE_PATCHES: Record<string, ExamplePatch> = {
   ...C1_EXAMPLES_2,
 };
 
-export const a1Words = mergeExamples(a1Vocab, ENGLISH_EXAMPLE_PATCHES);
-export const a2Words = mergeExamples(a2Vocab, ENGLISH_EXAMPLE_PATCHES);
-export const b1Words = mergeExamples(b1Vocab, ENGLISH_EXAMPLE_PATCHES);
-export const b2Words = mergeExamples(b2Vocab, ENGLISH_EXAMPLE_PATCHES);
-export const c1Words = mergeExamples(c1Vocab, ENGLISH_EXAMPLE_PATCHES);
+/**
+ * The assembly: examples first, then the European spelling layer, then the level.
+ *
+ * Order matters. The examples layer needs the generated headword to keep its
+ * sentences in agreement with the front, and the spelling layer is the only step
+ * that may change the front, so it runs last and re-derives nothing else.
+ */
+const assemble = (entries: readonly RawVocabEntry[], level: 'a1' | 'a2' | 'b1' | 'b2' | 'c1') =>
+  mergeExamples(entries, ENGLISH_EXAMPLE_PATCHES).map((entry) => applySpelling(entry, level));
+
+export const a1Words = assemble(a1Vocab, 'a1');
+export const a2Words = assemble(a2Vocab, 'a2');
+export const b1Words = assemble(b1Vocab, 'b1');
+export const b2Words = assemble(b2Vocab, 'b2');
+export const c1Words = assemble(c1Vocab, 'c1');
 
 export type { ExamplePatch };

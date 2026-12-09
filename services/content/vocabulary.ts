@@ -23,7 +23,27 @@ import type { LevelCode, Memory, VocabWord } from '../engines/types';
 import { contentDelivery, type ContentDelivery, type DeliveredCard } from './delivery';
 import { contentRepository, type ContentRepository } from './repository';
 
-type RawWord = { id: string; front: string; back: string; example?: string; examples?: string[] };
+type RawWord = {
+  id: string;
+  /** The card's own level. The id label is frozen; this field is the truth. */
+  level: 'a1' | 'a2' | 'b1' | 'b2' | 'c1';
+  front: string;
+  back: string;
+  example?: string;
+  examples?: string[];
+  variants?: string[];
+};
+
+/** The five levels, in course order. */
+export const LEVEL_CODES: readonly LevelCode[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
+
+const LEVEL_CODE: Record<RawWord['level'], LevelCode> = {
+  a1: 'A1',
+  a2: 'A2',
+  b1: 'B1',
+  b2: 'B2',
+  c1: 'C1',
+};
 
 export type VocabularyLevel = {
   code: LevelCode;
@@ -31,18 +51,12 @@ export type VocabularyLevel = {
   words: VocabWord[];
 };
 
-const SOURCES: Array<{ code: LevelCode; words: RawWord[] }> = [
-  { code: 'A1', words: a1Words },
-  { code: 'A2', words: a2Words },
-  { code: 'B1', words: b1Words },
-  { code: 'B2', words: b2Words },
-  { code: 'C1', words: c1Words },
-];
+const RAW: RawWord[] = [...a1Words, ...a2Words, ...b1Words, ...b2Words, ...c1Words];
 
-function toWord(entry: RawWord, level: LevelCode): VocabWord {
+function toWord(entry: RawWord): VocabWord {
   return {
     id: entry.id,
-    level,
+    level: LEVEL_CODE[entry.level],
     en: entry.front,
     fa: entry.back,
     ...(entry.example ? { example: entry.example } : {}),
@@ -50,15 +64,22 @@ function toWord(entry: RawWord, level: LevelCode): VocabWord {
   };
 }
 
+const WORDS: VocabWord[] = RAW.map(toWord);
+
 /**
  * The pack, level by level, as `VocabWord` objects.
+ *
+ * A card is filed by its `level` field, not by the level label inside its id.
+ * The label is frozen — `en-a2-0331` stays that even if the card is later found
+ * to be A1 — so filtering on the field is what lets a level be corrected without
+ * touching a single saved record.
  *
  * These objects are shared: the curriculum builds its lessons from this array
  * rather than copying it, so one device holds one copy of each entry.
  */
-export const LEVEL_ENTRIES: VocabularyLevel[] = SOURCES.map((source) => ({
-  code: source.code,
-  words: source.words.map((entry) => toWord(entry, source.code)),
+export const LEVEL_ENTRIES: VocabularyLevel[] = LEVEL_CODES.map((code) => ({
+  code,
+  words: WORDS.filter((word) => word.level === code),
 }));
 
 /** Every entry in curriculum order: A1, A2, B1, B2, C1, ids ascending. */

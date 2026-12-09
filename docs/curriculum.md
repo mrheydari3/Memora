@@ -54,6 +54,24 @@ Lesson and unit ids are used by the router (`/lesson/l-a1-01`,
 changing an id invalidates bookmarks, memory and review history that reference
 it. New rows must be appended with a new id, never renumbered in place.
 
+### The word id is a frozen label
+
+A word id stays with its word for ever: never renumbered, never reused, never
+moved. The level inside the id records the level the card was **minted** at, not
+the level it has today. When a card's level is corrected, the id does not change:
+the entry's `level` field does, and `services/content/vocabulary.ts` files the
+card by that field. This is what keeps a saved card, its FSRS state, its review
+log and a bookmark pointing at the same word.
+
+- New words continue the highest number of their level's range. Nothing is
+  inserted between two existing ids.
+- A retired number is never given to another card. A gap is allowed; a collision
+  is not.
+- `data/englishVocab/grammar.test.ts` asserts both: the ids are unique, and for
+  each label the digits run exactly `1..N`.
+
+The full contract and its reasoning are in `docs/vocab/02-reference-table.md`.
+
 ## Word shape
 
 ```ts

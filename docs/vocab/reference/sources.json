@@ -1,0 +1,32 @@
+{
+  "generated_by": "node --import ./scripts/ts-resolve.mjs scripts/vocab-reference.mjs --oxford-3000=… --oxford-5000=…",
+  "pack": {
+    "file": "data/englishVocab/index.ts",
+    "cards": 6080
+  },
+  "oxford_3000": {
+    "title": "The Oxford 3000 by CEFR level",
+    "publisher": "Oxford University Press",
+    "url": "https://www.oxfordlearnersdictionaries.com/external/pdf/wordlists/oxford-3000-5000/The_Oxford_3000_by_CEFR_level.pdf",
+    "pdf_sha256": "441aa79b39a720afbe78bf944f8df49bce9f61977c8ac2be9fbcbc81cd94046f",
+    "levels": "A1–B2"
+  },
+  "oxford_5000": {
+    "title": "The Oxford 5000 by CEFR level",
+    "publisher": "Oxford University Press",
+    "url": "https://www.oxfordlearnersdictionaries.com/external/pdf/wordlists/oxford-3000-5000/The_Oxford_5000_by_CEFR_level.pdf",
+    "pdf_sha256": "41bb14648657bb5b6e0ac64fa6172b6c1f91b1960c5c282746470745de560a20",
+    "levels": "B2–C1 (2,000 further words)"
+  },
+  "evp": {
+    "title": "English Vocabulary Profile",
+    "publisher": "English Profile programme / Cambridge University Press",
+    "url": "https://englishprofile.org/?menu=evp-online",
+    "used_for": "phrases and per-sense levels",
+    "status": "not extracted — the site has no export; phrase levels are marked phrase_gap, not guessed"
+  },
+  "frequency": {
+    "title": "BNC2014 / SUBTLEX-UK",
+    "status": "not used — no licence, and the SUBTLEX-UK download failed on 9 Dec 2026"
+  }
+}
