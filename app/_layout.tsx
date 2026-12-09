@@ -12,6 +12,7 @@ import { useLearningStore } from '../store/useLearningStore';
 import { flushLearningWrites } from '../services/storage/learning';
 import { initInstallPromptListener } from '../services/install';
 import { initOfflineLifecycle } from '../services/offline';
+import { useContentBudget } from '../services/content/useContentBudget';
 import { installEngineDiagnostics } from '../services/memory-engin/diagnostics';
 import { ensureWebFonts } from '../services/webFonts';
 import { noteActivePath } from '../services/navigation';
@@ -102,6 +103,11 @@ export default function RootLayout() {
   const motionPreference = useSettingsStore((s) => s.settings.motionPreference);
   const learningLoaded = useLearningStore((s) => s.loaded);
   const learningError = useLearningStore((s) => s.loadError);
+
+  // The budget manager's two event sources live with the app, not with a screen:
+  // the open session's protected cards, and the worker's content write. Both are
+  // events, not timers, and neither renders anything.
+  useContentBudget();
 
   // The app's own Reduce motion setting is a real switch over the motion layer,
   // not a label: the helpers read it synchronously at the moment they start, so

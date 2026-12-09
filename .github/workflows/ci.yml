@@ -315,7 +315,7 @@ jobs:
         env:
           BASE_URL: http://127.0.0.1:3107
           FONTCONFIG_FILE: ${{ github.workspace }}/tests/e2e/fontconfig.conf
-        run: npx playwright test --config playwright.cross-browser.config.ts tests/e2e/phase6-deploy.spec.ts
+        run: npx playwright test --config playwright.cross-browser.config.ts tests/e2e/phase6-deploy.spec.ts tests/e2e/phase7-budget.spec.ts
       - name: cross-browser audit
         env:
           BASE_URL: http://127.0.0.1:3107

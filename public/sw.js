@@ -509,6 +509,9 @@ async function handleContent(request, event) {
       await cache.put(url.href, response.clone());
       await markContentOwner(cache);
       event.waitUntil(sweepContent(name));
+      // The page's budget manager is the one caller of the sweep; it cannot see
+      // this write by itself, so tell it. Best effort: no client, no message.
+      notifyContentWritten(name);
     } catch (error) {
       console.warn('Memora content cache write failed:', error);
     }
@@ -517,6 +520,32 @@ async function handleContent(request, event) {
 
   if (response && response.status >= 400 && response.status < 500) return contentGone();
   return contentUnavailable();
+}
+
+/**
+ * Tell every open page that a content resource was stored, so the budget manager
+ * can check the room it was stored in. Best effort, fire and forget: a page that
+ * is not there is not an error, and a failed post never fails the read.
+ */
+function notifyContentWritten(cache) {
+  try {
+    const clients = self.clients;
+    if (!clients || typeof clients.matchAll !== 'function') return;
+    clients.matchAll({ includeUncontrolled: true, type: 'window' }).then(
+      (list) => {
+        for (const client of list) {
+          try {
+            client.postMessage({ type: 'MEMORA_CONTENT_WRITTEN', cache });
+          } catch {
+            // A client that closed between matchAll and post is not an error.
+          }
+        }
+      },
+      () => {}
+    );
+  } catch {
+    // No clients API in this worker: nothing to tell.
+  }
 }
 
 /**

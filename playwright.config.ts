@@ -31,7 +31,7 @@ export default defineConfig({
   // the run that points at the export (BASE_URL, the CI export job).
   testIgnore: externalBaseURL
     ? []
-    : ['**/offline-prefetch.spec.ts', '**/phase6-deploy.spec.ts'],
+    : ['**/offline-prefetch.spec.ts', '**/phase6-deploy.spec.ts', '**/phase7-budget.spec.ts'],
   timeout: 90_000,
   expect: { timeout: 10_000, toHaveScreenshot: { maxDiffPixelRatio: 0.02, animations: 'disabled' } },
   // Specs are independent: each test owns its browser context and seeds its

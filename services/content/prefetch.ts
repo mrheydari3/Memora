@@ -40,13 +40,18 @@ import {
   type ManifestResult,
 } from './delivery';
 import type { ContentRepository } from './repository';
+import { PRESSURE_FREE_BYTES } from './budget';
 
 /** Five 24-card resources cover the 100-card target with room to spare. */
 export const PREFETCH_RESOURCES = 5;
 /** Declared bytes of resources in one run: five resources are ~31 KB raw. */
 export const PREFETCH_BYTES = 64 * 1024;
-/** Do not start with less free browser quota than this, so we never push eviction. */
-export const PREFETCH_MIN_FREE_BYTES = 32 * 1024 * 1024;
+/**
+ * Do not start with less free room than this, so a prefetch never pushes the
+ * device into pressure. The number is the budget manager's, not a second copy:
+ * the prefetcher refuses to *add* below the line the manager *subtracts* below.
+ */
+export const PREFETCH_MIN_FREE_BYTES = PRESSURE_FREE_BYTES;
 
 export type PrefetchSkip =
   | 'nothing-wanted'
