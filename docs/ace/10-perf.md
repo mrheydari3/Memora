@@ -126,13 +126,19 @@ The audit row is the strongest cross-browser evidence this project has:
 
 Nothing failed on WebKit, and no failure is caused by a change on this branch.
 
-**One CI fix.** The `cross-browser (chromium, webkit)` job first failed (run
-48407979745) in `npx playwright install --with-deps chromium webkit`, before any
-spec: `ubuntu-latest` became Ubuntu 26.04 on 2026-12-07, and Playwright's
-dependency list has no candidate there (`libwoff1`, `libvpx12`,
-`libevent-2.1-7t64`, `libgtk-4-1` and a dozen more). The job is pinned to
-`ubuntu-24.04`, the image it last ran green on, with the reason in a comment. No
-test was changed, skipped or weakened.
+**Two CI fixes, both in the `cross-browser (chromium, webkit)` job.**
+
+1. `ubuntu-latest` became Ubuntu 26.04 on 2026-12-07, and Playwright's
+   dependency list has no candidate there (`libwoff1`, `libvpx12`,
+   `libevent-2.1-7t64`, `libgtk-4-1` and a dozen more). Run 48407979745 failed in
+   `npx playwright install --with-deps chromium webkit`, before any spec. The job
+   is pinned to `ubuntu-24.04`.
+2. The pin alone was not enough (run 48423739939 failed the same way on 24.04:
+   `libwoff1`, `libvpx9`, `libevent-2.1-7t64` "Unable to locate package"). The
+   log shows the install fetching only the Microsoft repository, so the apt lists
+   were empty. The step now runs `apt-get update -y` first and retries once.
+
+No test was changed, skipped or weakened in either fix.
 
 ---
 

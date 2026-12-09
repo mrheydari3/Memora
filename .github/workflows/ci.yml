@@ -302,7 +302,18 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
-      - run: npx playwright install --with-deps chromium webkit
+      # `--with-deps` installs packages but does not refresh the apt lists it
+      # reads; on a fresh image with no lists it reports every dependency as
+      # "Unable to locate package" and fails before a spec runs. Update first,
+      # and retry once for a mirror hiccup.
+      - name: browsers and their system packages
+        run: |
+          for attempt in 1 2; do
+            sudo apt-get update -y && npx playwright install --with-deps chromium webkit && exit 0
+            echo "attempt ${attempt} failed" >&2
+            sleep 10
+          done
+          exit 1
       - name: serve the export
         run: |
           node scripts/serve-dist.mjs --port=3107 &
