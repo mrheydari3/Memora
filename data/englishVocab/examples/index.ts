@@ -25,6 +25,7 @@ import { B2_EXAMPLES_2 } from './b2-2';
 import { C1_EXAMPLES_1 } from './c1-1';
 import { C1_EXAMPLES_2 } from './c1-2';
 import { mergeExamples, type ExamplePatch, type RawVocabEntry } from './patch';
+import { applyGloss } from '../glosses/index';
 import { applySpelling } from '../spelling/index';
 
 /**
@@ -45,14 +46,18 @@ export const ENGLISH_EXAMPLE_PATCHES: Record<string, ExamplePatch> = {
 };
 
 /**
- * The assembly: examples first, then the European spelling layer, then the level.
+ * The assembly: examples first, then the spelling layer, then the R4 gloss.
  *
  * Order matters. The examples layer needs the generated headword to keep its
- * sentences in agreement with the front, and the spelling layer is the only step
- * that may change the front, so it runs last and re-derives nothing else.
+ * sentences in agreement with the front, the spelling layer is the only step
+ * that may change the front, and the gloss layer is the only step that may
+ * change the back. Each step is id-keyed, so a card that no layer names keeps
+ * exactly the generated text.
  */
 const assemble = (entries: readonly RawVocabEntry[], level: 'a1' | 'a2' | 'b1' | 'b2' | 'c1') =>
-  mergeExamples(entries, ENGLISH_EXAMPLE_PATCHES).map((entry) => applySpelling(entry, level));
+  mergeExamples(entries, ENGLISH_EXAMPLE_PATCHES)
+    .map((entry) => applySpelling(entry, level))
+    .map((entry) => applyGloss(entry));
 
 export const a1Words = assemble(a1Vocab, 'a1');
 export const a2Words = assemble(a2Vocab, 'a2');
@@ -61,3 +66,4 @@ export const b2Words = assemble(b2Vocab, 'b2');
 export const c1Words = assemble(c1Vocab, 'c1');
 
 export type { ExamplePatch };
+export { GLOSS_PATCHES, applyGloss } from '../glosses/index';

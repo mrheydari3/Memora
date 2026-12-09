@@ -87,3 +87,48 @@ Persian layer for these cards.
 | export e2e (Chromium) | 241 passed, 10 skipped (iOS-only), 0 failed |
 | boot e2e | 37 / 37 |
 | cross-browser (Chromium + WebKit) | 0 failures, 48 route checks per engine |
+
+## R4 — gloss layer applied
+
+R4 rewrites the Persian gloss of the 1,119 provisional cards. The patch is in
+`data/englishVocab/glosses/`, one id-keyed map per level slice, composed by
+`glosses/index.ts` and applied by `applyGloss` after the example and spelling
+layers. The generated files are not copied and their ids do not change. The
+contract is in `data/englishVocab/glosses.test.ts`; the rewrite report is
+`docs/vocab/06-r4-glosses.md`.
+
+| Level | Rewritten |
+| --- | --- |
+| A1 | 38 |
+| A2 | 60 |
+| B1 | 60 |
+| B2 | 226 |
+| C1 | 735 |
+| **Total** | **1,119** |
+
+Within the rewritten set, 49 cards share 24 glosses (true synonyms or one
+Persian word for two English words); the full list and the reasons are in
+`06-r4-glosses.md`. The other 4,627 cards were not touched, and the test checks
+their glosses against the generated back. No migration code was added; a pack
+format change still drops stale local data and starts fresh.
+
+### R4 gates
+
+| Gate | Result |
+| --- | --- |
+| `npx tsc --noEmit` | clean |
+| `npm test` | 816 / 816 |
+| service-worker tests | 5 / 5 |
+| `npm run test:engine` | 169 / 169 |
+| `npm run check:design` | clean (79 files) |
+| `npm run test:surfaces` | 11 / 11 |
+| `npm run test:fixtures` | 13 / 13 |
+| production build | 247 content files, 3,073,905 B |
+| boot / offline (export) | 37 / 37 |
+| export e2e (Chromium) | 256 passed, 10 skipped, 0 failed |
+| dev-server e2e (CI) | green |
+| cross-browser (Chromium + WebKit) | 48 routes per engine, 0 failures |
+
+Pack `c46a69e23924663df09edaa70b8ad9873d190b271c77996980003e3d97fa7203`,
+service worker `memora-v4-shell-5674df366c3b`, 18 precached paths. The CI run on
+the merged head is recorded in the PR.
