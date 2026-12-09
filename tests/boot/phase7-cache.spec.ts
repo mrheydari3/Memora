@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { BUILD_HINT, DIST_EXISTS, startDistServer, stopDistServer } from './distServer';
 
@@ -93,12 +95,23 @@ test('the runtime cache evicts down to its fixed budget', async ({ page }) => {
 
   const meta = (await (
     await page.request.get(`${base}/sw-meta.json`)
-  ).json()) as { runtimeCache: string; runtimeLimit: number };
+  ).json()) as { runtimeCache: string; runtimeLimit: number; precache: string[] };
+
+  // The runtime cache holds only what the shell does not (Phase 6): a precached
+  // URL is never stored twice, so the budget is driven with a real asset the
+  // shell does not carry — a chunk the entry loads at runtime.
+  const precached = new Set(meta.precache);
+  const asset = readdirSync(join('dist/_expo/static/js/web'))
+    .filter((name) => name.endsWith('.js'))
+    .map((name) => `/_expo/static/js/web/${name}`)
+    .find((path) => !precached.has(path));
+  expect(asset, 'the export has a chunk outside the shell precache').toBeTruthy();
+  expect(readFileSync(join('dist', asset!.slice(1))).byteLength).toBeGreaterThan(0);
 
   const count = await page.evaluate(
-    async ({ requests }) => {
+    async ({ requests, path }) => {
       for (let index = 0; index < requests; index += 1) {
-        const response = await fetch(`/manifest.json?phase7-cache=${index}`, { cache: 'no-store' });
+        const response = await fetch(`${path}?phase7-cache=${index}`, { cache: 'no-store' });
         await response.text();
       }
       const cache = await caches.open(
@@ -106,7 +119,7 @@ test('the runtime cache evicts down to its fixed budget', async ({ page }) => {
       );
       return (await cache.keys()).length;
     },
-    { requests: 120 }
+    { requests: 120, path: asset! }
   );
 
   expect(count).toBeLessThanOrEqual(meta.runtimeLimit);

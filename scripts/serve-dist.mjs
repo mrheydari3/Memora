@@ -50,6 +50,18 @@ const server = createServer((request, response) => {
     file = join(ROOT, requested, 'index.html');
   }
   if (!existsSync(file) || statSync(file).isDirectory()) {
+    // A file-like path is never an app route. `/content/` is content-addressed
+    // and a missing one is a real 404, not the shell: the 404 case has to be
+    // reachable here or it cannot be tested at all.
+    const last = requested.slice(requested.lastIndexOf('/') + 1);
+    if (requested.startsWith('/content/') || last.includes('.')) {
+      response.writeHead(404, {
+        'content-type': 'text/plain; charset=utf-8',
+        'cache-control': 'no-store',
+      });
+      response.end('Not found');
+      return;
+    }
     file = join(ROOT, 'index.html');
   }
 
