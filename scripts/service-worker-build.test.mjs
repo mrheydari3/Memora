@@ -112,7 +112,7 @@ test('the A1 pack joins the content warm list and never becomes a shell or criti
       'content is not a shell asset, so it is never stored twice'
     );
     assert.ok(!meta.critical.includes(pack), 'content never blocks installation');
-    assert.equal(meta.critical.includes('/content/v1/manifest.json'), false);
+    assert.equal(meta.critical.includes('/content/v2/manifest.json'), false);
     const worker = readFileSync(join(dist, 'sw.js'), 'utf8');
     assert.ok(worker.includes(pack));
     assert.equal(worker.includes('__MEMORA_CONTENT__'), false);

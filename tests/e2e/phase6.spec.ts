@@ -182,7 +182,7 @@ test('an async speech failure is shown on the card control', async ({ page }) =>
       })
     )
     .toMatchObject({ ttsEnabled: true });
-  await openV4(page, '/word/en-a1-0001');
+  await openV4(page, '/word/en-a1-0360');
 
   await page.getByRole('button', { name: 'Play pronunciation' }).click();
   await expect(page.getByText('The speech engine could not play this card.')).toBeVisible();

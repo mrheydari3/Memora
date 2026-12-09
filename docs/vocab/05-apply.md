@@ -67,9 +67,9 @@ Persian layer for these cards.
   english-cefr-v2`, `STARTER_PACK_VERSION = 2`.
 - A stored root from the v1 namespace is not migrated: the app discards stale
   local data and starts fresh on the new pack.
-- Offline-first is unchanged: the same 19-path shell precache, the same
+- Offline-first is unchanged: the same 18-path shell precache, the same
   chunked resources and the same runtime limits. Service worker:
-  `memora-v4-shell-5481469c6482` at the final build.
+  `memora-v4-shell-f291d272309f` at the final build.
 - Memory Engine 7 state and Nocturne Focus tokens are untouched.
 
 ## Gates
@@ -77,7 +77,7 @@ Persian layer for these cards.
 | Gate | Result |
 | --- | --- |
 | `npx tsc --noEmit` | clean |
-| `npm test` | 765 / 765 |
+| `npm test` | 800 / 800 |
 | service-worker tests | 5 / 5 |
 | `npm run test:engine` | 169 / 169 |
 | `npm run check:design` | clean (78 files) |

@@ -164,14 +164,14 @@ test('level, lesson and word are addressable deep links', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /A1 · Lesson 1/ })).toBeVisible();
   await expect(page.getByText('Words 1–12')).toBeVisible();
 
-  await open(page, '/word/en-a1-0001');
+  await open(page, '/word/en-a1-0360');
   await expect(page.getByText('hi', { exact: true })).toBeVisible();
   await expect(page.getByText('سلام', { exact: true })).toBeVisible();
-  await expect(page.getByText('A1 · en-a1-0001')).toBeVisible();
+  await expect(page.getByText('A1 · en-a1-0360')).toBeVisible();
 });
 
 test('each destination and deep link survives refresh', async ({ page }) => {
-  for (const path of ['/learn', '/practice', '/dictionary', '/level/A1', '/word/en-a1-0001']) {
+  for (const path of ['/learn', '/practice', '/dictionary', '/level/A1', '/word/en-a1-0360']) {
     await open(page, path);
     await page.reload();
     await waitForLaunch(page);

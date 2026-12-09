@@ -80,7 +80,7 @@ async function speech(page: Page): Promise<Speech> {
  * The card the review flow shows: the rate step and the intro step both render
  * it, and the stored session makes the word deterministic.
  */
-async function openCard(page: Page, wordId = 'en-a1-0003'): Promise<void> {
+async function openCard(page: Page, wordId = 'en-a1-0355'): Promise<void> {
   await seedSession(page, rateSession(wordId));
   await openV4(page, '/session');
   await expect(page.getByTestId('vocab-card')).toBeVisible();
@@ -117,7 +117,7 @@ test('the card fills the content area between progress and the dock', async ({ p
 test('content, order and roles: headword, badge, CEFR, Persian only for the word', async ({
   page,
 }) => {
-  await openCard(page, 'en-a1-0003');
+  await openCard(page, 'en-a1-0355');
 
   await expect(page.getByTestId('vocab-headword')).toHaveText('hello');
   await expect(page.getByTestId('pos-badge')).toHaveText('Interjection');
@@ -228,7 +228,7 @@ test('three independent controls, one voice at a time, silenced on the next card
 });
 
 test('speech off explains itself instead of going inert', async ({ page }) => {
-  await seedSession(page, introSession('en-a1-0003'));
+  await seedSession(page, introSession('en-a1-0355'));
   await openV4(page, '/session');
 
   // The control stays reachable (a keyboard learner must be able to ask), and a

@@ -34,7 +34,7 @@ const ROUTES: readonly Phase8Route[] = [
   { label: 'level', path: '/level/A1' },
   { label: 'unit', path: '/unit/u-a1-1' },
   { label: 'lesson', path: '/lesson/l-a1-01' },
-  { label: 'word', path: '/word/en-a1-0001' },
+  { label: 'word', path: '/word/en-a1-0360' },
   { label: 'session', path: '/session', session: true },
   { label: 'results', path: '/results' },
   { label: 'library redirect', path: '/library' },
@@ -142,7 +142,7 @@ test('lesson, word and settings deep links survive a cold load and a reload', as
   await seed(page);
   const cases = [
     { path: '/lesson/l-a1-01', text: 'Lesson 1' },
-    { path: '/word/en-a1-0008', text: 'شب بخیر' },
+    { path: '/word/en-a1-0896', text: 'شب بخیر' },
     { path: '/settings/offline', text: 'Offline cache' },
   ];
 
@@ -222,7 +222,7 @@ test('a sheet traps focus, closes on Escape, restores its trigger and locks the 
 
 test('Persian text is an isolated RTL run with its punctuation intact', async ({ page }) => {
   await seed(page);
-  await openV4(page, '/word/en-a1-0008');
+  await openV4(page, '/word/en-a1-0896');
   const persian = page.locator('[lang="fa"]').first();
   await expect(persian).toHaveAttribute('dir', 'rtl');
   await expect(persian).toContainText('شب بخیر (معمولاً قبل از خواب)');

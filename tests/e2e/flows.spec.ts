@@ -166,7 +166,7 @@ test('navigation: v4 tabs, deep links and the legacy /library redirect', async (
   await openV4(page, '/lesson/l-a1-01');
   await expect(page.getByRole('heading', { name: /A1 · Lesson 1/ })).toBeVisible();
   await expect(page.getByText('Words 1–12')).toBeVisible();
-  await openV4(page, '/word/en-a1-0001');
+  await openV4(page, '/word/en-a1-0360');
   await expect(page.getByRole('heading', { name: 'hi' })).toBeVisible();
   await expect(page.getByText('سلام', { exact: true }).first()).toBeVisible();
 
