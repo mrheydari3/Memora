@@ -72,13 +72,13 @@ test('the marker is normalised and idempotent', () => {
   assert.equal(readStarterPackState(null), null);
   assert.equal(readStarterPackState('[1,2]'), null);
   assert.deepEqual(readStarterPackState({ installed: ['x', 7, null], version: 'nope' }), {
-    version: 1,
+    version: STARTER_PACK_VERSION,
     installed: ['x'],
   });
-  assert.deepEqual(readStarterPackState({}), { version: 1, installed: [] });
+  assert.deepEqual(readStarterPackState({}), { version: STARTER_PACK_VERSION, installed: [] });
 
   const once = withEnglishPackInstalled(null);
-  assert.deepEqual(once, { version: 1, installed: [ENGLISH_PACK_ID] });
+  assert.deepEqual(once, { version: STARTER_PACK_VERSION, installed: [ENGLISH_PACK_ID] });
   assert.deepEqual(withEnglishPackInstalled(once), once);
 });
 
@@ -181,7 +181,7 @@ test('the bundled data is complete and every card is a real card', () => {
     }
   }
   assert.equal(total, ENGLISH_CARD_COUNT);
-  assert.ok(ENGLISH_CARD_COUNT > 6_000, `pack holds ${ENGLISH_CARD_COUNT} cards`);
+  assert.ok(ENGLISH_CARD_COUNT > 5_000, `pack holds ${ENGLISH_CARD_COUNT} cards`);
 
   // The card builder must use the stored ids, not re-derive them, so a
   // re-install overwrites rather than duplicates.

@@ -12,8 +12,8 @@
  * | --- | --- | --- |
  * | document and app routes | `/`, `/session`, `/settings` | network first, shell on failure, never a per-route copy |
  * | shell assets | `/assets/entry-<hash>.js`, `/fonts/*`, icons | cache first from the shell, filled once at install |
- * | content manifest | `/content/v1/manifest.json` | network first, stored copy only when the network fails |
- * | content resource | `/content/v1/a1/0001-0024-<hash>.json` | cache first per content generation, never revalidated |
+ * | content manifest | `/content/v2/manifest.json` | network first, stored copy only when the network fails |
+ * | content resource | `/content/v2/a1/0001-0024-<hash>.json` | cache first per content generation, never revalidated |
  * | other same-origin GET | anything else | network first, bounded runtime cache |
  * | control plane | `/sw.js`, `/sw-meta.json` | not intercepted at all |
  *
@@ -48,7 +48,7 @@ const RUNTIME_LIMIT = 80;
 const CACHE_ROOT = 'memora-v4';
 const CONTENT_PREFIX = `${CACHE_ROOT}-content-`;
 const MANIFEST_CACHE = `${CACHE_ROOT}-manifest`;
-const CONTENT_MANIFEST_PATH = '/content/v1/manifest.json';
+const CONTENT_MANIFEST_PATH = '/content/v2/manifest.json';
 const CONTENT_PATH = '/content/';
 // A manifest answer is reused for this long inside one page life, so a session
 // that reads six resources fetches the manifest once. A navigation always asks
@@ -322,12 +322,14 @@ function contentCacheName(fingerprint) {
 
 /**
  * The manifest shape the loader already refuses to use when it is wrong:
- * schema 1, a `pack` fingerprint, and levels whose resources name their paths.
+ * schema 1 or 2, a `pack` fingerprint, and levels whose resources name their
+ * paths. Both schemas are accepted because a worker that outlives a deploy must
+ * still read the generation its tab was served.
  */
 function parseManifest(text) {
   try {
     const manifest = JSON.parse(text);
-    if (!manifest || manifest.schema !== 1) return null;
+    if (!manifest || (manifest.schema !== 1 && manifest.schema !== 2)) return null;
     if (typeof manifest.pack !== 'string' || manifest.pack.length === 0) return null;
     if (!Array.isArray(manifest.levels)) return null;
     const paths = new Set([CONTENT_MANIFEST_PATH]);

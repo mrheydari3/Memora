@@ -31,7 +31,7 @@ import type { Memory } from '../../services/engines/types';
 import { readRoot, seedV4, waitForLaunch } from './v4';
 
 const ROOT = process.cwd();
-const MANIFEST_PATH = '/content/v1/manifest.json';
+const MANIFEST_PATH = '/content/v2/manifest.json';
 const MANIFEST_CACHE = 'memora-v4-manifest';
 const CONTENT_PREFIX = 'memora-v4-content-';
 const OWNER_MARKER = '/__memora-cache-owner__';
@@ -49,7 +49,7 @@ function readJson<T>(path: string): T {
 }
 
 function readManifest(root: string): Manifest {
-  return readJson<Manifest>(join(root, 'content/v1/manifest.json'));
+  return readJson<Manifest>(join(root, 'content/v2/manifest.json'));
 }
 
 function entriesOf(manifest: Manifest): Resource[] {
@@ -203,7 +203,7 @@ function buildSecondDeploy(root: string): { manifest: Manifest; marker: string; 
   Object.assign(level.resources[0], rewrite(level.resources[0]));
   Object.assign(level.pack, rewrite(level.pack));
   manifest.pack = createHash('sha256').update(JSON.stringify({ ...manifest, pack: '' })).digest('hex');
-  writeFileSync(join(root, 'content/v1/manifest.json'), JSON.stringify(manifest));
+  writeFileSync(join(root, 'content/v2/manifest.json'), JSON.stringify(manifest));
 
   const code = [
     `import { stampServiceWorker } from ${JSON.stringify(join(ROOT, 'scripts/service-worker-build.mjs'))};`,
@@ -417,7 +417,7 @@ test('a missing content file is a failure and is never cached as a hit', async (
         };
       },
       {
-        missing: `/content/v1/a1/0001-0024-${'0'.repeat(16)}.json`,
+        missing: `/content/v2/a1/0001-0024-${'0'.repeat(16)}.json`,
         real: packPath,
       }
     );

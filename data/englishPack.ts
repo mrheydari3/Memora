@@ -17,9 +17,13 @@
 
 import { ENGLISH_DECK_IDS } from './englishVocab/index';
 
-/** Versioned so a later revision can ship a second pack without re-adding this one. */
-export const ENGLISH_PACK_ID = 'english-cefr-v1';
-export const STARTER_PACK_VERSION = 1;
+/**
+ * Versioned so a later revision can ship a second pack without re-adding this
+ * one. R3 moved it to v2 with the pack rebuild: the cards and their ids changed,
+ * so there is no user-data migration and an old library is not carried forward.
+ */
+export const ENGLISH_PACK_ID = 'english-cefr-v2';
+export const STARTER_PACK_VERSION = 2;
 
 export type StarterPackState = {
   version: number;

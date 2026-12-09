@@ -28,7 +28,7 @@ type Geometry = {
 };
 
 const OPTIONS = [
-  { id: 'en-a1-0001', text: 'سلام', correct: true },
+  { id: 'en-a1-0360', text: 'سلام', correct: true },
   { id: 'en-a1-0002', text: 'خداحافظ', correct: false },
   { id: 'en-a1-0004', text: 'خداحافظ (رسمی)', correct: false },
   { id: 'en-a1-0006', text: 'عصر به‌خیر', correct: false },
@@ -106,7 +106,7 @@ function assertStable(label: string, before: Geometry, after: Geometry): void {
 }
 
 async function startChoice(page: Page): Promise<void> {
-  await seedSession(page, choiceSession('en-a1-0001', OPTIONS, 'hi'));
+  await seedSession(page, choiceSession('en-a1-0360', OPTIONS, 'hi'));
   await openV4(page, '/session');
   await expect(page.getByTestId('choice-options')).toBeVisible();
   await settle(page);
@@ -161,10 +161,10 @@ test('a typed answer also keeps its exact tile-free geometry', async ({ page }) 
   await seedSession(
     page,
     {
-      ...choiceSession('en-a1-0001', OPTIONS, 'hi'),
+      ...choiceSession('en-a1-0360', OPTIONS, 'hi'),
       mode: 'spelling',
       label: 'Spelling',
-      steps: [{ kind: 'spell', wordId: 'en-a1-0001', prompt: 'سلام', hint: 'h·' }],
+      steps: [{ kind: 'spell', wordId: 'en-a1-0360', prompt: 'سلام', hint: 'h·' }],
     }
   );
   await openV4(page, '/session');

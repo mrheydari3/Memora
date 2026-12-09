@@ -158,20 +158,20 @@ test('dictionary is reachable from Home and Learn', async ({ page }) => {
 test('level, lesson and word are addressable deep links', async ({ page }) => {
   await open(page, '/level/A1');
   await expect(page.getByRole('heading', { name: /A1 · Beginner/ })).toBeVisible();
-  await expect(page.getByText('49 lessons')).toBeVisible();
+  await expect(page.getByText('78 lessons')).toBeVisible();
 
   await open(page, '/lesson/l-a1-01');
   await expect(page.getByRole('heading', { name: /A1 · Lesson 1/ })).toBeVisible();
   await expect(page.getByText('Words 1–12')).toBeVisible();
 
-  await open(page, '/word/en-a1-0001');
+  await open(page, '/word/en-a1-0360');
   await expect(page.getByText('hi', { exact: true })).toBeVisible();
   await expect(page.getByText('سلام', { exact: true })).toBeVisible();
-  await expect(page.getByText('A1 · en-a1-0001')).toBeVisible();
+  await expect(page.getByText('A1 · en-a1-0360')).toBeVisible();
 });
 
 test('each destination and deep link survives refresh', async ({ page }) => {
-  for (const path of ['/learn', '/practice', '/dictionary', '/level/A1', '/word/en-a1-0001']) {
+  for (const path of ['/learn', '/practice', '/dictionary', '/level/A1', '/word/en-a1-0360']) {
     await open(page, path);
     await page.reload();
     await waitForLaunch(page);

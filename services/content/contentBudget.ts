@@ -66,7 +66,7 @@ export async function storedPack(storage: CacheStorage | null = platformCaches()
     if (!(await storage.has(MANIFEST_CACHE_NAME))) return null;
     const cache = await storage.open(MANIFEST_CACHE_NAME);
     for (const request of await cache.keys()) {
-      if (!request.url.endsWith('/content/v1/manifest.json')) continue;
+      if (!request.url.endsWith('/content/v2/manifest.json')) continue;
       const response = await cache.match(request);
       if (!response) continue;
       const body = (await response.clone().json()) as { pack?: unknown };

@@ -6,7 +6,7 @@
  * American form is allowed to exist in the data as a recorded variant, but it
  * may not appear on a card.
  *
- * These checks hold for all 6,080 cards, not for the ones the layer mentions, so
+ * These checks hold for all 5,748 cards, not for the ones the layer mentions, so
  * a new sentence that slips into American spelling fails here before it ships.
  */
 import assert from 'node:assert/strict';

@@ -162,7 +162,7 @@ function rootFor(state: AppState): StorageV4 {
   };
 }
 
-test('a full 6,080-word root is written as bounded chunks and hydrates exactly', async () => {
+test('a full 5,746-word root is written as bounded chunks and hydrates exactly', async () => {
   const oldState = stateWith(0, 0);
   const storage = memoryStorage({ [V4_ROOT_KEY]: JSON.stringify(rootFor(oldState)) }, {
     perKeyLimit: 300_000,
@@ -183,10 +183,10 @@ test('a full 6,080-word root is written as bounded chunks and hydrates exactly',
   const root = JSON.parse(rootRaw) as StorageV4;
   assert.equal(root.progress?.version, 2);
   if (root.progress?.version !== 2) return;
-  assert.equal(root.progress.memory.count, 6080);
-  assert.equal(root.progress.memory.keys.length, 61);
-  assert.equal(root.progress.reviews.count, 6080);
-  assert.equal(root.progress.reviews.keys.length, 61);
+  assert.equal(root.progress.memory.count, 5746);
+  assert.equal(root.progress.memory.keys.length, 58);
+  assert.equal(root.progress.reviews.count, 5746);
+  assert.equal(root.progress.reviews.keys.length, 58);
   assert.deepEqual(root.learning.memory, {});
   assert.deepEqual(root.learning.reviews, []);
 
@@ -199,8 +199,8 @@ test('a full 6,080-word root is written as bounded chunks and hydrates exactly',
   }
 
   const hydrated = await hydrateLearningState(root, storage);
-  assert.equal(Object.keys(hydrated.memory).length, 6080);
-  assert.equal(hydrated.reviews.length, 6080);
+  assert.equal(Object.keys(hydrated.memory).length, 5746);
+  assert.equal(hydrated.reviews.length, 5746);
   assert.deepEqual(hydrated.memory['en-a1-0001'], state.memory['en-a1-0001']);
   assert.equal(hydrated.memory[ALL_WORDS[0].id].due, state.memory[ALL_WORDS[0].id].due);
 });

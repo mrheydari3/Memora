@@ -127,7 +127,7 @@ test('a body that does not match its hash is refused after one retry', async () 
   const { delivery, calls } = deliveryWith((path) => {
     if (path === MANIFEST_PATH) return 'default';
     return new Response(
-      JSON.stringify({ schema: 1, level: 'a1', from: 1, to: 24, cards: [] }),
+      JSON.stringify({ schema: 2, level: 'a1', from: 1, to: 24, cards: [] }),
       { status: 200 }
     );
   });
@@ -181,6 +181,7 @@ test('the manifest shape is checked, not trusted', () => {
   assert.equal(parseContentManifest({}), null);
   assert.equal(parseContentManifest({ schema: 2 }), null);
   assert.equal(parseContentManifest({ schema: 1, cardSize: 24, pack: 'nope', levels: [] }), null);
+  assert.equal(parseContentManifest({ schema: 2, cardSize: 24, pack: 'nope', levels: [] }), null);
   const good = parseContentManifest(PLAN.manifest);
   assert.ok(good);
   const broken = structuredClone(PLAN.manifest) as unknown as { levels: { resources: { sha256: string }[] }[] };

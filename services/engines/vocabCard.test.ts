@@ -12,7 +12,7 @@ import type { VocabWord } from './types';
  */
 
 const hello: VocabWord = {
-  id: 'en-a1-0003',
+  id: 'en-a1-0355',
   level: 'A1',
   en: 'hello',
   fa: 'سلام',
@@ -30,14 +30,14 @@ test('a bundled entry yields one validated example with its own span', () => {
 test('the badge role comes from the stored metadata', () => {
   assert.equal(grammarRoleOf(hello), 'interjection');
   assert.equal(
-    grammarRoleOf({ id: 'en-a1-0031', level: 'A1', en: 'work', fa: 'شغل' }),
+    grammarRoleOf({ id: 'en-a1-0876', level: 'A1', en: 'work', fa: 'شغل' }),
     'noun'
   );
 });
 
 test('a curated second example is shown, up to two, and duplicates are dropped', () => {
   const word: VocabWord = {
-    id: 'en-a1-0031',
+    id: 'en-a1-0876',
     level: 'A1',
     en: 'work',
     fa: 'شغل',

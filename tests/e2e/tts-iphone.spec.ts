@@ -240,7 +240,7 @@ test.beforeEach(async ({ page }) => {
 test('the speaker on a word speaks inside the tap, on an iPhone', async ({ page }) => {
   await seedSettings(page, { ttsEnabled: true });
   await seedV4(page, { introduced: 12, due: 0, reviews: 0 });
-  await openV4(page, '/word/en-a1-0001');
+  await openV4(page, '/word/en-a1-0360');
   // The screen reads the voices as it mounts, before anyone can tap: that is
   // what keeps the utterance inside the tap below. A learner cannot out-tap a
   // load that starts at mount, and the wait is how this test states that.
@@ -320,7 +320,7 @@ test('the settings preview speaks the front and then the back', async ({ page })
 
 test('a muted profile still says nothing', async ({ page }) => {
   await seedV4(page, { introduced: 12, due: 0, reviews: 0 });
-  await openV4(page, '/word/en-a1-0001');
+  await openV4(page, '/word/en-a1-0360');
   await waitForLaunch(page);
 
   const button = page.getByRole('button', { name: /Text-to-Speech is off/ });

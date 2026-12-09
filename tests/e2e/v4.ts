@@ -94,7 +94,7 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
 
   const todayReviewEvents = Array.from({ length: todayReviews }, (_, index) => ({
     id: `seed-review-today-${index}`,
-    wordId: ids[index % Math.max(1, ids.length)] ?? 'en-a1-0001',
+    wordId: ids[index % Math.max(1, ids.length)] ?? 'en-a1-0360',
     at: new Date(now - index * 1000).toISOString(),
     rating: 3,
     correct: true,
@@ -104,7 +104,7 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
     ...todayReviewEvents,
     ...Array.from({ length: lessonReviews }, (_, index) => ({
       id: `seed-lesson-review-${index}`,
-      wordId: ids[index % Math.max(1, ids.length)] ?? 'en-a1-0001',
+      wordId: ids[index % Math.max(1, ids.length)] ?? 'en-a1-0360',
       at: new Date(now - index * 1000).toISOString(),
       rating: 3,
       correct: true,
@@ -113,7 +113,7 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
     ...(reviews > 0
       ? Array.from({ length: reviews }, (_, index) => ({
           id: `seed-review-${index}`,
-          wordId: ids[index % Math.max(1, ids.length)] ?? 'en-a1-0001',
+          wordId: ids[index % Math.max(1, ids.length)] ?? 'en-a1-0360',
           at: new Date(now - (reviewDaysAgo + (index % 7)) * DAY).toISOString(),
           rating: 3,
           correct: index % 9 !== 0,
@@ -347,9 +347,9 @@ export function reviewResult(overrides: Partial<SeededResult> = {}): SeededResul
     durationMs: 241_000,
     newWords: 0,
     words: [
-      { wordId: 'en-a1-0001', correct: true },
+      { wordId: 'en-a1-0360', correct: true },
       { wordId: 'en-a1-0002', correct: true },
-      { wordId: 'en-a1-0003', correct: false },
+      { wordId: 'en-a1-0355', correct: false },
       { wordId: 'en-a1-0004', correct: true },
     ],
     finishedAt: new Date(Date.now() - 3_600_000).toISOString(),

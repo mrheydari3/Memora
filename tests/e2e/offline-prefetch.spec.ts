@@ -18,7 +18,7 @@
  *      offline, `/session` reloads, and the session shows the stored card with the
  *      learning records unchanged.
  *   4. **The session path asks the network for nothing.** With a session running,
- *      no `/content/v1/` request is made at all.
+ *      no `/content/v2/` request is made at all.
  */
 
 import { expect, test, type Page } from '@playwright/test';
@@ -163,7 +163,7 @@ test('the session path asks the network for nothing', async ({ page }) => {
 
   const asked: string[] = [];
   page.on('request', (request) => {
-    if (request.url().includes('/content/v1/')) asked.push(request.url());
+    if (request.url().includes('/content/v2/')) asked.push(request.url());
   });
 
   await page.goto(`${base}/review`, { waitUntil: 'domcontentloaded' });

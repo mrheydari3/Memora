@@ -3,7 +3,7 @@
  * Generate the static vocabulary resources for the Adaptive Cache Engine.
  *
  * Reads the pack through `services/content/vocabulary.ts` — the one module that
- * knows the content — and writes `dist/content/v1/**` plus its manifest. Run
+ * knows the content — and writes `dist/content/v2/**` plus its manifest. Run
  * after the Expo export (so `dist` exists) and before the service-worker stamp
  * (so the worker can precache the A1 pack).
  *

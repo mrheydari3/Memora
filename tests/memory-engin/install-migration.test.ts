@@ -184,7 +184,7 @@ test('F4 with room activates in batches and keeps every due date', async () => {
   });
   assert.equal(outcome.status, 'activated', JSON.stringify(outcome).slice(0, 300));
   if (outcome.status !== 'activated') return;
-  assert.equal(outcome.wordsMigrated, 6_080);
+  assert.equal(outcome.wordsMigrated, 5_746);
   assert.ok(outcome.batches >= 3);
 
   const after = await hydrate(storage);
@@ -249,11 +249,11 @@ test('an interrupted activation resumes to the same store as an uninterrupted on
   });
   assert.equal(resumed.status, 'activated', JSON.stringify(resumed).slice(0, 200));
   if (resumed.status !== 'activated') return;
-  assert.equal(resumed.wordsTotal, 6_080 - partial.wordsDone, 'it continues, it does not restart');
-  assert.equal(resumed.wordsMigrated, 6_080 - partial.wordsDone);
+  assert.equal(resumed.wordsTotal, 5_746 - partial.wordsDone, 'it continues, it does not restart');
+  assert.equal(resumed.wordsMigrated, 5_746 - partial.wordsDone);
 
   const finalState = await hydrate(storage);
-  assert.equal(Object.keys(finalState.memory).length, 6_080);
+  assert.equal(Object.keys(finalState.memory).length, 5_746);
   assert.deepEqual(finalState.memory, referenceMemory, 'both routes produce the same store');
 });
 
@@ -277,7 +277,7 @@ test('a quota failure between batches leaves the last committed store live', asy
   const state = await hydrate(storage);
   const migrated = Object.values(state.memory).filter((record) => record.model?.model === 'FSRS-7').length;
   assert.equal(migrated, outcome.wordsDone, 'every committed batch is whole');
-  assert.equal(Object.keys(state.memory).length, 6_080, 'no word was lost');
+  assert.equal(Object.keys(state.memory).length, 5_746, 'no word was lost');
 });
 
 test('undo on a batched activation reports that it is only partial', async () => {
@@ -292,7 +292,7 @@ test('undo on a batched activation reports that it is only partial', async () =>
   });
   assert.equal(outcome.status, 'activated');
   if (outcome.status !== 'activated') return;
-  assert.equal(outcome.batches, 3);
+  assert.equal(outcome.batches, 2);
 
   const undone = await deactivateStoredEngine({ storage, now: NOW });
   assert.equal(undone.status, 'partially-undone', JSON.stringify(undone).slice(0, 240));
@@ -301,7 +301,7 @@ test('undo on a batched activation reports that it is only partial', async () =>
   assert.ok(undone.wordsRestored > 0);
   assert.equal(
     undone.wordsStillOnNewEngine + undone.wordsRestored,
-    6_080,
+    5_746,
     'every word is accounted for'
   );
 });

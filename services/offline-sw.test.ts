@@ -421,10 +421,10 @@ test('D-3.6 eviction removes the least recently used entry, not the oldest inser
 /* Phase 6: URL classes, one content generation, no duplicate caching  */
 /* ------------------------------------------------------------------ */
 
-const MANIFEST = '/content/v1/manifest.json';
+const MANIFEST = '/content/v2/manifest.json';
 const MANIFEST_CACHE = 'memora-v4-manifest';
-const RESOURCE_A = '/content/v1/a1/0001-0024-aaaa1111.json';
-const RESOURCE_B = '/content/v1/a1/0001-0024-bbbb2222.json';
+const RESOURCE_A = '/content/v2/a1/0001-0024-aaaa1111.json';
+const RESOURCE_B = '/content/v2/a1/0001-0024-bbbb2222.json';
 
 function manifestBody(pack: string, paths: string[]): string {
   return JSON.stringify({
@@ -501,7 +501,7 @@ test('P6-2 a 404 on a content file fails and is never cached as a hit', async ()
 
   const missing = await handle(contentRequest(`${BASE}${RESOURCE_B}`), event());
   assert.notEqual(missing.status, 200, 'a path the manifest does not name is not content');
-  const absent = await handle(contentRequest(`${BASE}/content/v1/a1/9999-9999-dead.json`), event());
+  const absent = await handle(contentRequest(`${BASE}/content/v2/a1/9999-9999-dead.json`), event());
   assert.equal(absent.status, 404, 'a missing file is a failure, not a body');
   assert.equal(absent.headers.get('cache-control'), 'no-store');
 
@@ -722,7 +722,7 @@ test('P7-21 a 404 or an unnamed resource tells the page nothing', async () => {
   const { context, messages } = load({ critical: ['/'], fetch: net.fetch });
   const handle = context.handleRequest as (request: Request, event: unknown) => Promise<Response>;
 
-  await handle(contentRequest(`${BASE}/content/v1/a1/9999-9999-dead.json`), event());
+  await handle(contentRequest(`${BASE}/content/v2/a1/9999-9999-dead.json`), event());
   await handle(contentRequest(`${BASE}${RESOURCE_B}`), event());
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.deepEqual(JSON.parse(JSON.stringify(messages)), []);

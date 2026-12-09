@@ -5,6 +5,8 @@ import { AppText } from './AppText';
 import { DestinationIcon } from './icons/DestinationIcon';
 import type { DestinationIconName } from './icons/destinations';
 import { colors, fills, iconSize, radii, spacing } from '../theme/tokens';
+import { CURRICULUM_TOTALS } from '../services/engines/curriculum';
+import { count } from '../services/engines/format';
 import { HapticPressable } from './haptics/HapticPressable';
 
 const ITEMS: Array<{ href: Href; label: string; icon: DestinationIconName }> = [
@@ -110,7 +112,7 @@ export function NavRail() {
 
       <View style={{ marginTop: 'auto', paddingHorizontal: 10, paddingTop: spacing.section }}>
         <AppText variant="caption" tone="tertiary">
-          A1–C1 · 6,080 words
+          A1–C1 · {count(CURRICULUM_TOTALS.full)} words
         </AppText>
       </View>
     </View>
