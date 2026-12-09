@@ -271,9 +271,9 @@ test('F4 activates with room: due dates, counters and review rows all hold', asy
   );
 
   assert.equal(outcome.movedDueDates, 0, 'activation preserves every due date');
-  assert.equal(outcome.wordsWithEngineState, 6_080);
+  assert.equal(outcome.wordsWithEngineState, 5_746);
   assert.equal(outcome.legacyWords, 0);
-  assert.equal(outcome.diagnostics.migrated, 6_080);
+  assert.equal(outcome.diagnostics.migrated, 5_746);
   assert.equal(outcome.diagnostics.legacy, 0);
   assert.equal(outcome.diagnostics.failed, 0);
 

@@ -12,7 +12,7 @@ import {
   levelOfWord,
 } from './curriculum';
 
-test('the full pack is five CEFR levels and 6,080 words', () => {
+test('the full pack is five CEFR levels and 5,746 words', () => {
   assert.equal(LEVELS.length, 5);
   assert.deepEqual(
     LEVELS.map((level) => level.code),
@@ -20,10 +20,10 @@ test('the full pack is five CEFR levels and 6,080 words', () => {
   );
   assert.deepEqual(
     LEVELS.map((level) => level.words.length),
-    [586, 884, 1452, 1903, 1255]
+    [929, 884, 856, 1536, 1541]
   );
-  assert.equal(ALL_WORDS.length, 6080);
-  assert.equal(CURRICULUM_TOTALS.full, 6080);
+  assert.equal(ALL_WORDS.length, 5746);
+  assert.equal(CURRICULUM_TOTALS.full, 5746);
   assert.equal(CURRICULUM_TOTALS.levels, 5);
 });
 
@@ -37,7 +37,7 @@ test('word ids are unique and every word is reachable', () => {
     assert.equal(getWord(word.id)?.id, word.id);
     assert.ok(levelOfWord(word.id), `${word.id} has no level`);
   }
-  assert.equal(ids.size, 6080);
+  assert.equal(ids.size, 5746);
 });
 
 test('lessons hold at most 12 words and every word sits in exactly one lesson', () => {
@@ -55,10 +55,10 @@ test('lessons hold at most 12 words and every word sits in exactly one lesson', 
   assert.equal(seen.size, ALL_WORDS.length);
 });
 
-test('the 6,080-word pack is 508 lessons and 130 units of four', () => {
-  assert.equal(ALL_LESSONS.length, 508);
-  assert.equal(CURRICULUM_TOTALS.lessons, 508);
-  assert.equal(CURRICULUM_TOTALS.units, 130);
+test('the 5,746-word pack is 481 lessons and 122 units of four', () => {
+  assert.equal(ALL_LESSONS.length, 481);
+  assert.equal(CURRICULUM_TOTALS.lessons, 481);
+  assert.equal(CURRICULUM_TOTALS.units, 122);
 
   for (const level of LEVELS) {
     for (const unit of level.units) {

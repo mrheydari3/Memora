@@ -2,7 +2,7 @@
  * Adaptive Cache Engine — the static vocabulary the app can fetch.
  *
  * Pure planning plus one writer. `buildContentPlan` turns the pack into files
- * and a manifest; the CLI writes them into `dist/content/v1`. Tests call the
+ * and a manifest; the CLI writes them into `dist/content/v2`. Tests call the
  * same functions, so the shape they check is the shape that ships.
  *
  * Rules this file exists to enforce:
@@ -20,10 +20,14 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-/** The manifest schema this build writes and the loader understands. */
-export const CONTENT_SCHEMA = 1;
+/**
+ * The manifest schema and the URL space. Both moved to 2 in R3 with the pack
+ * rebuild: the ids changed, so a v1 resource names cards that no longer exist.
+ * A new namespace is what keeps a cached v1 manifest unreachable.
+ */
+export const CONTENT_SCHEMA = 2;
 /** Where the files live under the site root. */
-export const CONTENT_ROOT = '/content/v1';
+export const CONTENT_ROOT = '/content/v2';
 /** Cards per resource: two lessons, so no lesson ever spans two requests. */
 export const CARDS_PER_RESOURCE = 24;
 /** The manifest is the only stable URL in the family. */

@@ -10,7 +10,7 @@
  * at runtime.
  *
  * Deck ids and card ids are stable so a re-install can never duplicate a card,
- * and the `english-cefr-v1` marker keeps a deleted deck deleted.
+ * and the `english-cefr-v2` marker keeps a deleted deck deleted.
  */
 
 import type { Deck, DeckFolder, Flashcard } from '../types';

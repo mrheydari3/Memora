@@ -84,11 +84,11 @@ test('stamping is repeatable and never mutates the source template', () => {
 test('the A1 pack joins the precache and never becomes critical', () => {
   const dist = fixture();
   try {
-    const pack = '/content/v1/a1/all-0586-abcdef123456.json';
-    mkdirSync(join(dist, 'content/v1/a1'), { recursive: true });
+    const pack = '/content/v2/a1/all-0929-abcdef123456.json';
+    mkdirSync(join(dist, 'content/v2/a1'), { recursive: true });
     writeFileSync(join(dist, pack), '{"schema":1,"level":"a1","cards":[]}');
     writeFileSync(
-      join(dist, 'content/v1/manifest.json'),
+      join(dist, 'content/v2/manifest.json'),
       JSON.stringify({
         schema: 1,
         cardSize: 24,

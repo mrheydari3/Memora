@@ -286,8 +286,8 @@ test('ranking leaves every scheduling field of every record byte-identical', () 
   }
 });
 
-test('6,080 records rank well inside a frame, and no clock is read inside the module', () => {
-  assert.equal(ALL_WORDS.length, 6_080);
+test('5,746 records rank well inside a frame, and no clock is read inside the module', () => {
+  assert.equal(ALL_WORDS.length, 5_746);
   const memory: Record<string, Memory> = {};
   for (const word of ALL_WORDS) memory[word.id] = memoryDueIn((Number(word.id.slice(-4)) % 40) - 20);
   const state = stateOf({ memory });
@@ -301,7 +301,7 @@ test('6,080 records rank well inside a frame, and no clock is read inside the mo
   }
   const sorted = [...samples].sort((a, b) => a - b);
   const median = sorted[Math.floor(sorted.length / 2)];
-  console.log(`ranking 6,080 records: median ${median.toFixed(2)} ms over 5 runs (${samples.map((ms) => ms.toFixed(1)).join(', ')})`);
+  console.log(`ranking 5,746 records: median ${median.toFixed(2)} ms over 5 runs (${samples.map((ms) => ms.toFixed(1)).join(', ')})`);
   assert.ok(median < 16, `median ${median.toFixed(2)} ms is inside the 16 ms frame budget`);
 
   // The module must not read a clock: freeze a throwing `Date.now` and rank.
@@ -316,7 +316,7 @@ test('6,080 records rank well inside a frame, and no clock is read inside the mo
   }
 });
 
-test('cardFor writes the shape the build delivers, for all 6,080 entries', () => {
+test('cardFor writes the shape the build delivers, for all 5,746 entries', () => {
   const plan = buildContentPlan(
     ALL_ENTRIES.map((entry) => deliveredCard(entry, grammarFor(entry.id))),
     { cardSize: 24 }

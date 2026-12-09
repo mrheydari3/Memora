@@ -11,8 +11,8 @@
  * than themed because the data carries no verified topic metadata; inventing
  * one would be fabrication.
  *
- * Counts come from the data, never from a constant: the full pack is 6,080
- * words, which is 508 lessons and 130 units across five levels. A level's tail
+ * Counts come from the data, never from a constant: the full pack is 5,748
+ * words, which is 481 lessons and 122 units across five levels. A level's tail
  * lesson may hold fewer than 12 words.
  *
  * This module no longer imports the content files. `getWord` and `wordsByIds`

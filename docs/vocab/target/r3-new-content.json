@@ -1,0 +1,9248 @@
+{
+ "generated_by": "node --import ./scripts/ts-resolve.mjs scripts/vocab-r3-content.mjs",
+ "source": "dic.b-amooz.com — Persian senses, English examples (same source as the pack)",
+ "note": "Examples are provisional for R4. Every example passed the pack rules; missing ones are named here.",
+ "counts": {
+  "cards": 1118,
+  "with_two_examples": 345,
+  "with_one_example": 348,
+  "with_no_example": 413,
+  "with_gloss": 1106,
+  "without_gloss": 12,
+  "fetch_errors": 12
+ },
+ "need": {
+  "gloss": [
+   "C1 analytics",
+   "C1 cryptocurrency",
+   "C1 fundraising",
+   "C1 regulatory",
+   "B1 job advert",
+   "B2 municipal office",
+   "B2 proof of address",
+   "B2 utility bill",
+   "B2 holiday pay",
+   "C1 tenancy agreement",
+   "C1 notice period",
+   "C1 payslip"
+  ],
+  "second_example": [
+   "A1 actress",
+   "A1 die",
+   "A1 lot",
+   "A1 mouse",
+   "A1 parent",
+   "A1 singer",
+   "A1 thank",
+   "A1 thousand",
+   "A1 vacation",
+   "A1 yeah",
+   "A2 bean",
+   "A2 bin",
+   "A2 connected",
+   "A2 cooker",
+   "A2 driving",
+   "A2 included",
+   "A2 mathematics",
+   "A2 pattern",
+   "A2 program",
+   "A2 rubbish",
+   "A2 rude",
+   "A2 smartphone",
+   "A2 sock",
+   "A2 thinking",
+   "A2 uniform",
+   "A2 washing",
+   "A2 wind",
+   "B1 definite",
+   "B1 due",
+   "B1 emergency",
+   "B1 grain",
+   "B1 involved",
+   "B1 podcast",
+   "B1 stadium",
+   "B1 worth",
+   "B2 actual",
+   "B2 administration",
+   "B2 agenda",
+   "B2 associated",
+   "B2 cite",
+   "B2 commission",
+   "B2 downwards",
+   "B2 ethical",
+   "B2 funding",
+   "B2 genre",
+   "B2 hollow",
+   "B2 matching",
+   "B2 prime",
+   "B2 rely",
+   "B2 requirement",
+   "B2 rid",
+   "B2 self",
+   "B2 significantly",
+   "B2 upwards",
+   "B2 willing",
+   "B2 activate",
+   "B2 additionally",
+   "B2 affordable",
+   "B2 artwork",
+   "B2 billionaire",
+   "B2 broadcaster",
+   "B2 caption",
+   "B2 compound",
+   "B2 console",
+   "B2 cue",
+   "B2 diabetes",
+   "B2 economics",
+   "B2 entrepreneur",
+   "B2 equip",
+   "B2 follower",
+   "B2 footprint",
+   "B2 forum",
+   "B2 fragment",
+   "B2 goodness",
+   "B2 greenhouse",
+   "B2 immune",
+   "B2 incentive",
+   "B2 infer",
+   "B2 infrastructure",
+   "B2 lyric",
+   "B2 margin",
+   "B2 medication",
+   "B2 metaphor",
+   "B2 mortgage",
+   "B2 motion",
+   "B2 navigate",
+   "B2 nursing",
+   "B2 observer",
+   "B2 output",
+   "B2 preview",
+   "B2 pursuit",
+   "B2 racist",
+   "B2 registration",
+   "B2 resolution",
+   "B2 revision",
+   "B2 screening",
+   "B2 speculate",
+   "B2 spite",
+   "B2 spokeswoman",
+   "B2 strengthen",
+   "B2 super",
+   "B2 teens",
+   "B2 timeline",
+   "B2 tournament",
+   "B2 trillion",
+   "B2 troop",
+   "B2 tsunami",
+   "B2 vaccination",
+   "B2 voting",
+   "C1 accomplishment",
+   "C1 accordingly",
+   "C1 accountable",
+   "C1 accused",
+   "C1 acquisition",
+   "C1 adhere",
+   "C1 administer",
+   "C1 administrator",
+   "C1 allegedly",
+   "C1 allocation",
+   "C1 analogy",
+   "C1 archive",
+   "C1 arguably",
+   "C1 ash",
+   "C1 audit",
+   "C1 banner",
+   "C1 barrel",
+   "C1 behalf",
+   "C1 beloved",
+   "C1 bishop",
+   "C1 bolster",
+   "C1 bout",
+   "C1 breach",
+   "C1 browser",
+   "C1 buck",
+   "C1 buddy",
+   "C1 canvas",
+   "C1 capitalist",
+   "C1 carriage",
+   "C1 casino",
+   "C1 casualty",
+   "C1 chamber",
+   "C1 chaos",
+   "C1 charter",
+   "C1 chronic",
+   "C1 clarity",
+   "C1 cling",
+   "C1 coalition",
+   "C1 collision",
+   "C1 comeback",
+   "C1 commentator",
+   "C1 communist",
+   "C1 compassion",
+   "C1 compensation",
+   "C1 complement",
+   "C1 compliance",
+   "C1 confrontation",
+   "C1 congregation",
+   "C1 conscience",
+   "C1 consecutive",
+   "C1 consensus",
+   "C1 consistency",
+   "C1 constituency",
+   "C1 constraint",
+   "C1 contempt",
+   "C1 contention",
+   "C1 correlate",
+   "C1 coup",
+   "C1 creep",
+   "C1 crude",
+   "C1 cult",
+   "C1 dam",
+   "C1 damaging",
+   "C1 debris",
+   "C1 defensive",
+   "C1 denial",
+   "C1 deploy",
+   "C1 descent",
+   "C1 detain",
+   "C1 detection",
+   "C1 disturbing",
+   "C1 documentation",
+   "C1 dominance",
+   "C1 drain",
+   "C1 ego",
+   "C1 embed",
+   "C1 embody",
+   "C1 empower",
+   "C1 enact",
+   "C1 essence",
+   "C1 evacuate",
+   "C1 evoke",
+   "C1 excellence",
+   "C1 explicit",
+   "C1 extremist",
+   "C1 festive",
+   "C1 firearm",
+   "C1 flawed",
+   "C1 footage",
+   "C1 forge",
+   "C1 glorious",
+   "C1 gravity",
+   "C1 guidance",
+   "C1 halt",
+   "C1 handling",
+   "C1 heritage",
+   "C1 homeland",
+   "C1 hostage",
+   "C1 humanitarian",
+   "C1 humble",
+   "C1 hydrogen",
+   "C1 ignorance",
+   "C1 immunity",
+   "C1 incidence",
+   "C1 inclusive",
+   "C1 incur",
+   "C1 indicator",
+   "C1 indigenous",
+   "C1 infamous",
+   "C1 infectious",
+   "C1 inherent",
+   "C1 intact",
+   "C1 intake",
+   "C1 intensify",
+   "C1 intervene",
+   "C1 invoke",
+   "C1 irrelevant",
+   "C1 justification",
+   "C1 lawsuit",
+   "C1 leap",
+   "C1 legacy",
+   "C1 legislation",
+   "C1 legitimate",
+   "C1 lethal",
+   "C1 likelihood",
+   "C1 limb",
+   "C1 loom",
+   "C1 loop",
+   "C1 mandate",
+   "C1 mandatory",
+   "C1 marginal",
+   "C1 marine",
+   "C1 meantime",
+   "C1 melody",
+   "C1 memorial",
+   "C1 mentor",
+   "C1 merchant",
+   "C1 mercy",
+   "C1 methodology",
+   "C1 migrant",
+   "C1 milestone",
+   "C1 mob",
+   "C1 offset",
+   "C1 optimism",
+   "C1 organisational",
+   "C1 outing",
+   "C1 parameter",
+   "C1 passing",
+   "C1 portfolio",
+   "C1 precedent",
+   "C1 precision",
+   "C1 predominantly",
+   "C1 premium",
+   "C1 preside",
+   "C1 prey",
+   "C1 proceeds",
+   "C1 proclaim",
+   "C1 profound",
+   "C1 pronounced",
+   "C1 prosecution",
+   "C1 province",
+   "C1 quest",
+   "C1 quota",
+   "C1 radar",
+   "C1 referendum",
+   "C1 reform",
+   "C1 regardless",
+   "C1 removal",
+   "C1 reportedly",
+   "C1 reside",
+   "C1 residence",
+   "C1 resilience",
+   "C1 resistance",
+   "C1 restoration",
+   "C1 retreat",
+   "C1 rifle",
+   "C1 rotation",
+   "C1 safeguard",
+   "C1 sake",
+   "C1 scattered",
+   "C1 scrutiny",
+   "C1 secular",
+   "C1 segment",
+   "C1 sentiment",
+   "C1 situated",
+   "C1 solidarity",
+   "C1 specialised",
+   "C1 specimen",
+   "C1 spectacle",
+   "C1 spotlight",
+   "C1 stake",
+   "C1 subscription",
+   "C1 suite",
+   "C1 supplement",
+   "C1 surveillance",
+   "C1 sustainability",
+   "C1 syndrome",
+   "C1 systematic",
+   "C1 tenant",
+   "C1 tenure",
+   "C1 terrain",
+   "C1 testify",
+   "C1 testimony",
+   "C1 thereafter",
+   "C1 thread",
+   "C1 threshold",
+   "C1 toss",
+   "C1 trademark",
+   "C1 trauma",
+   "C1 treaty",
+   "C1 tribute",
+   "C1 turnover",
+   "C1 undermine",
+   "C1 vacuum",
+   "C1 vegan",
+   "C1 vendor",
+   "C1 vice",
+   "C1 virtue",
+   "C1 vocal",
+   "C1 warehouse",
+   "A2 tram",
+   "A2 petrol station",
+   "B1 birth certificate",
+   "B1 town hall",
+   "B1 motorway",
+   "B1 curriculum vitae",
+   "B1 cover letter",
+   "B1 takeaway",
+   "B1 starter",
+   "B2 civil servant",
+   "B2 social security",
+   "B2 sick leave",
+   "B2 invoice",
+   "B2 doorbell",
+   "B2 allergy",
+   "B2 expiry date",
+   "B2 packaging",
+   "C1 heatwave",
+   "C1 small talk"
+  ],
+  "both_examples": [
+   "A1 birthday",
+   "A1 cafe",
+   "A1 cake",
+   "A1 cow",
+   "A1 kilometre",
+   "A1 main",
+   "A1 pair",
+   "A1 sweater",
+   "A1 tired",
+   "A2 according",
+   "A2 achieve",
+   "A2 ah",
+   "A2 audio",
+   "A2 based",
+   "A2 castle",
+   "A2 collect",
+   "A2 destroy",
+   "A2 electronic",
+   "A2 everyday",
+   "A2 flying",
+   "A2 knowledge",
+   "A2 lorry",
+   "A2 media",
+   "A2 physics",
+   "A2 provide",
+   "A2 railway",
+   "A2 request",
+   "A2 stair",
+   "A2 towards",
+   "A2 wow",
+   "B1 accommodation",
+   "B1 backwards",
+   "B1 ban",
+   "B1 breathing",
+   "B1 coloured",
+   "B1 educated",
+   "B1 engaged",
+   "B1 heating",
+   "B1 liquid",
+   "B1 located",
+   "B1 narrative",
+   "B1 ought",
+   "B1 printing",
+   "B1 quotation",
+   "B1 racing",
+   "B1 repeated",
+   "B1 spending",
+   "B1 spoken",
+   "B1 statistic",
+   "B1 tend",
+   "B1 tyre",
+   "B1 ugly",
+   "B1 unable",
+   "B2 afterwards",
+   "B2 arms",
+   "B2 being",
+   "B2 core",
+   "B2 curved",
+   "B2 enquiry",
+   "B2 finding",
+   "B2 folding",
+   "B2 imply",
+   "B2 intended",
+   "B2 judgement",
+   "B2 mineral",
+   "B2 mixed",
+   "B2 pointed",
+   "B2 regional",
+   "B2 retain",
+   "B2 seek",
+   "B2 transition",
+   "B2 universe",
+   "B2 vaccine",
+   "B2 circuit",
+   "B2 colony",
+   "B2 commander",
+   "B2 conspiracy",
+   "B2 deadline",
+   "B2 ecosystem",
+   "B2 editorial",
+   "B2 emission",
+   "B2 ethic",
+   "B2 expertise",
+   "B2 firework",
+   "B2 formation",
+   "B2 fossil",
+   "B2 gaming",
+   "B2 governor",
+   "B2 grocery",
+   "B2 healthcare",
+   "B2 hypothesis",
+   "B2 incorporate",
+   "B2 info",
+   "B2 lens",
+   "B2 making",
+   "B2 marker",
+   "B2 packet",
+   "B2 pandemic",
+   "B2 participation",
+   "B2 perception",
+   "B2 placement",
+   "B2 protester",
+   "B2 publishing",
+   "B2 punk",
+   "B2 receiver",
+   "B2 reporting",
+   "B2 scenario",
+   "B2 seeker",
+   "B2 sensor",
+   "B2 settler",
+   "B2 shaped",
+   "B2 sibling",
+   "B2 skull",
+   "B2 sometime",
+   "B2 sporting",
+   "B2 testing",
+   "B2 tonne",
+   "B2 trading",
+   "B2 trait",
+   "B2 warming",
+   "B2 whilst",
+   "C1 academy",
+   "C1 accountability",
+   "C1 accumulation",
+   "C1 acre",
+   "C1 activation",
+   "C1 activist",
+   "C1 adaptation",
+   "C1 administrative",
+   "C1 adverse",
+   "C1 aesthetic",
+   "C1 aftermath",
+   "C1 aide",
+   "C1 algorithm",
+   "C1 align",
+   "C1 alignment",
+   "C1 allege",
+   "C1 alliance",
+   "C1 all-time",
+   "C1 angel",
+   "C1 anonymous",
+   "C1 applicable",
+   "C1 architectural",
+   "C1 arena",
+   "C1 aspiration",
+   "C1 assassination",
+   "C1 assertion",
+   "C1 asylum",
+   "C1 attribute",
+   "C1 auto",
+   "C1 autonomy",
+   "C1 backdrop",
+   "C1 backing",
+   "C1 battlefield",
+   "C1 benchmark",
+   "C1 buffer",
+   "C1 capitalism",
+   "C1 cargo",
+   "C1 catalogue",
+   "C1 chunk",
+   "C1 citizenship",
+   "C1 civic",
+   "C1 civilian",
+   "C1 classification",
+   "C1 closure",
+   "C1 cluster",
+   "C1 cocktail",
+   "C1 cognitive",
+   "C1 collective",
+   "C1 columnist",
+   "C1 commentary",
+   "C1 commissioner",
+   "C1 compelling",
+   "C1 complexity",
+   "C1 concede",
+   "C1 concession",
+   "C1 configuration",
+   "C1 congressional",
+   "C1 connectivity",
+   "C1 conserve",
+   "C1 constitutional",
+   "C1 consultation",
+   "C1 contemplate",
+   "C1 contender",
+   "C1 contractor",
+   "C1 contributor",
+   "C1 coordinator",
+   "C1 correlation",
+   "C1 correspondent",
+   "C1 corresponding",
+   "C1 costly",
+   "C1 councillor",
+   "C1 counselling",
+   "C1 counsellor",
+   "C1 credibility",
+   "C1 credible",
+   "C1 critique",
+   "C1 crush",
+   "C1 crystal",
+   "C1 decision-making",
+   "C1 default",
+   "C1 delegation",
+   "C1 demon",
+   "C1 dependence",
+   "C1 deployment",
+   "C1 destructive",
+   "C1 detention",
+   "C1 diagnosis",
+   "C1 dignity",
+   "C1 disclosure",
+   "C1 discourse",
+   "C1 disposal",
+   "C1 dividend",
+   "C1 doctrine",
+   "C1 duo",
+   "C1 e-commerce",
+   "C1 educator",
+   "C1 electoral",
+   "C1 emergence",
+   "C1 enforcement",
+   "C1 engaging",
+   "C1 enthusiast",
+   "C1 entity",
+   "C1 equity",
+   "C1 escalate",
+   "C1 evolutionary",
+   "C1 exclusion",
+   "C1 expenditure",
+   "C1 experimental",
+   "C1 exploitation",
+   "C1 faction",
+   "C1 feminist",
+   "C1 fibre",
+   "C1 film-maker",
+   "C1 fixture",
+   "C1 flesh",
+   "C1 follow-up",
+   "C1 franchise",
+   "C1 gallon",
+   "C1 genocide",
+   "C1 gig",
+   "C1 governance",
+   "C1 grid",
+   "C1 grind",
+   "C1 handful",
+   "C1 hierarchy",
+   "C1 high-profile",
+   "C1 hub",
+   "C1 hybrid",
+   "C1 imagery",
+   "C1 implementation",
+   "C1 imprisonment",
+   "C1 indictment",
+   "C1 inequality",
+   "C1 infant",
+   "C1 inflict",
+   "C1 insider",
+   "C1 instinct",
+   "C1 institutional",
+   "C1 instrumental",
+   "C1 integrated",
+   "C1 integrity",
+   "C1 intensity",
+   "C1 interface",
+   "C1 interim",
+   "C1 intervention",
+   "C1 intriguing",
+   "C1 ironically",
+   "C1 judicial",
+   "C1 junction",
+   "C1 kidney",
+   "C1 large-scale",
+   "C1 legislative",
+   "C1 legislature",
+   "C1 lesser",
+   "C1 levy",
+   "C1 lifelong",
+   "C1 linear",
+   "C1 line-up",
+   "C1 listing",
+   "C1 long-standing",
+   "C1 magistrate",
+   "C1 mainland",
+   "C1 manipulation",
+   "C1 marketplace",
+   "C1 massacre",
+   "C1 maximise",
+   "C1 memoir",
+   "C1 merger",
+   "C1 militant",
+   "C1 militia",
+   "C1 mill",
+   "C1 mindset",
+   "C1 missile",
+   "C1 mitigate",
+   "C1 mobility",
+   "C1 momentum",
+   "C1 nationwide",
+   "C1 nominee",
+   "C1 non-profit",
+   "C1 notification",
+   "C1 offering",
+   "C1 offshore",
+   "C1 operational",
+   "C1 optical",
+   "C1 outbreak",
+   "C1 oversee",
+   "C1 parental",
+   "C1 parish",
+   "C1 parliamentary",
+   "C1 pastor",
+   "C1 pathway",
+   "C1 pharmaceutical",
+   "C1 physician",
+   "C1 pipeline",
+   "C1 pole",
+   "C1 practitioner",
+   "C1 predecessor",
+   "C1 premise",
+   "C1 prevalence",
+   "C1 prioritise",
+   "C1 proceedings",
+   "C1 processing",
+   "C1 processor",
+   "C1 propaganda",
+   "C1 prosecutor",
+   "C1 provincial",
+   "C1 ranking",
+   "C1 realm",
+   "C1 reasoning",
+   "C1 recipient",
+   "C1 refuge",
+   "C1 regime",
+   "C1 regulator",
+   "C1 rehabilitation",
+   "C1 resignation",
+   "C1 restraint",
+   "C1 revelation",
+   "C1 revival",
+   "C1 rhetoric",
+   "C1 scam",
+   "C1 sceptical",
+   "C1 scrap",
+   "C1 senator",
+   "C1 sequel",
+   "C1 sexuality",
+   "C1 shareholder",
+   "C1 solicitor",
+   "C1 sovereignty",
+   "C1 squad",
+   "C1 start-up",
+   "C1 stimulus",
+   "C1 streaming",
+   "C1 structural",
+   "C1 submission",
+   "C1 subscriber",
+   "C1 subtle",
+   "C1 succession",
+   "C1 successive",
+   "C1 surgical",
+   "C1 suspension",
+   "C1 tactical",
+   "C1 taxpayer",
+   "C1 theoretical",
+   "C1 timber",
+   "C1 timely",
+   "C1 tolerance",
+   "C1 trafficking",
+   "C1 transcript",
+   "C1 transit",
+   "C1 transmission",
+   "C1 transparency",
+   "C1 tribal",
+   "C1 tribunal",
+   "C1 trio",
+   "C1 trustee",
+   "C1 underlying",
+   "C1 unprecedented",
+   "C1 uphold",
+   "C1 utility",
+   "C1 veteran",
+   "C1 viable",
+   "C1 villager",
+   "C1 violate",
+   "C1 violation",
+   "C1 viral",
+   "C1 vulnerability",
+   "C1 warfare",
+   "C1 wholly",
+   "C1 wildfire",
+   "A2 single ticket",
+   "A2 return ticket",
+   "A2 car park",
+   "B1 identity card",
+   "B1 application form",
+   "B1 health insurance",
+   "B1 cycle lane",
+   "B1 seat belt",
+   "B1 speed limit",
+   "B1 roundabout",
+   "B1 zebra crossing",
+   "B1 current account",
+   "B1 savings account",
+   "B1 postcode",
+   "B2 residence permit",
+   "B2 radiator",
+   "B2 water bill",
+   "B2 humidity",
+   "C1 tax return",
+   "C1 trade union",
+   "C1 redundancy",
+   "C1 workload",
+   "C1 value added tax"
+  ]
+ },
+ "entries": [
+  {
+   "word": "about",
+   "level": "A1",
+   "gloss": "درباره؛ اطراف؛ حدود",
+   "examples": [
+    "I've got a book about Jung.",
+    "There's nothing you can do about it now."
+   ]
+  },
+  {
+   "word": "actress",
+   "level": "A1",
+   "gloss": "هنرپیشه زن",
+   "examples": [
+    "Kate Winslet is a great actress."
+   ]
+  },
+  {
+   "word": "an",
+   "level": "A1",
+   "gloss": "یک (تخصیص گر)؛ [نشانه اسامی نامعین قبل از حروف صدادار] (تخصیص گر)",
+   "examples": [
+    "I ate an apple.",
+    "It costs $4 an hour to park a car here."
+   ]
+  },
+  {
+   "word": "begin",
+   "level": "A1",
+   "gloss": "شروع شدن",
+   "examples": [
+    "The film they want to watch begins at seven.",
+    "What time does the concert begin?"
+   ]
+  },
+  {
+   "word": "below",
+   "level": "A1",
+   "gloss": "زیر",
+   "examples": [
+    "From the top of the skyscraper the cars below us looked like insects.",
+    "The temperature is below zero."
+   ]
+  },
+  {
+   "word": "birthday",
+   "level": "A1",
+   "gloss": "(روز) تولد",
+   "examples": []
+  },
+  {
+   "word": "boot",
+   "level": "A1",
+   "gloss": "چکمه؛ صندوق عقب (اتومبیل)؛ بیرون کردن",
+   "examples": [
+    "I'll put the luggage in the boot.",
+    "The new model has a bigger boot."
+   ]
+  },
+  {
+   "word": "bored",
+   "level": "A1",
+   "gloss": "کسل",
+   "examples": [
+    "It was a cold, wet day and the children were bored.",
+    "We were bored stiff in those lessons."
+   ]
+  },
+  {
+   "word": "cafe",
+   "level": "A1",
+   "gloss": "کافه",
+   "examples": []
+  },
+  {
+   "word": "cake",
+   "level": "A1",
+   "gloss": "کیک",
+   "examples": []
+  },
+  {
+   "word": "cow",
+   "level": "A1",
+   "gloss": "گاو",
+   "examples": []
+  },
+  {
+   "word": "die",
+   "level": "A1",
+   "gloss": "مردن؛ بسیار مشتاق (چیزی) بودن؛ از کار افتادن؛ تاس (بازی)",
+   "examples": [
+    "The washing machine just died."
+   ]
+  },
+  {
+   "word": "excited",
+   "level": "A1",
+   "gloss": "هیجان‌زده؛ مضطرب",
+   "examples": [
+    "An excited crowd waited for the singer to arrive.",
+    "There’s no point getting excited about it. We can’t change things."
+   ]
+  },
+  {
+   "word": "find",
+   "level": "A1",
+   "gloss": "پیدا کردن؛ فهمیدن؛ یافتن؛ نشان دادن؛ حکم دادن (در دادگاه)؛ یافته",
+   "examples": [
+    "How do you find the accused?",
+    "He made his most spectacular finds in the Valley of the Kings."
+   ]
+  },
+  {
+   "word": "hungry",
+   "level": "A1",
+   "gloss": "مجارستان",
+   "examples": [
+    "By four o'clock I was really hungry.",
+    "The boys are always hungry when they get home from school."
+   ]
+  },
+  {
+   "word": "its",
+   "level": "A1",
+   "gloss": "[صفت ملکی سوم شخص مفرد خنثی] (تخصیص گر)",
+   "examples": [
+    "The company increased its profits.",
+    "The dog hurt its leg."
+   ]
+  },
+  {
+   "word": "kilometre",
+   "level": "A1",
+   "gloss": "کیلومتر",
+   "examples": []
+  },
+  {
+   "word": "lot",
+   "level": "A1",
+   "gloss": "کالا؛ بسیار؛ قطعه زمین؛ قرعه",
+   "examples": [
+    "We’re going to build a house on this lot."
+   ]
+  },
+  {
+   "word": "main",
+   "level": "A1",
+   "gloss": "اصلی؛ لوله اصلی",
+   "examples": []
+  },
+  {
+   "word": "me",
+   "level": "A1",
+   "gloss": "[ضمیر مفعولی اول شخص مفرد]",
+   "examples": [
+    "Could you pass me that book?",
+    "Don't hit me."
+   ]
+  },
+  {
+   "word": "midnight",
+   "level": "A1",
+   "gloss": "نیمه‌شب",
+   "examples": [
+    "There's a great film on TV at midnight.",
+    "They had to leave at midnight."
+   ]
+  },
+  {
+   "word": "mouse",
+   "level": "A1",
+   "gloss": "موش؛ ماوس (کامپیوتر)",
+   "examples": [
+    "Move your mouse over the screen."
+   ]
+  },
+  {
+   "word": "pair",
+   "level": "A1",
+   "gloss": "جفت؛ جفت کردن",
+   "examples": []
+  },
+  {
+   "word": "parent",
+   "level": "A1",
+   "gloss": "والد",
+   "examples": [
+    "I'm going to meet Richard's parents for the first time this weekend."
+   ]
+  },
+  {
+   "word": "post",
+   "level": "A1",
+   "gloss": "(آگهی و...) نصب کردن؛ پست کردن؛ پست گذاشتن (در اینترنت)؛ دیرک؛ منصب؛ خط پایان (به ویژه اسب‌دوانی)؛ پاسگاه؛ پست",
+   "examples": [
+    "She tied the dog to a post.",
+    "When I kicked the ball against the post, it bounced back."
+   ]
+  },
+  {
+   "word": "practice",
+   "level": "A1",
+   "gloss": "تمرین کردن؛ کار کردن؛ انجام دادن؛ تمرین؛ عمل؛ حرفه (به‌ویژه پزشک و وکیل)؛ روال؛ عادت؛ مطب",
+   "examples": [
+    "Are you coming to softball practice after work?",
+    "It takes a lot of practice to play the piano well."
+   ]
+  },
+  {
+   "word": "sad",
+   "level": "A1",
+   "gloss": "اختلال عاطفی فصلی",
+   "examples": [
+    "Stay in on Saturday night? What a sad idea!",
+    "You sad old man."
+   ]
+  },
+  {
+   "word": "similar",
+   "level": "A1",
+   "gloss": "مشابه",
+   "examples": [
+    "He is similar to me.",
+    "Paul is very similar in appearance to his brother."
+   ]
+  },
+  {
+   "word": "singer",
+   "level": "A1",
+   "gloss": "خواننده",
+   "examples": [
+    "Kanawa is a famous singer from New Zealand."
+   ]
+  },
+  {
+   "word": "sweater",
+   "level": "A1",
+   "gloss": "ژاکت",
+   "examples": []
+  },
+  {
+   "word": "than",
+   "level": "A1",
+   "gloss": "از",
+   "examples": [
+    "My son is a lot taller than my daughter.",
+    "You always walk faster than I do!"
+   ]
+  },
+  {
+   "word": "thank",
+   "level": "A1",
+   "gloss": "تشکر کردن",
+   "examples": [
+    "I must write and thank Mary for the present."
+   ]
+  },
+  {
+   "word": "thousand",
+   "level": "A1",
+   "gloss": "هزار",
+   "examples": [
+    "There were thousands of people there."
+   ]
+  },
+  {
+   "word": "tired",
+   "level": "A1",
+   "gloss": "خسته",
+   "examples": []
+  },
+  {
+   "word": "vacation",
+   "level": "A1",
+   "gloss": "مرخصی",
+   "examples": [
+    "When your vacation begins?"
+   ]
+  },
+  {
+   "word": "would",
+   "level": "A1",
+   "gloss": "[فعل کمکی حالت شرطی]؛ [فعل کمکی حالت التزامی]؛ [فعل کمکی برای بیان تمایل]؛ [فعل کمکی برای بیان نظر]؛ [فعل کمکی آینده در گذشته]",
+   "examples": [
+    "They knew there would be trouble unless the report was finished by the next day.",
+    "They would never have met if she hadn't gone to Emma's party."
+   ]
+  },
+  {
+   "word": "yeah",
+   "level": "A1",
+   "gloss": "آره",
+   "examples": [
+    "\"Would you be my partner?\" \"Yeah.\""
+   ]
+  },
+  {
+   "word": "according",
+   "level": "A2",
+   "gloss": "موافق",
+   "examples": []
+  },
+  {
+   "word": "achieve",
+   "level": "A2",
+   "gloss": "رسیدن (به هدف)",
+   "examples": []
+  },
+  {
+   "word": "ah",
+   "level": "A2",
+   "gloss": "آه",
+   "examples": []
+  },
+  {
+   "word": "alight",
+   "level": "A2",
+   "gloss": "پیاده شدن (از قطار، اتوبوس و...)؛ فرود آمدن؛ شعله‌ور",
+   "examples": [
+    "Do not alight from a moving bus.",
+    "The suspect alighted from the train at Euston."
+   ]
+  },
+  {
+   "word": "already",
+   "level": "A2",
+   "gloss": "از قبل؛ به این زودی؛ همین حالا هم",
+   "examples": [
+    "“Lunch?” “No thanks, I've already eaten.”",
+    "I asked him to come to the exhibition but he'd already seen it."
+   ]
+  },
+  {
+   "word": "app",
+   "level": "A2",
+   "gloss": "اپ (موبایل)",
+   "examples": [
+    "Have you got the dictionary app on your phone?",
+    "You first need to install the app on your device."
+   ]
+  },
+  {
+   "word": "audio",
+   "level": "A2",
+   "gloss": "سمعی",
+   "examples": []
+  },
+  {
+   "word": "based",
+   "level": "A2",
+   "gloss": "پایه؛ مقر اصلی (خانه یا دفتر)؛ بیس (بیسبال)؛ باز (شیمی)؛ قاعده (هندسه)؛ شالوده؛ (در مکانی) قرار داشتن؛ فرومایه",
+   "examples": []
+  },
+  {
+   "word": "bean",
+   "level": "A2",
+   "gloss": "لوبیا",
+   "examples": [
+    "Coffee beans are the beanlike seeds of the coffee plant."
+   ]
+  },
+  {
+   "word": "bin",
+   "level": "A2",
+   "gloss": "سطل",
+   "examples": [
+    "Put those empty cans in the recycling bin."
+   ]
+  },
+  {
+   "word": "castle",
+   "level": "A2",
+   "gloss": "قلعه؛ قلعه رفتن (شطرنج)",
+   "examples": []
+  },
+  {
+   "word": "chat",
+   "level": "A2",
+   "gloss": "حرف زدن؛ گپ و گفت",
+   "examples": [
+    "She spends hours on the phone chatting with her friends.",
+    "We were chatting till well past midnight."
+   ]
+  },
+  {
+   "word": "collect",
+   "level": "A2",
+   "gloss": "جمع‌آوری کردن؛ گرفتن",
+   "examples": []
+  },
+  {
+   "word": "connected",
+   "level": "A2",
+   "gloss": "متصل",
+   "examples": [
+    "These are two connected matters."
+   ]
+  },
+  {
+   "word": "cooker",
+   "level": "A2",
+   "gloss": "فر",
+   "examples": [
+    "Have seen my new cooker?"
+   ]
+  },
+  {
+   "word": "destroy",
+   "level": "A2",
+   "gloss": "نابود کردن",
+   "examples": []
+  },
+  {
+   "word": "differently",
+   "level": "A2",
+   "gloss": "به طور متفاوت",
+   "examples": [
+    "Are girls treated differently?",
+    "We want to do things differently."
+   ]
+  },
+  {
+   "word": "divorced",
+   "level": "A2",
+   "gloss": "طلاق گرفته",
+   "examples": [
+    "Many divorced men remarry and have second families.",
+    "My parents are divorced."
+   ]
+  },
+  {
+   "word": "driving",
+   "level": "A2",
+   "gloss": "رانندگی",
+   "examples": [
+    "She failed her driving test."
+   ]
+  },
+  {
+   "word": "electronic",
+   "level": "A2",
+   "gloss": "الکترونیکی",
+   "examples": []
+  },
+  {
+   "word": "everyday",
+   "level": "A2",
+   "gloss": "روزانه",
+   "examples": []
+  },
+  {
+   "word": "express",
+   "level": "A2",
+   "gloss": "بیان کردن؛ سریع السیر؛ با پست پیشتاز؛ قطار سریع‌السیر",
+   "examples": [
+    "I sent the package express.",
+    "We only travel with the express."
+   ]
+  },
+  {
+   "word": "flying",
+   "level": "A2",
+   "gloss": "پرنده؛ پرواز",
+   "examples": []
+  },
+  {
+   "word": "hike",
+   "level": "A2",
+   "gloss": "پیاده‌گردی کردن (طولانی)؛ پیاده‌گردی؛ افزایش ناگهانی",
+   "examples": [
+    "They went hiking in the Blue Ridge Mountains.",
+    "We plan to hike tomorrow morning."
+   ]
+  },
+  {
+   "word": "included",
+   "level": "A2",
+   "gloss": "مشمول",
+   "examples": [
+    "Breakfast is included in the price."
+   ]
+  },
+  {
+   "word": "knowledge",
+   "level": "A2",
+   "gloss": "دانش",
+   "examples": []
+  },
+  {
+   "word": "lorry",
+   "level": "A2",
+   "gloss": "کامیون",
+   "examples": []
+  },
+  {
+   "word": "manager",
+   "level": "A2",
+   "gloss": "مدیر؛ سرمربی (فوتبال)",
+   "examples": [
+    "May I speak to the manager?",
+    "She's the manager of the local sports team."
+   ]
+  },
+  {
+   "word": "mathematics",
+   "level": "A2",
+   "gloss": "ریاضی",
+   "examples": [
+    "He was great in mathematics."
+   ]
+  },
+  {
+   "word": "media",
+   "level": "A2",
+   "gloss": "رسانه",
+   "examples": []
+  },
+  {
+   "word": "mobile",
+   "level": "A2",
+   "gloss": "تلفن همراه؛ سیار",
+   "examples": [
+    "Call me on my mobile.",
+    "What's your mobile number?"
+   ]
+  },
+  {
+   "word": "pattern",
+   "level": "A2",
+   "gloss": "طرح؛ طرحواره",
+   "examples": [
+    "The carpet was very old and had an unusual pattern."
+   ]
+  },
+  {
+   "word": "petrol",
+   "level": "A2",
+   "gloss": "بنزین",
+   "examples": [
+    "Does your car use unleaded petrol?",
+    "I'm a bit low on petrol."
+   ]
+  },
+  {
+   "word": "physics",
+   "level": "A2",
+   "gloss": "فیزیک",
+   "examples": []
+  },
+  {
+   "word": "program",
+   "level": "A2",
+   "gloss": "برنامه (زمانی، کامپیوتری، تلویزیونی و ...)؛ فهرست برنامه‌های تلویزیونی یا سینمایی؛ برنامه دادن (به کامپیوتر)",
+   "examples": [
+    "Did you see that program about spiders last night?"
+   ]
+  },
+  {
+   "word": "provide",
+   "level": "A2",
+   "gloss": "فراهم کردن؛ قید کردن",
+   "examples": []
+  },
+  {
+   "word": "railway",
+   "level": "A2",
+   "gloss": "راه‌آهن",
+   "examples": []
+  },
+  {
+   "word": "request",
+   "level": "A2",
+   "gloss": "درخواست؛ درخواست کردن",
+   "examples": []
+  },
+  {
+   "word": "route",
+   "level": "A2",
+   "gloss": "راه",
+   "examples": [
+    "Crowds gathered all along the route to watch the race.",
+    "What's the best route to the station?"
+   ]
+  },
+  {
+   "word": "rubbish",
+   "level": "A2",
+   "gloss": "زباله؛ چرند",
+   "examples": [
+    "I thought the play was rubbish!"
+   ]
+  },
+  {
+   "word": "rude",
+   "level": "A2",
+   "gloss": "بی‌ادب",
+   "examples": [
+    "My little brother is rude."
+   ]
+  },
+  {
+   "word": "shall",
+   "level": "A2",
+   "gloss": "[نشان زمان آینده]؛ باید؛ آیا",
+   "examples": [
+    "I hope that we shall win the game.",
+    "This time next week I shall be in Scotland."
+   ]
+  },
+  {
+   "word": "smartphone",
+   "level": "A2",
+   "gloss": "موبایل هوشمند",
+   "examples": [
+    "I've just bought this smartphone."
+   ]
+  },
+  {
+   "word": "soap",
+   "level": "A2",
+   "gloss": "صابون؛ سریال زرد (تلویزیونی یا رادیویی)؛ صابون زدن",
+   "examples": [
+    "Avoid using perfumed soaps on sensitive skin.",
+    "Are you still watching that terrible soap?"
+   ]
+  },
+  {
+   "word": "soccer",
+   "level": "A2",
+   "gloss": "فوتبال",
+   "examples": [
+    "Are you coming to the soccer match?",
+    "He plays soccer for a local team."
+   ]
+  },
+  {
+   "word": "sock",
+   "level": "A2",
+   "gloss": "جوراب",
+   "examples": [
+    "Put on your shoes and socks."
+   ]
+  },
+  {
+   "word": "stair",
+   "level": "A2",
+   "gloss": "پله",
+   "examples": []
+  },
+  {
+   "word": "sweet",
+   "level": "A2",
+   "gloss": "شیرین؛ مهربان؛ خوش (صدا، عطر و...)؛ بامزه؛ دسر؛ عزیز",
+   "examples": [
+    "He likes his coffee sweet.",
+    "I don't like candy because it's too sweet."
+   ]
+  },
+  {
+   "word": "thinking",
+   "level": "A2",
+   "gloss": "تفکر",
+   "examples": [
+    "I need to do some thinking."
+   ]
+  },
+  {
+   "word": "towards",
+   "level": "A2",
+   "gloss": "به سوی؛ با؛ برای؛ نزدیک؛ حوالی (مکان/زمان)",
+   "examples": []
+  },
+  {
+   "word": "underground",
+   "level": "A2",
+   "gloss": "زیرزمینی؛ زیر زمین؛ مترو؛ سازمان مخفی ضددولتی",
+   "examples": [
+    "The party was originally formed as an underground organisation in 1987.",
+    "Moles live underground."
+   ]
+  },
+  {
+   "word": "uniform",
+   "level": "A2",
+   "gloss": "لباس فرم؛ یک شکل",
+   "examples": [
+    "Bread has a uniform texture."
+   ]
+  },
+  {
+   "word": "washing",
+   "level": "A2",
+   "gloss": "شستشو",
+   "examples": [
+    "You should do the washing."
+   ]
+  },
+  {
+   "word": "wind",
+   "level": "A2",
+   "gloss": "باد؛ پیچیدن؛ کوک کردن؛ مارپیچ بودن (مسیر)",
+   "examples": [
+    "There isn't enough wind to fly a kite."
+   ]
+  },
+  {
+   "word": "wow",
+   "level": "A2",
+   "gloss": "وای",
+   "examples": []
+  },
+  {
+   "word": "accommodation",
+   "level": "B1",
+   "gloss": "محل سکونت",
+   "examples": []
+  },
+  {
+   "word": "backwards",
+   "level": "B1",
+   "gloss": "به عقب",
+   "examples": []
+  },
+  {
+   "word": "ban",
+   "level": "B1",
+   "gloss": "قدغن کردن؛ ممنوعیت",
+   "examples": []
+  },
+  {
+   "word": "breathing",
+   "level": "B1",
+   "gloss": "تنفس",
+   "examples": []
+  },
+  {
+   "word": "calm",
+   "level": "B1",
+   "gloss": "آرام؛ آرام شدن؛ آرامش",
+   "examples": [
+    "There was no rain that day and the sea was calm.",
+    "The stock market has calmed after a busy few weeks."
+   ]
+  },
+  {
+   "word": "childhood",
+   "level": "B1",
+   "gloss": "کودکی",
+   "examples": [
+    "Childhood is not always a happy time.",
+    "She had an unhappy childhood."
+   ]
+  },
+  {
+   "word": "coloured",
+   "level": "B1",
+   "gloss": "رنگی",
+   "examples": []
+  },
+  {
+   "word": "covered",
+   "level": "B1",
+   "gloss": "سقف‌دار؛ پوشیده",
+   "examples": [
+    "His face was covered in blood.",
+    "The walls were covered with pictures."
+   ]
+  },
+  {
+   "word": "definite",
+   "level": "B1",
+   "gloss": "قطعی",
+   "examples": [
+    "We need a definite answer by tomorrow."
+   ]
+  },
+  {
+   "word": "due",
+   "level": "B1",
+   "gloss": "مناسب؛ موعد (پرداخت، انجام کاری و...)؛ موعد به دنیا آمدن (کودک)؛ به‌خاطر",
+   "examples": [
+    "When's the baby due?"
+   ]
+  },
+  {
+   "word": "educated",
+   "level": "B1",
+   "gloss": "تحصیل کرده",
+   "examples": []
+  },
+  {
+   "word": "emergency",
+   "level": "B1",
+   "gloss": "(وضعیت) اضطراری",
+   "examples": [
+    "Be careful! This is an emergency."
+   ]
+  },
+  {
+   "word": "engaged",
+   "level": "B1",
+   "gloss": "نامزد شده (برای ازدواج)؛ مشغول",
+   "examples": []
+  },
+  {
+   "word": "essential",
+   "level": "B1",
+   "gloss": "لازم",
+   "examples": [
+    "It is essential that we follow the road map.",
+    "Several layers of thin clothing are essential to keeping warm in frigid climates."
+   ]
+  },
+  {
+   "word": "grain",
+   "level": "B1",
+   "gloss": "غله؛ دانه",
+   "examples": [
+    "The animals are fed on grain."
+   ]
+  },
+  {
+   "word": "heating",
+   "level": "B1",
+   "gloss": "سیستم گرمایش",
+   "examples": []
+  },
+  {
+   "word": "hurricane",
+   "level": "B1",
+   "gloss": "توفند",
+   "examples": [
+    "The hurricane is predicted to reach the coast tomorrow morning.",
+    "The state of Florida was hit by a hurricane that did serious damage."
+   ]
+  },
+  {
+   "word": "involved",
+   "level": "B1",
+   "gloss": "درگیر (چیزی بودن)",
+   "examples": [
+    "I’m very involved in local politics."
+   ]
+  },
+  {
+   "word": "liquid",
+   "level": "B1",
+   "gloss": "نقد؛ مایع",
+   "examples": []
+  },
+  {
+   "word": "located",
+   "level": "B1",
+   "gloss": "(در جایی) واقع شده",
+   "examples": []
+  },
+  {
+   "word": "narrative",
+   "level": "B1",
+   "gloss": "روایت؛ داستانی",
+   "examples": []
+  },
+  {
+   "word": "nor",
+   "level": "B1",
+   "gloss": "همچنین",
+   "examples": [
+    "“I don’t like eggs.” “Nor do I.\"",
+    "Neither Tom nor I eat meat."
+   ]
+  },
+  {
+   "word": "ought",
+   "level": "B1",
+   "gloss": "بایستن",
+   "examples": []
+  },
+  {
+   "word": "podcast",
+   "level": "B1",
+   "gloss": "فایل شنیداری",
+   "examples": [
+    "To listen to the podcast, click on the link below."
+   ]
+  },
+  {
+   "word": "prediction",
+   "level": "B1",
+   "gloss": "پیش‌بینی",
+   "examples": [
+    "No one believed her prediction that the world would end on November 12.",
+    "Please don't ask me to make any predictions about tomorrow's meeting."
+   ]
+  },
+  {
+   "word": "previously",
+   "level": "B1",
+   "gloss": "قبلاً",
+   "examples": [
+    "She was previously employed as a tour guide.",
+    "This information was previously unavailable to the public."
+   ]
+  },
+  {
+   "word": "printing",
+   "level": "B1",
+   "gloss": "چاپ",
+   "examples": []
+  },
+  {
+   "word": "qualified",
+   "level": "B1",
+   "gloss": "واجد شرایط؛ محدود",
+   "examples": [
+    "Tim is now a qualified architect.",
+    "What makes you think that you are qualified for this job?"
+   ]
+  },
+  {
+   "word": "quotation",
+   "level": "B1",
+   "gloss": "نقل‌قول؛ مظنه",
+   "examples": []
+  },
+  {
+   "word": "racing",
+   "level": "B1",
+   "gloss": "مسابقه",
+   "examples": []
+  },
+  {
+   "word": "repeated",
+   "level": "B1",
+   "gloss": "مکرر",
+   "examples": []
+  },
+  {
+   "word": "retire",
+   "level": "B1",
+   "gloss": "بازنشسته شدن",
+   "examples": [
+    "I want to be healthy when I retire.",
+    "She retired from the company in 1990."
+   ]
+  },
+  {
+   "word": "spending",
+   "level": "B1",
+   "gloss": "خرج",
+   "examples": []
+  },
+  {
+   "word": "spoken",
+   "level": "B1",
+   "gloss": "گفتاری",
+   "examples": []
+  },
+  {
+   "word": "stadium",
+   "level": "B1",
+   "gloss": "ورزشگاه",
+   "examples": [
+    "Thousands of fans packed the stadium."
+   ]
+  },
+  {
+   "word": "statistic",
+   "level": "B1",
+   "gloss": "رقم؛ آماری",
+   "examples": []
+  },
+  {
+   "word": "tend",
+   "level": "B1",
+   "gloss": "میل داشتن؛ نگهداری کردن؛ معمولاً ... بودن",
+   "examples": []
+  },
+  {
+   "word": "tyre",
+   "level": "B1",
+   "gloss": "لاستیک (اتومبیل و...)",
+   "examples": []
+  },
+  {
+   "word": "ugly",
+   "level": "B1",
+   "gloss": "زشت",
+   "examples": []
+  },
+  {
+   "word": "unable",
+   "level": "B1",
+   "gloss": "ناتوان",
+   "examples": []
+  },
+  {
+   "word": "worth",
+   "level": "B1",
+   "gloss": "(دارای) ارزش؛ ارزش؛ اندازه",
+   "examples": [
+    "The painting is of little worth."
+   ]
+  },
+  {
+   "word": "actual",
+   "level": "B2",
+   "gloss": "واقعی",
+   "examples": [
+    "The exams are in July, but the actual results aren't available until September."
+   ]
+  },
+  {
+   "word": "administration",
+   "level": "B2",
+   "gloss": "دولت (بخصوص در امریکا)؛ مدیریت؛ تجویز (دارو)",
+   "examples": [
+    "Administration costs are passed on to the customer."
+   ]
+  },
+  {
+   "word": "afterwards",
+   "level": "B2",
+   "gloss": "بعد",
+   "examples": []
+  },
+  {
+   "word": "agenda",
+   "level": "B2",
+   "gloss": "دستور جلسه",
+   "examples": [
+    "The next item on the agenda is the school budget."
+   ]
+  },
+  {
+   "word": "arms",
+   "level": "B2",
+   "gloss": "تسلیحات",
+   "examples": []
+  },
+  {
+   "word": "associated",
+   "level": "B2",
+   "gloss": "مرتبط با",
+   "examples": [
+    "Exposure to the sun is strongly associated with an increase in the incidence of skin cancer."
+   ]
+  },
+  {
+   "word": "being",
+   "level": "B2",
+   "gloss": "موجود (زنده)؛ وجود",
+   "examples": []
+  },
+  {
+   "word": "bent",
+   "level": "B2",
+   "gloss": "خمیده",
+   "examples": [
+    "Do this exercise with your knees bent.",
+    "This knife is bent."
+   ]
+  },
+  {
+   "word": "broad",
+   "level": "B2",
+   "gloss": "پهن؛ گسترده؛ غلیظ (لهجه)",
+   "examples": [
+    "He has very broad shoulders.",
+    "We offer a broad range of products."
+   ]
+  },
+  {
+   "word": "characteristic",
+   "level": "B2",
+   "gloss": "مشخصه",
+   "examples": [
+    "The male bird displays several characteristics which distinguish him from the female.",
+    "The markings on that butterfly are characteristic of the monarch butterfly."
+   ]
+  },
+  {
+   "word": "circumstance",
+   "level": "B2",
+   "gloss": "شرایط؛ پیشامد",
+   "examples": [
+    "I know I can trust her in any circumstance.",
+    "There were many circumstances behind their success like hard work."
+   ]
+  },
+  {
+   "word": "cite",
+   "level": "B2",
+   "gloss": "ذکر کردن",
+   "examples": [
+    "She cited rising crime figures as an example of the city’s problems."
+   ]
+  },
+  {
+   "word": "collapse",
+   "level": "B2",
+   "gloss": "فرو ریختن (ناگهانی)؛ (به شدت) سقوط کردن؛ غش کردن؛ سقوط شدید (قیمت)؛ فروپاشی",
+   "examples": [
+    "A heavy flood caused the bridge to collapse.",
+    "The roof had collapsed long ago."
+   ]
+  },
+  {
+   "word": "commission",
+   "level": "B2",
+   "gloss": "به کاری گماشتن؛ کارمزد؛ هیئت",
+   "examples": [
+    "He has just been commissioned (as a) pilot officer."
+   ]
+  },
+  {
+   "word": "consistent",
+   "level": "B2",
+   "gloss": "یکپارچه؛ ثابت؛ سازگار",
+   "examples": [
+    "His work isn't very consistent.",
+    "He is their most consistent player this season."
+   ]
+  },
+  {
+   "word": "core",
+   "level": "B2",
+   "gloss": "هسته؛ بخش اصلی؛ اصلی",
+   "examples": []
+  },
+  {
+   "word": "curved",
+   "level": "B2",
+   "gloss": "منحنی",
+   "examples": []
+  },
+  {
+   "word": "downwards",
+   "level": "B2",
+   "gloss": "رو به پایین",
+   "examples": [
+    "He was lying face downwards."
+   ]
+  },
+  {
+   "word": "enquiry",
+   "level": "B2",
+   "gloss": "تحقیق؛ پرسش؛ میز اطلاعات",
+   "examples": []
+  },
+  {
+   "word": "ethical",
+   "level": "B2",
+   "gloss": "اخلاقی",
+   "examples": [
+    "She didn't break the law, but her behaviour certainly wasn't ethical."
+   ]
+  },
+  {
+   "word": "fellow",
+   "level": "B2",
+   "gloss": "مرد (عامیانه)؛ هم-",
+   "examples": [
+    "He seems like a nice fellow.",
+    "Roger and his fellow workers are to go on strike."
+   ]
+  },
+  {
+   "word": "finding",
+   "level": "B2",
+   "gloss": "کشف؛ یافته؛ حکم (حقوق)",
+   "examples": []
+  },
+  {
+   "word": "flexible",
+   "level": "B2",
+   "gloss": "انعطاف‌پذیر",
+   "examples": [
+    "A mouse's flexible body allows it to squeeze through narrow openings.",
+    "Remaining flexible, Nick listened to arguments from both sides."
+   ]
+  },
+  {
+   "word": "folding",
+   "level": "B2",
+   "gloss": "تاشو",
+   "examples": []
+  },
+  {
+   "word": "forgive",
+   "level": "B2",
+   "gloss": "بخشیدن",
+   "examples": [
+    "Forgive others, not because they deserve forgiveness, but because you deserve peace.",
+    "I can’t forgive him."
+   ]
+  },
+  {
+   "word": "frequency",
+   "level": "B2",
+   "gloss": "تناوب؛ بسامد (فیزیک)",
+   "examples": [
+    "The frequency of cancer-related deaths near the factory is being investigated.",
+    "The frequency of fatal accidents has gone down."
+   ]
+  },
+  {
+   "word": "fundamental",
+   "level": "B2",
+   "gloss": "بنیادی",
+   "examples": [
+    "The government promised fundamental changes in the school registration process.",
+    "There is a fundamental difference between the two points of view."
+   ]
+  },
+  {
+   "word": "funding",
+   "level": "B2",
+   "gloss": "تامین بودجه",
+   "examples": [
+    "There have been large cuts in government funding for scientific research."
+   ]
+  },
+  {
+   "word": "genre",
+   "level": "B2",
+   "gloss": "ژانر",
+   "examples": [
+    "What genre does the book fall into - comedy or tragedy?"
+   ]
+  },
+  {
+   "word": "hearing",
+   "level": "B2",
+   "gloss": "شنوایی؛ جلسه محاکمه",
+   "examples": [
+    "Her hearing is poor.",
+    "The explosion damaged his hearing."
+   ]
+  },
+  {
+   "word": "hollow",
+   "level": "B2",
+   "gloss": "توخالی؛ گودی",
+   "examples": [
+    "A drum is hollow."
+   ]
+  },
+  {
+   "word": "imply",
+   "level": "B2",
+   "gloss": "(به چیزی) اشاره داشتن",
+   "examples": []
+  },
+  {
+   "word": "intended",
+   "level": "B2",
+   "gloss": "تعیین‌شده",
+   "examples": []
+  },
+  {
+   "word": "judgement",
+   "level": "B2",
+   "gloss": "قضاوت",
+   "examples": []
+  },
+  {
+   "word": "lean",
+   "level": "B2",
+   "gloss": "خوش‌فرم؛ (گوشت) لخم؛ خم شدن؛ تکیه دادن",
+   "examples": [
+    "He was tall, lean and handsome.",
+    "She leaned out of the window and waved."
+   ]
+  },
+  {
+   "word": "lord",
+   "level": "B2",
+   "gloss": "لرد",
+   "examples": [
+    "Give thanks to the Lord.",
+    "She's married to a lord."
+   ]
+  },
+  {
+   "word": "matching",
+   "level": "B2",
+   "gloss": "هم‌شکل",
+   "examples": [
+    "She was wearing a blue skirt and matching jacket."
+   ]
+  },
+  {
+   "word": "mineral",
+   "level": "B2",
+   "gloss": "ماده معدنی؛ معدنی",
+   "examples": []
+  },
+  {
+   "word": "mixed",
+   "level": "B2",
+   "gloss": "مخلوط",
+   "examples": []
+  },
+  {
+   "word": "mount",
+   "level": "B2",
+   "gloss": "بالا رفتن؛ افزایش یافتن؛ ترتیب دادن؛ سوار (اسب و ...) شدن؛ کوهستان؛ اسب",
+   "examples": [
+    "Congressman Jones mounted the platform to make his speech.",
+    "My sister couldn't mount the horse so they gave her a pony instead."
+   ]
+  },
+  {
+   "word": "multiply",
+   "level": "B2",
+   "gloss": "(در هم) ضرب کردن (ریاضی)؛ تکثیر شدن",
+   "examples": [
+    "He multiplied several numbers.",
+    "It stops them from multiplying."
+   ]
+  },
+  {
+   "word": "nerve",
+   "level": "B2",
+   "gloss": "عصب؛ جرات؛ پررویی",
+   "examples": [
+    "You need a lot of nerve to be a writer in my country.",
+    "‘Then she demanded to see the manager!’ ‘What a nerve!’"
+   ]
+  },
+  {
+   "word": "pitch",
+   "level": "B2",
+   "gloss": "شیب؛ نواک؛ زمین (فوتبال، بیسبال، کریکت و ...)؛ پرتاب (بیسبال)؛ پرتاب کردن؛ (چادر یا کمپ) زدن؛ توپ را قوس‌دار زدن (گلف)؛ بالا و پایین رفتن (در آب یا هوا)",
+   "examples": [
+    "The pitch of the roof is 45 degrees.",
+    "A basic sense of rhythm and pitch is essential in a music teacher."
+   ]
+  },
+  {
+   "word": "pointed",
+   "level": "B2",
+   "gloss": "نوک‌تیز",
+   "examples": []
+  },
+  {
+   "word": "prime",
+   "level": "B2",
+   "gloss": "آماده کردن؛ اصلی؛ درجه‌یک",
+   "examples": [
+    "The directors primed the actors before the performance."
+   ]
+  },
+  {
+   "word": "regional",
+   "level": "B2",
+   "gloss": "منطقه‌ای",
+   "examples": []
+  },
+  {
+   "word": "relatively",
+   "level": "B2",
+   "gloss": "نسبتا",
+   "examples": [
+    "He's a relatively good squash player.",
+    "There was relatively little violence."
+   ]
+  },
+  {
+   "word": "rely",
+   "level": "B2",
+   "gloss": "وابسته بودن؛ اعتماد کردن",
+   "examples": [
+    "British weather can never be relied on."
+   ]
+  },
+  {
+   "word": "requirement",
+   "level": "B2",
+   "gloss": "نیاز",
+   "examples": [
+    "Valid insurance is a legal requirement."
+   ]
+  },
+  {
+   "word": "retain",
+   "level": "B2",
+   "gloss": "حفظ کردن",
+   "examples": []
+  },
+  {
+   "word": "rid",
+   "level": "B2",
+   "gloss": "رها کردن",
+   "examples": [
+    "Further measures will be taken to rid our streets of crime."
+   ]
+  },
+  {
+   "word": "saving",
+   "level": "B2",
+   "gloss": "پس‌انداز",
+   "examples": [
+    "He put all his savings into buying a boat.",
+    "I opened a savings account at my local bank."
+   ]
+  },
+  {
+   "word": "seek",
+   "level": "B2",
+   "gloss": "به‌دنبال گشتن؛ طلب کردن؛ تلاش کردن",
+   "examples": []
+  },
+  {
+   "word": "select",
+   "level": "B2",
+   "gloss": "انتخاب کردن",
+   "examples": [
+    "He was selected to play for Australia at the age of only 18.",
+    "You can select from among the offerings shown on this screen."
+   ]
+  },
+  {
+   "word": "self",
+   "level": "B2",
+   "gloss": "خود",
+   "examples": [
+    "Now I’m feeling better, and I’m back to my old self again."
+   ]
+  },
+  {
+   "word": "severe",
+   "level": "B2",
+   "gloss": "شدید",
+   "examples": [
+    "The teacher was a small, severe man.",
+    "The weather service issued a severe storm warning for most of Michigan."
+   ]
+  },
+  {
+   "word": "significantly",
+   "level": "B2",
+   "gloss": "به‌طور قابل ملاحظه",
+   "examples": [
+    "This is a significantly better car than the old model."
+   ]
+  },
+  {
+   "word": "slide",
+   "level": "B2",
+   "gloss": "لوله کشویی در سازهای بادی؛ سرسره؛ اسلاید (در عکاسی)؛ دمپایی؛ سر خوردن؛ سر دادن",
+   "examples": [
+    "Anna played on the slide.",
+    "He wouldn't go down the slide by himself."
+   ]
+  },
+  {
+   "word": "transition",
+   "level": "B2",
+   "gloss": "انتقال (از یک مرحله به مرحله دیگر)",
+   "examples": []
+  },
+  {
+   "word": "universe",
+   "level": "B2",
+   "gloss": "جهان هستی",
+   "examples": []
+  },
+  {
+   "word": "upwards",
+   "level": "B2",
+   "gloss": "رو به بالا",
+   "examples": [
+    "A flight of steps led upwards to the front door."
+   ]
+  },
+  {
+   "word": "urge",
+   "level": "B2",
+   "gloss": "میل (شدید)؛ اصرار کردن",
+   "examples": [
+    "I had a sudden urge to hit him.",
+    "I urged him to stay for dinner."
+   ]
+  },
+  {
+   "word": "vaccine",
+   "level": "B2",
+   "gloss": "واکسن",
+   "examples": []
+  },
+  {
+   "word": "willing",
+   "level": "B2",
+   "gloss": "مایل",
+   "examples": [
+    "I'm willing to work weekends."
+   ]
+  },
+  {
+   "word": "accommodate",
+   "level": "B2",
+   "gloss": "جور کردن؛ جا دادن",
+   "examples": [
+    "I needed to accommodate to the new schedule.",
+    "Each apartment can accommodate up to six people."
+   ]
+  },
+  {
+   "word": "activate",
+   "level": "B2",
+   "gloss": "فعال کردن",
+   "examples": [
+    "Any small movement can activate the alarm."
+   ]
+  },
+  {
+   "word": "additionally",
+   "level": "B2",
+   "gloss": "به علاوه",
+   "examples": [
+    "Additionally, the bus service will run on Sundays, every two hours."
+   ]
+  },
+  {
+   "word": "affordable",
+   "level": "B2",
+   "gloss": "مقرون‌به‌صرفه",
+   "examples": [
+    "The new dictionary is quite affordable."
+   ]
+  },
+  {
+   "word": "alien",
+   "level": "B2",
+   "gloss": "موجود فضایی؛ (تبعه) خارجی؛ غیرعادی",
+   "examples": [
+    "Aliens have landed on Earth.",
+    "Cruelty was quite alien to him."
+   ]
+  },
+  {
+   "word": "applicant",
+   "level": "B2",
+   "gloss": "متقاضی",
+   "examples": [
+    "Successful applicants will receive notification within the week.",
+    "There were over 500 applicants for the job."
+   ]
+  },
+  {
+   "word": "artwork",
+   "level": "B2",
+   "gloss": "اثر هنری",
+   "examples": [
+    "Can you let me have the finished artwork for the poster by Friday?"
+   ]
+  },
+  {
+   "word": "bias",
+   "level": "B2",
+   "gloss": "تعصب؛ باعث بروز خطا شدن",
+   "examples": [
+    "Employers must consider all candidates impartially and without bias.",
+    "These errors may bias the statistics."
+   ]
+  },
+  {
+   "word": "billionaire",
+   "level": "B2",
+   "gloss": "میلیاردر",
+   "examples": [
+    "Donald Trump is a billionaire."
+   ]
+  },
+  {
+   "word": "booking",
+   "level": "B2",
+   "gloss": "رزرو؛ کارت زرد (فوتبال)",
+   "examples": [
+    "Can I make a booking for Friday?",
+    "We made the booking three months ago."
+   ]
+  },
+  {
+   "word": "broadcaster",
+   "level": "B2",
+   "gloss": "مجری (تلویزیون)",
+   "examples": [
+    "TV broadcasters always wear suits."
+   ]
+  },
+  {
+   "word": "caption",
+   "level": "B2",
+   "gloss": "توضیح (زیر تصویر یا عکس و ...)",
+   "examples": [
+    "This picture lacks a brief caption."
+   ]
+  },
+  {
+   "word": "certainty",
+   "level": "B2",
+   "gloss": "اطمینان",
+   "examples": [
+    "Each one of us faces the certainty that we are going to die.",
+    "I'm unable to answer that question with any certainty."
+   ]
+  },
+  {
+   "word": "circuit",
+   "level": "B2",
+   "gloss": "مدار؛ مسیر گرد (برای مسابقه)",
+   "examples": []
+  },
+  {
+   "word": "clerk",
+   "level": "B2",
+   "gloss": "منشی؛ روحانی؛ متصدی پذیرش هتل؛ فروشنده (فروشگاه و ...)",
+   "examples": [
+    "She applied to the manager for a job as clerk.",
+    "She is my clerk."
+   ]
+  },
+  {
+   "word": "clip",
+   "level": "B2",
+   "gloss": "کلیپ؛ گیره؛ خشاب (تفنگ)؛ (با گیره) به هم چسباندن",
+   "examples": [
+    "Here is a clip from her latest movie.",
+    "Clip the photo to the top of the letter."
+   ]
+  },
+  {
+   "word": "colony",
+   "level": "B2",
+   "gloss": "کلونی؛ مستعمره",
+   "examples": []
+  },
+  {
+   "word": "commander",
+   "level": "B2",
+   "gloss": "فرمانده",
+   "examples": []
+  },
+  {
+   "word": "compound",
+   "level": "B2",
+   "gloss": "بدتر کردن؛ ترکیب کردن؛ ترکیب؛ واژه مرکب (زبان‌شناسی)؛ محوطه",
+   "examples": [
+    "“Roommate” and “good-looking” are compounds."
+   ]
+  },
+  {
+   "word": "consistently",
+   "level": "B2",
+   "gloss": "همواره",
+   "examples": [
+    "His movies are consistently thought-provoking.",
+    "The temperature must be maintained consistently at 75° centigrade."
+   ]
+  },
+  {
+   "word": "console",
+   "level": "B2",
+   "gloss": "دلداری دادن؛ کنسول (کامپیوتر)",
+   "examples": [
+    "Give me the console, you don't how to play."
+   ]
+  },
+  {
+   "word": "conspiracy",
+   "level": "B2",
+   "gloss": "توطئه",
+   "examples": []
+  },
+  {
+   "word": "cue",
+   "level": "B2",
+   "gloss": "علامت؛ چوب بیلیارد",
+   "examples": [
+    "She stood in the wings and waited for her cue to go on."
+   ]
+  },
+  {
+   "word": "cute",
+   "level": "B2",
+   "gloss": "ناز؛ جذاب",
+   "examples": [
+    "His baby brother is really cute.",
+    "There were so many cute guys at the party."
+   ]
+  },
+  {
+   "word": "deadline",
+   "level": "B2",
+   "gloss": "موعد",
+   "examples": []
+  },
+  {
+   "word": "diabetes",
+   "level": "B2",
+   "gloss": "دیابت (پزشکی)",
+   "examples": [
+    "She has type 2 diabetes."
+   ]
+  },
+  {
+   "word": "disagreement",
+   "level": "B2",
+   "gloss": "مخالفت",
+   "examples": [
+    "There was some disagreement with this view.",
+    "They had a disagreement over money."
+   ]
+  },
+  {
+   "word": "drought",
+   "level": "B2",
+   "gloss": "خشکسالی",
+   "examples": [
+    "As the drought wore on, people began to grumble against those who had squandered water when it was more plentiful.",
+    "Because of the drought, some farmers began to migrate to more fertile regions."
+   ]
+  },
+  {
+   "word": "economics",
+   "level": "B2",
+   "gloss": "علم اقتصاد",
+   "examples": [
+    "He studied politics and economics at Yale."
+   ]
+  },
+  {
+   "word": "ecosystem",
+   "level": "B2",
+   "gloss": "بوم‌سازگان",
+   "examples": []
+  },
+  {
+   "word": "editorial",
+   "level": "B2",
+   "gloss": "سرمقاله (روزنامه)؛ ویرایش",
+   "examples": []
+  },
+  {
+   "word": "emission",
+   "level": "B2",
+   "gloss": "انتشار",
+   "examples": []
+  },
+  {
+   "word": "entrepreneur",
+   "level": "B2",
+   "gloss": "کارآفرین",
+   "examples": [
+    "He was one of the entrepreneurs of the 80s who made their money in property."
+   ]
+  },
+  {
+   "word": "equip",
+   "level": "B2",
+   "gloss": "مجهز کردن",
+   "examples": [
+    "It's going to cost $4 million to equip the hospital."
+   ]
+  },
+  {
+   "word": "erupt",
+   "level": "B2",
+   "gloss": "فوران کردن؛ ناگهان و باشدت آغاز شدن",
+   "examples": [
+    "The volcano can erupt at any time.",
+    "At the end of a hot summer, violence erupted in the inner cities."
+   ]
+  },
+  {
+   "word": "ethic",
+   "level": "B2",
+   "gloss": "اخلاق",
+   "examples": []
+  },
+  {
+   "word": "expertise",
+   "level": "B2",
+   "gloss": "تخصص",
+   "examples": []
+  },
+  {
+   "word": "firework",
+   "level": "B2",
+   "gloss": "ترقه",
+   "examples": []
+  },
+  {
+   "word": "follower",
+   "level": "B2",
+   "gloss": "پیرو",
+   "examples": [
+    "I have many followers in Instagram."
+   ]
+  },
+  {
+   "word": "footprint",
+   "level": "B2",
+   "gloss": "جای پا",
+   "examples": [
+    "Is that the robber's footprint?"
+   ]
+  },
+  {
+   "word": "formation",
+   "level": "B2",
+   "gloss": "ساختار؛ تشکیل؛ سازند (زمین‌شناسی)",
+   "examples": []
+  },
+  {
+   "word": "forum",
+   "level": "B2",
+   "gloss": "محل تبادل نظر",
+   "examples": [
+    "Some radio shows provide a good forum for political debate."
+   ]
+  },
+  {
+   "word": "fossil",
+   "level": "B2",
+   "gloss": "سنگواره",
+   "examples": []
+  },
+  {
+   "word": "founder",
+   "level": "B2",
+   "gloss": "شکست خوردن؛ غرق شدن (کشتی یا قایق)؛ بنیان‌گذار؛ ریخته‌گر",
+   "examples": [
+    "The scheme foundered due to lack of planing.",
+    "Our boat foundered on a reef."
+   ]
+  },
+  {
+   "word": "fraction",
+   "level": "B2",
+   "gloss": "کسر",
+   "examples": [
+    "Could you just move a fraction to the right, so I can get by?",
+    "How would you express 25% as a fraction, children?"
+   ]
+  },
+  {
+   "word": "fragment",
+   "level": "B2",
+   "gloss": "تکه",
+   "examples": [
+    "There were fragments of glass everywhere."
+   ]
+  },
+  {
+   "word": "framework",
+   "level": "B2",
+   "gloss": "بدنه؛ چارچوب",
+   "examples": [
+    "The bridge has a steel framework.",
+    "Your plan will provide a good framework."
+   ]
+  },
+  {
+   "word": "fraud",
+   "level": "B2",
+   "gloss": "کلاهبرداری؛ (آدم) شیاد",
+   "examples": [
+    "She was charged with credit card fraud.",
+    "He said he was a police officer, but I knew he was a fraud."
+   ]
+  },
+  {
+   "word": "full-time",
+   "level": "B2",
+   "gloss": "تمام‌وقت؛ پایان مسابقه (بخصوص فوتبال)",
+   "examples": [
+    "I have a full-time job.",
+    "The two teams had the same score at full-time."
+   ]
+  },
+  {
+   "word": "gaming",
+   "level": "B2",
+   "gloss": "قماربازی؛ بازی کامپیوتری بازی کردن",
+   "examples": []
+  },
+  {
+   "word": "globe",
+   "level": "B2",
+   "gloss": "کره؛ (کره) زمین",
+   "examples": [
+    "The sun is a globe.",
+    "He’s travelled all over the globe."
+   ]
+  },
+  {
+   "word": "goodness",
+   "level": "B2",
+   "gloss": "خوبی؛ خاصیت (مواد غذایی)",
+   "examples": [
+    "Fresh vegetables have a lot of goodness in them."
+   ]
+  },
+  {
+   "word": "governor",
+   "level": "B2",
+   "gloss": "فرماندار",
+   "examples": []
+  },
+  {
+   "word": "graphic",
+   "level": "B2",
+   "gloss": "گرافیک؛ واضح؛ تصویری",
+   "examples": [
+    "She’s studying graphic design.",
+    "He gave us a graphic description of the accident."
+   ]
+  },
+  {
+   "word": "greenhouse",
+   "level": "B2",
+   "gloss": "گلخانه",
+   "examples": [
+    "Plants were grown in a greenhouse under natural light."
+   ]
+  },
+  {
+   "word": "grocery",
+   "level": "B2",
+   "gloss": "خواربار؛ خواربارفروشی",
+   "examples": []
+  },
+  {
+   "word": "healthcare",
+   "level": "B2",
+   "gloss": "مراقبت‌های بهداشتی",
+   "examples": []
+  },
+  {
+   "word": "hypothesis",
+   "level": "B2",
+   "gloss": "فرضیه",
+   "examples": []
+  },
+  {
+   "word": "illusion",
+   "level": "B2",
+   "gloss": "وهم",
+   "examples": [
+    "My boss is labouring under the illusion that the project will be completed on time.",
+    "The impression of calm in the office is just an illusion."
+   ]
+  },
+  {
+   "word": "immune",
+   "level": "B2",
+   "gloss": "مقاوم",
+   "examples": [
+    "You’re immune to the chicken pox if you’ve had it before."
+   ]
+  },
+  {
+   "word": "incentive",
+   "level": "B2",
+   "gloss": "انگیزه",
+   "examples": [
+    "There is no incentive for people to save fuel."
+   ]
+  },
+  {
+   "word": "incorporate",
+   "level": "B2",
+   "gloss": "همراه بودن",
+   "examples": []
+  },
+  {
+   "word": "infer",
+   "level": "B2",
+   "gloss": "استنتاج کردن",
+   "examples": [
+    "I inferred from our conversation that he was unhappy with his job."
+   ]
+  },
+  {
+   "word": "info",
+   "level": "B2",
+   "gloss": "اطلاعات",
+   "examples": []
+  },
+  {
+   "word": "infrastructure",
+   "level": "B2",
+   "gloss": "شالوده",
+   "examples": [
+    "The war has badly damaged the country's infrastructure."
+   ]
+  },
+  {
+   "word": "inherit",
+   "level": "B2",
+   "gloss": "به ارث بردن",
+   "examples": [
+    "He has inherited his mother's patience.",
+    "Katie inherited some money from her grandmother."
+   ]
+  },
+  {
+   "word": "interpretation",
+   "level": "B2",
+   "gloss": "تفسیر",
+   "examples": [
+    "It is difficult for many people to accept a literal interpretation of the Bible.",
+    "The dispute is based on two widely differing interpretations of the law."
+   ]
+  },
+  {
+   "word": "interval",
+   "level": "B2",
+   "gloss": "وقفه",
+   "examples": [
+    "There will be two 20-minute intervals during the opera.",
+    "We see each other at regular intervals - usually about once a month."
+   ]
+  },
+  {
+   "word": "isolate",
+   "level": "B2",
+   "gloss": "قرنطینه کردن",
+   "examples": [
+    "He was immediately isolated from the other prisoners.",
+    "Patients with the disease should be isolated."
+   ]
+  },
+  {
+   "word": "lens",
+   "level": "B2",
+   "gloss": "عدسی (کالبدشناسی)؛ لنز",
+   "examples": []
+  },
+  {
+   "word": "lifetime",
+   "level": "B2",
+   "gloss": "عمر؛ مادام‌العمر",
+   "examples": [
+    "A watch of this quality should last a lifetime.",
+    "I've never seen anything like it, in my lifetime."
+   ]
+  },
+  {
+   "word": "likewise",
+   "level": "B2",
+   "gloss": "همچنین",
+   "examples": [
+    "\"It was very nice meeting you, Samantha\". \"Likewise, Mr Thompson.\"",
+    "I sat down, and Molly did likewise."
+   ]
+  },
+  {
+   "word": "lyric",
+   "level": "B2",
+   "gloss": "غنایی",
+   "examples": [
+    "I enjoy reading and creating my own lyric poetry."
+   ]
+  },
+  {
+   "word": "make-up",
+   "level": "B2",
+   "gloss": "آرایش؛ لوازم آرایش؛ ترکیب",
+   "examples": [
+    "She never wears make-up.",
+    "We don't want any make-up."
+   ]
+  },
+  {
+   "word": "making",
+   "level": "B2",
+   "gloss": "ساخت؛ ویژگی اصلی",
+   "examples": []
+  },
+  {
+   "word": "manufacturing",
+   "level": "B2",
+   "gloss": "تولیدی",
+   "examples": [
+    "Many jobs in manufacturing were lost during the recession.",
+    "The company has established its first manufacturing base in Europe."
+   ]
+  },
+  {
+   "word": "margin",
+   "level": "B2",
+   "gloss": "حاشیه؛ اختلاف",
+   "examples": [
+    "He won the election by a wide margin."
+   ]
+  },
+  {
+   "word": "marker",
+   "level": "B2",
+   "gloss": "ماژیک؛ یارگیرنده (فوتبال)؛ نشانگر",
+   "examples": []
+  },
+  {
+   "word": "mate",
+   "level": "B2",
+   "gloss": "رفیق؛ شریک؛ جفت؛ زیردست ناخدا؛ جفت‌گیری کردن",
+   "examples": [
+    "I was with a mate.",
+    "They've been best mates since school."
+   ]
+  },
+  {
+   "word": "medication",
+   "level": "B2",
+   "gloss": "دارو",
+   "examples": [
+    "He was given medication for pain."
+   ]
+  },
+  {
+   "word": "metaphor",
+   "level": "B2",
+   "gloss": "استعاره (صنعت ادبی)",
+   "examples": [
+    "“She has a heart of stone” is a metaphor\" is a metaphor."
+   ]
+  },
+  {
+   "word": "mortgage",
+   "level": "B2",
+   "gloss": "وام مسکن؛ وثیقه قرار دادن",
+   "examples": [
+    "He had to mortgage his house to pay his legal costs."
+   ]
+  },
+  {
+   "word": "motion",
+   "level": "B2",
+   "gloss": "حرکت",
+   "examples": [
+    "The motion of the flame was hypnotic."
+   ]
+  },
+  {
+   "word": "navigate",
+   "level": "B2",
+   "gloss": "راهیابی کردن؛ ناوبری کردن (وبسایت)",
+   "examples": [
+    "Long ago, explorers used the stars to navigate."
+   ]
+  },
+  {
+   "word": "navigation",
+   "level": "B2",
+   "gloss": "راه‌یابی؛ دریانوردی",
+   "examples": [
+    "In the past, navigation depended on a knowledge of the positions of the stars.",
+    "Mechanics discovered problems with the plane's navigation system."
+   ]
+  },
+  {
+   "word": "nursing",
+   "level": "B2",
+   "gloss": "پرستاری",
+   "examples": [
+    "Nursing is a sympathetic career."
+   ]
+  },
+  {
+   "word": "observer",
+   "level": "B2",
+   "gloss": "شاهد",
+   "examples": [
+    "According to observers, the fire started around midnight."
+   ]
+  },
+  {
+   "word": "ongoing",
+   "level": "B2",
+   "gloss": "ادامه‌دار",
+   "examples": [
+    "Maintaining roads is an ongoing job.",
+    "No agreement has yet been reached and the negotiations are still ongoing."
+   ]
+  },
+  {
+   "word": "outfit",
+   "level": "B2",
+   "gloss": "لباس (ست کامل)؛ تجهیز شدن",
+   "examples": [
+    "She was wearing an expensive new outfit.",
+    "The ship was outfitted with a 12-bed hospital."
+   ]
+  },
+  {
+   "word": "output",
+   "level": "B2",
+   "gloss": "بازده؛ تولید کردن",
+   "examples": [
+    "Manufacturing output has increased by 8%."
+   ]
+  },
+  {
+   "word": "packet",
+   "level": "B2",
+   "gloss": "پاکت",
+   "examples": []
+  },
+  {
+   "word": "pandemic",
+   "level": "B2",
+   "gloss": "همه گیر",
+   "examples": []
+  },
+  {
+   "word": "parallel",
+   "level": "B2",
+   "gloss": "موازی",
+   "examples": [
+    "Parallel experiments are being conducted in Rome, Paris and London.",
+    "We have lead parallel lives."
+   ]
+  },
+  {
+   "word": "participation",
+   "level": "B2",
+   "gloss": "مشارکت",
+   "examples": []
+  },
+  {
+   "word": "penalty",
+   "level": "B2",
+   "gloss": "جریمه؛ پنالتی (ورزش)",
+   "examples": [
+    "The penalty for travelling without a ticket is £200.",
+    "There'e a penalty clause in the contract."
+   ]
+  },
+  {
+   "word": "perception",
+   "level": "B2",
+   "gloss": "ادراک",
+   "examples": []
+  },
+  {
+   "word": "placement",
+   "level": "B2",
+   "gloss": "قراردهی؛ کاریابی",
+   "examples": []
+  },
+  {
+   "word": "precede",
+   "level": "B2",
+   "gloss": "پیش قرار گرفتن",
+   "examples": [
+    "A prominent speaker preceded the ceremony of the granting of the diplomas.",
+    "In a gallant gesture, Ronnie allowed Amanda's name to precede his in the program listing."
+   ]
+  },
+  {
+   "word": "preview",
+   "level": "B2",
+   "gloss": "پیش‌نمایش؛ فیلم را قبل از اکران عمومی دیدن",
+   "examples": [
+    "On today’s show, we’ll have exclusive previews of some of the best new music."
+   ]
+  },
+  {
+   "word": "protester",
+   "level": "B2",
+   "gloss": "معترض",
+   "examples": []
+  },
+  {
+   "word": "publishing",
+   "level": "B2",
+   "gloss": "انتشارات",
+   "examples": []
+  },
+  {
+   "word": "punk",
+   "level": "B2",
+   "gloss": "نوازنده پانک راک؛ پانک (موسیقی)؛ طرفدار پانک راک",
+   "examples": []
+  },
+  {
+   "word": "pursuit",
+   "level": "B2",
+   "gloss": "جستجو؛ سرگرمی",
+   "examples": [
+    "She travelled the world in pursuit of her dreams."
+   ]
+  },
+  {
+   "word": "racist",
+   "level": "B2",
+   "gloss": "نژادپرست",
+   "examples": [
+    "He's a racist."
+   ]
+  },
+  {
+   "word": "receiver",
+   "level": "B2",
+   "gloss": "گوشی تلفن؛ دریافت‌کننده (ورزش)؛ گیرنده",
+   "examples": []
+  },
+  {
+   "word": "recognition",
+   "level": "B2",
+   "gloss": "شناخت؛ قدردانی؛ پذیرش",
+   "examples": [
+    "I said hello to her, but there was no sign of recognition on her face.",
+    "He received recognition for his work in the charity."
+   ]
+  },
+  {
+   "word": "registration",
+   "level": "B2",
+   "gloss": "ثبت‌نام؛ کارت اتومبیل؛ شماره‌گذاری (وسیله نقلیه)",
+   "examples": [
+    "Can I see your driver's license and registration?"
+   ]
+  },
+  {
+   "word": "relieve",
+   "level": "B2",
+   "gloss": "معاف کردن؛ تسکین بخشیدن",
+   "examples": [
+    "A majority of the population wanted to relieve the mayor of his duty.",
+    "The peace agreement relieved us of the threat of an attack."
+   ]
+  },
+  {
+   "word": "reporting",
+   "level": "B2",
+   "gloss": "گزارش‌نویسی",
+   "examples": []
+  },
+  {
+   "word": "resolution",
+   "level": "B2",
+   "gloss": "عزم؛ قصد؛ راه حل؛ قطعنامه",
+   "examples": [
+    "Fred's resolution to succeed is still unshaken despite the many setbacks he has suffered."
+   ]
+  },
+  {
+   "word": "revision",
+   "level": "B2",
+   "gloss": "مرور؛ بازنگری",
+   "examples": [
+    "The whole book is in need of revision."
+   ]
+  },
+  {
+   "word": "scenario",
+   "level": "B2",
+   "gloss": "فیلمنامه",
+   "examples": []
+  },
+  {
+   "word": "screening",
+   "level": "B2",
+   "gloss": "نمایش",
+   "examples": [
+    "This will be the movie's first screening in this country."
+   ]
+  },
+  {
+   "word": "seeker",
+   "level": "B2",
+   "gloss": "جستجوگر",
+   "examples": []
+  },
+  {
+   "word": "sensor",
+   "level": "B2",
+   "gloss": "حسگر",
+   "examples": []
+  },
+  {
+   "word": "settler",
+   "level": "B2",
+   "gloss": "مهاجر",
+   "examples": []
+  },
+  {
+   "word": "shaped",
+   "level": "B2",
+   "gloss": "دارای شکل بخصوص",
+   "examples": []
+  },
+  {
+   "word": "sibling",
+   "level": "B2",
+   "gloss": "خواهر یا/و برادر",
+   "examples": []
+  },
+  {
+   "word": "skull",
+   "level": "B2",
+   "gloss": "جمجمه",
+   "examples": []
+  },
+  {
+   "word": "sometime",
+   "level": "B2",
+   "gloss": "یک‌زمانی",
+   "examples": []
+  },
+  {
+   "word": "speculate",
+   "level": "B2",
+   "gloss": "گمانه‌زنی کردن",
+   "examples": [
+    "I would rather not speculate about what may happen next year."
+   ]
+  },
+  {
+   "word": "spite",
+   "level": "B2",
+   "gloss": "کینه",
+   "examples": [
+    "She broke my watch out of spite."
+   ]
+  },
+  {
+   "word": "spokeswoman",
+   "level": "B2",
+   "gloss": "سخنگو",
+   "examples": [
+    "A spokeswoman for the government denied the rumours."
+   ]
+  },
+  {
+   "word": "sporting",
+   "level": "B2",
+   "gloss": "ورزشی؛ سخاوتمند",
+   "examples": []
+  },
+  {
+   "word": "stance",
+   "level": "B2",
+   "gloss": "موضع؛ ژست",
+   "examples": [
+    "The party is changing its stance on Europe.",
+    "Jenny took up a stance with her feet slightly apart, ready to catch the ball."
+   ]
+  },
+  {
+   "word": "strengthen",
+   "level": "B2",
+   "gloss": "تقویت کردن",
+   "examples": [
+    "The experience only strengthened his belief in God."
+   ]
+  },
+  {
+   "word": "suffering",
+   "level": "B2",
+   "gloss": "رنج و عذاب",
+   "examples": [
+    "Death finally brought an end to her suffering.",
+    "The war will cause widespread human suffering."
+   ]
+  },
+  {
+   "word": "super",
+   "level": "B2",
+   "gloss": "محشر",
+   "examples": [
+    "That was a super meal."
+   ]
+  },
+  {
+   "word": "tag",
+   "level": "B2",
+   "gloss": "برچسب؛ گرگم به هوا (بازی کودکانه)؛ شرابه؛ برچسب زدن",
+   "examples": [
+    "I looked at the price tag to see how much the dress cost.",
+    "The children are playing tag."
+   ]
+  },
+  {
+   "word": "tattoo",
+   "level": "B2",
+   "gloss": "خالکوبی؛ خالکوبی کردن",
+   "examples": [
+    "He has a tattoo of a tiger on his shoulder.",
+    "He had a snake tattooed on his arm."
+   ]
+  },
+  {
+   "word": "teens",
+   "level": "B2",
+   "gloss": "دوران نوجوانی",
+   "examples": [
+    "She began writing poetry in her teens."
+   ]
+  },
+  {
+   "word": "testing",
+   "level": "B2",
+   "gloss": "چالش‌برانگیز",
+   "examples": []
+  },
+  {
+   "word": "timeline",
+   "level": "B2",
+   "gloss": "نمودار زمانی",
+   "examples": [
+    "Look at the timeline."
+   ]
+  },
+  {
+   "word": "tonne",
+   "level": "B2",
+   "gloss": "تن (یکا)",
+   "examples": []
+  },
+  {
+   "word": "tournament",
+   "level": "B2",
+   "gloss": "مسابقات چندجانبه",
+   "examples": [
+    "They were defeated in the first round of the tournament."
+   ]
+  },
+  {
+   "word": "trading",
+   "level": "B2",
+   "gloss": "تجارت",
+   "examples": []
+  },
+  {
+   "word": "trait",
+   "level": "B2",
+   "gloss": "ویژگی",
+   "examples": []
+  },
+  {
+   "word": "trillion",
+   "level": "B2",
+   "gloss": "تریلیون",
+   "examples": [
+    "The country is trillions of dollars in debt."
+   ]
+  },
+  {
+   "word": "troop",
+   "level": "B2",
+   "gloss": "گروه سربازان؛ دسته",
+   "examples": [
+    "We send the packages to the US troops."
+   ]
+  },
+  {
+   "word": "tsunami",
+   "level": "B2",
+   "gloss": "سونامی",
+   "examples": [
+    "The tsunami caused immeasurable damage."
+   ]
+  },
+  {
+   "word": "vaccinate",
+   "level": "B2",
+   "gloss": "واکسینه کردن",
+   "examples": [
+    "I was vaccinated against tetanus.",
+    "The general population has accepted the need to vaccinate children against the once-dreaded disease."
+   ]
+  },
+  {
+   "word": "vaccination",
+   "level": "B2",
+   "gloss": "واکسیناسیون",
+   "examples": [
+    "Make sure your vaccinations are up to date."
+   ]
+  },
+  {
+   "word": "villain",
+   "level": "B2",
+   "gloss": "آدم شرور",
+   "examples": [
+    "A typical moving picture villain gets killed at the end.",
+    "The villain concealed the corpse in the cellar."
+   ]
+  },
+  {
+   "word": "voting",
+   "level": "B2",
+   "gloss": "رای‌گیری",
+   "examples": [
+    "Voting will take place on May 1."
+   ]
+  },
+  {
+   "word": "warming",
+   "level": "B2",
+   "gloss": "گرم‌کننده؛ گرمایش",
+   "examples": []
+  },
+  {
+   "word": "whilst",
+   "level": "B2",
+   "gloss": "در حالی که",
+   "examples": []
+  },
+  {
+   "word": "abundance",
+   "level": "C1",
+   "gloss": "فراوانی",
+   "examples": [
+    "There was an abundance of fish in the lake.",
+    "These flowers grow here in abundance ."
+   ]
+  },
+  {
+   "word": "academy",
+   "level": "C1",
+   "gloss": "آکادمی",
+   "examples": []
+  },
+  {
+   "word": "accomplishment",
+   "level": "C1",
+   "gloss": "دستاورد",
+   "examples": [
+    "It was one of the President's greatest accomplishments."
+   ]
+  },
+  {
+   "word": "accordingly",
+   "level": "C1",
+   "gloss": "مطابق (با آن)",
+   "examples": [
+    "I realised that I was in danger and acted accordingly ."
+   ]
+  },
+  {
+   "word": "accountability",
+   "level": "C1",
+   "gloss": "مسئولیت",
+   "examples": []
+  },
+  {
+   "word": "accountable",
+   "level": "C1",
+   "gloss": "مسئول",
+   "examples": [
+    "Politicians are ultimately accountable to the voters."
+   ]
+  },
+  {
+   "word": "accumulation",
+   "level": "C1",
+   "gloss": "جمع آوری (تدریجی)",
+   "examples": []
+  },
+  {
+   "word": "accused",
+   "level": "C1",
+   "gloss": "فرد متهم",
+   "examples": [
+    "The accused were all found guilty."
+   ]
+  },
+  {
+   "word": "acquisition",
+   "level": "C1",
+   "gloss": "مالکیت",
+   "examples": [
+    "The company has just made another acquisition."
+   ]
+  },
+  {
+   "word": "acre",
+   "level": "C1",
+   "gloss": "[واحد اندازه گیری سطح]",
+   "examples": []
+  },
+  {
+   "word": "activation",
+   "level": "C1",
+   "gloss": "فعال‌سازی",
+   "examples": []
+  },
+  {
+   "word": "activist",
+   "level": "C1",
+   "gloss": "فعال",
+   "examples": []
+  },
+  {
+   "word": "acute",
+   "level": "C1",
+   "gloss": "حاد؛ تیزهوش",
+   "examples": [
+    "Dogs have an acute sense of smell.",
+    "He was suffering from acute chest pains."
+   ]
+  },
+  {
+   "word": "adaptation",
+   "level": "C1",
+   "gloss": "اقتباس؛ تطبیق",
+   "examples": []
+  },
+  {
+   "word": "adhere",
+   "level": "C1",
+   "gloss": "چسباندن",
+   "examples": [
+    "We adhered the poster to the wall with tape."
+   ]
+  },
+  {
+   "word": "adjacent",
+   "level": "C1",
+   "gloss": "مجاور",
+   "examples": [
+    "She works in the office adjacent to mine.",
+    "There was a fire in the adjacent building."
+   ]
+  },
+  {
+   "word": "administer",
+   "level": "C1",
+   "gloss": "(دارو) دادن؛ اداره کردن",
+   "examples": [
+    "Tests will be administered to schoolchildren at seven and twelve years."
+   ]
+  },
+  {
+   "word": "administrative",
+   "level": "C1",
+   "gloss": "اجرایی",
+   "examples": []
+  },
+  {
+   "word": "administrator",
+   "level": "C1",
+   "gloss": "مدیر اجرایی",
+   "examples": [
+    "For an application form, please contact our administrator."
+   ]
+  },
+  {
+   "word": "adolescent",
+   "level": "C1",
+   "gloss": "نوجوان",
+   "examples": [
+    "In his adolescent years, he claimed, he had undergone many hardships.",
+    "Our annual rock festival attracts thousands of adolescents."
+   ]
+  },
+  {
+   "word": "adverse",
+   "level": "C1",
+   "gloss": "نامساعد",
+   "examples": []
+  },
+  {
+   "word": "advocate",
+   "level": "C1",
+   "gloss": "وکیل مدافع؛ طرفداری کردن",
+   "examples": [
+    "Heart specialists strongly advocate low-cholesterol diets.",
+    "The group does not advocate the use of violence."
+   ]
+  },
+  {
+   "word": "aesthetic",
+   "level": "C1",
+   "gloss": "زیباشناختی",
+   "examples": []
+  },
+  {
+   "word": "aftermath",
+   "level": "C1",
+   "gloss": "عواقب",
+   "examples": []
+  },
+  {
+   "word": "agricultural",
+   "level": "C1",
+   "gloss": "کشاورزی",
+   "examples": [
+    "She's studying agricultural science.",
+    "The country's economy is mainly agricultural."
+   ]
+  },
+  {
+   "word": "aide",
+   "level": "C1",
+   "gloss": "آجودان (ارتش)؛ معاون",
+   "examples": []
+  },
+  {
+   "word": "albeit",
+   "level": "C1",
+   "gloss": "اگرچه",
+   "examples": [
+    "Albeit difficult at times, speaking another language is rewarding.",
+    "His trip was successful, albeit tiring."
+   ]
+  },
+  {
+   "word": "algorithm",
+   "level": "C1",
+   "gloss": "الگوریتم",
+   "examples": []
+  },
+  {
+   "word": "align",
+   "level": "C1",
+   "gloss": "تنظیم کردن (اتومبیل)",
+   "examples": []
+  },
+  {
+   "word": "alignment",
+   "level": "C1",
+   "gloss": "هم‌ترازی؛ توافق",
+   "examples": []
+  },
+  {
+   "word": "allege",
+   "level": "C1",
+   "gloss": "ادعا کردن",
+   "examples": []
+  },
+  {
+   "word": "allegedly",
+   "level": "C1",
+   "gloss": "ظاهرا",
+   "examples": [
+    "He allegedly stabbed the girl."
+   ]
+  },
+  {
+   "word": "alliance",
+   "level": "C1",
+   "gloss": "اتحاد",
+   "examples": []
+  },
+  {
+   "word": "allocation",
+   "level": "C1",
+   "gloss": "اختصاص",
+   "examples": [
+    "The allocation of space in this office is unusual."
+   ]
+  },
+  {
+   "word": "all-time",
+   "level": "C1",
+   "gloss": "همیشگی",
+   "examples": []
+  },
+  {
+   "word": "amend",
+   "level": "C1",
+   "gloss": "اصلاح کردن",
+   "examples": [
+    "Each time they amended the plan, they made it worse.",
+    "It is time you amended your ways."
+   ]
+  },
+  {
+   "word": "analogy",
+   "level": "C1",
+   "gloss": "قیاس؛ تمثیل (آرایه ادبی)",
+   "examples": [
+    "To make an analogy between the human brain and a computer."
+   ]
+  },
+  {
+   "word": "analytics",
+   "level": "C1",
+   "gloss": "",
+   "examples": [],
+   "error": "HTTP 404"
+  },
+  {
+   "word": "anchor",
+   "level": "C1",
+   "gloss": "لنگر (کشتی)؛ گوینده (خبر)؛ ثابت شدن؛ لنگر انداختن",
+   "examples": [
+    "Make sure the table is securely anchored.",
+    "The ropes were anchored to the rocks."
+   ]
+  },
+  {
+   "word": "angel",
+   "level": "C1",
+   "gloss": "فرشته؛ آنجل (اسم کوچک مردانه)؛ آدم پرهیزگار",
+   "examples": []
+  },
+  {
+   "word": "anonymous",
+   "level": "C1",
+   "gloss": "بی نام و نشان",
+   "examples": []
+  },
+  {
+   "word": "appealing",
+   "level": "C1",
+   "gloss": "جذاب",
+   "examples": [
+    "I found her clothing designs to be enormously appealing.",
+    "Working abroad is appealing to many people."
+   ]
+  },
+  {
+   "word": "applicable",
+   "level": "C1",
+   "gloss": "کاربردی",
+   "examples": []
+  },
+  {
+   "word": "architectural",
+   "level": "C1",
+   "gloss": "معماری",
+   "examples": []
+  },
+  {
+   "word": "archive",
+   "level": "C1",
+   "gloss": "بایگانی؛ بایگانی کردن",
+   "examples": [
+    "This software helps firms archive and retrieve emails."
+   ]
+  },
+  {
+   "word": "arena",
+   "level": "C1",
+   "gloss": "ورزشگاه؛ عرصه",
+   "examples": []
+  },
+  {
+   "word": "arguably",
+   "level": "C1",
+   "gloss": "احتمالا",
+   "examples": [
+    "He is arguably the best actor of his generation."
+   ]
+  },
+  {
+   "word": "array",
+   "level": "C1",
+   "gloss": "صف؛ آرایه (ساختار داده)",
+   "examples": [
+    "There was a splendid array of food on the table.",
+    "They sat before an array of microphones and cameras."
+   ]
+  },
+  {
+   "word": "articulate",
+   "level": "C1",
+   "gloss": "تلفظ کردن؛ واضح؛ سخنور",
+   "examples": [
+    "When children first learn to talk, there are some sounds that they find difficult to articulate.",
+    "All we could hear were loud sobs, but no articulate words."
+   ]
+  },
+  {
+   "word": "ash",
+   "level": "C1",
+   "gloss": "خاکستر؛ زبان‌گنجشک (درخت)",
+   "examples": [
+    "She wanted her ashes to be scattered at sea."
+   ]
+  },
+  {
+   "word": "aspiration",
+   "level": "C1",
+   "gloss": "آرزو",
+   "examples": []
+  },
+  {
+   "word": "aspire",
+   "level": "C1",
+   "gloss": "آرزو داشتن",
+   "examples": [
+    "He aspired to be their next leader.",
+    "She aspired to a scientific career."
+   ]
+  },
+  {
+   "word": "assassination",
+   "level": "C1",
+   "gloss": "ترور",
+   "examples": []
+  },
+  {
+   "word": "assault",
+   "level": "C1",
+   "gloss": "حمله کردن؛ تجاوز",
+   "examples": [
+    "Four women have been sexually assaulted in the area recently.",
+    "He has been charged with assaulting a police officer."
+   ]
+  },
+  {
+   "word": "assemble",
+   "level": "C1",
+   "gloss": "تجمع کردن؛ سر هم کردن؛ جمع‌آوری کردن",
+   "examples": [
+    "All the people who had assembled for the picnic vanished when the rain began to fall.",
+    "The rioters assembled outside the White House."
+   ]
+  },
+  {
+   "word": "assembly",
+   "level": "C1",
+   "gloss": "مونتاژ؛ گردهمایی (سر صف در مدرسه)",
+   "examples": [
+    "Putting the bookcase together should be a simple assembly job.",
+    "The deputy headmaster was taking school assembly that day."
+   ]
+  },
+  {
+   "word": "assertion",
+   "level": "C1",
+   "gloss": "ادعا",
+   "examples": []
+  },
+  {
+   "word": "asylum",
+   "level": "C1",
+   "gloss": "پناهگاه؛ پناهندگی؛ تیمارستان",
+   "examples": []
+  },
+  {
+   "word": "attribute",
+   "level": "C1",
+   "gloss": "نسبت دادن؛ شاخصه",
+   "examples": []
+  },
+  {
+   "word": "audit",
+   "level": "C1",
+   "gloss": "بازرسی؛ بررسی کردن",
+   "examples": [
+    "We have just had our accounts audited."
+   ]
+  },
+  {
+   "word": "auto",
+   "level": "C1",
+   "gloss": "اتومبیل",
+   "examples": []
+  },
+  {
+   "word": "autonomy",
+   "level": "C1",
+   "gloss": "خودمختاری",
+   "examples": []
+  },
+  {
+   "word": "await",
+   "level": "C1",
+   "gloss": "منتظر بودن",
+   "examples": [
+    "I await your reply to my letter.",
+    "Please await further instructions."
+   ]
+  },
+  {
+   "word": "backdrop",
+   "level": "C1",
+   "gloss": "پرده پشت صحنه تئاتر",
+   "examples": []
+  },
+  {
+   "word": "backing",
+   "level": "C1",
+   "gloss": "هم‌آوایی؛ کمک",
+   "examples": []
+  },
+  {
+   "word": "bail",
+   "level": "C1",
+   "gloss": "وثیقه؛ بِیل (کریکت)",
+   "examples": [
+    "Can anyone put up bail for you?",
+    "She was released on £2,000 bail."
+   ]
+  },
+  {
+   "word": "ballot",
+   "level": "C1",
+   "gloss": "برگه رای؛ رای‌گیری مخفی؛ به صورت مخفی رای دادن",
+   "examples": [
+    "After we counted the ballots a second time, Leo's victory was confirmed.",
+    "Clyde, confident of victory, dropped his ballot into the box."
+   ]
+  },
+  {
+   "word": "banner",
+   "level": "C1",
+   "gloss": "پرچم",
+   "examples": [
+    "The banner said \"Stop the war\"."
+   ]
+  },
+  {
+   "word": "barrel",
+   "level": "C1",
+   "gloss": "بشکه؛ لوله (تفنگ)",
+   "examples": [
+    "They filled the barrels with wine."
+   ]
+  },
+  {
+   "word": "bass",
+   "level": "C1",
+   "gloss": "صدای باس؛ خارماهی",
+   "examples": [
+    "He sings bass.",
+    "Fresh sea bass is a great delicacy."
+   ]
+  },
+  {
+   "word": "battlefield",
+   "level": "C1",
+   "gloss": "میدان جنگ",
+   "examples": []
+  },
+  {
+   "word": "beast",
+   "level": "C1",
+   "gloss": "حیوان (وحشی، بزرگ و چهارپا)؛ حیوان (اهلی)؛ آدم (خشن و بی‌رحم)",
+   "examples": [
+    "Feeding the beasts is a big job.",
+    "He is a filthy drunken beast."
+   ]
+  },
+  {
+   "word": "behalf",
+   "level": "C1",
+   "gloss": "از طرف",
+   "examples": [
+    "Mr. Smith is on vacation, so I am writing to you on his behalf."
+   ]
+  },
+  {
+   "word": "beloved",
+   "level": "C1",
+   "gloss": "عزیز؛ معشوق",
+   "examples": [
+    "I've lost my beloved wife in the fire."
+   ]
+  },
+  {
+   "word": "benchmark",
+   "level": "C1",
+   "gloss": "نقاط مبنا",
+   "examples": []
+  },
+  {
+   "word": "beneficiary",
+   "level": "C1",
+   "gloss": "ذینفع",
+   "examples": [
+    "I was the beneficiary of $8,000 when my grandfather died.",
+    "My brother was the beneficiary of excellent advice from his guidance counsellor."
+   ]
+  },
+  {
+   "word": "bind",
+   "level": "C1",
+   "gloss": "(با ریسمان یا طناب) بستن؛ پیوند دادن",
+   "examples": [
+    "Organisations such as schools and clubs bind a community together.",
+    "She thought that having his child would bind him to her forever."
+   ]
+  },
+  {
+   "word": "bishop",
+   "level": "C1",
+   "gloss": "اسقف (مسیحیت)؛ بیشاپ (نام خانوادگی)؛ فیل (شطرنج)",
+   "examples": [
+    "My grandfather who died in Vatican, was a bishop."
+   ]
+  },
+  {
+   "word": "blast",
+   "level": "C1",
+   "gloss": "انفجار؛ وزش؛ صدای بوق یا شیپور؛ اوقات خوش؛ با انفجار کندن",
+   "examples": [
+    "The blast ripped through the building.",
+    "Two people were killed in the blast."
+   ]
+  },
+  {
+   "word": "blaze",
+   "level": "C1",
+   "gloss": "حریق بزرگ؛ جلوه (نور یا رنگ)؛ زبانه کشیدن (آتش با نور و حرارت زیاد)؛ منتشر کردن (خبر)",
+   "examples": [
+    "Five people died in the blaze.",
+    "It took firefighters four hours to put out the blaze."
+   ]
+  },
+  {
+   "word": "blend",
+   "level": "C1",
+   "gloss": "مخلوط کردن؛ به هم آمدن؛ مخلوط",
+   "examples": [
+    "Blend together the eggs, sugar and flour.",
+    "The colours of the rainbow blend into one another."
+   ]
+  },
+  {
+   "word": "bless",
+   "level": "C1",
+   "gloss": "دعا کردن؛ تقدیس کردن؛ اعطا کردن",
+   "examples": [
+    "The priest blessed the young couple.",
+    "He blessed the dying man and anointed him."
+   ]
+  },
+  {
+   "word": "blessing",
+   "level": "C1",
+   "gloss": "موهبت؛ دعای خیر؛ موهبت الهی؛ دعای پیش یا پس از غذا",
+   "examples": [
+    "Having such a supportive family has been a real blessing.",
+    "People do not know the blessing of health till they lose it."
+   ]
+  },
+  {
+   "word": "bolster",
+   "level": "C1",
+   "gloss": "تقویت کردن",
+   "examples": [
+    "Tom is trying to bolster his self-confidence."
+   ]
+  },
+  {
+   "word": "boom",
+   "level": "C1",
+   "gloss": "رونق؛ (صدای) غرش بلند و بم؛ تیرک افقی متحرک (برای تغییر جهت بادبان)؛ شکوفا شدن؛ صدای بلند و بم ایجاد کردن",
+   "examples": [
+    "Business is booming!",
+    "We heard the guns booming in the distance."
+   ]
+  },
+  {
+   "word": "bout",
+   "level": "C1",
+   "gloss": "حمله (در زمان بیماری)؛ مسابقه (بوکس یا کشتی)",
+   "examples": [
+    "He suffered occasional bouts of depression."
+   ]
+  },
+  {
+   "word": "breach",
+   "level": "C1",
+   "gloss": "نقض؛ نقض کردن (قانون و ...)",
+   "examples": [
+    "They are in breach of Article 119."
+   ]
+  },
+  {
+   "word": "browser",
+   "level": "C1",
+   "gloss": "مرورگر",
+   "examples": [
+    "What do you use as your default browser?"
+   ]
+  },
+  {
+   "word": "brutal",
+   "level": "C1",
+   "gloss": "بی‌رحم",
+   "examples": [
+    "Dozens of employees quit the job because the boss was brutal to them.",
+    "With brutal honesty she told him she did not love him."
+   ]
+  },
+  {
+   "word": "buck",
+   "level": "C1",
+   "gloss": "دلار؛ (آهو، گوسفند، بز، خرگوش و ...) نر",
+   "examples": [
+    "I spent ten bucks on lunch."
+   ]
+  },
+  {
+   "word": "buddy",
+   "level": "C1",
+   "gloss": "رفیق",
+   "examples": [
+    "We were good buddies."
+   ]
+  },
+  {
+   "word": "buffer",
+   "level": "C1",
+   "gloss": "سپر (قطار)",
+   "examples": []
+  },
+  {
+   "word": "burial",
+   "level": "C1",
+   "gloss": "خاکسپاری",
+   "examples": [
+    "Her body was sent home for burial.",
+    "His family insisted he should be given a proper burial."
+   ]
+  },
+  {
+   "word": "buzz",
+   "level": "C1",
+   "gloss": "وزوز کردن؛ به صدا در آمدن (زنگ، تلفن و ...)؛ درگیر چیزی بودن (ذهنی)؛ وز وز (صدای زنبور و ...)؛ صدای زنگ؛ هیجان",
+   "examples": [
+    "A fly was buzzing against the window.",
+    "My ears were buzzing."
+   ]
+  },
+  {
+   "word": "canvas",
+   "level": "C1",
+   "gloss": "بوم نقاشی؛ کرباس (پارچه)",
+   "examples": [
+    "Canvas is an extremely durable fabric."
+   ]
+  },
+  {
+   "word": "capitalism",
+   "level": "C1",
+   "gloss": "نظام سرمایه‌داری (اقتصاد)",
+   "examples": []
+  },
+  {
+   "word": "capitalist",
+   "level": "C1",
+   "gloss": "سرمایه گرای؛ سرمایه‌دار",
+   "examples": [
+    "My father is a capitalist."
+   ]
+  },
+  {
+   "word": "cargo",
+   "level": "C1",
+   "gloss": "محموله (کشتی و هواپیما و ...)",
+   "examples": []
+  },
+  {
+   "word": "carriage",
+   "level": "C1",
+   "gloss": "کالسکه؛ واگن (قطار مسافربری)",
+   "examples": [
+    "The wooden carriage is mine."
+   ]
+  },
+  {
+   "word": "carve",
+   "level": "C1",
+   "gloss": "تراشیدن؛ تکه کردن گوشت (پخته شده)",
+   "examples": [
+    "The statue was carved out of a single piece of stone.",
+    "The wood had been carved into the shape of a flower."
+   ]
+  },
+  {
+   "word": "casino",
+   "level": "C1",
+   "gloss": "کازینو",
+   "examples": [
+    "He owns the biggest casino in town."
+   ]
+  },
+  {
+   "word": "casualty",
+   "level": "C1",
+   "gloss": "کشته",
+   "examples": [
+    "Both sides suffered heavy casualties."
+   ]
+  },
+  {
+   "word": "catalogue",
+   "level": "C1",
+   "gloss": "کاتالوگ؛ فهرست کردن",
+   "examples": []
+  },
+  {
+   "word": "cease",
+   "level": "C1",
+   "gloss": "متوقف کردن",
+   "examples": [
+    "She never ceases to amaze me.",
+    "The whispering in the audience ceased when the curtain went up."
+   ]
+  },
+  {
+   "word": "chamber",
+   "level": "C1",
+   "gloss": "اتاق خواب؛ مجلس؛ حفره",
+   "examples": [
+    "Lady Eleanor was found dead in her chamber."
+   ]
+  },
+  {
+   "word": "chaos",
+   "level": "C1",
+   "gloss": "هرج‌و‌مرج",
+   "examples": [
+    "Snow and ice have caused chaos on the roads."
+   ]
+  },
+  {
+   "word": "characterise",
+   "level": "C1",
+   "gloss": "مشخصه چیزی بودن؛ توصیف کردن",
+   "examples": [
+    "Bright colours characterise his paintings.",
+    "How would you characterise the mood of the 1990s?"
+   ]
+  },
+  {
+   "word": "charter",
+   "level": "C1",
+   "gloss": "منشور (قانون)؛ اجاره (هواپیما و ...)؛ اجاره کردن (هواپیما)",
+   "examples": [
+    "The company charter explained that all employees had to pay a tax."
+   ]
+  },
+  {
+   "word": "chill",
+   "level": "C1",
+   "gloss": "خنک کردن؛ سرما؛ لرز؛ ترس (ناگهانی)",
+   "examples": [
+    "Chill the white wine before you serve it.",
+    "There was a chill in the air."
+   ]
+  },
+  {
+   "word": "chronic",
+   "level": "C1",
+   "gloss": "مزمن",
+   "examples": [
+    "She suffers from chronic pain in her knees."
+   ]
+  },
+  {
+   "word": "chunk",
+   "level": "C1",
+   "gloss": "تکه بزرگ",
+   "examples": []
+  },
+  {
+   "word": "circulate",
+   "level": "C1",
+   "gloss": "به‌گردش درآوردن؛ پخش شدن",
+   "examples": [
+    "A fan may circulate the air in summer, but it doesn't cool it.",
+    "Hot water circulates through the pipes in the building, keeping the room warm."
+   ]
+  },
+  {
+   "word": "circulation",
+   "level": "C1",
+   "gloss": "گردش خون (زیست‌شناسی)؛ جریان (آب و هوا)؛ تیراژ (روزنامه و مجله)؛ رواج",
+   "examples": [
+    "Avoid clothing that constricts the circulation in your legs.",
+    "Exercise can improve your circulation."
+   ]
+  },
+  {
+   "word": "citizenship",
+   "level": "C1",
+   "gloss": "شهروندی",
+   "examples": []
+  },
+  {
+   "word": "civic",
+   "level": "C1",
+   "gloss": "شهری",
+   "examples": []
+  },
+  {
+   "word": "civilian",
+   "level": "C1",
+   "gloss": "(فرد) غیر نظامی",
+   "examples": []
+  },
+  {
+   "word": "clarity",
+   "level": "C1",
+   "gloss": "شفافیت",
+   "examples": [
+    "Your written arguments lack clarity."
+   ]
+  },
+  {
+   "word": "clash",
+   "level": "C1",
+   "gloss": "مبارزه کردن؛ جر و بحث کردن؛ به هم نیامدن (لباس و ...)؛ جر و بحث؛ زد و خورد؛ مغایرت",
+   "examples": [
+    "Police clashed with demonstrators.",
+    "My parents often clashed about minor things."
+   ]
+  },
+  {
+   "word": "classification",
+   "level": "C1",
+   "gloss": "طبقه بندی",
+   "examples": []
+  },
+  {
+   "word": "cling",
+   "level": "C1",
+   "gloss": "(محکم) چسبیدن؛ (از نظر عاطفی) به کسی وابسته بودن",
+   "examples": [
+    "The girl was crying and clinging to her mother."
+   ]
+  },
+  {
+   "word": "closure",
+   "level": "C1",
+   "gloss": "(عمل) بستن",
+   "examples": []
+  },
+  {
+   "word": "cluster",
+   "level": "C1",
+   "gloss": "خوشه",
+   "examples": []
+  },
+  {
+   "word": "coalition",
+   "level": "C1",
+   "gloss": "ائتلاف",
+   "examples": [
+    "The companies formed a coalition to make trade less expensive."
+   ]
+  },
+  {
+   "word": "cocktail",
+   "level": "C1",
+   "gloss": "نوشیدنی ترکیبی",
+   "examples": []
+  },
+  {
+   "word": "cognitive",
+   "level": "C1",
+   "gloss": "شناختی",
+   "examples": []
+  },
+  {
+   "word": "coincide",
+   "level": "C1",
+   "gloss": "مطابقت داشتن",
+   "examples": [
+    "Because Pete's and Jim's working hours coincide, and they live in the same vicinity, they depart from their homes at the same time.",
+    "If these triangles were placed one on top of the other, they would coincide."
+   ]
+  },
+  {
+   "word": "collective",
+   "level": "C1",
+   "gloss": "جمعی؛ سازمان اشتراکی",
+   "examples": []
+  },
+  {
+   "word": "collision",
+   "level": "C1",
+   "gloss": "تصادف",
+   "examples": [
+    "The driver of the car was killed in the collision."
+   ]
+  },
+  {
+   "word": "columnist",
+   "level": "C1",
+   "gloss": "ستون‌‌نویس (روزنامه)",
+   "examples": []
+  },
+  {
+   "word": "combat",
+   "level": "C1",
+   "gloss": "نبرد؛ مبارزه کردن",
+   "examples": [
+    "The film explores the combat between good and evil.",
+    "Our body's immune system eventually combats most viruses."
+   ]
+  },
+  {
+   "word": "comeback",
+   "level": "C1",
+   "gloss": "بازگشت (به مقام و قدرت سابق)",
+   "examples": [
+    "The former world champion is hoping to make a comeback ."
+   ]
+  },
+  {
+   "word": "commence",
+   "level": "C1",
+   "gloss": "شروع شدن؛ شروع کردن",
+   "examples": [
+    "Graduation will commence at ten o'clock.",
+    "The discussion commenced with a report on urban affairs."
+   ]
+  },
+  {
+   "word": "commentary",
+   "level": "C1",
+   "gloss": "گزارش (رویداد در حال وقوع)",
+   "examples": []
+  },
+  {
+   "word": "commentator",
+   "level": "C1",
+   "gloss": "مفسر؛ گزارشگر",
+   "examples": [
+    "He was a BBC television commentator for twenty-five years."
+   ]
+  },
+  {
+   "word": "commissioner",
+   "level": "C1",
+   "gloss": "رئیس",
+   "examples": []
+  },
+  {
+   "word": "communist",
+   "level": "C1",
+   "gloss": "کمونیست؛ کمونیستی",
+   "examples": [
+    "I was very left-wing but I was never a communist."
+   ]
+  },
+  {
+   "word": "compassion",
+   "level": "C1",
+   "gloss": "احساسات",
+   "examples": [
+    "She was known as a hard woman with no compassion."
+   ]
+  },
+  {
+   "word": "compel",
+   "level": "C1",
+   "gloss": "مجبور کردن",
+   "examples": [
+    "Heavy floods compelled us to stop.",
+    "It is not possible to compel a person to love his fellow man."
+   ]
+  },
+  {
+   "word": "compelling",
+   "level": "C1",
+   "gloss": "مجاب‌کننده",
+   "examples": []
+  },
+  {
+   "word": "compensation",
+   "level": "C1",
+   "gloss": "غرامت",
+   "examples": [
+    "I got $10,000 in compensation for my injuries."
+   ]
+  },
+  {
+   "word": "complement",
+   "level": "C1",
+   "gloss": "مکمل؛ زیباتر کردن",
+   "examples": [
+    "The wool scarf complemented her lovely eyes."
+   ]
+  },
+  {
+   "word": "complexity",
+   "level": "C1",
+   "gloss": "پیچیدگی",
+   "examples": []
+  },
+  {
+   "word": "compliance",
+   "level": "C1",
+   "gloss": "اطاعت؛ موافقت",
+   "examples": [
+    "Procedures that must be followed to ensure full compliance with the law."
+   ]
+  },
+  {
+   "word": "conceal",
+   "level": "C1",
+   "gloss": "پنهان کردن",
+   "examples": [
+    "Count Dracula concealed the corpse in his castle.",
+    "The money was so cleverly concealed that we were forced to abandon our search for it."
+   ]
+  },
+  {
+   "word": "concede",
+   "level": "C1",
+   "gloss": "اعتراف کردن",
+   "examples": []
+  },
+  {
+   "word": "conceive",
+   "level": "C1",
+   "gloss": "باردار شدن؛ در فکر پروردن؛ تصور کردن",
+   "examples": [
+    "She is unable to conceive.",
+    "Their first child was conceived on their wedding night."
+   ]
+  },
+  {
+   "word": "concession",
+   "level": "C1",
+   "gloss": "ارفاق؛ اعطا؛ اذعان؛ امتیاز (استفاده از چیزی)",
+   "examples": []
+  },
+  {
+   "word": "condemn",
+   "level": "C1",
+   "gloss": "محکوم کردن؛ سرزنش کردن",
+   "examples": [
+    "He was condemned to death for murder and later hanged.",
+    "Many people condemned the government’s decision."
+   ]
+  },
+  {
+   "word": "configuration",
+   "level": "C1",
+   "gloss": "پیکربندی",
+   "examples": []
+  },
+  {
+   "word": "confine",
+   "level": "C1",
+   "gloss": "حبس کردن؛ محدود کردن",
+   "examples": [
+    "A virus that was circulating in the area confined AI to his house.",
+    "The fugitive was caught and confined to jail for another two years."
+   ]
+  },
+  {
+   "word": "confront",
+   "level": "C1",
+   "gloss": "مواجه شدن",
+   "examples": [
+    "As she left the court, she was confronted by angry crowds who tried to block her way.",
+    "She decided to confront the burglars."
+   ]
+  },
+  {
+   "word": "confrontation",
+   "level": "C1",
+   "gloss": "مقابله",
+   "examples": [
+    "I want to avoid any confrontation."
+   ]
+  },
+  {
+   "word": "congregation",
+   "level": "C1",
+   "gloss": "اجتماع (کلیسا)",
+   "examples": [
+    "The priest told the congregation that he would be retiring."
+   ]
+  },
+  {
+   "word": "congressional",
+   "level": "C1",
+   "gloss": "کنگره‌ای",
+   "examples": []
+  },
+  {
+   "word": "connectivity",
+   "level": "C1",
+   "gloss": "اتصال",
+   "examples": []
+  },
+  {
+   "word": "conscience",
+   "level": "C1",
+   "gloss": "وجدان",
+   "examples": [
+    "He has a guilty conscience."
+   ]
+  },
+  {
+   "word": "consecutive",
+   "level": "C1",
+   "gloss": "متوالی",
+   "examples": [
+    "This is the team’s fourth consecutive win."
+   ]
+  },
+  {
+   "word": "consensus",
+   "level": "C1",
+   "gloss": "توافق",
+   "examples": [
+    "The jury was able to reach a consensus."
+   ]
+  },
+  {
+   "word": "conserve",
+   "level": "C1",
+   "gloss": "حفظ کردن؛ صرفه‌جویی کردن؛ مربا",
+   "examples": []
+  },
+  {
+   "word": "consistency",
+   "level": "C1",
+   "gloss": "ثبات؛ درجه غلظت",
+   "examples": [
+    "The sauce has the consistency of melted butter."
+   ]
+  },
+  {
+   "word": "consolidate",
+   "level": "C1",
+   "gloss": "ادغام کردن",
+   "examples": [
+    "All the debts have been consolidated.",
+    "The two companies consolidated for greater efficiency."
+   ]
+  },
+  {
+   "word": "constituency",
+   "level": "C1",
+   "gloss": "حوزه انتخاباتی",
+   "examples": [
+    "Unemployment is high in her constituency."
+   ]
+  },
+  {
+   "word": "constitutional",
+   "level": "C1",
+   "gloss": "مطابق قانون اساسی",
+   "examples": []
+  },
+  {
+   "word": "constraint",
+   "level": "C1",
+   "gloss": "محدودیت",
+   "examples": [
+    "Time constraints make it impossible to do it properly."
+   ]
+  },
+  {
+   "word": "consultation",
+   "level": "C1",
+   "gloss": "مشاوره؛ رایزنی",
+   "examples": []
+  },
+  {
+   "word": "contemplate",
+   "level": "C1",
+   "gloss": "اندیشیدن",
+   "examples": []
+  },
+  {
+   "word": "contempt",
+   "level": "C1",
+   "gloss": "تحقیر",
+   "examples": [
+    "She looked at him with contempt."
+   ]
+  },
+  {
+   "word": "contend",
+   "level": "C1",
+   "gloss": "ادعا کردن؛ سروکله زدن",
+   "examples": [
+    "He contends that the judge was wrong.",
+    "Nurses often have to contend with violent or drunken patients."
+   ]
+  },
+  {
+   "word": "contender",
+   "level": "C1",
+   "gloss": "مدعی برنده شدن در مسابقه",
+   "examples": []
+  },
+  {
+   "word": "contention",
+   "level": "C1",
+   "gloss": "ادعا؛ نزاع",
+   "examples": [
+    "Freud's contention that all dreams were wish fulfilment."
+   ]
+  },
+  {
+   "word": "contractor",
+   "level": "C1",
+   "gloss": "پیمانکار",
+   "examples": []
+  },
+  {
+   "word": "contributor",
+   "level": "C1",
+   "gloss": "اهداکننده؛ نویسنده (روزنامه و مجله)",
+   "examples": []
+  },
+  {
+   "word": "conversion",
+   "level": "C1",
+   "gloss": "تغییر؛ تغییر مذهب؛ کانورژن (راگبی)",
+   "examples": [
+    "No conversion from analogue to digital data is needed.",
+    "Their main business is the conversion of farm buildings into family homes."
+   ]
+  },
+  {
+   "word": "convict",
+   "level": "C1",
+   "gloss": "مجرم؛ محکوم کردن",
+   "examples": [
+    "She was convicted of murder and sent to prison.",
+    "There wasn’t enough evidence to convict her."
+   ]
+  },
+  {
+   "word": "conviction",
+   "level": "C1",
+   "gloss": "محکومیت؛ اعتقاد راسخ",
+   "examples": [
+    "She has several previous convictions for burglary.",
+    "The conviction of the three demonstrators has caused public outrage."
+   ]
+  },
+  {
+   "word": "coordinate",
+   "level": "C1",
+   "gloss": "هماهنگ کردن؛ مختصات؛ لباس ست",
+   "examples": [
+    "This shade coordinates with a wide range of other colours.",
+    "You have the wrong coordinates."
+   ]
+  },
+  {
+   "word": "coordination",
+   "level": "C1",
+   "gloss": "هماهنگی؛ توازن",
+   "examples": [
+    "There wasn’t enough coordination between the committees.",
+    "This move requires coordination and balance."
+   ]
+  },
+  {
+   "word": "coordinator",
+   "level": "C1",
+   "gloss": "هماهنگ کننده",
+   "examples": []
+  },
+  {
+   "word": "cop",
+   "level": "C1",
+   "gloss": "پلیس",
+   "examples": [
+    "Children are playing cops and robbers.",
+    "Somebody call the cops!"
+   ]
+  },
+  {
+   "word": "copyright",
+   "level": "C1",
+   "gloss": "حق طبع و نشر",
+   "examples": [
+    "Copyright expires seventy years after the death of the author.",
+    "They were sued for breach of copyright."
+   ]
+  },
+  {
+   "word": "correlate",
+   "level": "C1",
+   "gloss": "ارتباط داشتن",
+   "examples": [
+    "A high-fat diet correlates with a greater risk of heart disease."
+   ]
+  },
+  {
+   "word": "correlation",
+   "level": "C1",
+   "gloss": "ارتباط",
+   "examples": []
+  },
+  {
+   "word": "correspondent",
+   "level": "C1",
+   "gloss": "گزارشگر",
+   "examples": []
+  },
+  {
+   "word": "corresponding",
+   "level": "C1",
+   "gloss": "مربوط",
+   "examples": []
+  },
+  {
+   "word": "costly",
+   "level": "C1",
+   "gloss": "گران",
+   "examples": []
+  },
+  {
+   "word": "councillor",
+   "level": "C1",
+   "gloss": "عضو انجمن",
+   "examples": []
+  },
+  {
+   "word": "counselling",
+   "level": "C1",
+   "gloss": "مشاوره",
+   "examples": []
+  },
+  {
+   "word": "counsellor",
+   "level": "C1",
+   "gloss": "مشاور؛ وکیل؛ مسئول اردوی تابستانی کودکان و نوجوانان",
+   "examples": []
+  },
+  {
+   "word": "coup",
+   "level": "C1",
+   "gloss": "کودتا",
+   "examples": [
+    "He seized power in a military coup in 2008."
+   ]
+  },
+  {
+   "word": "creator",
+   "level": "C1",
+   "gloss": "خالق؛ آفریدگار",
+   "examples": [
+    "He's the creator of a successful cartoon series.",
+    "Who was the creator of the miniskirt?"
+   ]
+  },
+  {
+   "word": "credibility",
+   "level": "C1",
+   "gloss": "اعتماد؛ اعتبار؛ باورپذیری",
+   "examples": []
+  },
+  {
+   "word": "credible",
+   "level": "C1",
+   "gloss": "معتبر؛ باورپذیر",
+   "examples": []
+  },
+  {
+   "word": "creep",
+   "level": "C1",
+   "gloss": "دزدکی رد شدن؛ خزیدن",
+   "examples": [
+    "He tried to creep past the guard without being seen."
+   ]
+  },
+  {
+   "word": "critique",
+   "level": "C1",
+   "gloss": "نقد؛ انتقاد کردن",
+   "examples": []
+  },
+  {
+   "word": "crown",
+   "level": "C1",
+   "gloss": "تاج دندان؛ تاج (پادشاهان)؛ تاج گذاری کردن",
+   "examples": [
+    "He placed the crown on the new monarch's head.",
+    "The current queen was crowned in 1953."
+   ]
+  },
+  {
+   "word": "crude",
+   "level": "C1",
+   "gloss": "ابتدایی؛ مستهجن؛ خام؛ نفت خام",
+   "examples": [
+    "The method was crude but effective."
+   ]
+  },
+  {
+   "word": "crush",
+   "level": "C1",
+   "gloss": "خرد کردن؛ علاقه",
+   "examples": []
+  },
+  {
+   "word": "cryptocurrency",
+   "level": "C1",
+   "gloss": "",
+   "examples": [],
+   "error": "HTTP 404"
+  },
+  {
+   "word": "crystal",
+   "level": "C1",
+   "gloss": "کریستال؛ بلور؛ کریستال (اسم کوچک زنانه)",
+   "examples": []
+  },
+  {
+   "word": "cult",
+   "level": "C1",
+   "gloss": "فرقه مذهبی",
+   "examples": [
+    "Their daughter joined a cult."
+   ]
+  },
+  {
+   "word": "custody",
+   "level": "C1",
+   "gloss": "بازداشت؛ حضانت",
+   "examples": [
+    "After the riot, 32 people were taken into police custody.",
+    "The divorce court awarded custody to the child's mother."
+   ]
+  },
+  {
+   "word": "dam",
+   "level": "C1",
+   "gloss": "سد (آب)",
+   "examples": [
+    "A dam is a barrier that stops or restricts the flow of water."
+   ]
+  },
+  {
+   "word": "damaging",
+   "level": "C1",
+   "gloss": "مضر",
+   "examples": [
+    "Cars have a damaging effect on the environment."
+   ]
+  },
+  {
+   "word": "debris",
+   "level": "C1",
+   "gloss": "آوار",
+   "examples": [
+    "Emergency teams are still clearing the debris from the plane crash."
+   ]
+  },
+  {
+   "word": "decision-making",
+   "level": "C1",
+   "gloss": "تصمیم‌گیری",
+   "examples": []
+  },
+  {
+   "word": "deed",
+   "level": "C1",
+   "gloss": "سند؛ عمل",
+   "examples": [
+    "It seems to me that a lot of evil deeds are done in the name of religion.",
+    "She's always helping people and doing good deeds."
+   ]
+  },
+  {
+   "word": "deem",
+   "level": "C1",
+   "gloss": "پنداشتن",
+   "examples": [
+    "The area has now been deemed safe.",
+    "We will provide help whenever you deem it appropriate."
+   ]
+  },
+  {
+   "word": "default",
+   "level": "C1",
+   "gloss": "عدم پرداخت (بدهی)",
+   "examples": []
+  },
+  {
+   "word": "defensive",
+   "level": "C1",
+   "gloss": "دفاعی",
+   "examples": [
+    "When she asked why he was late, he got very defensive."
+   ]
+  },
+  {
+   "word": "defy",
+   "level": "C1",
+   "gloss": "به مبارزه طلبیدن؛ سرپیچی کردن",
+   "examples": [
+    "I defy you to find that book in the library's collection.",
+    "She defied her parents and stayed out all night."
+   ]
+  },
+  {
+   "word": "delegation",
+   "level": "C1",
+   "gloss": "تفویض؛ هیئت همراه",
+   "examples": []
+  },
+  {
+   "word": "demon",
+   "level": "C1",
+   "gloss": "روح پلید",
+   "examples": []
+  },
+  {
+   "word": "denial",
+   "level": "C1",
+   "gloss": "انکار؛ بیانیه تکذیب",
+   "examples": [
+    "I've been in denial ever since she left."
+   ]
+  },
+  {
+   "word": "denounce",
+   "level": "C1",
+   "gloss": "متهم کردن",
+   "examples": [
+    "Some people denounce the government for probing into their private lives.",
+    "The consumer advocate denounced the defective products being sold."
+   ]
+  },
+  {
+   "word": "dependence",
+   "level": "C1",
+   "gloss": "وابستگی",
+   "examples": []
+  },
+  {
+   "word": "depict",
+   "level": "C1",
+   "gloss": "به تصویر کشیدن",
+   "examples": [
+    "Mr. Salinger depicted the juvenile character with great accuracy.",
+    "The artist and the author both tried to depict the sunset's beauty."
+   ]
+  },
+  {
+   "word": "deploy",
+   "level": "C1",
+   "gloss": "مستقر کردن",
+   "examples": [
+    "At least 5000 missiles were deployed along the border."
+   ]
+  },
+  {
+   "word": "deployment",
+   "level": "C1",
+   "gloss": "به‌کارگیری (بهینه)؛ استقرار (نیروها یا تسلیحات)",
+   "examples": []
+  },
+  {
+   "word": "descent",
+   "level": "C1",
+   "gloss": "تبار؛ فرود؛ سراشیبی؛ سقوط (مجازی)",
+   "examples": [
+    "The plane began its descent to Brussels."
+   ]
+  },
+  {
+   "word": "designate",
+   "level": "C1",
+   "gloss": "گماشتن؛ نام‌گذاری کردن",
+   "examples": [
+    "Who has she designated (as) her deputy?",
+    "The famous lighthouse was designated a historical monument."
+   ]
+  },
+  {
+   "word": "destructive",
+   "level": "C1",
+   "gloss": "ویرانگر",
+   "examples": []
+  },
+  {
+   "word": "detain",
+   "level": "C1",
+   "gloss": "در بازداشت نگه داشتن",
+   "examples": [
+    "One man has been detained for questioning."
+   ]
+  },
+  {
+   "word": "detection",
+   "level": "C1",
+   "gloss": "شناسایی",
+   "examples": [
+    "With new medical technology, the detection of cancer is much easier nowadays."
+   ]
+  },
+  {
+   "word": "detention",
+   "level": "C1",
+   "gloss": "توقیف",
+   "examples": []
+  },
+  {
+   "word": "devastate",
+   "level": "C1",
+   "gloss": "ویران کردن؛ (شدیداً) ناراحت و حیرت‌زده کردن",
+   "examples": [
+    "War devastated the country.",
+    "This tragedy has devastated the community."
+   ]
+  },
+  {
+   "word": "devise",
+   "level": "C1",
+   "gloss": "طرح ریختن؛ اختراع کردن",
+   "examples": [
+    "If we could devise a plan for using the abandoned building, we could save thousands of dollars.",
+    "The burglars devised a scheme for entering the bank at night."
+   ]
+  },
+  {
+   "word": "diagnose",
+   "level": "C1",
+   "gloss": "تشخیص دادن",
+   "examples": [
+    "She was diagnosed with having diabetes.",
+    "The electrician has diagnosed a fault in the wiring."
+   ]
+  },
+  {
+   "word": "diagnosis",
+   "level": "C1",
+   "gloss": "تشخیص بیماری (پزشکی)",
+   "examples": []
+  },
+  {
+   "word": "dignity",
+   "level": "C1",
+   "gloss": "وقار",
+   "examples": []
+  },
+  {
+   "word": "discard",
+   "level": "C1",
+   "gloss": "کنار انداختن",
+   "examples": [
+    "Asked why he had discarded his family traditions, Mr. Menzel remained mute.",
+    "He had discarded his jacket because of the heat."
+   ]
+  },
+  {
+   "word": "discharge",
+   "level": "C1",
+   "gloss": "آزاد کردن؛ مرخص کردن؛ تخلیه کردن؛ ترشح کردن؛ ترخیص (بیمارستان، ارتش و ...)؛ آبدهی (کمیت)؛ ترشح",
+   "examples": [
+    "He was conditionally discharged after admitting the theft.",
+    "He was discharged from the army following his injury."
+   ]
+  },
+  {
+   "word": "disclose",
+   "level": "C1",
+   "gloss": "فاش کردن",
+   "examples": [
+    "I cannot disclose what we discussed.",
+    "The report discloses that human error was to blame for the accident."
+   ]
+  },
+  {
+   "word": "disclosure",
+   "level": "C1",
+   "gloss": "افشاگری",
+   "examples": []
+  },
+  {
+   "word": "discourse",
+   "level": "C1",
+   "gloss": "گفتمان",
+   "examples": []
+  },
+  {
+   "word": "discretion",
+   "level": "C1",
+   "gloss": "رازداری؛ اختیار",
+   "examples": [
+    "She knew she could rely on his discretion.",
+    "You decide what is best. Use your discretion."
+   ]
+  },
+  {
+   "word": "disposal",
+   "level": "C1",
+   "gloss": "دفع",
+   "examples": []
+  },
+  {
+   "word": "dispute",
+   "level": "C1",
+   "gloss": "ایستادگی کردن؛ مشاجره کردن؛ انکار کردن؛ مشاجره",
+   "examples": [
+    "Our patriotic soldiers disputed every inch of ground during the battle.",
+    "The losing team disputed the contest up until the final minute of play."
+   ]
+  },
+  {
+   "word": "disturbing",
+   "level": "C1",
+   "gloss": "نگران‌کننده",
+   "examples": [
+    "His behaviour is very disturbing."
+   ]
+  },
+  {
+   "word": "dividend",
+   "level": "C1",
+   "gloss": "سود سهام؛ مقسوم (ریاضی)",
+   "examples": []
+  },
+  {
+   "word": "doctrine",
+   "level": "C1",
+   "gloss": "آموزه",
+   "examples": []
+  },
+  {
+   "word": "documentation",
+   "level": "C1",
+   "gloss": "مدارک",
+   "examples": [
+    "What documentation do I need to get a new passport?"
+   ]
+  },
+  {
+   "word": "dominance",
+   "level": "C1",
+   "gloss": "تسلط",
+   "examples": [
+    "Large gorillas hit their chests to express their dominance over others."
+   ]
+  },
+  {
+   "word": "donor",
+   "level": "C1",
+   "gloss": "اهداکننده",
+   "examples": [
+    "He is an organ donor.",
+    "Hospitals need blood donors."
+   ]
+  },
+  {
+   "word": "drain",
+   "level": "C1",
+   "gloss": "لوله فاضلاب؛ تخلیه شدن؛ آبکش کردن؛ تخلیه کردن",
+   "examples": [
+    "The drain is blocked."
+   ]
+  },
+  {
+   "word": "drift",
+   "level": "C1",
+   "gloss": "حرکت کردن (به‌آرامی در آب یا هوا)؛ برف‌انباشت؛ حرکت تدریجی پیوسته",
+   "examples": [
+    "The balloon was drifting in the breeze.",
+    "The empty boat drifted out to sea."
+   ]
+  },
+  {
+   "word": "drone",
+   "level": "C1",
+   "gloss": "زنبور نر؛ وزوز؛ صدای مدام و یکنواخت؛ آدم مفت‌خور؛ هواپیمای بدون خلبان (کنترل از راه دور)؛ صدا دادن (مدام و یکنواخت)",
+   "examples": [
+    "Drones do not have stingers.",
+    "Outside the tent I could hear the constant drone of insects."
+   ]
+  },
+  {
+   "word": "dub",
+   "level": "C1",
+   "gloss": "دوبله کردن؛ داب",
+   "examples": [
+    "I'd rather watch a movie with subtitles than one dubbed into English.",
+    "We watched an American movie dubbed into Italian."
+   ]
+  },
+  {
+   "word": "duo",
+   "level": "C1",
+   "gloss": "اجرای دونفره",
+   "examples": []
+  },
+  {
+   "word": "e-commerce",
+   "level": "C1",
+   "gloss": "تجارت الکترونیک",
+   "examples": []
+  },
+  {
+   "word": "echo",
+   "level": "C1",
+   "gloss": "پژواک؛ طنین انداز بودن",
+   "examples": [
+    "We shouted into the canyon and listened to the echo of our voices.",
+    "His footsteps echoed in the empty hall."
+   ]
+  },
+  {
+   "word": "educator",
+   "level": "C1",
+   "gloss": "دبیر",
+   "examples": []
+  },
+  {
+   "word": "ego",
+   "level": "C1",
+   "gloss": "عزت نفس؛ خود (روان‌شناسی)",
+   "examples": [
+    "I have enough ego not to want to give up easily in any contest."
+   ]
+  },
+  {
+   "word": "elaborate",
+   "level": "C1",
+   "gloss": "پیچیده؛ با جزئیات شرح دادن",
+   "examples": [
+    "I'd prefer a simple classic style which is not too elaborate.",
+    "You want a plain blouse to go with that skirt - nothing too elaborate."
+   ]
+  },
+  {
+   "word": "electoral",
+   "level": "C1",
+   "gloss": "انتخاباتی",
+   "examples": []
+  },
+  {
+   "word": "elevate",
+   "level": "C1",
+   "gloss": "بالا بردن",
+   "examples": [
+    "Private Carbo was elevated to higher rank for his valor.",
+    "Reading a variety of good books elevates the mind."
+   ]
+  },
+  {
+   "word": "embark",
+   "level": "C1",
+   "gloss": "شروع کردن؛ سوار کشتی یا هواپیما شدن",
+   "examples": [
+    "She is about to embark on a teaching career.",
+    "He embarked for India in 1817."
+   ]
+  },
+  {
+   "word": "embed",
+   "level": "C1",
+   "gloss": "قرار دادن",
+   "examples": [
+    "A question can be embedded in a noun phrase."
+   ]
+  },
+  {
+   "word": "embody",
+   "level": "C1",
+   "gloss": "شامل شدن؛ مظهر (چیزی) بودن",
+   "examples": [
+    "This model embodies many new features."
+   ]
+  },
+  {
+   "word": "emergence",
+   "level": "C1",
+   "gloss": "افشا؛ ظهور",
+   "examples": []
+  },
+  {
+   "word": "empower",
+   "level": "C1",
+   "gloss": "قدرت دادن",
+   "examples": [
+    "The feminist movement empowered women and gave them more confidence."
+   ]
+  },
+  {
+   "word": "enact",
+   "level": "C1",
+   "gloss": "وضع کردن (قانون)؛ ایفای نقش کردن",
+   "examples": [
+    "Congress enacted the legislation during its last session."
+   ]
+  },
+  {
+   "word": "encompass",
+   "level": "C1",
+   "gloss": "در بر گرفتن",
+   "examples": [
+    "Her plan of the study encompasses every aspect of computer science.",
+    "The festival is to encompass everything from music, theatre, and ballet to literature, cinema, and the visual arts."
+   ]
+  },
+  {
+   "word": "endorse",
+   "level": "C1",
+   "gloss": "تایید کردن",
+   "examples": [
+    "I wonder how many celebrities actually use the products they endorse.",
+    "The union endorsed the new contract."
+   ]
+  },
+  {
+   "word": "endorsement",
+   "level": "C1",
+   "gloss": "پشتیبانی؛ پشت‌نویسی (چک و ...)",
+   "examples": [
+    "Products that carry an endorsement from a celebrity are very popular.",
+    "The campaign hasn't received any political endorsements."
+   ]
+  },
+  {
+   "word": "enforcement",
+   "level": "C1",
+   "gloss": "اجرا",
+   "examples": []
+  },
+  {
+   "word": "engagement",
+   "level": "C1",
+   "gloss": "نامزدی؛ درگیری؛ مشارکت",
+   "examples": [
+    "She has broken off her engagement to Charles.",
+    "The general tried to avoid an engagement with the enemy."
+   ]
+  },
+  {
+   "word": "engaging",
+   "level": "C1",
+   "gloss": "گیرا",
+   "examples": []
+  },
+  {
+   "word": "enquire",
+   "level": "C1",
+   "gloss": "پرسیدن؛ تحقیق کردن",
+   "examples": [
+    "He enquired her name.",
+    "I called the station to enquire about train times."
+   ]
+  },
+  {
+   "word": "enrol",
+   "level": "C1",
+   "gloss": "ثبت نام کردن",
+   "examples": [
+    "He enrolled at Penn State University.",
+    "We have enrolled eighty children in this day-care program."
+   ]
+  },
+  {
+   "word": "ensue",
+   "level": "C1",
+   "gloss": "به دنبال آمدن",
+   "examples": [
+    "An argument ensued.",
+    "The riot police swooped in and chaos ensued."
+   ]
+  },
+  {
+   "word": "enthusiast",
+   "level": "C1",
+   "gloss": "مشتاق",
+   "examples": []
+  },
+  {
+   "word": "entity",
+   "level": "C1",
+   "gloss": "وجود",
+   "examples": []
+  },
+  {
+   "word": "epidemic",
+   "level": "C1",
+   "gloss": "شیوع",
+   "examples": [
+    "All of the schools in the city were closed during the epidemic.",
+    "During the epidemic we were forbidden to drink water unless it had been boiled."
+   ]
+  },
+  {
+   "word": "equity",
+   "level": "C1",
+   "gloss": "ارزش دارایی خالص؛ عدل",
+   "examples": []
+  },
+  {
+   "word": "erect",
+   "level": "C1",
+   "gloss": "ایستاده؛ برپا کردن",
+   "examples": [
+    "He stood with his head erect.",
+    "The church was erected in 1582."
+   ]
+  },
+  {
+   "word": "escalate",
+   "level": "C1",
+   "gloss": "تشدید کردن",
+   "examples": []
+  },
+  {
+   "word": "essence",
+   "level": "C1",
+   "gloss": "ماهیت؛ اسانس",
+   "examples": [
+    "The essence of the problem is that there is not enough money available."
+   ]
+  },
+  {
+   "word": "evacuate",
+   "level": "C1",
+   "gloss": "تخلیه کردن",
+   "examples": [
+    "The area near the factory was evacuated after the explosion."
+   ]
+  },
+  {
+   "word": "evoke",
+   "level": "C1",
+   "gloss": "تداعی کردن",
+   "examples": [
+    "That smell always evokes memories of my old school."
+   ]
+  },
+  {
+   "word": "evolutionary",
+   "level": "C1",
+   "gloss": "تکاملی",
+   "examples": []
+  },
+  {
+   "word": "excellence",
+   "level": "C1",
+   "gloss": "برتری",
+   "examples": [
+    "This school is known for its academic excellence."
+   ]
+  },
+  {
+   "word": "exclusion",
+   "level": "C1",
+   "gloss": "ممانعت؛ حذف؛ اخراج",
+   "examples": []
+  },
+  {
+   "word": "execute",
+   "level": "C1",
+   "gloss": "اعدام کردن؛ (اثر هنری) خلق کردن؛ اجرا کردن",
+   "examples": [
+    "He was executed for treason.",
+    "Picasso also executed several landscapes at Horta de San Juan."
+   ]
+  },
+  {
+   "word": "execution",
+   "level": "C1",
+   "gloss": "اعدام؛ اجرا",
+   "examples": [
+    "He faced execution by hanging for murder.",
+    "Over 200 executions were carried out last year."
+   ]
+  },
+  {
+   "word": "exile",
+   "level": "C1",
+   "gloss": "تبعید؛ فرد تبعیدی؛ تبعید کردن",
+   "examples": [
+    "He returned after 40 years of exile.",
+    "Many chose to live as exiles rather than face persecution."
+   ]
+  },
+  {
+   "word": "expenditure",
+   "level": "C1",
+   "gloss": "مخارج",
+   "examples": []
+  },
+  {
+   "word": "experimental",
+   "level": "C1",
+   "gloss": "تجربی",
+   "examples": []
+  },
+  {
+   "word": "expire",
+   "level": "C1",
+   "gloss": "منقضی شدن؛ مردن",
+   "examples": [
+    "I need to renew my driver's license before it expires next month.",
+    "Ophelia expires in Act IV of Hamlet."
+   ]
+  },
+  {
+   "word": "explicit",
+   "level": "C1",
+   "gloss": "صریح",
+   "examples": [
+    "She gave me explicit instructions not to touch anything."
+   ]
+  },
+  {
+   "word": "exploitation",
+   "level": "C1",
+   "gloss": "استثمار؛ بهره‌برداری",
+   "examples": []
+  },
+  {
+   "word": "explosive",
+   "level": "C1",
+   "gloss": "انفجاری؛ خشن؛ ماده منفجره",
+   "examples": [
+    "Hydrogen is highly explosive.",
+    "Both men suddenly spoke in the same explosive tone of voice."
+   ]
+  },
+  {
+   "word": "extremist",
+   "level": "C1",
+   "gloss": "افراط‌گرا",
+   "examples": [
+    "He was assassinated by extremists."
+   ]
+  },
+  {
+   "word": "faction",
+   "level": "C1",
+   "gloss": "جناح",
+   "examples": []
+  },
+  {
+   "word": "faculty",
+   "level": "C1",
+   "gloss": "هیئت علمی (دانشگاه و ...)؛ قوه",
+   "examples": [
+    "Faculty are opposed to the proposals made by the university administration.",
+    "The boy’s mental faculties impressed all of his teachers."
+   ]
+  },
+  {
+   "word": "feminist",
+   "level": "C1",
+   "gloss": "حامی حقوق زنان",
+   "examples": []
+  },
+  {
+   "word": "festive",
+   "level": "C1",
+   "gloss": "جشنی",
+   "examples": [
+    "The whole town is in festive mood."
+   ]
+  },
+  {
+   "word": "fibre",
+   "level": "C1",
+   "gloss": "رشته",
+   "examples": []
+  },
+  {
+   "word": "film-maker",
+   "level": "C1",
+   "gloss": "فیلمساز",
+   "examples": []
+  },
+  {
+   "word": "firearm",
+   "level": "C1",
+   "gloss": "اسلحه گرم",
+   "examples": [
+    "The police were issued with firearms."
+   ]
+  },
+  {
+   "word": "fixture",
+   "level": "C1",
+   "gloss": "اثاثیه ثابت",
+   "examples": []
+  },
+  {
+   "word": "flawed",
+   "level": "C1",
+   "gloss": "ناقص",
+   "examples": [
+    "I think your plan is flawed."
+   ]
+  },
+  {
+   "word": "flesh",
+   "level": "C1",
+   "gloss": "گوشت (جانداران)؛ گوشت (میوه)",
+   "examples": []
+  },
+  {
+   "word": "flourish",
+   "level": "C1",
+   "gloss": "حرکت خودنمایانه؛ تصنع (ادبی)؛ خوب رشد کردن؛ سلامت و خوشحال بودن",
+   "examples": [
+    "With a flourish, she ushered them inside.",
+    "Few businesses are flourishing in the present economic climate."
+   ]
+  },
+  {
+   "word": "fluid",
+   "level": "C1",
+   "gloss": "مایع؛ سیال",
+   "examples": [
+    "The doctor told her to drink plenty of fluids.",
+    "Boris was a famous ballet dancer because people admired his fluid movements."
+   ]
+  },
+  {
+   "word": "follow-up",
+   "level": "C1",
+   "gloss": "دنباله؛ پیگیری",
+   "examples": []
+  },
+  {
+   "word": "footage",
+   "level": "C1",
+   "gloss": "فیلم خام",
+   "examples": [
+    "People see live footage of the war at home on their televisions."
+   ]
+  },
+  {
+   "word": "forge",
+   "level": "C1",
+   "gloss": "جعل کردن؛ به‌وجود آوردن؛ کارگاه آهنگری",
+   "examples": [
+    "He's getting good at forging his mother's signature."
+   ]
+  },
+  {
+   "word": "formulate",
+   "level": "C1",
+   "gloss": "فرموله کردن؛ تنظیم کردن؛ بیان کردن",
+   "examples": [
+    "This new kitchen cleaner is formulated to cut through grease and dirt.",
+    "The compost is specially formulated for pot plants."
+   ]
+  },
+  {
+   "word": "forth",
+   "level": "C1",
+   "gloss": "به‌جلو؛ به بعد",
+   "examples": [
+    "Water gushed forth from a hole in the rock.",
+    "From that day forth she became my friend."
+   ]
+  },
+  {
+   "word": "foster",
+   "level": "C1",
+   "gloss": "به فرزندخواندگی قبول کردن؛ ترویج کردن؛ رضاعی؛ فاستر (نام خانوادگی)",
+   "examples": [
+    "They have fostered over 60 children during the past ten years.",
+    "The club's aim is to foster better relations within the community."
+   ]
+  },
+  {
+   "word": "fragile",
+   "level": "C1",
+   "gloss": "شکننده",
+   "examples": [
+    "On the box was a label that read, \"Fragile! Handle with care!\"",
+    "The expensive glassware is very fragile."
+   ]
+  },
+  {
+   "word": "franchise",
+   "level": "C1",
+   "gloss": "حق امتیاز؛ شرکت",
+   "examples": []
+  },
+  {
+   "word": "fundraising",
+   "level": "C1",
+   "gloss": "",
+   "examples": [],
+   "error": "HTTP 404"
+  },
+  {
+   "word": "gallon",
+   "level": "C1",
+   "gloss": "گالن (واحد اندازه گیری مایعات)",
+   "examples": []
+  },
+  {
+   "word": "gaze",
+   "level": "C1",
+   "gloss": "خیره شدن؛ نگاه خیره",
+   "examples": [
+    "I was gazing at her.",
+    "They gazed at the stars for hours."
+   ]
+  },
+  {
+   "word": "generic",
+   "level": "C1",
+   "gloss": "عمومی؛ بدون نام تجاری خاص (محصول، به‌خصوص دارو)",
+   "examples": [
+    "‘Vine fruit’ is the generic term for currants and raisins.",
+    "The doctor offered me a choice of a branded or a generic drug."
+   ]
+  },
+  {
+   "word": "genocide",
+   "level": "C1",
+   "gloss": "نسل کشی",
+   "examples": []
+  },
+  {
+   "word": "gig",
+   "level": "C1",
+   "gloss": "گیگابایت",
+   "examples": []
+  },
+  {
+   "word": "glorious",
+   "level": "C1",
+   "gloss": "عالی؛ شکوهمند",
+   "examples": [
+    "The weather was glorious."
+   ]
+  },
+  {
+   "word": "governance",
+   "level": "C1",
+   "gloss": "حکمرانی",
+   "examples": []
+  },
+  {
+   "word": "gravity",
+   "level": "C1",
+   "gloss": "اهمیت؛ نیروی جاذبه (فیزیک)؛ جدیت (رفتار)",
+   "examples": [
+    "I don't think you understand the gravity of the situation."
+   ]
+  },
+  {
+   "word": "grid",
+   "level": "C1",
+   "gloss": "خطوط شطرنجی؛ شبکه (برق و ...)",
+   "examples": []
+  },
+  {
+   "word": "grind",
+   "level": "C1",
+   "gloss": "درس‌خوان؛ کار یکنواخت و سخت؛ آسیاب کردن",
+   "examples": []
+  },
+  {
+   "word": "guidance",
+   "level": "C1",
+   "gloss": "راهنمایی",
+   "examples": [
+    "I've always looked to my father for guidance in these matters."
+   ]
+  },
+  {
+   "word": "gut",
+   "level": "C1",
+   "gloss": "شکمو؛ شکم؛ زه؛ درآوردن (محتویات درون شکم ماهی و...)؛ خراب شدن (بخش درونی ساختمان)",
+   "examples": [
+    "Make sure greedy guts doesn’t eat all the cake.",
+    "He felt a terrible pain in his gut."
+   ]
+  },
+  {
+   "word": "hack",
+   "level": "C1",
+   "gloss": "(ناصاف) بریدن؛ هک کردن (رایانه)؛ اسب‌سواری کردن (برای تفریح)؛ اسب (معمولی نه مسابقه‌ای)؛ اسب‌سواری؛ نویسنده سطح پایین؛ هک (رایانه)",
+   "examples": [
+    "I hacked the dead branches off the tree.",
+    "He hacked into the bank’s computer system."
+   ]
+  },
+  {
+   "word": "hail",
+   "level": "C1",
+   "gloss": "تگرگ؛ تگرگ باریدن؛ صدا زدن (تاکسی، اتوبوس و...)",
+   "examples": [
+    "It hailed so hard we had to stop.",
+    "She leaned out of the window and hailed a passerby."
+   ]
+  },
+  {
+   "word": "halfway",
+   "level": "C1",
+   "gloss": "وسط",
+   "examples": [
+    "She left halfway through the class.",
+    "They live halfway between New York and Boston."
+   ]
+  },
+  {
+   "word": "halt",
+   "level": "C1",
+   "gloss": "متوقف کردن؛ ایست",
+   "examples": [
+    "Bus service to the city was halted due to poor road conditions."
+   ]
+  },
+  {
+   "word": "handful",
+   "level": "C1",
+   "gloss": "یک مشت؛ تعداد کمی",
+   "examples": []
+  },
+  {
+   "word": "handling",
+   "level": "C1",
+   "gloss": "کنترل؛ نگه داشتن (با دست)؛ حمل و نقل",
+   "examples": [
+    "This horse needs firm handling."
+   ]
+  },
+  {
+   "word": "handy",
+   "level": "C1",
+   "gloss": "دم دست؛ قابل‌استفاده",
+   "examples": [
+    "Always keep a first-aid kit handy.",
+    "Have you got a pen handy?"
+   ]
+  },
+  {
+   "word": "heighten",
+   "level": "C1",
+   "gloss": "بالا بردن",
+   "examples": [
+    "A very successful interview can heighten a candidate's chances to get a job.",
+    "Tension has heightened after the recent bomb attack."
+   ]
+  },
+  {
+   "word": "heritage",
+   "level": "C1",
+   "gloss": "میراث",
+   "examples": [
+    "The building is part of our national heritage."
+   ]
+  },
+  {
+   "word": "hierarchy",
+   "level": "C1",
+   "gloss": "سلسله مراتب",
+   "examples": []
+  },
+  {
+   "word": "high-profile",
+   "level": "C1",
+   "gloss": "(چهره یا شخصیت) خبرساز",
+   "examples": []
+  },
+  {
+   "word": "homeland",
+   "level": "C1",
+   "gloss": "میهن",
+   "examples": [
+    "Many refugees have been forced to flee their homeland."
+   ]
+  },
+  {
+   "word": "hostage",
+   "level": "C1",
+   "gloss": "گروگان",
+   "examples": [
+    "The group held his daughter hostage until he paid them the money."
+   ]
+  },
+  {
+   "word": "hub",
+   "level": "C1",
+   "gloss": "قطب؛ توپی چرخ",
+   "examples": []
+  },
+  {
+   "word": "humanitarian",
+   "level": "C1",
+   "gloss": "انسان‌دوست",
+   "examples": [
+    "Many countries have sent humanitarian aid to the earthquake victims."
+   ]
+  },
+  {
+   "word": "humble",
+   "level": "C1",
+   "gloss": "فروتن؛ سطح پایین (از لحاظ طبقه اجتماعی و...)",
+   "examples": [
+    "Despite her success she is still very humble."
+   ]
+  },
+  {
+   "word": "hybrid",
+   "level": "C1",
+   "gloss": "ترکیبی؛ دورگه",
+   "examples": []
+  },
+  {
+   "word": "hydrogen",
+   "level": "C1",
+   "gloss": "هیدروژن (شیمی)",
+   "examples": [
+    "Water is made of hydrogen and oxygen."
+   ]
+  },
+  {
+   "word": "ideology",
+   "level": "C1",
+   "gloss": "ایدئولوژی",
+   "examples": [
+    "An ideology is a theory or set of beliefs or principles.",
+    "The people are caught between two opposing ideologies."
+   ]
+  },
+  {
+   "word": "ignorance",
+   "level": "C1",
+   "gloss": "جهالت",
+   "examples": [
+    "Her ignorance surprised me."
+   ]
+  },
+  {
+   "word": "imagery",
+   "level": "C1",
+   "gloss": "تصویرسازی (ادبیات)",
+   "examples": []
+  },
+  {
+   "word": "imminent",
+   "level": "C1",
+   "gloss": "حتمی",
+   "examples": [
+    "An announcement about his resignation is imminent.",
+    "An attack seems imminent."
+   ]
+  },
+  {
+   "word": "immunity",
+   "level": "C1",
+   "gloss": "مقاومت (در برابر بیماری)",
+   "examples": [
+    "You can build up your natural immunity to viruses."
+   ]
+  },
+  {
+   "word": "implementation",
+   "level": "C1",
+   "gloss": "اجرا",
+   "examples": []
+  },
+  {
+   "word": "imprisonment",
+   "level": "C1",
+   "gloss": "حبس",
+   "examples": []
+  },
+  {
+   "word": "incidence",
+   "level": "C1",
+   "gloss": "تناوب",
+   "examples": [
+    "The incidence of something refers to how frequently it occurs."
+   ]
+  },
+  {
+   "word": "inclusive",
+   "level": "C1",
+   "gloss": "شامل",
+   "examples": [
+    "The price is inclusive of meals."
+   ]
+  },
+  {
+   "word": "incur",
+   "level": "C1",
+   "gloss": "متحمل شدن",
+   "examples": [
+    "I will pay any expenses incurred."
+   ]
+  },
+  {
+   "word": "indicator",
+   "level": "C1",
+   "gloss": "شاخص؛ راهنما (اتومبیل)؛ شناساگر",
+   "examples": [
+    "Economic indicators suggest that housing prices are going to fall."
+   ]
+  },
+  {
+   "word": "indictment",
+   "level": "C1",
+   "gloss": "گواهی؛ کیفرخواست",
+   "examples": []
+  },
+  {
+   "word": "indigenous",
+   "level": "C1",
+   "gloss": "بومی",
+   "examples": [
+    "The kangaroo is indigenous to Australia."
+   ]
+  },
+  {
+   "word": "induce",
+   "level": "C1",
+   "gloss": "به‌وجود آوردن؛ (به کاری) وا داشتن؛ با دارو (زایمان را) تسریع بخشیدن",
+   "examples": [
+    "None of these measures induced a change of policy.",
+    "My father tried to induce me to learn Arabic poetry."
+   ]
+  },
+  {
+   "word": "indulge",
+   "level": "C1",
+   "gloss": "جامه عمل پوشاندن؛ مشغول به کاری شدن",
+   "examples": [
+    "After she retired, she had time to indulge her passion for travelling.",
+    "They went into town to indulge in shopping."
+   ]
+  },
+  {
+   "word": "inequality",
+   "level": "C1",
+   "gloss": "نابرابری",
+   "examples": []
+  },
+  {
+   "word": "infamous",
+   "level": "C1",
+   "gloss": "بدنام",
+   "examples": [
+    "By telling the truth, we stopped the infamous rumour from spreading."
+   ]
+  },
+  {
+   "word": "infant",
+   "level": "C1",
+   "gloss": "نوزاد",
+   "examples": []
+  },
+  {
+   "word": "infectious",
+   "level": "C1",
+   "gloss": "عفونی",
+   "examples": [
+    "Flu is highly infectious."
+   ]
+  },
+  {
+   "word": "inflict",
+   "level": "C1",
+   "gloss": "وارد آوردن (تلفات)",
+   "examples": []
+  },
+  {
+   "word": "inherent",
+   "level": "C1",
+   "gloss": "ذاتی",
+   "examples": [
+    "Violence is inherent in our society."
+   ]
+  },
+  {
+   "word": "inhibit",
+   "level": "C1",
+   "gloss": "مانع شدن",
+   "examples": [
+    "Some workers were inhibited from speaking by the presence of their managers.",
+    "This drug inhibits the growth of tumors."
+   ]
+  },
+  {
+   "word": "initiate",
+   "level": "C1",
+   "gloss": "شروع کردن",
+   "examples": [
+    "The newcomer initiated the long citizenship process.",
+    "Who initiated the violence?"
+   ]
+  },
+  {
+   "word": "inject",
+   "level": "C1",
+   "gloss": "تزریق کردن",
+   "examples": [
+    "Adrenaline was injected into the muscle.",
+    "She has been injecting herself with insulin since the age of 16."
+   ]
+  },
+  {
+   "word": "injection",
+   "level": "C1",
+   "gloss": "تزریق",
+   "examples": [
+    "Daily insulin injections are necessary for some diabetics.",
+    "He was treated with penicillin injections."
+   ]
+  },
+  {
+   "word": "inmate",
+   "level": "C1",
+   "gloss": "زندانی",
+   "examples": [
+    "He was attacked by a fellow inmate.",
+    "The jail has 500 inmates."
+   ]
+  },
+  {
+   "word": "insider",
+   "level": "C1",
+   "gloss": "فرد نفوذی",
+   "examples": []
+  },
+  {
+   "word": "instinct",
+   "level": "C1",
+   "gloss": "غریزه",
+   "examples": []
+  },
+  {
+   "word": "institutional",
+   "level": "C1",
+   "gloss": "سازمانی",
+   "examples": []
+  },
+  {
+   "word": "instrumental",
+   "level": "C1",
+   "gloss": "بی‌کلام؛ مؤثر؛ ابزاری",
+   "examples": []
+  },
+  {
+   "word": "intact",
+   "level": "C1",
+   "gloss": "سالم",
+   "examples": [
+    "Very few of the buildings remained intact after the earthquake."
+   ]
+  },
+  {
+   "word": "intake",
+   "level": "C1",
+   "gloss": "تعداد ورودی؛ مصرف (مواد غذایی)",
+   "examples": [
+    "Intake in universities is down by 10%."
+   ]
+  },
+  {
+   "word": "integrated",
+   "level": "C1",
+   "gloss": "یکپارچه",
+   "examples": []
+  },
+  {
+   "word": "integrity",
+   "level": "C1",
+   "gloss": "شرافت؛ یکپارچگی (در ساخت)",
+   "examples": []
+  },
+  {
+   "word": "intensify",
+   "level": "C1",
+   "gloss": "تشدید کردن",
+   "examples": [
+    "The importance of the test will sometimes intensify the nervousness of the students."
+   ]
+  },
+  {
+   "word": "intensity",
+   "level": "C1",
+   "gloss": "شدت",
+   "examples": []
+  },
+  {
+   "word": "intent",
+   "level": "C1",
+   "gloss": "مصمم؛ متوجه؛ قصد",
+   "examples": [
+    "They were intent on murder.",
+    "I was so intent on my work that I didn't notice the time."
+   ]
+  },
+  {
+   "word": "interface",
+   "level": "C1",
+   "gloss": "نقطه اتصال؛ رابط (علم کامپیوتر)",
+   "examples": []
+  },
+  {
+   "word": "interim",
+   "level": "C1",
+   "gloss": "موقت",
+   "examples": []
+  },
+  {
+   "word": "intervene",
+   "level": "C1",
+   "gloss": "مداخله کردن",
+   "examples": [
+    "The President intervened personally in the crisis."
+   ]
+  },
+  {
+   "word": "intervention",
+   "level": "C1",
+   "gloss": "مداخله",
+   "examples": []
+  },
+  {
+   "word": "intimate",
+   "level": "C1",
+   "gloss": "صمیمی؛ دوست صمیمی",
+   "examples": [
+    "We're not on intimate terms with our neighbours.",
+    "He was a wartime minister and intimate of Churchill."
+   ]
+  },
+  {
+   "word": "intriguing",
+   "level": "C1",
+   "gloss": "مجذوب‌کننده",
+   "examples": []
+  },
+  {
+   "word": "invoke",
+   "level": "C1",
+   "gloss": "درخواست کمک کردن؛ موجب شدن",
+   "examples": [
+    "Before going into battle, the soldiers invoked the name of their god for protection."
+   ]
+  },
+  {
+   "word": "ironically",
+   "level": "C1",
+   "gloss": "به صورت طعنه‌آمیز",
+   "examples": []
+  },
+  {
+   "word": "irony",
+   "level": "C1",
+   "gloss": "نکته طعنه‌آمیز؛ کنایه",
+   "examples": [
+    "It was one of life's ironies.",
+    "The irony is that when he finally got the job, he discovered he didn't like it."
+   ]
+  },
+  {
+   "word": "irrelevant",
+   "level": "C1",
+   "gloss": "نامربوط",
+   "examples": [
+    "Whether I believe you or not is irrelevant now."
+   ]
+  },
+  {
+   "word": "judicial",
+   "level": "C1",
+   "gloss": "قضائی",
+   "examples": []
+  },
+  {
+   "word": "junction",
+   "level": "C1",
+   "gloss": "تقاطع",
+   "examples": []
+  },
+  {
+   "word": "jurisdiction",
+   "level": "C1",
+   "gloss": "حوزه قضایی",
+   "examples": [
+    "The Court of Appeal exercised its jurisdiction to order a review of the case.",
+    "These matters do not fall within our jurisdiction."
+   ]
+  },
+  {
+   "word": "justification",
+   "level": "C1",
+   "gloss": "توجیه",
+   "examples": [
+    "There’s no justification for firing him."
+   ]
+  },
+  {
+   "word": "kidnap",
+   "level": "C1",
+   "gloss": "آدم‌ربایی کردن",
+   "examples": [
+    "The terrorists were planning to kidnap one of the president’s sons.",
+    "Two businessmen have been kidnapped by terrorists."
+   ]
+  },
+  {
+   "word": "kidney",
+   "level": "C1",
+   "gloss": "کلیه",
+   "examples": []
+  },
+  {
+   "word": "lad",
+   "level": "C1",
+   "gloss": "پسر",
+   "examples": [
+    "He's a nice lad.",
+    "Hurry up, lad."
+   ]
+  },
+  {
+   "word": "lap",
+   "level": "C1",
+   "gloss": "روی ران پا؛ دور (دو و میدانی و ...)",
+   "examples": [
+    "The boy was sitting on his mum’s lap.",
+    "There are three more laps to go in the race."
+   ]
+  },
+  {
+   "word": "large-scale",
+   "level": "C1",
+   "gloss": "به مقیاس بزرگ",
+   "examples": []
+  },
+  {
+   "word": "lawsuit",
+   "level": "C1",
+   "gloss": "طرح دعوی در دادگاه",
+   "examples": [
+    "He filed a lawsuit against his record company."
+   ]
+  },
+  {
+   "word": "leap",
+   "level": "C1",
+   "gloss": "جهیدن؛ جهش",
+   "examples": [
+    "The cat leaped onto the table."
+   ]
+  },
+  {
+   "word": "legacy",
+   "level": "C1",
+   "gloss": "میراث",
+   "examples": [
+    "Future generations will be left with a legacy of pollution."
+   ]
+  },
+  {
+   "word": "legislation",
+   "level": "C1",
+   "gloss": "قوانین؛ قانون‌گذاری",
+   "examples": [
+    "It will require legislation to change this situation."
+   ]
+  },
+  {
+   "word": "legislative",
+   "level": "C1",
+   "gloss": "(وابسته به) قانون‌گذاری",
+   "examples": []
+  },
+  {
+   "word": "legislature",
+   "level": "C1",
+   "gloss": "قوه مقننه",
+   "examples": []
+  },
+  {
+   "word": "legitimate",
+   "level": "C1",
+   "gloss": "مشروع؛ معقول",
+   "examples": [
+    "Is his business strictly legitimate?"
+   ]
+  },
+  {
+   "word": "lesbian",
+   "level": "C1",
+   "gloss": "همجنس‌گرا (زن)",
+   "examples": [
+    "She is a lesbian.",
+    "She is lesbian."
+   ]
+  },
+  {
+   "word": "lesser",
+   "level": "C1",
+   "gloss": "کوچکتر",
+   "examples": []
+  },
+  {
+   "word": "lethal",
+   "level": "C1",
+   "gloss": "مهلک",
+   "examples": [
+    "The snake’s venom is rarely lethal to humans."
+   ]
+  },
+  {
+   "word": "levy",
+   "level": "C1",
+   "gloss": "مالیات؛ مالیات بستن بر چیزی",
+   "examples": []
+  },
+  {
+   "word": "license",
+   "level": "C1",
+   "gloss": "گواهی‌نامه؛ جواز دادن",
+   "examples": [
+    "You're going to lose your license if you keep getting speeding tickets.",
+    "This shop is licensed to sell guns."
+   ]
+  },
+  {
+   "word": "lifelong",
+   "level": "C1",
+   "gloss": "همیشگی",
+   "examples": []
+  },
+  {
+   "word": "likelihood",
+   "level": "C1",
+   "gloss": "احتمال",
+   "examples": [
+    "There is very little likelihood of you passing this exam."
+   ]
+  },
+  {
+   "word": "limb",
+   "level": "C1",
+   "gloss": "دست یا پا (کالبدشناسی)؛ شاخه درخت",
+   "examples": [
+    "The monkey sat on the tree limb and enjoyed a piece of fruit."
+   ]
+  },
+  {
+   "word": "linear",
+   "level": "C1",
+   "gloss": "خطی؛ طولی",
+   "examples": []
+  },
+  {
+   "word": "line-up",
+   "level": "C1",
+   "gloss": "صف مظنونین به منظور شناسایی",
+   "examples": []
+  },
+  {
+   "word": "linger",
+   "level": "C1",
+   "gloss": "باقی ماندن؛ ماندن",
+   "examples": [
+    "Some traditions linger on long after they have lost their meanings.",
+    "The odour didn't vanish, but lingered on for weeks."
+   ]
+  },
+  {
+   "word": "listing",
+   "level": "C1",
+   "gloss": "فهرست",
+   "examples": []
+  },
+  {
+   "word": "long-standing",
+   "level": "C1",
+   "gloss": "دیرپا",
+   "examples": []
+  },
+  {
+   "word": "loom",
+   "level": "C1",
+   "gloss": "دستگاه ریسندگی؛ پدیدار شدن [از میان ابر یا هاله‌ای از مه]",
+   "examples": [
+    "A dark shape loomed up ahead of us."
+   ]
+  },
+  {
+   "word": "loop",
+   "level": "C1",
+   "gloss": "حلقه (طناب)؛ جاده فرعی",
+   "examples": [
+    "A loop of rope was tied round their wrists."
+   ]
+  },
+  {
+   "word": "magistrate",
+   "level": "C1",
+   "gloss": "دادرس",
+   "examples": []
+  },
+  {
+   "word": "magnitude",
+   "level": "C1",
+   "gloss": "بزرگی",
+   "examples": [
+    "The magnitude of shock waves determines the damage that occurs during an earthquake.",
+    "They don't seem to grasp the magnitude of the problem."
+   ]
+  },
+  {
+   "word": "mainland",
+   "level": "C1",
+   "gloss": "سرزمین اصلی",
+   "examples": []
+  },
+  {
+   "word": "mainstream",
+   "level": "C1",
+   "gloss": "روند کلی؛ متداول",
+   "examples": [
+    "He was never part of the literary mainstream as a writer.",
+    "His radical views place him outside the mainstream of American politics."
+   ]
+  },
+  {
+   "word": "mandate",
+   "level": "C1",
+   "gloss": "حکم دادن؛ حکم",
+   "examples": [
+    "The UN rush to mandate war totally ruled out any alternatives."
+   ]
+  },
+  {
+   "word": "mandatory",
+   "level": "C1",
+   "gloss": "اجباری",
+   "examples": [
+    "It is mandatory for blood banks to test all donated blood for the virus."
+   ]
+  },
+  {
+   "word": "manifest",
+   "level": "C1",
+   "gloss": "آشکار؛ آشکار ساختن؛ فهرست محموله یا مسافران (کشتی یا هواپیما)",
+   "examples": [
+    "His nervousness was manifest to all those present.",
+    "The anger he felt is manifest in his paintings."
+   ]
+  },
+  {
+   "word": "manipulate",
+   "level": "C1",
+   "gloss": "کار کردن (با دستگاه)؛ دستکاری کردن؛ بازیچه قرار دادن",
+   "examples": [
+    "Scientists must know how to manipulate their microscopes.",
+    "She uses her charm to manipulate people."
+   ]
+  },
+  {
+   "word": "manipulation",
+   "level": "C1",
+   "gloss": "دست‌کاری",
+   "examples": []
+  },
+  {
+   "word": "marginal",
+   "level": "C1",
+   "gloss": "اندک؛ حاشیه‌ای؛ حاشیه‌نویسی‌شده",
+   "examples": [
+    "Welsh was considered a marginal language."
+   ]
+  },
+  {
+   "word": "marine",
+   "level": "C1",
+   "gloss": "دریایی؛ آبزی؛ تفنگدار دریایی",
+   "examples": [
+    "My brother is a marine."
+   ]
+  },
+  {
+   "word": "marketplace",
+   "level": "C1",
+   "gloss": "میدان بازار",
+   "examples": []
+  },
+  {
+   "word": "mask",
+   "level": "C1",
+   "gloss": "ماسک؛ نقاب؛ پوشاندن",
+   "examples": [
+    "She wore a mask to conceal her face.",
+    "She masked her anger with a smile."
+   ]
+  },
+  {
+   "word": "massacre",
+   "level": "C1",
+   "gloss": "قتل‌عام؛ قتل‌عام کردن",
+   "examples": []
+  },
+  {
+   "word": "maximise",
+   "level": "C1",
+   "gloss": "به حداکثر رساندن",
+   "examples": []
+  },
+  {
+   "word": "meantime",
+   "level": "C1",
+   "gloss": "حین",
+   "examples": [
+    "Ted began setting the table. In the meantime, I began preparing the food."
+   ]
+  },
+  {
+   "word": "meditation",
+   "level": "C1",
+   "gloss": "مراقبه؛ تفکر",
+   "examples": [
+    "I owe my calmness to meditation.",
+    "She found peace through yoga and meditation."
+   ]
+  },
+  {
+   "word": "melody",
+   "level": "C1",
+   "gloss": "ملودی",
+   "examples": [
+    "The melody is then taken up by the flutes."
+   ]
+  },
+  {
+   "word": "memoir",
+   "level": "C1",
+   "gloss": "شرح حال",
+   "examples": []
+  },
+  {
+   "word": "memorial",
+   "level": "C1",
+   "gloss": "یادبود",
+   "examples": [
+    "The statue is a memorial to all the soldiers who died in the war."
+   ]
+  },
+  {
+   "word": "mentor",
+   "level": "C1",
+   "gloss": "مرشد",
+   "examples": [
+    "He was her friend and mentor until his death."
+   ]
+  },
+  {
+   "word": "merchant",
+   "level": "C1",
+   "gloss": "تاجر؛ مغازه‌دار",
+   "examples": [
+    "She’s a rice merchant."
+   ]
+  },
+  {
+   "word": "mercy",
+   "level": "C1",
+   "gloss": "بخشش",
+   "examples": [
+    "The prisoners begged for mercy."
+   ]
+  },
+  {
+   "word": "merge",
+   "level": "C1",
+   "gloss": "ادغام شدن؛ ادغام کردن",
+   "examples": [
+    "The country's two biggest banks are planning to merge.",
+    "The stream merges with the river here."
+   ]
+  },
+  {
+   "word": "merger",
+   "level": "C1",
+   "gloss": "ادغام",
+   "examples": []
+  },
+  {
+   "word": "methodology",
+   "level": "C1",
+   "gloss": "روش؛ روش‌شناسی",
+   "examples": [
+    "Methodology is the systematic, theoretical analysis of the methods applied to a field of study."
+   ]
+  },
+  {
+   "word": "midst",
+   "level": "C1",
+   "gloss": "میان؛ در میان",
+   "examples": [
+    "She appeared from the midst of the crowd.",
+    "The house is set in the midst of large gardens."
+   ]
+  },
+  {
+   "word": "migrant",
+   "level": "C1",
+   "gloss": "مهاجر",
+   "examples": [
+    "Is he a migrant?"
+   ]
+  },
+  {
+   "word": "milestone",
+   "level": "C1",
+   "gloss": "نقطه عطف؛ مسافت‌نما",
+   "examples": [
+    "Finally passing the exam was a real milestone for her."
+   ]
+  },
+  {
+   "word": "militant",
+   "level": "C1",
+   "gloss": "جنگ‌طلب؛ مبارز",
+   "examples": []
+  },
+  {
+   "word": "militia",
+   "level": "C1",
+   "gloss": "(نیروی) شبه نظامی",
+   "examples": []
+  },
+  {
+   "word": "mill",
+   "level": "C1",
+   "gloss": "کارخانه؛ آسیاب؛ آسیاب کردن",
+   "examples": []
+  },
+  {
+   "word": "mindset",
+   "level": "C1",
+   "gloss": "نگرش",
+   "examples": []
+  },
+  {
+   "word": "missile",
+   "level": "C1",
+   "gloss": "موشک؛ پرتابه (گلوله و ...)",
+   "examples": []
+  },
+  {
+   "word": "mitigate",
+   "level": "C1",
+   "gloss": "تسکین دادن",
+   "examples": []
+  },
+  {
+   "word": "mob",
+   "level": "C1",
+   "gloss": "گله؛ جمعیت؛ در جایی ازدحام کردن",
+   "examples": [
+    "People mobbed the train stations."
+   ]
+  },
+  {
+   "word": "mobility",
+   "level": "C1",
+   "gloss": "قابلیت تحرک؛ قابلیت حمل",
+   "examples": []
+  },
+  {
+   "word": "mobilise",
+   "level": "C1",
+   "gloss": "آماده مبارزه شدن",
+   "examples": [
+    "The military is able to mobilise rapidly.",
+    "The troops were ordered to mobilise."
+   ]
+  },
+  {
+   "word": "momentum",
+   "level": "C1",
+   "gloss": "تکانه (فیزیک)",
+   "examples": []
+  },
+  {
+   "word": "monopoly",
+   "level": "C1",
+   "gloss": "انحصار؛ مونوپولی (نوعی بازی تخته‌ای)",
+   "examples": [
+    "Electricity, gas and water were considered to be natural monopolies.",
+    "In the past central government had a monopoly on television broadcasting."
+   ]
+  },
+  {
+   "word": "mutual",
+   "level": "C1",
+   "gloss": "متقابل",
+   "examples": [
+    "We have a mutual agreement to help each other when necessary.",
+    "We were introduced by a mutual friend."
+   ]
+  },
+  {
+   "word": "nationwide",
+   "level": "C1",
+   "gloss": "سرتاسری",
+   "examples": []
+  },
+  {
+   "word": "nest",
+   "level": "C1",
+   "gloss": "آشیانه؛ لانه ساختن",
+   "examples": [
+    "Sparrows are building a nest of twigs and dry grass.",
+    "The ducks are nesting by the river."
+   ]
+  },
+  {
+   "word": "niche",
+   "level": "C1",
+   "gloss": "جاویژه؛ محل مناسب؛ طاقچه",
+   "examples": [
+    "He has made a niche for himself as a financial adviser.",
+    "The niche was just big enough to hold two small candles."
+   ]
+  },
+  {
+   "word": "nominee",
+   "level": "C1",
+   "gloss": "نامزد",
+   "examples": []
+  },
+  {
+   "word": "non-profit",
+   "level": "C1",
+   "gloss": "غیر انتفاعی",
+   "examples": []
+  },
+  {
+   "word": "noon",
+   "level": "C1",
+   "gloss": "ظهر",
+   "examples": [
+    "He has until noon to act.",
+    "The service will be held at noon."
+   ]
+  },
+  {
+   "word": "notification",
+   "level": "C1",
+   "gloss": "اعلان",
+   "examples": []
+  },
+  {
+   "word": "obsess",
+   "level": "C1",
+   "gloss": "دیوانه (چیزی) بودن",
+   "examples": [
+    "He's obsessed by computers.",
+    "I think you should try to stop obsessing about food."
+   ]
+  },
+  {
+   "word": "offering",
+   "level": "C1",
+   "gloss": "پیشکش",
+   "examples": []
+  },
+  {
+   "word": "offset",
+   "level": "C1",
+   "gloss": "متوازن کردن؛ چاپ افست",
+   "examples": [
+    "Increased wages are offset by higher prices for goods."
+   ]
+  },
+  {
+   "word": "offshore",
+   "level": "C1",
+   "gloss": "نزدیک ساحل؛ برون‌مرزی",
+   "examples": []
+  },
+  {
+   "word": "operational",
+   "level": "C1",
+   "gloss": "عملیاتی",
+   "examples": []
+  },
+  {
+   "word": "optical",
+   "level": "C1",
+   "gloss": "بصری",
+   "examples": []
+  },
+  {
+   "word": "optimism",
+   "level": "C1",
+   "gloss": "خوش‌بینی",
+   "examples": [
+    "There's no trace of optimism in me."
+   ]
+  },
+  {
+   "word": "organisational",
+   "level": "C1",
+   "gloss": "سازمانی؛ وابسته به سازماندهی",
+   "examples": [
+    "Candidates must require good organisational skills."
+   ]
+  },
+  {
+   "word": "originate",
+   "level": "C1",
+   "gloss": "آغاز شدن",
+   "examples": [
+    "Locke originated this theory in the 17th century.",
+    "The disease is thought to have originated in the tropics."
+   ]
+  },
+  {
+   "word": "outbreak",
+   "level": "C1",
+   "gloss": "شیوع؛ وقوع (ناگهانی)",
+   "examples": []
+  },
+  {
+   "word": "outing",
+   "level": "C1",
+   "gloss": "اردو",
+   "examples": [
+    "Mrs. Sharp's class is going on an outing to the zoo."
+   ]
+  },
+  {
+   "word": "outsider",
+   "level": "C1",
+   "gloss": "بیگانه؛ غیر عضو؛ فرد ضعیف/کم‌شانس در یک مسابقه",
+   "examples": [
+    "I’m an outsider, the only foreign woman in the group.",
+    "A complete outsider won this year's award."
+   ]
+  },
+  {
+   "word": "overly",
+   "level": "C1",
+   "gloss": "بیش از حد",
+   "examples": [
+    "I'm not overly fond of pasta.",
+    "We think you are being overly optimistic."
+   ]
+  },
+  {
+   "word": "oversee",
+   "level": "C1",
+   "gloss": "نظارت کردن",
+   "examples": []
+  },
+  {
+   "word": "overturn",
+   "level": "C1",
+   "gloss": "باطل کردن؛ واژگون شدن؛ واژگون کردن",
+   "examples": [
+    "His sentence was overturned by the appeal court.",
+    "The car skidded and overturned."
+   ]
+  },
+  {
+   "word": "pad",
+   "level": "C1",
+   "gloss": "کف پنجه؛ محافظ (زانو، آرنج، ساق و ...)؛ پد بهداشتی",
+   "examples": [
+    "A cat detects vibrations through the pads of its feet.",
+    "Football players wear pads on their shoulders to protect them."
+   ]
+  },
+  {
+   "word": "parameter",
+   "level": "C1",
+   "gloss": "چهارچوب",
+   "examples": [
+    "We had to work within the parameters that had already been set."
+   ]
+  },
+  {
+   "word": "parental",
+   "level": "C1",
+   "gloss": "مادرانه و پدرانه",
+   "examples": []
+  },
+  {
+   "word": "parish",
+   "level": "C1",
+   "gloss": "قصبه (تقسیمات شهری)",
+   "examples": []
+  },
+  {
+   "word": "parliamentary",
+   "level": "C1",
+   "gloss": "پارلمانی",
+   "examples": []
+  },
+  {
+   "word": "passing",
+   "level": "C1",
+   "gloss": "موقت؛ در حال عبور؛ قبولی (نمره)؛ تصویب؛ گذر (به‌ویژه زمان)؛ پایان؛ مرگ",
+   "examples": [
+    "I was forced to ask passing strangers for money."
+   ]
+  },
+  {
+   "word": "pastor",
+   "level": "C1",
+   "gloss": "کشیش (کلیسای پروتستان)",
+   "examples": []
+  },
+  {
+   "word": "patch",
+   "level": "C1",
+   "gloss": "چسب (ترک سیگار)؛ قطعه زمین؛ وصله (لباس)؛ لکه؛ پچ (مجموعه تغییرات برای به‌روزرسانی)؛ وصله کردن",
+   "examples": [
+    "A nicotine patch releases nicotine into the body through the skin.",
+    "With the help of a nicotine patch she was able to quit smoking."
+   ]
+  },
+  {
+   "word": "patent",
+   "level": "C1",
+   "gloss": "حق ثبت اختراع؛ چرم براق؛ آشکار",
+   "examples": [
+    "In 1880 Alexander Graham Bell was granted a patent on an apparatus for signalling and communicating called a Photophone.",
+    "The company filed a patent on a genetically engineered tomato."
+   ]
+  },
+  {
+   "word": "pathway",
+   "level": "C1",
+   "gloss": "جاده",
+   "examples": []
+  },
+  {
+   "word": "patrol",
+   "level": "C1",
+   "gloss": "گشت‌زنی کردن؛ گشت؛ گروه گشت (ارتش)",
+   "examples": [
+    "A guard patrols the gate at night.",
+    "The police drive around the area in a patrol car."
+   ]
+  },
+  {
+   "word": "patron",
+   "level": "C1",
+   "gloss": "حامی؛ مشتری (در رستوران)",
+   "examples": [
+    "Frederick the Great was the patron of many artists.",
+    "Patrons are requested not to smoke."
+   ]
+  },
+  {
+   "word": "persist",
+   "level": "C1",
+   "gloss": "ادامه داشتن",
+   "examples": [
+    "Lloyd persisted in exaggerating everything he said.",
+    "The humid weather persisted all summer."
+   ]
+  },
+  {
+   "word": "persistent",
+   "level": "C1",
+   "gloss": "مصرانه؛ مزمن؛ سمج؛ بی‌وقفه",
+   "examples": [
+    "The attorney's persistent questioning weakened the witness.",
+    "She can be very persistent when she wants something."
+   ]
+  },
+  {
+   "word": "petition",
+   "level": "C1",
+   "gloss": "درخواست دادن؛ عریضه",
+   "examples": [
+    "Canada petitioned the United Nations to consider its case.",
+    "Hundreds of people signed the petition."
+   ]
+  },
+  {
+   "word": "pharmaceutical",
+   "level": "C1",
+   "gloss": "دارویی",
+   "examples": []
+  },
+  {
+   "word": "physician",
+   "level": "C1",
+   "gloss": "پزشک",
+   "examples": []
+  },
+  {
+   "word": "pioneer",
+   "level": "C1",
+   "gloss": "پیشرو؛ پیشگام شدن",
+   "examples": [
+    "England was a pioneer in building large vessels for tourists.",
+    "My grandfather was a pioneer in selling wholesale products."
+   ]
+  },
+  {
+   "word": "pipeline",
+   "level": "C1",
+   "gloss": "خط لوله",
+   "examples": []
+  },
+  {
+   "word": "pit",
+   "level": "C1",
+   "gloss": "هسته (میوه)؛ چاله",
+   "examples": [
+    "Peaches and plums have pits.",
+    "We dug a deep pit in the yard."
+   ]
+  },
+  {
+   "word": "plea",
+   "level": "C1",
+   "gloss": "درخواست",
+   "examples": [
+    "In court today, the judge consented to the lawyer's plea for a light sentence.",
+    "The employees turned in a plea to their boss for higher pay."
+   ]
+  },
+  {
+   "word": "plead",
+   "level": "C1",
+   "gloss": "التماس کردن؛ ادعا کردن (در دادگاه)",
+   "examples": [
+    "She pleaded with her parents to buy him a guitar.",
+    "He pleaded not guilty."
+   ]
+  },
+  {
+   "word": "pledge",
+   "level": "C1",
+   "gloss": "سوگند خوردن؛ گرو گذاشتن؛ تعهد؛ گرو",
+   "examples": [
+    "Before the grand jury, the sinister gangster pledged to tell the whole truth.",
+    "Pledged to discovering the facts, the journalist began to dig up new evidence for his readers."
+   ]
+  },
+  {
+   "word": "pole",
+   "level": "C1",
+   "gloss": "قطب؛ تیرک",
+   "examples": []
+  },
+  {
+   "word": "poll",
+   "level": "C1",
+   "gloss": "نظرسنجی؛ رأی‌گیری کردن؛ رأی آوردن",
+   "examples": [
+    "The poll indicated that conservation of the environment was the number one issue with college students.",
+    "The newspaper polled 500 voters and found that only 27 percent were in favour of expanding the city zoo."
+   ]
+  },
+  {
+   "word": "portfolio",
+   "level": "C1",
+   "gloss": "پرتفولیو؛ نمونه کار؛ کیف مخصوص نگهداری اسناد",
+   "examples": [
+    "Have you brought your portfolio?"
+   ]
+  },
+  {
+   "word": "portray",
+   "level": "C1",
+   "gloss": "در نقش کسی ظاهر شدن؛ به تصویر کشیدن",
+   "examples": [
+    "Her father will be portrayed by Sean Connery.",
+    "The girl portrayed an orphan."
+   ]
+  },
+  {
+   "word": "practitioner",
+   "level": "C1",
+   "gloss": "متخصص",
+   "examples": []
+  },
+  {
+   "word": "precedent",
+   "level": "C1",
+   "gloss": "رسم",
+   "examples": [
+    "Such protests are without precedent in recent history."
+   ]
+  },
+  {
+   "word": "precision",
+   "level": "C1",
+   "gloss": "دقت",
+   "examples": [
+    "He chose his words with precision."
+   ]
+  },
+  {
+   "word": "predecessor",
+   "level": "C1",
+   "gloss": "جانشین پیشین (در پست شغلی)",
+   "examples": []
+  },
+  {
+   "word": "predominantly",
+   "level": "C1",
+   "gloss": "عمدتا",
+   "examples": [
+    "The city’s population is predominantly Irish."
+   ]
+  },
+  {
+   "word": "premise",
+   "level": "C1",
+   "gloss": "پیش‌فرض",
+   "examples": []
+  },
+  {
+   "word": "premium",
+   "level": "C1",
+   "gloss": "مبلغ پرداختی (بیمه و ...)؛ مبلغ اضافی؛ پاداش؛ ممتاز",
+   "examples": [
+    "Tony paid for premium gas because it made his car run the best."
+   ]
+  },
+  {
+   "word": "prescribe",
+   "level": "C1",
+   "gloss": "امر کردن؛ تجویز کردن (نسخه)",
+   "examples": [
+    "The duke prescribed that from this point further all of the peasants living on his lands would have to pay higher taxes.",
+    "He may be able to prescribe you something for that cough."
+   ]
+  },
+  {
+   "word": "preside",
+   "level": "C1",
+   "gloss": "ریاست جلسه را برعهده گرفتن؛ اداره کردن",
+   "examples": [
+    "They asked me to preside at the committee meeting."
+   ]
+  },
+  {
+   "word": "prevail",
+   "level": "C1",
+   "gloss": "پابرجا بودن؛ چیره شدن",
+   "examples": [
+    "A friendly atmosphere prevailed among members of the team.",
+    "This attitude still prevails among the middle classes."
+   ]
+  },
+  {
+   "word": "prevalence",
+   "level": "C1",
+   "gloss": "شیوع",
+   "examples": []
+  },
+  {
+   "word": "prey",
+   "level": "C1",
+   "gloss": "شکار",
+   "examples": [
+    "Zebra are prey for lions."
+   ]
+  },
+  {
+   "word": "prioritise",
+   "level": "C1",
+   "gloss": "اولویت‌بندی کردن",
+   "examples": []
+  },
+  {
+   "word": "probe",
+   "level": "C1",
+   "gloss": "واکاویدن؛ کاوشگر؛ بازرسی",
+   "examples": [
+    "After probing the scientist's theory, we proved it was correct.",
+    "King Henry's actions were carefully probed by the noblemen."
+   ]
+  },
+  {
+   "word": "proceedings",
+   "level": "C1",
+   "gloss": "اقدام قانونی؛ شرح مذاکرات",
+   "examples": []
+  },
+  {
+   "word": "proceeds",
+   "level": "C1",
+   "gloss": "درآمد (حاصل از فروش چیزی)",
+   "examples": [
+    "She sold her car and bought a piano with the proceeds."
+   ]
+  },
+  {
+   "word": "processing",
+   "level": "C1",
+   "gloss": "فراوری",
+   "examples": []
+  },
+  {
+   "word": "processor",
+   "level": "C1",
+   "gloss": "غذاساز؛ پردازشگر",
+   "examples": []
+  },
+  {
+   "word": "proclaim",
+   "level": "C1",
+   "gloss": "به طور رسمی اعلام کردن",
+   "examples": [
+    "The president proclaimed a state of emergency."
+   ]
+  },
+  {
+   "word": "profound",
+   "level": "C1",
+   "gloss": "عمیق",
+   "examples": [
+    "The news came as a profound shock."
+   ]
+  },
+  {
+   "word": "pronounced",
+   "level": "C1",
+   "gloss": "معلوم",
+   "examples": [
+    "He walked with a pronounced limp."
+   ]
+  },
+  {
+   "word": "propaganda",
+   "level": "C1",
+   "gloss": "تبلیغات (سیاسی، مذهبی)",
+   "examples": []
+  },
+  {
+   "word": "prosecute",
+   "level": "C1",
+   "gloss": "پیگیری کردن",
+   "examples": [
+    "Drunken drivers should be prosecuted.",
+    "The district attorney refused to prosecute the case for lack of evidence."
+   ]
+  },
+  {
+   "word": "prosecution",
+   "level": "C1",
+   "gloss": "دادستان؛ پیگرد (قانونی)",
+   "examples": [
+    "Prosecution for a first minor offence rarely leads to imprisonment."
+   ]
+  },
+  {
+   "word": "prosecutor",
+   "level": "C1",
+   "gloss": "دادستان",
+   "examples": []
+  },
+  {
+   "word": "protocol",
+   "level": "C1",
+   "gloss": "رویه؛ معاهده؛ متمم معاهده؛ روش اجرا",
+   "examples": [
+    "The protocols of diplomatic visits differ in each country.",
+    "Montreal Protocol reached agreement."
+   ]
+  },
+  {
+   "word": "province",
+   "level": "C1",
+   "gloss": "استان؛ حوزه (علم یا اطلاعات)",
+   "examples": [
+    "Computers were once the exclusive province of scientists and mathematicians."
+   ]
+  },
+  {
+   "word": "provincial",
+   "level": "C1",
+   "gloss": "ایالتی؛ شهرستانی",
+   "examples": []
+  },
+  {
+   "word": "provoke",
+   "level": "C1",
+   "gloss": "تحریک کردن؛ موجب شدن",
+   "examples": [
+    "Don't let her to provoke you.",
+    "Don't provoke the dog; it may try to bite you."
+   ]
+  },
+  {
+   "word": "query",
+   "level": "C1",
+   "gloss": "پرسیدن؛ پرسش",
+   "examples": [
+    "\"Why do they all wear yellow?\" queried Isabel.",
+    "Contact our office with any queries."
+   ]
+  },
+  {
+   "word": "quest",
+   "level": "C1",
+   "gloss": "جستجو؛ کاوش",
+   "examples": [
+    "The treasure hunter went on a quest to find an ancient gold necklace."
+   ]
+  },
+  {
+   "word": "quota",
+   "level": "C1",
+   "gloss": "سهمیه",
+   "examples": [
+    "There was a quota placed on the number of people who could migrate here from China."
+   ]
+  },
+  {
+   "word": "radar",
+   "level": "C1",
+   "gloss": "رادار",
+   "examples": [
+    "They located the ship by radar."
+   ]
+  },
+  {
+   "word": "raid",
+   "level": "C1",
+   "gloss": "یورش کردن؛ ناگهانی وارد شدن و جایی را گشتن (پلیس)؛ حمله غافلگیرانه (پلیس و ...)",
+   "examples": [
+    "A gang raided a jewellery store last night.",
+    "Police found weapons when they raided his home."
+   ]
+  },
+  {
+   "word": "rally",
+   "level": "C1",
+   "gloss": "حمایت کردن؛ جان تازه گرفتن؛ افزایش یافتن (قیمت)؛ گردهمایی؛ ضربات پی‌درپی (تنیس)؛ رالی (اتومبیل‌رانی)",
+   "examples": [
+    "The president has called on the people to rally to the government.",
+    "He never really rallied after the operation."
+   ]
+  },
+  {
+   "word": "ranking",
+   "level": "C1",
+   "gloss": "رتبه‌بندی",
+   "examples": []
+  },
+  {
+   "word": "realm",
+   "level": "C1",
+   "gloss": "قلمرو",
+   "examples": []
+  },
+  {
+   "word": "reasoning",
+   "level": "C1",
+   "gloss": "استدلال",
+   "examples": []
+  },
+  {
+   "word": "recipient",
+   "level": "C1",
+   "gloss": "گیرنده",
+   "examples": []
+  },
+  {
+   "word": "recount",
+   "level": "C1",
+   "gloss": "بازشماری؛ بازگو کردن؛ دوباره شمردن",
+   "examples": [
+    "She was asked to recount the details of the conversation to the court.",
+    "The children recounted the number of apples several times."
+   ]
+  },
+  {
+   "word": "referendum",
+   "level": "C1",
+   "gloss": "همه‌پرسی",
+   "examples": [
+    "Switzerland decided to hold a referendum on joining the EU."
+   ]
+  },
+  {
+   "word": "reform",
+   "level": "C1",
+   "gloss": "بازسازی کردن؛ اصلاح",
+   "examples": [
+    "The law needs to be reformed."
+   ]
+  },
+  {
+   "word": "refuge",
+   "level": "C1",
+   "gloss": "پناهگاه",
+   "examples": []
+  },
+  {
+   "word": "regardless",
+   "level": "C1",
+   "gloss": "به هر حال",
+   "examples": [
+    "The weather was terrible but we carried on regardless."
+   ]
+  },
+  {
+   "word": "regime",
+   "level": "C1",
+   "gloss": "رژیم (غذایی)؛ رژیم",
+   "examples": []
+  },
+  {
+   "word": "regulator",
+   "level": "C1",
+   "gloss": "تعدیل کننده",
+   "examples": []
+  },
+  {
+   "word": "regulatory",
+   "level": "C1",
+   "gloss": "",
+   "examples": [],
+   "error": "HTTP 404"
+  },
+  {
+   "word": "rehabilitation",
+   "level": "C1",
+   "gloss": "توانبخشی؛ بازسازی؛ اعاده حیثیت",
+   "examples": []
+  },
+  {
+   "word": "rejection",
+   "level": "C1",
+   "gloss": "عدم پذیرش",
+   "examples": [
+    "I've applied for ten jobs, but I've had ten rejection letters.",
+    "The government's rejection of the plans is a setback for us."
+   ]
+  },
+  {
+   "word": "remainder",
+   "level": "C1",
+   "gloss": "باقی‌مانده",
+   "examples": [
+    "I ate most of it and gave the remainder to the dog.",
+    "It rained the first day but the remainder of the trip was fine."
+   ]
+  },
+  {
+   "word": "removal",
+   "level": "C1",
+   "gloss": "جابجایی؛ خلع",
+   "examples": [
+    "The removal of a car that was blocking the exit."
+   ]
+  },
+  {
+   "word": "renowned",
+   "level": "C1",
+   "gloss": "مشهور",
+   "examples": [
+    "Marco Polo is a renowned explorer.",
+    "The region is renowned for its outstanding natural beauty."
+   ]
+  },
+  {
+   "word": "rental",
+   "level": "C1",
+   "gloss": "(مبلغ یا وجه) اجاره؛ کرایه؛ هر چیز اجاره‌ای؛ اجاره‌ای",
+   "examples": [
+    "Tenants normally pay annual rentals.",
+    "‘Is this your own car?’ ‘No, it's a rental.’"
+   ]
+  },
+  {
+   "word": "reportedly",
+   "level": "C1",
+   "gloss": "از قرار معلوم",
+   "examples": [
+    "The students reportedly sent a representative, but she has not arrived yet."
+   ]
+  },
+  {
+   "word": "representation",
+   "level": "C1",
+   "gloss": "وکالت؛ بازنمایی",
+   "examples": [
+    "Do you have any legal representation?",
+    "The article complains about the representation of women in advertising."
+   ]
+  },
+  {
+   "word": "reside",
+   "level": "C1",
+   "gloss": "سکونت داشتن",
+   "examples": [
+    "Their passports do not give them the right to reside in Britain."
+   ]
+  },
+  {
+   "word": "residence",
+   "level": "C1",
+   "gloss": "عمارت؛ اقامت",
+   "examples": [
+    "The family applied for permanent residence in the United States."
+   ]
+  },
+  {
+   "word": "resignation",
+   "level": "C1",
+   "gloss": "استعفا؛ استعفانامه",
+   "examples": []
+  },
+  {
+   "word": "resilience",
+   "level": "C1",
+   "gloss": "سرسختی؛ انعطاف‌پذیری",
+   "examples": [
+    "He showed great courage and resilience."
+   ]
+  },
+  {
+   "word": "resistance",
+   "level": "C1",
+   "gloss": "مقاومت",
+   "examples": [
+    "AIDS lowers the body's resistance to infection."
+   ]
+  },
+  {
+   "word": "restoration",
+   "level": "C1",
+   "gloss": "ترمیم؛ بازگردانی",
+   "examples": [
+    "The palace is closed for restoration."
+   ]
+  },
+  {
+   "word": "restraint",
+   "level": "C1",
+   "gloss": "خویشتن‌داری؛ محدودیت",
+   "examples": []
+  },
+  {
+   "word": "retreat",
+   "level": "C1",
+   "gloss": "عقب‌نشینی کردن؛ عقب‌نشینی",
+   "examples": [
+    "The enemy is retreating."
+   ]
+  },
+  {
+   "word": "retrieve",
+   "level": "C1",
+   "gloss": "پس گرفتن؛ بازیابی کردن (اطلاعات)؛ برگرداندن",
+   "examples": [
+    "Will Detroit retrieve its status as the car manufacturing centre of the world?",
+    "Most dogs can be trained to retrieve objects that their owners have thrown."
+   ]
+  },
+  {
+   "word": "revelation",
+   "level": "C1",
+   "gloss": "افشا؛ الهام؛ حقیقت افشاشده",
+   "examples": []
+  },
+  {
+   "word": "revival",
+   "level": "C1",
+   "gloss": "بهبودی؛ تجدید حیات؛ رواج مجدد",
+   "examples": []
+  },
+  {
+   "word": "revive",
+   "level": "C1",
+   "gloss": "احیا کردن",
+   "examples": [
+    "Committees are trying to revive interest in population control.",
+    "The nurses tried to revive the heart attack victim."
+   ]
+  },
+  {
+   "word": "rhetoric",
+   "level": "C1",
+   "gloss": "علم بلاغت",
+   "examples": []
+  },
+  {
+   "word": "rifle",
+   "level": "C1",
+   "gloss": "زیر و رو کردن؛ تفنگ",
+   "examples": [
+    "She rifled through her clothes for something suitable to wear."
+   ]
+  },
+  {
+   "word": "ritual",
+   "level": "C1",
+   "gloss": "مناسک",
+   "examples": [
+    "Coffee and the newspaper are part of my morning ritual.",
+    "The birds were performing a complex mating ritual."
+   ]
+  },
+  {
+   "word": "robust",
+   "level": "C1",
+   "gloss": "خوش بنیه",
+   "examples": [
+    "He looks robust and healthy enough.",
+    "The robust economy is expected to continue growing quickly."
+   ]
+  },
+  {
+   "word": "rotate",
+   "level": "C1",
+   "gloss": "گردیدن؛ چرخاندن",
+   "examples": [
+    "The Earth rotates around the sun.",
+    "Rotate the handle by 180° to open the door."
+   ]
+  },
+  {
+   "word": "rotation",
+   "level": "C1",
+   "gloss": "چرخش؛ تغییر محصول کاشت شده در خاک (برای تقویت خاک)",
+   "examples": [
+    "The earth completes 366 rotations about its axis in every leap year."
+   ]
+  },
+  {
+   "word": "ruling",
+   "level": "C1",
+   "gloss": "حکم؛ حاکم",
+   "examples": [
+    "Many believe the ruling to be unfair.",
+    "The court has made a final ruling on the case that the companies acted illegally."
+   ]
+  },
+  {
+   "word": "safeguard",
+   "level": "C1",
+   "gloss": "محافظت؛ محافظت کردن",
+   "examples": [
+    "The contract will safeguard about 1000 jobs."
+   ]
+  },
+  {
+   "word": "sake",
+   "level": "C1",
+   "gloss": "ساکی (نوشیدنی الکلی ژاپنی)؛ خاطر",
+   "examples": [
+    "Sake is often served hot."
+   ]
+  },
+  {
+   "word": "sanction",
+   "level": "C1",
+   "gloss": "تحریم؛ اجازه دادن",
+   "examples": [
+    "The ultimate sanction will be the closure of the restaurant.",
+    "We now have an effective sanction against the killing of whales."
+   ]
+  },
+  {
+   "word": "scam",
+   "level": "C1",
+   "gloss": "کلاهبرداری",
+   "examples": []
+  },
+  {
+   "word": "scattered",
+   "level": "C1",
+   "gloss": "متفرق",
+   "examples": [
+    "The scattered crowd ran when the rain started."
+   ]
+  },
+  {
+   "word": "sceptical",
+   "level": "C1",
+   "gloss": "مردد",
+   "examples": []
+  },
+  {
+   "word": "scrap",
+   "level": "C1",
+   "gloss": "تکه؛ آهن‌قراضه",
+   "examples": []
+  },
+  {
+   "word": "screw",
+   "level": "C1",
+   "gloss": "پیچ کردن؛ پیچاندن؛ پیچ؛ پروانه (کشتی و قایق)",
+   "examples": [
+    "The cabinet is screwed to the wall.",
+    "Screw the lid on the jar."
+   ]
+  },
+  {
+   "word": "scrutiny",
+   "level": "C1",
+   "gloss": "تحقیق",
+   "examples": [
+    "Foreign policy has come under close scrutiny recently."
+   ]
+  },
+  {
+   "word": "secular",
+   "level": "C1",
+   "gloss": "غیرمذهبی؛ دنیوی",
+   "examples": [
+    "Originally, the university was related to a church, but that connection is gone and it's now totally secular."
+   ]
+  },
+  {
+   "word": "segment",
+   "level": "C1",
+   "gloss": "بخش؛ قاچ؛ قطعه دایره (هندسه)",
+   "examples": [
+    "I divided the sheet of paper into three segments."
+   ]
+  },
+  {
+   "word": "senator",
+   "level": "C1",
+   "gloss": "سناتور",
+   "examples": []
+  },
+  {
+   "word": "sentiment",
+   "level": "C1",
+   "gloss": "دیدگاه؛ احساس",
+   "examples": [
+    "Tess told everyone at the table her sentiments about eating meat."
+   ]
+  },
+  {
+   "word": "sequel",
+   "level": "C1",
+   "gloss": "دنباله",
+   "examples": []
+  },
+  {
+   "word": "set-up",
+   "level": "C1",
+   "gloss": "دسیسه؛ سیستم",
+   "examples": [
+    "I've only been here a couple of weeks and I don't really know the set-up.",
+    "What’s the set-up in your family—who does the cooking?"
+   ]
+  },
+  {
+   "word": "sexuality",
+   "level": "C1",
+   "gloss": "میل جنسی",
+   "examples": []
+  },
+  {
+   "word": "shareholder",
+   "level": "C1",
+   "gloss": "سهام‌دار",
+   "examples": []
+  },
+  {
+   "word": "shatter",
+   "level": "C1",
+   "gloss": "خرد کردن؛ خرد شدن",
+   "examples": [
+    "The explosion shattered the windows.",
+    "The glass hit the floor and shattered."
+   ]
+  },
+  {
+   "word": "shipping",
+   "level": "C1",
+   "gloss": "کشتیرانی؛ ارسال؛ ناوگان",
+   "examples": [
+    "She arranged for the shipping of her furniture to England.",
+    "Your books are all packed and ready for shipping."
+   ]
+  },
+  {
+   "word": "sin",
+   "level": "C1",
+   "gloss": "گناه؛ گناه کردن",
+   "examples": [
+    "Stealing is a sin.",
+    "Forgive me, Lord, for I have sinned."
+   ]
+  },
+  {
+   "word": "situated",
+   "level": "C1",
+   "gloss": "واقع شده",
+   "examples": [
+    "The school is situated near the park."
+   ]
+  },
+  {
+   "word": "snap",
+   "level": "C1",
+   "gloss": "دکمه فشاری؛ صدای شکستن؛ شکستن؛ بشکن زدن؛ گاز گرفتن؛ با پرخاش گفتن",
+   "examples": [
+    "The snap of the bracelet broke.",
+    "He snapped his stick in anger."
+   ]
+  },
+  {
+   "word": "soar",
+   "level": "C1",
+   "gloss": "اوج گرفتن",
+   "examples": [
+    "The senator's hopes for victory soared after his television appearance.",
+    "We watched the soaring eagle skim over the mountain peak."
+   ]
+  },
+  {
+   "word": "solicitor",
+   "level": "C1",
+   "gloss": "وکیل",
+   "examples": []
+  },
+  {
+   "word": "solidarity",
+   "level": "C1",
+   "gloss": "اتحاد",
+   "examples": [
+    "Several professors joined the march to show solidarity with their students."
+   ]
+  },
+  {
+   "word": "sovereignty",
+   "level": "C1",
+   "gloss": "سلطه؛ استقلال؛ کشور مستقل",
+   "examples": []
+  },
+  {
+   "word": "span",
+   "level": "C1",
+   "gloss": "طول کشیدن؛ وجب کردن؛ در امتداد چیزی کشیده شدن (پل و...)؛ دهانه (معماری)؛ طول؛ وجب (واحد اندازه‌گیری)",
+   "examples": [
+    "His professional career spanned 16 years.",
+    "An old bridge spans the river just outside the town."
+   ]
+  },
+  {
+   "word": "spark",
+   "level": "C1",
+   "gloss": "جرقه؛ برانگیختن؛ جرقه زدن",
+   "examples": [
+    "Sparks were flying out of the fire.",
+    "You can start a fire by rubbing two dry pieces of wood together until you produce a spark."
+   ]
+  },
+  {
+   "word": "specialised",
+   "level": "C1",
+   "gloss": "تخصصی",
+   "examples": [
+    "Her job is very specialised."
+   ]
+  },
+  {
+   "word": "specimen",
+   "level": "C1",
+   "gloss": "نمونه (آزمایش)",
+   "examples": [
+    "The doctor took a specimen of blood for testing."
+   ]
+  },
+  {
+   "word": "spectacle",
+   "level": "C1",
+   "gloss": "منظره تماشایی",
+   "examples": [
+    "The parade was a magnificent spectacle."
+   ]
+  },
+  {
+   "word": "spotlight",
+   "level": "C1",
+   "gloss": "نورافکن",
+   "examples": [
+    "The room was lit by spotlights."
+   ]
+  },
+  {
+   "word": "spouse",
+   "level": "C1",
+   "gloss": "همسر",
+   "examples": [
+    "\"May I bring my spouse to the office party?\" Dorinda asked.",
+    "The woman and her spouse relieved each other throughout the night at their child's bedside."
+   ]
+  },
+  {
+   "word": "squad",
+   "level": "C1",
+   "gloss": "یگان؛ تیم",
+   "examples": []
+  },
+  {
+   "word": "stabilise",
+   "level": "C1",
+   "gloss": "تثبیت کردن",
+   "examples": [
+    "He suffered a second heart attack two days ago but his condition has now stabilised.",
+    "In China, the policy of one child per family was introduced to stabilise the country's population at 1.6 billion."
+   ]
+  },
+  {
+   "word": "stake",
+   "level": "C1",
+   "gloss": "سهم؛ شرط؛ تیر چوبی",
+   "examples": [
+    "We marked our property by placing stakes into the ground."
+   ]
+  },
+  {
+   "word": "stark",
+   "level": "C1",
+   "gloss": "کامل؛ عریان؛ کاملاً",
+   "examples": [
+    "The children watched in stark terror.",
+    "I think white would be too stark for the bedroom."
+   ]
+  },
+  {
+   "word": "start-up",
+   "level": "C1",
+   "gloss": "شرکت نوپا",
+   "examples": []
+  },
+  {
+   "word": "stimulus",
+   "level": "C1",
+   "gloss": "محرک",
+   "examples": []
+  },
+  {
+   "word": "streaming",
+   "level": "C1",
+   "gloss": "گروه‌بندی دانش‌آموزان بر اساس توانایی",
+   "examples": []
+  },
+  {
+   "word": "strive",
+   "level": "C1",
+   "gloss": "سعی کردن",
+   "examples": [
+    "We must strive to narrow the gap between rich and poor.",
+    "We strive to ensure that all children are treated equally."
+   ]
+  },
+  {
+   "word": "structural",
+   "level": "C1",
+   "gloss": "ساختاری",
+   "examples": []
+  },
+  {
+   "word": "stumble",
+   "level": "C1",
+   "gloss": "سکندری خوردن؛ تپق زدن؛ خطا کردن؛ تلوتلو خوردن",
+   "examples": [
+    "The child stumbled and fell.",
+    "When the poet stumbled over a line in the middle of a poem, someone in the audience corrected him."
+   ]
+  },
+  {
+   "word": "stun",
+   "level": "C1",
+   "gloss": "بیهوش کردن (با ضربه)؛ هاج‌وواج کردن",
+   "examples": [
+    "The animals are stunned before slaughter.",
+    "The fall stunned me for a moment."
+   ]
+  },
+  {
+   "word": "submission",
+   "level": "C1",
+   "gloss": "اطاعت؛ ارائه؛ تسلیم؛ پیشنهاد",
+   "examples": []
+  },
+  {
+   "word": "subscribe",
+   "level": "C1",
+   "gloss": "آبونه شدن؛ تأیید کردن",
+   "examples": [
+    "Subscribe to the magazine for twelve months and receive a free T-shirt.",
+    "I subscribe wholeheartedly to this theory."
+   ]
+  },
+  {
+   "word": "subscriber",
+   "level": "C1",
+   "gloss": "مشترک (مجله و ...)",
+   "examples": []
+  },
+  {
+   "word": "subscription",
+   "level": "C1",
+   "gloss": "اشتراک؛ حق اشتراک (پول)",
+   "examples": [
+    "I have a subscription to \"Vogue\" magazine."
+   ]
+  },
+  {
+   "word": "subtle",
+   "level": "C1",
+   "gloss": "نامحسوس",
+   "examples": []
+  },
+  {
+   "word": "suburban",
+   "level": "C1",
+   "gloss": "حومه‌شهری؛ عادی و کسل‌کننده",
+   "examples": [
+    "They live in suburban Washington.",
+    "His clothes are conservative and suburban."
+   ]
+  },
+  {
+   "word": "succession",
+   "level": "C1",
+   "gloss": "سلسله؛ وراثت",
+   "examples": []
+  },
+  {
+   "word": "successive",
+   "level": "C1",
+   "gloss": "متوالی",
+   "examples": []
+  },
+  {
+   "word": "suck",
+   "level": "C1",
+   "gloss": "مکیدن",
+   "examples": [
+    "She was sucking a lollipop.",
+    "The baby sucked milk from its bottle."
+   ]
+  },
+  {
+   "word": "suite",
+   "level": "C1",
+   "gloss": "قطعه موسیقی؛ اتاق مجلل (در هتل)؛ مجموعه نرم‌افزار",
+   "examples": [
+    "We stayed in the honeymoon suite."
+   ]
+  },
+  {
+   "word": "supplement",
+   "level": "C1",
+   "gloss": "افزایش دادن؛ ضمیمه",
+   "examples": [
+    "How can I supplement my income?"
+   ]
+  },
+  {
+   "word": "suppress",
+   "level": "C1",
+   "gloss": "سرکوب کردن؛ سرپوش گذاشتن (خبر و...)؛ محدود کردن",
+   "examples": [
+    "She was unable to suppress her anger.",
+    "The uprising was ruthlessly suppressed."
+   ]
+  },
+  {
+   "word": "surgical",
+   "level": "C1",
+   "gloss": "جراحی",
+   "examples": []
+  },
+  {
+   "word": "surpass",
+   "level": "C1",
+   "gloss": "بهتر بودن",
+   "examples": [
+    "It is undeniable that a cold lemonade in July cannot be surpassed .",
+    "Most farmers believe that rural life far surpasses urban living."
+   ]
+  },
+  {
+   "word": "surplus",
+   "level": "C1",
+   "gloss": "مازاد",
+   "examples": [
+    "Surpluses of wheat, cotton, and soybeans are shipped abroad.",
+    "The bank keeps a large surplus of money in reserve."
+   ]
+  },
+  {
+   "word": "surrender",
+   "level": "C1",
+   "gloss": "تسلیم شدن؛ تسلیم کردن؛ تسلیم",
+   "examples": [
+    "After six hours on the roof, the man surrendered to the police.",
+    "The thieves eventually surrendered themselves to the police."
+   ]
+  },
+  {
+   "word": "surveillance",
+   "level": "C1",
+   "gloss": "مراقبت",
+   "examples": [
+    "The police are keeping the suspects under constant surveillance."
+   ]
+  },
+  {
+   "word": "suspension",
+   "level": "C1",
+   "gloss": "تعلیق؛ سوسپانسیون (شیمی)؛ سیستم تعلیق (خودرو)",
+   "examples": []
+  },
+  {
+   "word": "sustain",
+   "level": "C1",
+   "gloss": "متحمل شدن؛ نگه داشتن؛ زنده نگه داشتن؛ امیدوار نگه داشتن؛ تحمل کردن (وزن)؛ پشتیبانی کردن",
+   "examples": [
+    "The company sustained losses of millions of dollars.",
+    "He was incapable of sustaining close relationships with women."
+   ]
+  },
+  {
+   "word": "sustainability",
+   "level": "C1",
+   "gloss": "پایداری",
+   "examples": [
+    "The strength and sustainability of the economic recovery is still in doubt."
+   ]
+  },
+  {
+   "word": "symbolic",
+   "level": "C1",
+   "gloss": "نمادین",
+   "examples": [
+    "He shook his fist in a symbolic gesture of defiance.",
+    "The dove is symbolic of peace."
+   ]
+  },
+  {
+   "word": "syndrome",
+   "level": "C1",
+   "gloss": "نشانگان",
+   "examples": [
+    "This syndrome mostly affects women in their forties."
+   ]
+  },
+  {
+   "word": "systematic",
+   "level": "C1",
+   "gloss": "سازمان یافته",
+   "examples": [
+    "The police began a systematic search for the missing boy."
+   ]
+  },
+  {
+   "word": "tactical",
+   "level": "C1",
+   "gloss": "محاسبه‌شده",
+   "examples": []
+  },
+  {
+   "word": "taxpayer",
+   "level": "C1",
+   "gloss": "مالیات‌دهنده",
+   "examples": []
+  },
+  {
+   "word": "tempt",
+   "level": "C1",
+   "gloss": "وسوسه کردن",
+   "examples": [
+    "A banana split can tempt me to break my diet.",
+    "The sight of beautiful Louise tempted the bachelor to change his mind about marriage."
+   ]
+  },
+  {
+   "word": "tenant",
+   "level": "C1",
+   "gloss": "مستأجر",
+   "examples": [
+    "Do you know my tenant Lisa?"
+   ]
+  },
+  {
+   "word": "tenure",
+   "level": "C1",
+   "gloss": "جایگاه هیئت علمی",
+   "examples": [
+    "It's still extremely difficult to get tenure."
+   ]
+  },
+  {
+   "word": "terminate",
+   "level": "C1",
+   "gloss": "پایان دادن؛ خاتمه یافتن؛ به ایستگاه آخر رسیدن (اتوبوس یا قطار)",
+   "examples": [
+    "The agreement was terminated immediately.",
+    "We had no other opinion but to terminate the contract."
+   ]
+  },
+  {
+   "word": "terrain",
+   "level": "C1",
+   "gloss": "زمین (ناهموار)",
+   "examples": [
+    "The car handles particularly well on rough terrain."
+   ]
+  },
+  {
+   "word": "testify",
+   "level": "C1",
+   "gloss": "شهادت دادن (در دادگاه)",
+   "examples": [
+    "She refused to testify against her husband."
+   ]
+  },
+  {
+   "word": "testimony",
+   "level": "C1",
+   "gloss": "تصدیق",
+   "examples": [
+    "Her claim was supported by the testimony of several witnesses."
+   ]
+  },
+  {
+   "word": "theoretical",
+   "level": "C1",
+   "gloss": "نظری",
+   "examples": []
+  },
+  {
+   "word": "thereafter",
+   "level": "C1",
+   "gloss": "پس از آن",
+   "examples": [
+    "She married at 17 and gave birth to her first child shortly thereafter."
+   ]
+  },
+  {
+   "word": "thread",
+   "level": "C1",
+   "gloss": "نخ کردن (سوزن)؛ نخ؛ ریسه (رایانه)",
+   "examples": [
+    "I need a needle and thread."
+   ]
+  },
+  {
+   "word": "threshold",
+   "level": "C1",
+   "gloss": "آستانه (درب)",
+   "examples": [
+    "She stood hesitating on the threshold."
+   ]
+  },
+  {
+   "word": "timber",
+   "level": "C1",
+   "gloss": "الوار؛ چوب",
+   "examples": []
+  },
+  {
+   "word": "timely",
+   "level": "C1",
+   "gloss": "بهنگام",
+   "examples": []
+  },
+  {
+   "word": "tolerance",
+   "level": "C1",
+   "gloss": "تحمل",
+   "examples": []
+  },
+  {
+   "word": "toss",
+   "level": "C1",
+   "gloss": "پرتاب کردن",
+   "examples": [
+    "Toss it over here!"
+   ]
+  },
+  {
+   "word": "trademark",
+   "level": "C1",
+   "gloss": "نشان تجاری",
+   "examples": [
+    "\"Kleenex\" is a well known trademark."
+   ]
+  },
+  {
+   "word": "trafficking",
+   "level": "C1",
+   "gloss": "قاچاق",
+   "examples": []
+  },
+  {
+   "word": "trailer",
+   "level": "C1",
+   "gloss": "پیش‌نمایش؛ واگن چرخ‌دار؛ خانه سیار؛ تریلی",
+   "examples": [
+    "He featured in the trailer for the movie.",
+    "You can download the trailer here."
+   ]
+  },
+  {
+   "word": "transcript",
+   "level": "C1",
+   "gloss": "نسخه نوشتاری",
+   "examples": []
+  },
+  {
+   "word": "transit",
+   "level": "C1",
+   "gloss": "حمل‌ونقل؛ عبور",
+   "examples": []
+  },
+  {
+   "word": "transmission",
+   "level": "C1",
+   "gloss": "انتقال؛ پخش (رادیویی یا تلویزیونی)",
+   "examples": []
+  },
+  {
+   "word": "transparency",
+   "level": "C1",
+   "gloss": "شفافیت؛ صداقت؛ اسلاید",
+   "examples": []
+  },
+  {
+   "word": "trauma",
+   "level": "C1",
+   "gloss": "آسیب (جسمی)؛ شوک",
+   "examples": [
+    "The patient suffered severe brain trauma."
+   ]
+  },
+  {
+   "word": "treaty",
+   "level": "C1",
+   "gloss": "عهدنامه",
+   "examples": [
+    "The two countries signed a peace treaty."
+   ]
+  },
+  {
+   "word": "tribal",
+   "level": "C1",
+   "gloss": "قبیله‌ای",
+   "examples": []
+  },
+  {
+   "word": "tribunal",
+   "level": "C1",
+   "gloss": "دادگاه محکمه؛ جایگاه قاضی؛ دیوان دادرسی",
+   "examples": []
+  },
+  {
+   "word": "tribute",
+   "level": "C1",
+   "gloss": "بزرگداشت؛ خراج",
+   "examples": [
+    "The concert was a tribute to the musician on his 80th birthday."
+   ]
+  },
+  {
+   "word": "trio",
+   "level": "C1",
+   "gloss": "اجرای سه نفره",
+   "examples": []
+  },
+  {
+   "word": "trustee",
+   "level": "C1",
+   "gloss": "عضو هیئت امنا",
+   "examples": []
+  },
+  {
+   "word": "turnout",
+   "level": "C1",
+   "gloss": "حضور؛ کالسکه اسب‌دار؛ لباس‌ها؛ بخش عریض (جاده)؛ تقاطع",
+   "examples": [
+    "This year's festival attracted more turnout.",
+    "In turnouts a pair of horse are typically hooked to a vehicle."
+   ]
+  },
+  {
+   "word": "turnover",
+   "level": "C1",
+   "gloss": "درآمد؛ نرخ تعدیل و جایگزینی (کارمندان)",
+   "examples": [
+    "The large number of temporary contracts resulted in a high turnover of staff."
+   ]
+  },
+  {
+   "word": "underlying",
+   "level": "C1",
+   "gloss": "اساسی؛ پایینی",
+   "examples": []
+  },
+  {
+   "word": "undermine",
+   "level": "C1",
+   "gloss": "(پایه‌ی چیزی را) سست کردن؛ از زیر کندن؛ تضعیف کردن",
+   "examples": [
+    "This crisis has undermined his position."
+   ]
+  },
+  {
+   "word": "unify",
+   "level": "C1",
+   "gloss": "متحد کردن",
+   "examples": [
+    "After the Civil War our country became unified more strongly.",
+    "It takes a great deal of training to unify all these recruits into an efficient fighting machine."
+   ]
+  },
+  {
+   "word": "unprecedented",
+   "level": "C1",
+   "gloss": "بی‌مانند",
+   "examples": []
+  },
+  {
+   "word": "unveil",
+   "level": "C1",
+   "gloss": "پرده‌برداری کردن؛ آشکار ساختن؛ به بازار معرفی کردن",
+   "examples": [
+    "The memorial to those who had died in the war was unveiled by the Queen.",
+    "The company recently unveiled a test version of its new search engine."
+   ]
+  },
+  {
+   "word": "uphold",
+   "level": "C1",
+   "gloss": "تایید کردن",
+   "examples": []
+  },
+  {
+   "word": "utility",
+   "level": "C1",
+   "gloss": "تسهیلات (آب، برق، گاز و ...)؛ نرم‌افزار سودمند",
+   "examples": []
+  },
+  {
+   "word": "utilise",
+   "level": "C1",
+   "gloss": "استفاده کردن",
+   "examples": [
+    "Does your mother utilise leftovers in her cooking?",
+    "No one seems willing to utilise this vacant house."
+   ]
+  },
+  {
+   "word": "vacuum",
+   "level": "C1",
+   "gloss": "جاروبرقی زدن؛ جاروبرقی؛ خلأ",
+   "examples": [
+    "Would you Vacuum the cake crumbs?"
+   ]
+  },
+  {
+   "word": "vegan",
+   "level": "C1",
+   "gloss": "وگان",
+   "examples": [
+    "He’s a strict vegan."
+   ]
+  },
+  {
+   "word": "vendor",
+   "level": "C1",
+   "gloss": "فروشنده",
+   "examples": [
+    "First, he must be sure that the vendor of the property is really entitled to sell it."
+   ]
+  },
+  {
+   "word": "venture",
+   "level": "C1",
+   "gloss": "ریسک؛ به جایی (خطرناک) رفتن",
+   "examples": [
+    "John Jacob Astor made his fortune by a lucky venture in animal furs.",
+    "Ulysses was a man who would not reject any venture, no matter how dangerous."
+   ]
+  },
+  {
+   "word": "vessel",
+   "level": "C1",
+   "gloss": "رگ؛ ناو؛ سفینه؛ آوند (گیاه‌شناسی)",
+   "examples": [
+    "The doctor said a vessel in the right lung had burst.",
+    "It was one of the largest vessels afloat."
+   ]
+  },
+  {
+   "word": "veteran",
+   "level": "C1",
+   "gloss": "کهنه‌سرباز؛ فرد کارکشته",
+   "examples": []
+  },
+  {
+   "word": "viable",
+   "level": "C1",
+   "gloss": "شدنی",
+   "examples": []
+  },
+  {
+   "word": "vibrant",
+   "level": "C1",
+   "gloss": "پررنگ؛ سرزنده",
+   "examples": [
+    "The room was decorated in vibrant reds and yellows.",
+    "His vibrant personality made him well liked by everyone."
+   ]
+  },
+  {
+   "word": "vice",
+   "level": "C1",
+   "gloss": "مفاسد اخلاقی؛ عادت بد",
+   "examples": [
+    "Smoking is my only vice."
+   ]
+  },
+  {
+   "word": "vicious",
+   "level": "C1",
+   "gloss": "بدجنس؛ بی‌رحمانه",
+   "examples": [
+    "Liza was unpopular because she was vicious to people she had just met.",
+    "The vicious editor published false stories about people he disliked."
+   ]
+  },
+  {
+   "word": "villager",
+   "level": "C1",
+   "gloss": "روستایی",
+   "examples": []
+  },
+  {
+   "word": "violate",
+   "level": "C1",
+   "gloss": "نقض کردن؛ هتک حرمت کردن",
+   "examples": []
+  },
+  {
+   "word": "violation",
+   "level": "C1",
+   "gloss": "نقض",
+   "examples": []
+  },
+  {
+   "word": "viral",
+   "level": "C1",
+   "gloss": "ویروسی",
+   "examples": []
+  },
+  {
+   "word": "virtue",
+   "level": "C1",
+   "gloss": "ویژگی مثبت؛ پرهیزگاری",
+   "examples": [
+    "He has many virtues."
+   ]
+  },
+  {
+   "word": "vocal",
+   "level": "C1",
+   "gloss": "آواز؛ صوتی؛ آوازی",
+   "examples": [
+    "In this recording Armstrong himself is on vocals."
+   ]
+  },
+  {
+   "word": "vow",
+   "level": "C1",
+   "gloss": "قول؛ قسم خوردن",
+   "examples": [
+    "Nuns take a vow of chastity.",
+    "‘I'll be back,’ she vowed."
+   ]
+  },
+  {
+   "word": "vulnerability",
+   "level": "C1",
+   "gloss": "آسیب‌پذیری",
+   "examples": []
+  },
+  {
+   "word": "vulnerable",
+   "level": "C1",
+   "gloss": "آسیب‌پذیر",
+   "examples": [
+    "A vulnerable target for thieves is a solitary traveller.",
+    "Achilles was vulnerable only in his heel."
+   ]
+  },
+  {
+   "word": "ward",
+   "level": "C1",
+   "gloss": "محجور؛ بخش (بیمارستان)؛ منطقه",
+   "examples": [
+    "She's in a ward on the fourth floor.",
+    "Each ward introduces three or four Councillors."
+   ]
+  },
+  {
+   "word": "warehouse",
+   "level": "C1",
+   "gloss": "انبار",
+   "examples": [
+    "They work in restaurants and food preparation, in warehouses and manufacturing."
+   ]
+  },
+  {
+   "word": "warfare",
+   "level": "C1",
+   "gloss": "جنگ",
+   "examples": []
+  },
+  {
+   "word": "warrant",
+   "level": "C1",
+   "gloss": "حکم",
+   "examples": [
+    "They had a warrant to search the house.",
+    "They issued a warrant for her arrest."
+   ]
+  },
+  {
+   "word": "weave",
+   "level": "C1",
+   "gloss": "بافتن؛ مارپیچ رفتن (وسیله نقلیه)؛ ساختن؛ بافت",
+   "examples": [
+    "Most spiders weave webs that are almost invisible.",
+    "She weaves a beautiful silk carpet."
+   ]
+  },
+  {
+   "word": "weed",
+   "level": "C1",
+   "gloss": "ماری‌جوآنا؛ علف هرز؛ وجین کردن",
+   "examples": [
+    "I wish I could give up the weed!",
+    "The yard was overgrown with weeds."
+   ]
+  },
+  {
+   "word": "whip",
+   "level": "C1",
+   "gloss": "شلاق؛ هم زدن؛ شلاق زدن",
+   "examples": [
+    "He cracked his whip and the horse leapt forward.",
+    "Whip the egg whites up until stiff."
+   ]
+  },
+  {
+   "word": "wholly",
+   "level": "C1",
+   "gloss": "کاملاً",
+   "examples": []
+  },
+  {
+   "word": "wildfire",
+   "level": "C1",
+   "gloss": "حریق بزرگ خودبه‌خودی",
+   "examples": []
+  },
+  {
+   "word": "withdrawal",
+   "level": "C1",
+   "gloss": "برداشت؛ کناره‌گیری؛ ترک اعتیاد (به ماده مخدر)؛ لغو",
+   "examples": [
+    "You can make withdrawals of up to $250 a day.",
+    "Withdrawal is a classic symptom of depression."
+   ]
+  },
+  {
+   "word": "single ticket",
+   "level": "A2",
+   "gloss": "بلیت یک‌طرفه",
+   "examples": []
+  },
+  {
+   "word": "return ticket",
+   "level": "A2",
+   "gloss": "بلیط رفت و برگشت",
+   "examples": []
+  },
+  {
+   "word": "tram",
+   "level": "A2",
+   "gloss": "تراموا",
+   "examples": [
+    "I took the tram to Eighth Avenue."
+   ]
+  },
+  {
+   "word": "petrol station",
+   "level": "A2",
+   "gloss": "پمپ بنزین",
+   "examples": [
+    "Where's the nearest petrol station?"
+   ]
+  },
+  {
+   "word": "car park",
+   "level": "A2",
+   "gloss": "پارکینگ",
+   "examples": []
+  },
+  {
+   "word": "identity card",
+   "level": "B1",
+   "gloss": "کارت شناسایی",
+   "examples": []
+  },
+  {
+   "word": "birth certificate",
+   "level": "B1",
+   "gloss": "گواهی تولد",
+   "examples": [
+    "I've lost my birth certificate."
+   ]
+  },
+  {
+   "word": "application form",
+   "level": "B1",
+   "gloss": "فرم پذیرش",
+   "examples": []
+  },
+  {
+   "word": "town hall",
+   "level": "B1",
+   "gloss": "ساختمان شهرداری",
+   "examples": [
+    "He said people had the right to know how much restructuring at the town hall cost."
+   ]
+  },
+  {
+   "word": "health insurance",
+   "level": "B1",
+   "gloss": "بیمه سلامت",
+   "examples": []
+  },
+  {
+   "word": "cycle lane",
+   "level": "B1",
+   "gloss": "مسیر دوچرخه",
+   "examples": []
+  },
+  {
+   "word": "seat belt",
+   "level": "B1",
+   "gloss": "کمربند ایمنی (اتومبیل، هواپیما و ...)",
+   "examples": []
+  },
+  {
+   "word": "speed limit",
+   "level": "B1",
+   "gloss": "سرعت مجاز",
+   "examples": []
+  },
+  {
+   "word": "roundabout",
+   "level": "B1",
+   "gloss": "میدان",
+   "examples": []
+  },
+  {
+   "word": "motorway",
+   "level": "B1",
+   "gloss": "بزرگراه",
+   "examples": [
+    "All the major motorways are jammed today."
+   ]
+  },
+  {
+   "word": "zebra crossing",
+   "level": "B1",
+   "gloss": "خط‌کشی عابر پیاده",
+   "examples": []
+  },
+  {
+   "word": "curriculum vitae",
+   "level": "B1",
+   "gloss": "رزومه",
+   "examples": [
+    "He gave me his curriculum vitae."
+   ]
+  },
+  {
+   "word": "cover letter",
+   "level": "B1",
+   "gloss": "نامه پوششی",
+   "examples": [
+    "Please submit a cover letter with your resume."
+   ]
+  },
+  {
+   "word": "job advert",
+   "level": "B1",
+   "gloss": "",
+   "examples": [],
+   "error": "HTTP 404"
+  },
+  {
+   "word": "current account",
+   "level": "B1",
+   "gloss": "حساب جاری",
+   "examples": []
+  },
+  {
+   "word": "savings account",
+   "level": "B1",
+   "gloss": "حساب پس‌انداز",
+   "examples": []
+  },
+  {
+   "word": "postcode",
+   "level": "B1",
+   "gloss": "کد پستی",
+   "examples": []
+  },
+  {
+   "word": "takeaway",
+   "level": "B1",
+   "gloss": "رستوران بیرون‌بر",
+   "examples": [
+    "He phoned for a takeaway."
+   ]
+  },
+  {
+   "word": "starter",
+   "level": "B1",
+   "gloss": "پیش‌غذا؛ آغازگر (مسابقه)؛ پیشتاز (مسابقه)؛ استارت (به‌ویژه موتور خودرو)",
+   "examples": [
+    "This dish can be served as a starter or a main course."
+   ]
+  },
+  {
+   "word": "residence permit",
+   "level": "B2",
+   "gloss": "اجازه اقامت",
+   "examples": []
+  },
+  {
+   "word": "municipal office",
+   "level": "B2",
+   "gloss": "",
+   "examples": [],
+   "error": "HTTP 404"
+  },
+  {
+   "word": "civil servant",
+   "level": "B2",
+   "gloss": "کارمند دولت",
+   "examples": [
+    "My father is a civil servant."
+   ]
+  },
+  {
+   "word": "social security",
+   "level": "B2",
+   "gloss": "بیمه تامین اجتماعی",
+   "examples": [
+    "In a few years I will be on social security."
+   ]
+  },
+  {
+   "word": "proof of address",
+   "level": "B2",
+   "gloss": "",
+   "examples": [],
+   "error": "HTTP 404"
+  },
+  {
+   "word": "utility bill",
+   "level": "B2",
+   "gloss": "",
+   "examples": [],
+   "error": "HTTP 404"
+  },
+  {
+   "word": "holiday pay",
+   "level": "B2",
+   "gloss": "",
+   "examples": [],
+   "error": "HTTP 404"
+  },
+  {
+   "word": "sick leave",
+   "level": "B2",
+   "gloss": "مرخصی استعلاجی",
+   "examples": [
+    "He was on sick leave following a heart attack."
+   ]
+  },
+  {
+   "word": "invoice",
+   "level": "B2",
+   "gloss": "فاکتور",
+   "examples": [
+    "I've lost the invoice."
+   ]
+  },
+  {
+   "word": "radiator",
+   "level": "B2",
+   "gloss": "رادیاتور؛ تابشگر (فیزیک)",
+   "examples": []
+  },
+  {
+   "word": "water bill",
+   "level": "B2",
+   "gloss": "قبض آب",
+   "examples": []
+  },
+  {
+   "word": "doorbell",
+   "level": "B2",
+   "gloss": "زنگ در",
+   "examples": [
+    "Five minutes later the postman rang the doorbell."
+   ]
+  },
+  {
+   "word": "allergy",
+   "level": "B2",
+   "gloss": "حساسیت",
+   "examples": [
+    "She has an allergy to cats."
+   ]
+  },
+  {
+   "word": "expiry date",
+   "level": "B2",
+   "gloss": "تاریخ انقضا",
+   "examples": [
+    "Check the expiry date of your credit cards."
+   ]
+  },
+  {
+   "word": "packaging",
+   "level": "B2",
+   "gloss": "بسته‌بندی",
+   "examples": [
+    "Attractive packaging can help to sell products."
+   ]
+  },
+  {
+   "word": "humidity",
+   "level": "B2",
+   "gloss": "رطوبت",
+   "examples": []
+  },
+  {
+   "word": "tenancy agreement",
+   "level": "C1",
+   "gloss": "",
+   "examples": [],
+   "error": "HTTP 404"
+  },
+  {
+   "word": "tax return",
+   "level": "C1",
+   "gloss": "اظهارنامه مالیاتی",
+   "examples": []
+  },
+  {
+   "word": "probation",
+   "level": "C1",
+   "gloss": "تعلیق مراقبتی",
+   "examples": [
+    "He was given two years' probation.",
+    "The prisoner was put on probation."
+   ]
+  },
+  {
+   "word": "notice period",
+   "level": "C1",
+   "gloss": "",
+   "examples": [],
+   "error": "HTTP 404"
+  },
+  {
+   "word": "trade union",
+   "level": "C1",
+   "gloss": "اتحادیه صنفی",
+   "examples": []
+  },
+  {
+   "word": "redundancy",
+   "level": "C1",
+   "gloss": "حشو؛ تعدیل نیرو",
+   "examples": []
+  },
+  {
+   "word": "workload",
+   "level": "C1",
+   "gloss": "میزان کار",
+   "examples": []
+  },
+  {
+   "word": "direct debit",
+   "level": "C1",
+   "gloss": "(اجازه) برداشت مستقیم (از حساب کسی در تاریخ معین)",
+   "examples": [
+    "I pay my electricity bill by direct debit.",
+    "We pay all our bills by direct debit."
+   ]
+  },
+  {
+   "word": "value added tax",
+   "level": "C1",
+   "gloss": "مالیات بر ارزش افزوده",
+   "examples": []
+  },
+  {
+   "word": "payslip",
+   "level": "C1",
+   "gloss": "",
+   "examples": [],
+   "error": "HTTP 404"
+  },
+  {
+   "word": "general practitioner",
+   "level": "C1",
+   "gloss": "پزشک خانواده",
+   "examples": [
+    "Go and see your general practitioner as soon as possible.",
+    "Her general practitioner referred her to a specialist."
+   ]
+  },
+  {
+   "word": "heatwave",
+   "level": "C1",
+   "gloss": "موج گرما",
+   "examples": [
+    "I can't stand the heatwave."
+   ]
+  },
+  {
+   "word": "small talk",
+   "level": "C1",
+   "gloss": "گفت‌وگوی خودمانی (مؤدبانه)",
+   "examples": [
+    "There's no need for small talk. Get to the point."
+   ]
+  }
+ ]
+}

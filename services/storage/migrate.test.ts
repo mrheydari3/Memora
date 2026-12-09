@@ -316,7 +316,7 @@ test('rollback restores every v3 key exactly and removes the root', async () => 
   assert.equal(storage.map.get(V4_BACKUP_KEY), originalBackup);
 });
 
-test('the full 6,080-card install keeps every value inside Android storage limits', async () => {
+test('the full 5,746-card install keeps every value inside Android storage limits', async () => {
   const snapshot: StorageV3Snapshot = {
     ...fixture(),
     decks: sampleDecks,
@@ -332,8 +332,8 @@ test('the full 6,080-card install keeps every value inside Android storage limit
   const rootBytes = (storage.map.get(V4_ROOT_KEY) ?? '').length;
   assert.ok(rootBytes < 1_000_000, `root is ${rootBytes} bytes; it must stay small`);
   const manifest = JSON.parse(storage.map.get(V4_BACKUP_KEY) ?? '{}');
-  assert.equal(manifest.cards.count, 6080);
-  assert.equal(manifest.cards.chunks, 61);
+  assert.equal(manifest.cards.count, 5746);
+  assert.equal(manifest.cards.chunks, 58);
   for (let index = 0; index < manifest.cards.chunks; index += 1) {
     const bytes = (storage.map.get(`${V4_BACKUP_CARDS_PREFIX}${index}`) ?? '').length;
     assert.ok(bytes < 2_000_000, `chunk ${index} is ${bytes} bytes`);

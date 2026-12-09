@@ -3,7 +3,7 @@
  *
  * The card shows two examples per entry and highlights the headword in each one
  * in the colour of the role it plays *there*. That promise is only worth
- * something if it holds for all 6,080 entries rather than for the handful a
+ * something if it holds for all 5,746 entries rather than for the handful a
  * screen test happens to open, so this file checks the whole pack:
  *
  *   - every entry carries exactly two distinct English sentences, written for
@@ -50,9 +50,9 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
 const LEVEL_CODES = ['a1', 'a2', 'b1', 'b2', 'c1'] as const;
 
-test('the pack is still 6,080 cards under stable ids', () => {
+test('the pack is still 5,746 cards under stable ids', () => {
   assert.equal(ALL.length, ENGLISH_CARD_COUNT);
-  assert.equal(ALL.length, 6080);
+  assert.equal(ALL.length, 5746);
   const seen = new Set<string>();
   for (const { level, entry } of ALL) {
     assert.ok(!seen.has(entry.id), `${entry.id} appears twice`);
@@ -94,7 +94,7 @@ test('the frozen id space has no gaps and no duplicates', () => {
   }
   assert.deepEqual(
     [...byLabel.entries()].map(([label, numbers]) => [label, numbers.length]),
-    [['a1', 586], ['a2', 884], ['b1', 1452], ['b2', 1903], ['c1', 1255]],
+    [['a1', 929], ['a2', 884], ['b1', 856], ['b2', 1536], ['c1', 1541]],
     'the per-label totals are the frozen ones'
   );
 });

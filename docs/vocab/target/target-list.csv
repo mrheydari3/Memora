@@ -526,7 +526,7 @@ en-a1-0524,November,A1,oxford-3000,Oxford 3000,,kept,en-a1-0170,A1
 en-a1-0525,now,A1,oxford-3000,Oxford 3000,,kept,en-a1-0582,A1
 en-a1-0526,nurse,A1,oxford-3000,Oxford 3000,,moved,en-a2-0256,A2
 en-a1-0527,object,A1,oxford-3000,Oxford 3000,,moved,en-b1-0247,B1
-en-a1-0528,oclock,A1,oxford-3000,Oxford 3000,,added,,
+en-a1-0528,o'clock,A1,oxford-3000,Oxford 3000,,kept,en-a1-0147,A1
 en-a1-0529,October,A1,oxford-3000,Oxford 3000,,kept,en-a1-0169,A1
 en-a1-0530,of,A1,oxford-3000,Oxford 3000,,moved,en-c1-0249,C1
 en-a1-0531,off,A1,oxford-3000,Oxford 3000,,moved,en-a2-0100,A2
@@ -1251,435 +1251,434 @@ en-a2-0357,injury,A2,oxford-3000,Oxford 3000,,moved,en-b2-0517,B2
 en-a2-0358,insect,A2,oxford-3000,Oxford 3000,,kept,en-a2-0681,A2
 en-a2-0359,inside,A2,oxford-3000,Oxford 3000,,moved,en-a1-0101,A1
 en-a2-0360,instead,A2,oxford-3000,Oxford 3000,,kept,en-a2-0101,A2
-en-a2-0361,insteaf,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0362,instruction,A2,oxford-3000,Oxford 3000,,kept,en-a2-0558,A2
-en-a2-0363,instructor,A2,oxford-3000,Oxford 3000,,moved,en-b1-0109,B1
-en-a2-0364,instrument,A2,oxford-3000,Oxford 3000,,kept,en-a2-0588,A2
-en-a2-0365,intelligent,A2,oxford-3000,Oxford 3000,,moved,en-b1-0393,B1
-en-a2-0366,international,A2,oxford-3000,Oxford 3000,,kept,en-a2-0407,A2
-en-a2-0367,introduction,A2,oxford-3000,Oxford 3000,,moved,en-b2-0199,B2
-en-a2-0368,invent,A2,oxford-3000,Oxford 3000,,moved,en-b1-0803,B1
-en-a2-0369,invention,A2,oxford-3000,Oxford 3000,,moved,en-b1-0802,B1
-en-a2-0370,invitation,A2,oxford-3000,Oxford 3000,,kept,en-a2-0216,A2
-en-a2-0371,invite,A2,oxford-3000,Oxford 3000,,moved,en-a1-0456,A1
-en-a2-0372,involve,A2,oxford-3000,Oxford 3000,,moved,en-b1-1179,B1
-en-a2-0373,item,A2,oxford-3000,Oxford 3000,,moved,en-b1-0090,B1
-en-a2-0374,itself,A2,oxford-3000,Oxford 3000,,kept,en-a2-0143,A2
-en-a2-0375,jam,A2,oxford-3000,Oxford 3000,,kept,en-a2-0482,A2
-en-a2-0376,jazz,A2,oxford-3000,Oxford 3000,,kept,en-a2-0581,A2
-en-a2-0377,jewellery,A2,oxford-3000,Oxford 3000,,kept,en-a2-0777,A2
-en-a2-0378,joke,A2,oxford-3000,Oxford 3000,,moved,en-b1-0992,B1
-en-a2-0379,journalist,A2,oxford-3000,Oxford 3000,,moved,en-b1-0135,B1
-en-a2-0380,jump,A2,oxford-3000,Oxford 3000,,kept,en-a2-0864,A2
-en-a2-0381,kid,A2,oxford-3000,Oxford 3000,,kept,en-a2-0531,A2
-en-a2-0382,kill,A2,oxford-3000,Oxford 3000,,kept,en-a2-0866,A2
-en-a2-0383,king,A2,oxford-3000,Oxford 3000,,kept,en-a2-0163,A2
-en-a2-0384,knee,A2,oxford-3000,Oxford 3000,,moved,en-b1-0050,B1
-en-a2-0385,knife,A2,oxford-3000,Oxford 3000,,moved,en-a1-0186,A1
-en-a2-0386,knock,A2,oxford-3000,Oxford 3000,,moved,en-b1-0810,B1
-en-a2-0387,knowledge,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0388,lab,A2,oxford-3000,Oxford 3000,,moved,en-b1-0792,B1
-en-a2-0389,lady,A2,oxford-3000,Oxford 3000,,moved,en-b1-1203,B1
-en-a2-0390,lake,A2,oxford-3000,Oxford 3000,,kept,en-a2-0345,A2
-en-a2-0391,lamp,A2,oxford-3000,Oxford 3000,,kept,en-a2-0652,A2
-en-a2-0392,laptop,A2,oxford-3000,Oxford 3000,,kept,en-a2-0755,A2
-en-a2-0393,laughter,A2,oxford-3000,Oxford 3000,,moved,en-b2-0572,B2
-en-a2-0394,law,A2,oxford-3000,Oxford 3000,,moved,en-b1-0156,B1
-en-a2-0395,lawyer,A2,oxford-3000,Oxford 3000,,moved,en-b1-0144,B1
-en-a2-0396,lazy,A2,oxford-3000,Oxford 3000,,kept,en-a2-0051,A2
-en-a2-0397,lead,A2,oxford-3000,Oxford 3000,,moved,en-b1-0998,B1
-en-a2-0398,leader,A2,oxford-3000,Oxford 3000,,moved,en-b1-1381,B1
-en-a2-0399,learning,A2,oxford-3000,Oxford 3000,,moved,en-b2-0806,B2
-en-a2-0400,least,A2,oxford-3000,Oxford 3000,,moved,en-b1-0057,B1
-en-a2-0401,lecture,A2,oxford-3000,Oxford 3000,,moved,en-b1-0262,B1
-en-a2-0402,lemon,A2,oxford-3000,Oxford 3000,,kept,en-a2-0505,A2
-en-a2-0403,lend,A2,oxford-3000,Oxford 3000,,kept,en-a2-0860,A2
-en-a2-0404,less,A2,oxford-3000,Oxford 3000,,kept,en-a2-0153,A2
-en-a2-0405,level,A2,oxford-3000,Oxford 3000,,kept,en-a2-0183,A2
-en-a2-0406,lifestyle,A2,oxford-3000,Oxford 3000,,moved,en-b2-1364,B2
-en-a2-0407,lift,A2,oxford-3000,Oxford 3000,,kept,en-a2-0423,A2
-en-a2-0408,likely,A2,oxford-3000,Oxford 3000,,moved,en-b1-0476,B1
-en-a2-0409,link,A2,oxford-3000,Oxford 3000,,moved,en-b1-1119,B1
-en-a2-0410,listener,A2,oxford-3000,Oxford 3000,,moved,en-c1-1214,C1
-en-a2-0411,lock,A2,oxford-3000,Oxford 3000,,moved,en-b1-0993,B1
-en-a2-0412,lorry,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0413,lost,A2,oxford-3000,Oxford 3000,,kept,en-a2-0014,A2
-en-a2-0414,loud,A2,oxford-3000,Oxford 3000,,kept,en-a2-0017,A2
-en-a2-0415,loudly,A2,oxford-3000,Oxford 3000,,moved,en-b1-0459,B1
-en-a2-0416,lovely,A2,oxford-3000,Oxford 3000,,moved,en-b2-0410,B2
-en-a2-0417,low,A2,oxford-3000,Oxford 3000,,kept,en-a2-0293,A2
-en-a2-0418,luck,A2,oxford-3000,Oxford 3000,,kept,en-a2-0185,A2
-en-a2-0419,lucky,A2,oxford-3000,Oxford 3000,,kept,en-a2-0034,A2
-en-a2-0420,mail,A2,oxford-3000,Oxford 3000,,kept,en-a2-0569,A2
-en-a2-0421,major,A2,oxford-3000,Oxford 3000,,moved,en-b2-1304,B2
-en-a2-0422,male,A2,oxford-3000,Oxford 3000,,moved,en-b1-0018,B1
-en-a2-0423,manage,A2,oxford-3000,Oxford 3000,,moved,en-b1-1172,B1
-en-a2-0424,manager,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0425,manner,A2,oxford-3000,Oxford 3000,,moved,en-b2-0619,B2
-en-a2-0426,mark,A2,oxford-3000,Oxford 3000,,kept,en-a2-0745,A2
-en-a2-0427,marry,A2,oxford-3000,Oxford 3000,,moved,en-b1-1189,B1
-en-a2-0428,material,A2,oxford-3000,Oxford 3000,,moved,en-b1-0187,B1
-en-a2-0429,mathematics,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0430,maths,A2,oxford-3000,Oxford 3000,,kept,en-a2-0769,A2
-en-a2-0431,matter,A2,oxford-3000,Oxford 3000,,kept,en-a2-0442,A2
-en-a2-0432,media,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0433,medical,A2,oxford-3000,Oxford 3000,,moved,en-b2-0528,B2
-en-a2-0434,medicine,A2,oxford-3000,Oxford 3000,,kept,en-a2-0377,A2
-en-a2-0435,memory,A2,oxford-3000,Oxford 3000,,kept,en-a2-0541,A2
-en-a2-0436,mention,A2,oxford-3000,Oxford 3000,,moved,en-b1-1133,B1
-en-a2-0437,metal,A2,oxford-3000,Oxford 3000,,moved,en-b1-0590,B1
-en-a2-0438,method,A2,oxford-3000,Oxford 3000,,moved,en-b1-1110,B1
-en-a2-0439,middle,A2,oxford-3000,Oxford 3000,,moved,en-a1-0100,A1
-en-a2-0440,might,A2,oxford-3000,Oxford 3000,,moved,en-a1-0559,A1
-en-a2-0441,mind,A2,oxford-3000,Oxford 3000,,kept,en-a2-0869,A2
-en-a2-0442,mine,A2,oxford-3000,Oxford 3000,,kept,en-a2-0149,A2
-en-a2-0443,mirror,A2,oxford-3000,Oxford 3000,,kept,en-a2-0656,A2
-en-a2-0444,missing,A2,oxford-3000,Oxford 3000,,kept,en-a2-0002,A2
-en-a2-0445,mobile,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0446,monkey,A2,oxford-3000,Oxford 3000,,kept,en-a2-0683,A2
-en-a2-0447,moon,A2,oxford-3000,Oxford 3000,,kept,en-a2-0341,A2
-en-a2-0448,mostly,A2,oxford-3000,Oxford 3000,,moved,en-b1-0413,B1
-en-a2-0449,motorcycle,A2,oxford-3000,Oxford 3000,,kept,en-a2-0427,A2
-en-a2-0450,movement,A2,oxford-3000,Oxford 3000,,moved,en-b2-1008,B2
-en-a2-0451,musical,A2,oxford-3000,Oxford 3000,,kept,en-a2-0591,A2
-en-a2-0452,musician,A2,oxford-3000,Oxford 3000,,moved,en-b1-0137,B1
-en-a2-0453,myself,A2,oxford-3000,Oxford 3000,,kept,en-a2-0142,A2
-en-a2-0454,narrow,A2,oxford-3000,Oxford 3000,,moved,en-b1-0319,B1
-en-a2-0455,national,A2,oxford-3000,Oxford 3000,,kept,en-a2-0386,A2
-en-a2-0456,nature,A2,oxford-3000,Oxford 3000,,kept,en-a2-0337,A2
-en-a2-0457,nearly,A2,oxford-3000,Oxford 3000,,kept,en-a2-0097,A2
-en-a2-0458,necessary,A2,oxford-3000,Oxford 3000,,moved,en-b1-0901,B1
-en-a2-0459,neck,A2,oxford-3000,Oxford 3000,,kept,en-a2-0362,A2
-en-a2-0460,neither,A2,oxford-3000,Oxford 3000,,moved,en-b2-1691,B2
-en-a2-0461,nervous,A2,oxford-3000,Oxford 3000,,moved,en-b1-0405,B1
-en-a2-0462,network,A2,oxford-3000,Oxford 3000,,moved,en-b2-0229,B2
-en-a2-0463,noise,A2,oxford-3000,Oxford 3000,,moved,en-a1-0508,A1
-en-a2-0464,noisy,A2,oxford-3000,Oxford 3000,,kept,en-a2-0046,A2
-en-a2-0465,none,A2,oxford-3000,Oxford 3000,,moved,en-b1-0060,B1
-en-a2-0466,normal,A2,oxford-3000,Oxford 3000,,kept,en-a2-0084,A2
-en-a2-0467,normally,A2,oxford-3000,Oxford 3000,,moved,en-b1-0415,B1
-en-a2-0468,notice,A2,oxford-3000,Oxford 3000,,kept,en-a2-0180,A2
-en-a2-0469,novel,A2,oxford-3000,Oxford 3000,,moved,en-b1-1293,B1
-en-a2-0470,nowhere,A2,oxford-3000,Oxford 3000,,moved,en-b1-0473,B1
-en-a2-0471,nut,A2,oxford-3000,Oxford 3000,,moved,en-b2-0889,B2
-en-a2-0472,ocean,A2,oxford-3000,Oxford 3000,,kept,en-a2-0336,A2
-en-a2-0473,offer,A2,oxford-3000,Oxford 3000,,kept,en-a2-0445,A2
-en-a2-0474,officer,A2,oxford-3000,Oxford 3000,,moved,en-b1-0119,B1
-en-a2-0475,oil,A2,oxford-3000,Oxford 3000,,kept,en-a2-0500,A2
-en-a2-0476,onto,A2,oxford-3000,Oxford 3000,,moved,en-b1-0519,B1
-en-a2-0477,opportunity,A2,oxford-3000,Oxford 3000,,moved,en-b1-1102,B1
-en-a2-0478,option,A2,oxford-3000,Oxford 3000,,moved,en-b1-1091,B1
-en-a2-0479,ordinary,A2,oxford-3000,Oxford 3000,,moved,en-b1-1037,B1
-en-a2-0480,organisation,A2,oxford-3000,Oxford 3000,,moved,en-b1-0829,B1
-en-a2-0481,organise,A2,oxford-3000,Oxford 3000,,moved,en-b1-0828,B1
-en-a2-0482,original,A2,oxford-3000,Oxford 3000,,moved,en-b1-1021,B1
-en-a2-0483,ourselves,A2,oxford-3000,Oxford 3000,,kept,en-a2-0138,A2
-en-a2-0484,oven,A2,oxford-3000,Oxford 3000,,moved,en-b1-0953,B1
-en-a2-0485,owner,A2,oxford-3000,Oxford 3000,,moved,en-b1-1180,B1
-en-a2-0486,pack,A2,oxford-3000,Oxford 3000,,kept,en-a2-0863,A2
-en-a2-0487,pain,A2,oxford-3000,Oxford 3000,,kept,en-a2-0368,A2
-en-a2-0488,painter,A2,oxford-3000,Oxford 3000,,kept,en-a2-0243,A2
-en-a2-0489,palace,A2,oxford-3000,Oxford 3000,,moved,en-b1-0941,B1
-en-a2-0490,pants,A2,oxford-3000,Oxford 3000,,moved,en-a1-0265,A1
-en-a2-0491,parking,A2,oxford-3000,Oxford 3000,,moved,en-b1-0274,B1
-en-a2-0492,particular,A2,oxford-3000,Oxford 3000,,moved,en-b2-1740,B2
-en-a2-0493,pass,A2,oxford-3000,Oxford 3000,,kept,en-a2-0748,A2
-en-a2-0494,passenger,A2,oxford-3000,Oxford 3000,,kept,en-a2-0417,A2
-en-a2-0495,patient,A2,oxford-3000,Oxford 3000,,moved,en-b1-0355,B1
-en-a2-0496,pattern,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0497,peace,A2,oxford-3000,Oxford 3000,,moved,en-b1-1378,B1
-en-a2-0498,penny,A2,oxford-3000,Oxford 3000,,moved,en-b1-0068,B1
-en-a2-0499,per,A2,oxford-3000,Oxford 3000,,kept,en-a2-0287,A2
-en-a2-0500,perform,A2,oxford-3000,Oxford 3000,,moved,en-b1-0818,B1
-en-a2-0501,perhaps,A2,oxford-3000,Oxford 3000,,kept,en-a2-0102,A2
-en-a2-0502,permission,A2,oxford-3000,Oxford 3000,,moved,en-b1-0675,B1
-en-a2-0503,personality,A2,oxford-3000,Oxford 3000,,moved,en-b2-0618,B2
-en-a2-0504,pet,A2,oxford-3000,Oxford 3000,,moved,en-a1-0520,A1
-en-a2-0505,petrol,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0506,physical,A2,oxford-3000,Oxford 3000,,moved,en-b2-0219,B2
-en-a2-0507,physics,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0508,pick,A2,oxford-3000,Oxford 3000,,moved,en-b1-0611,B1
-en-a2-0509,pilot,A2,oxford-3000,Oxford 3000,,kept,en-a2-0242,A2
-en-a2-0510,planet,A2,oxford-3000,Oxford 3000,,moved,en-b1-0580,B1
-en-a2-0511,plastic,A2,oxford-3000,Oxford 3000,,kept,en-a2-0800,A2
-en-a2-0512,plate,A2,oxford-3000,Oxford 3000,,moved,en-a1-0185,A1
-en-a2-0513,platform,A2,oxford-3000,Oxford 3000,,kept,en-a2-0397,A2
-en-a2-0514,pleased,A2,oxford-3000,Oxford 3000,,kept,en-a2-0061,A2
-en-a2-0515,pocket,A2,oxford-3000,Oxford 3000,,kept,en-a2-0798,A2
-en-a2-0516,polite,A2,oxford-3000,Oxford 3000,,kept,en-a2-0092,A2
-en-a2-0517,pollution,A2,oxford-3000,Oxford 3000,,moved,en-b1-0581,B1
-en-a2-0518,pop,A2,oxford-3000,Oxford 3000,,kept,en-a2-0593,A2
-en-a2-0519,population,A2,oxford-3000,Oxford 3000,,moved,en-b1-0577,B1
-en-a2-0520,position,A2,oxford-3000,Oxford 3000,,moved,en-b1-0521,B1
-en-a2-0521,possession,A2,oxford-3000,Oxford 3000,,moved,en-b2-1452,B2
-en-a2-0522,possibility,A2,oxford-3000,Oxford 3000,,moved,en-b1-0691,B1
-en-a2-0523,poster,A2,oxford-3000,Oxford 3000,,kept,en-a2-0606,A2
-en-a2-0524,power,A2,oxford-3000,Oxford 3000,,moved,en-b1-0783,B1
-en-a2-0525,predict,A2,oxford-3000,Oxford 3000,,moved,en-b1-1165,B1
-en-a2-0526,president,A2,oxford-3000,Oxford 3000,,kept,en-a2-0257,A2
-en-a2-0527,prevent,A2,oxford-3000,Oxford 3000,,moved,en-b1-1009,B1
-en-a2-0528,print,A2,oxford-3000,Oxford 3000,,kept,en-a2-0566,A2
-en-a2-0529,printer,A2,oxford-3000,Oxford 3000,,kept,en-a2-0567,A2
-en-a2-0530,prison,A2,oxford-3000,Oxford 3000,,moved,en-b1-1352,B1
-en-a2-0531,prize,A2,oxford-3000,Oxford 3000,,kept,en-a2-0176,A2
-en-a2-0532,process,A2,oxford-3000,Oxford 3000,,moved,en-b2-0026,B2
-en-a2-0533,produce,A2,oxford-3000,Oxford 3000,,moved,en-b1-0821,B1
-en-a2-0534,professional,A2,oxford-3000,Oxford 3000,,moved,en-b1-0122,B1
-en-a2-0535,professor,A2,oxford-3000,Oxford 3000,,moved,en-b1-0268,B1
-en-a2-0536,profile,A2,oxford-3000,Oxford 3000,,moved,en-b1-1234,B1
-en-a2-0537,program,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0538,progress,A2,oxford-3000,Oxford 3000,,moved,en-b1-0628,B1
-en-a2-0539,promise,A2,oxford-3000,Oxford 3000,,moved,en-b1-1122,B1
-en-a2-0540,pronounce,A2,oxford-3000,Oxford 3000,,moved,en-b1-0245,B1
-en-a2-0541,protect,A2,oxford-3000,Oxford 3000,,moved,en-b1-1173,B1
-en-a2-0542,provide,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0543,pub,A2,oxford-3000,Oxford 3000,,moved,en-c1-1113,C1
-en-a2-0544,public,A2,oxford-3000,Oxford 3000,,moved,en-b2-1015,B2
-en-a2-0545,publish,A2,oxford-3000,Oxford 3000,,moved,en-b1-1295,B1
-en-a2-0546,pull,A2,oxford-3000,Oxford 3000,,kept,en-a2-0843,A2
-en-a2-0547,purpose,A2,oxford-3000,Oxford 3000,,moved,en-b1-1085,B1
-en-a2-0548,push,A2,oxford-3000,Oxford 3000,,kept,en-a2-0844,A2
-en-a2-0549,quality,A2,oxford-3000,Oxford 3000,,moved,en-b1-1227,B1
-en-a2-0550,quantity,A2,oxford-3000,Oxford 3000,,moved,en-b1-1431,B1
-en-a2-0551,queen,A2,oxford-3000,Oxford 3000,,kept,en-a2-0164,A2
-en-a2-0552,quietly,A2,oxford-3000,Oxford 3000,,moved,en-b1-0480,B1
-en-a2-0553,race,A2,oxford-3000,Oxford 3000,,kept,en-a2-0717,A2
-en-a2-0554,railway,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0555,raise,A2,oxford-3000,Oxford 3000,,moved,en-b1-0816,B1
-en-a2-0556,rate,A2,oxford-3000,Oxford 3000,,moved,en-b2-0116,B2
-en-a2-0557,rather,A2,oxford-3000,Oxford 3000,,moved,en-b1-0458,B1
-en-a2-0558,reach,A2,oxford-3000,Oxford 3000,,moved,en-b1-1001,B1
-en-a2-0559,react,A2,oxford-3000,Oxford 3000,,moved,en-b2-0728,B2
-en-a2-0560,realise,A2,oxford-3000,Oxford 3000,,moved,en-b1-0614,B1
-en-a2-0561,receive,A2,oxford-3000,Oxford 3000,,kept,en-a2-0222,A2
-en-a2-0562,recent,A2,oxford-3000,Oxford 3000,,moved,en-b1-0218,B1
-en-a2-0563,recently,A2,oxford-3000,Oxford 3000,,moved,en-b1-0224,B1
-en-a2-0564,reception,A2,oxford-3000,Oxford 3000,,moved,en-b2-1593,B2
-en-a2-0565,recipe,A2,oxford-3000,Oxford 3000,,moved,en-b1-1236,B1
-en-a2-0566,recognise,A2,oxford-3000,Oxford 3000,,moved,en-b1-0623,B1
-en-a2-0567,recommend,A2,oxford-3000,Oxford 3000,,moved,en-b1-0627,B1
-en-a2-0568,record,A2,oxford-3000,Oxford 3000,,kept,en-a2-0592,A2
-en-a2-0569,recording,A2,oxford-3000,Oxford 3000,,moved,en-b1-1448,B1
-en-a2-0570,recycle,A2,oxford-3000,Oxford 3000,,moved,en-b1-0585,B1
-en-a2-0571,reduce,A2,oxford-3000,Oxford 3000,,moved,en-b1-1156,B1
-en-a2-0572,refer,A2,oxford-3000,Oxford 3000,,moved,en-b2-0484,B2
-en-a2-0573,refuse,A2,oxford-3000,Oxford 3000,,moved,en-b1-0621,B1
-en-a2-0574,region,A2,oxford-3000,Oxford 3000,,moved,en-b1-0961,B1
-en-a2-0575,regular,A2,oxford-3000,Oxford 3000,,kept,en-a2-0029,A2
-en-a2-0576,relationship,A2,oxford-3000,Oxford 3000,,moved,en-b1-1216,B1
-en-a2-0577,remove,A2,oxford-3000,Oxford 3000,,moved,en-b1-1184,B1
-en-a2-0578,repair,A2,oxford-3000,Oxford 3000,,kept,en-a2-0853,A2
-en-a2-0579,replace,A2,oxford-3000,Oxford 3000,,moved,en-b1-0826,B1
-en-a2-0580,reply,A2,oxford-3000,Oxford 3000,,moved,en-b1-1120,B1
-en-a2-0581,reporter,A2,oxford-3000,Oxford 3000,,moved,en-b1-0098,B1
-en-a2-0582,request,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0583,research,A2,oxford-3000,Oxford 3000,,moved,en-b1-0798,B1
-en-a2-0584,researcher,A2,oxford-3000,Oxford 3000,,moved,en-b2-1473,B2
-en-a2-0585,respond,A2,oxford-3000,Oxford 3000,,moved,en-b2-0968,B2
-en-a2-0586,response,A2,oxford-3000,Oxford 3000,,moved,en-b2-0986,B2
-en-a2-0587,rest,A2,oxford-3000,Oxford 3000,,kept,en-a2-0174,A2
-en-a2-0588,review,A2,oxford-3000,Oxford 3000,,moved,en-b1-1321,B1
-en-a2-0589,ring,A2,oxford-3000,Oxford 3000,,kept,en-a2-0781,A2
-en-a2-0590,rise,A2,oxford-3000,Oxford 3000,,moved,en-b1-0841,B1
-en-a2-0591,rock,A2,oxford-3000,Oxford 3000,,kept,en-a2-0579,A2
-en-a2-0592,role,A2,oxford-3000,Oxford 3000,,moved,en-b1-1090,B1
-en-a2-0593,roof,A2,oxford-3000,Oxford 3000,,kept,en-a2-0644,A2
-en-a2-0594,round,A2,oxford-3000,Oxford 3000,,kept,en-a2-0292,A2
-en-a2-0595,route,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0596,rubbish,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0597,rude,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0598,runner,A2,oxford-3000,Oxford 3000,,kept,en-a2-0706,A2
-en-a2-0599,running,A2,oxford-3000,Oxford 3000,,kept,en-a2-0716,A2
-en-a2-0600,sadly,A2,oxford-3000,Oxford 3000,,moved,en-b2-1110,B2
-en-a2-0601,safe,A2,oxford-3000,Oxford 3000,,moved,en-a1-0487,A1
-en-a2-0602,sail,A2,oxford-3000,Oxford 3000,,moved,en-b1-0288,B1
-en-a2-0603,sailing,A2,oxford-3000,Oxford 3000,,kept,en-a2-0624,A2
-en-a2-0604,salary,A2,oxford-3000,Oxford 3000,,moved,en-b1-0077,B1
-en-a2-0605,sale,A2,oxford-3000,Oxford 3000,,moved,en-b2-1423,B2
-en-a2-0606,sauce,A2,oxford-3000,Oxford 3000,,kept,en-a2-0479,A2
-en-a2-0607,save,A2,oxford-3000,Oxford 3000,,kept,en-a2-0440,A2
-en-a2-0608,scared,A2,oxford-3000,Oxford 3000,,moved,en-b1-0381,B1
-en-a2-0609,scary,A2,oxford-3000,Oxford 3000,,moved,en-b1-1063,B1
-en-a2-0610,scene,A2,oxford-3000,Oxford 3000,,moved,en-b1-1319,B1
-en-a2-0611,schedule,A2,oxford-3000,Oxford 3000,,kept,en-a2-0760,A2
-en-a2-0612,score,A2,oxford-3000,Oxford 3000,,moved,en-b1-0270,B1
-en-a2-0613,screen,A2,oxford-3000,Oxford 3000,,kept,en-a2-0575,A2
-en-a2-0614,search,A2,oxford-3000,Oxford 3000,,moved,en-b1-0797,B1
-en-a2-0615,season,A2,oxford-3000,Oxford 3000,,moved,en-b1-0212,B1
-en-a2-0616,seat,A2,oxford-3000,Oxford 3000,,kept,en-a2-0401,A2
-en-a2-0617,secondly,A2,oxford-3000,Oxford 3000,,moved,en-b2-0067,B2
-en-a2-0618,secret,A2,oxford-3000,Oxford 3000,,moved,en-b1-0701,B1
-en-a2-0619,secretary,A2,oxford-3000,Oxford 3000,,moved,en-c1-0751,C1
-en-a2-0620,seem,A2,oxford-3000,Oxford 3000,,moved,en-b1-1164,B1
-en-a2-0621,sense,A2,oxford-3000,Oxford 3000,,moved,en-b1-1089,B1
-en-a2-0622,separate,A2,oxford-3000,Oxford 3000,,moved,en-b1-0903,B1
-en-a2-0623,series,A2,oxford-3000,Oxford 3000,,moved,en-b1-1340,B1
-en-a2-0624,serious,A2,oxford-3000,Oxford 3000,,moved,en-b2-0387,B2
-en-a2-0625,serve,A2,oxford-3000,Oxford 3000,,kept,en-a2-0461,A2
-en-a2-0626,service,A2,oxford-3000,Oxford 3000,,moved,en-b1-0141,B1
-en-a2-0627,several,A2,oxford-3000,Oxford 3000,,kept,en-a2-0150,A2
-en-a2-0628,shake,A2,oxford-3000,Oxford 3000,,moved,en-b1-0809,B1
-en-a2-0629,shall,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0630,shape,A2,oxford-3000,Oxford 3000,,moved,en-b1-1429,B1
-en-a2-0631,sheet,A2,oxford-3000,Oxford 3000,,kept,en-a2-0758,A2
-en-a2-0632,ship,A2,oxford-3000,Oxford 3000,,kept,en-a2-0408,A2
-en-a2-0633,shoulder,A2,oxford-3000,Oxford 3000,,moved,en-b1-0051,B1
-en-a2-0634,shout,A2,oxford-3000,Oxford 3000,,kept,en-a2-0448,A2
-en-a2-0635,shut,A2,oxford-3000,Oxford 3000,,kept,en-a2-0850,A2
-en-a2-0636,side,A2,oxford-3000,Oxford 3000,,kept,en-a2-0310,A2
-en-a2-0637,sign,A2,oxford-3000,Oxford 3000,,moved,en-b1-1014,B1
-en-a2-0638,silver,A2,oxford-3000,Oxford 3000,,kept,en-a2-0784,A2
-en-a2-0639,simple,A2,oxford-3000,Oxford 3000,,kept,en-a2-0009,A2
-en-a2-0640,since,A2,oxford-3000,Oxford 3000,,kept,en-a2-0281,A2
-en-a2-0641,singing,A2,oxford-3000,Oxford 3000,,kept,en-a2-0576,A2
-en-a2-0642,single,A2,oxford-3000,Oxford 3000,,kept,en-a2-0544,A2
-en-a2-0643,sir,A2,oxford-3000,Oxford 3000,,moved,en-b1-1204,B1
-en-a2-0644,site,A2,oxford-3000,Oxford 3000,,moved,en-b1-0936,B1
-en-a2-0645,size,A2,oxford-3000,Oxford 3000,,kept,en-a2-0795,A2
-en-a2-0646,ski,A2,oxford-3000,Oxford 3000,,moved,en-b1-0507,B1
-en-a2-0647,skiing,A2,oxford-3000,Oxford 3000,,kept,en-a2-0725,A2
-en-a2-0648,skin,A2,oxford-3000,Oxford 3000,,moved,en-b1-0038,B1
-en-a2-0649,sky,A2,oxford-3000,Oxford 3000,,kept,en-a2-0340,A2
-en-a2-0650,slowly,A2,oxford-3000,Oxford 3000,,kept,en-a2-0117,A2
-en-a2-0651,smartphone,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0652,smell,A2,oxford-3000,Oxford 3000,,moved,en-b1-0613,B1
-en-a2-0653,smile,A2,oxford-3000,Oxford 3000,,moved,en-b1-0655,B1
-en-a2-0654,smoke,A2,oxford-3000,Oxford 3000,,moved,en-b1-0592,B1
-en-a2-0655,smoking,A2,oxford-3000,Oxford 3000,,moved,en-a1-0513,A1
-en-a2-0656,soap,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0657,soccer,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0658,social,A2,oxford-3000,Oxford 3000,,moved,en-b1-0349,B1
-en-a2-0659,society,A2,oxford-3000,Oxford 3000,,moved,en-b1-1380,B1
-en-a2-0660,sock,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0661,soft,A2,oxford-3000,Oxford 3000,,kept,en-a2-0008,A2
-en-a2-0662,soldier,A2,oxford-3000,Oxford 3000,,moved,en-b1-0093,B1
-en-a2-0663,solution,A2,oxford-3000,Oxford 3000,,moved,en-b1-0683,B1
-en-a2-0664,solve,A2,oxford-3000,Oxford 3000,,moved,en-b1-0615,B1
-en-a2-0665,somewhere,A2,oxford-3000,Oxford 3000,,kept,en-a2-0073,A2
-en-a2-0666,sort,A2,oxford-3000,Oxford 3000,,kept,en-a2-0188,A2
-en-a2-0667,source,A2,oxford-3000,Oxford 3000,,moved,en-b2-1665,B2
-en-a2-0668,speaker,A2,oxford-3000,Oxford 3000,,kept,en-a2-0552,A2
-en-a2-0669,specific,A2,oxford-3000,Oxford 3000,,moved,en-b2-1302,B2
-en-a2-0670,speech,A2,oxford-3000,Oxford 3000,,moved,en-b1-1142,B1
-en-a2-0671,speed,A2,oxford-3000,Oxford 3000,,moved,en-b1-0305,B1
-en-a2-0672,spider,A2,oxford-3000,Oxford 3000,,moved,en-b1-0007,B1
-en-a2-0673,spoon,A2,oxford-3000,Oxford 3000,,kept,en-a2-0466,A2
-en-a2-0674,square,A2,oxford-3000,Oxford 3000,,kept,en-a2-0302,A2
-en-a2-0675,stage,A2,oxford-3000,Oxford 3000,,kept,en-a2-0609,A2
-en-a2-0676,stair,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0677,stamp,A2,oxford-3000,Oxford 3000,,kept,en-a2-0213,A2
-en-a2-0678,state,A2,oxford-3000,Oxford 3000,,moved,en-b1-0934,B1
-en-a2-0679,steal,A2,oxford-3000,Oxford 3000,,kept,en-a2-0865,A2
-en-a2-0680,step,A2,oxford-3000,Oxford 3000,,moved,en-b1-0943,B1
-en-a2-0681,stomach,A2,oxford-3000,Oxford 3000,,kept,en-a2-0364,A2
-en-a2-0682,stone,A2,oxford-3000,Oxford 3000,,moved,en-b1-0547,B1
-en-a2-0683,store,A2,oxford-3000,Oxford 3000,,moved,en-a1-0289,A1
-en-a2-0684,storm,A2,oxford-3000,Oxford 3000,,kept,en-a2-0334,A2
-en-a2-0685,straight,A2,oxford-3000,Oxford 3000,,kept,en-a2-0322,A2
-en-a2-0686,strange,A2,oxford-3000,Oxford 3000,,kept,en-a2-0044,A2
-en-a2-0687,strategy,A2,oxford-3000,Oxford 3000,,moved,en-b2-0838,B2
-en-a2-0688,stress,A2,oxford-3000,Oxford 3000,,moved,en-b1-1401,B1
-en-a2-0689,structure,A2,oxford-3000,Oxford 3000,,moved,en-b2-0843,B2
-en-a2-0690,stupid,A2,oxford-3000,Oxford 3000,,moved,en-b1-0361,B1
-en-a2-0691,succeed,A2,oxford-3000,Oxford 3000,,moved,en-b1-1018,B1
-en-a2-0692,successful,A2,oxford-3000,Oxford 3000,,moved,en-b1-1020,B1
-en-a2-0693,such,A2,oxford-3000,Oxford 3000,,moved,en-b2-1693,B2
-en-a2-0694,suddenly,A2,oxford-3000,Oxford 3000,,moved,en-b1-0460,B1
-en-a2-0695,suggest,A2,oxford-3000,Oxford 3000,,moved,en-b1-0625,B1
-en-a2-0696,suggestion,A2,oxford-3000,Oxford 3000,,moved,en-b1-0626,B1
-en-a2-0697,suit,A2,oxford-3000,Oxford 3000,,moved,en-b2-1682,B2
-en-a2-0698,support,A2,oxford-3000,Oxford 3000,,moved,en-b1-0622,B1
-en-a2-0699,suppose,A2,oxford-3000,Oxford 3000,,moved,en-c1-0773,C1
-en-a2-0700,surprise,A2,oxford-3000,Oxford 3000,,moved,en-b1-0647,B1
-en-a2-0701,surprised,A2,oxford-3000,Oxford 3000,,kept,en-a2-0094,A2
-en-a2-0702,surprising,A2,oxford-3000,Oxford 3000,,moved,en-b1-0890,B1
-en-a2-0703,survey,A2,oxford-3000,Oxford 3000,,moved,en-b2-0234,B2
-en-a2-0704,sweet,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0705,symbol,A2,oxford-3000,Oxford 3000,,moved,en-b2-0826,B2
-en-a2-0706,system,A2,oxford-3000,Oxford 3000,,moved,en-b1-0773,B1
-en-a2-0707,tablet,A2,oxford-3000,Oxford 3000,,moved,en-b1-1390,B1
-en-a2-0708,target,A2,oxford-3000,Oxford 3000,,moved,en-b2-1833,B2
-en-a2-0709,task,A2,oxford-3000,Oxford 3000,,moved,en-b2-1512,B2
-en-a2-0710,taste,A2,oxford-3000,Oxford 3000,,moved,en-b1-1282,B1
-en-a2-0711,teaching,A2,oxford-3000,Oxford 3000,,moved,en-b1-0153,B1
-en-a2-0712,technology,A2,oxford-3000,Oxford 3000,,moved,en-b1-0769,B1
-en-a2-0713,teenage,A2,oxford-3000,Oxford 3000,,moved,en-b1-1193,B1
-en-a2-0714,temperature,A2,oxford-3000,Oxford 3000,,kept,en-a2-0296,A2
-en-a2-0715,term,A2,oxford-3000,Oxford 3000,,moved,en-b2-0766,B2
-en-a2-0716,themselves,A2,oxford-3000,Oxford 3000,,kept,en-a2-0137,A2
-en-a2-0717,thick,A2,oxford-3000,Oxford 3000,,moved,en-b1-1035,B1
-en-a2-0718,thief,A2,oxford-3000,Oxford 3000,,moved,en-b1-1348,B1
-en-a2-0719,thin,A2,oxford-3000,Oxford 3000,,kept,en-a2-0067,A2
-en-a2-0720,thinking,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0721,thought,A2,oxford-3000,Oxford 3000,,moved,en-b1-0610,B1
-en-a2-0722,throw,A2,oxford-3000,Oxford 3000,,kept,en-a2-0846,A2
-en-a2-0723,tidy,A2,oxford-3000,Oxford 3000,,kept,en-a2-0033,A2
-en-a2-0724,tie,A2,oxford-3000,Oxford 3000,,kept,en-a2-0801,A2
-en-a2-0725,tip,A2,oxford-3000,Oxford 3000,,moved,en-b1-1109,B1
-en-a2-0726,tool,A2,oxford-3000,Oxford 3000,,moved,en-b2-1504,B2
-en-a2-0727,top,A2,oxford-3000,Oxford 3000,,kept,en-a2-0319,A2
-en-a2-0728,touch,A2,oxford-3000,Oxford 3000,,moved,en-b1-0996,B1
-en-a2-0729,tour,A2,oxford-3000,Oxford 3000,,kept,en-a2-0421,A2
-en-a2-0730,tourism,A2,oxford-3000,Oxford 3000,,moved,en-b1-0157,B1
-en-a2-0731,towards,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0732,towel,A2,oxford-3000,Oxford 3000,,kept,en-a2-0787,A2
-en-a2-0733,tower,A2,oxford-3000,Oxford 3000,,moved,en-b1-0940,B1
-en-a2-0734,toy,A2,oxford-3000,Oxford 3000,,kept,en-a2-0621,A2
-en-a2-0735,track,A2,oxford-3000,Oxford 3000,,moved,en-b1-0530,B1
-en-a2-0736,tradition,A2,oxford-3000,Oxford 3000,,moved,en-b2-1349,B2
-en-a2-0737,traditional,A2,oxford-3000,Oxford 3000,,moved,en-b1-1068,B1
-en-a2-0738,trainer,A2,oxford-3000,Oxford 3000,,kept,en-a2-0695,A2
-en-a2-0739,training,A2,oxford-3000,Oxford 3000,,moved,en-b1-0253,B1
-en-a2-0740,transport,A2,oxford-3000,Oxford 3000,,moved,en-b2-1601,B2
-en-a2-0741,traveller,A2,oxford-3000,Oxford 3000,,moved,en-b1-0298,B1
-en-a2-0742,trouble,A2,oxford-3000,Oxford 3000,,moved,en-b1-0706,B1
-en-a2-0743,truck,A2,oxford-3000,Oxford 3000,,moved,en-b1-0283,B1
-en-a2-0744,twin,A2,oxford-3000,Oxford 3000,,moved,en-b1-1197,B1
-en-a2-0745,typical,A2,oxford-3000,Oxford 3000,,moved,en-b1-1064,B1
-en-a2-0746,underground,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0747,understanding,A2,oxford-3000,Oxford 3000,,moved,en-b2-0037,B2
-en-a2-0748,unfortunately,A2,oxford-3000,Oxford 3000,,kept,en-a2-0099,A2
-en-a2-0749,unhappy,A2,oxford-3000,Oxford 3000,,kept,en-a2-0052,A2
-en-a2-0750,uniform,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0751,unit,A2,oxford-3000,Oxford 3000,,moved,en-b1-0962,B1
-en-a2-0752,united,A2,oxford-3000,Oxford 3000,,moved,en-b2-0994,B2
-en-a2-0753,unusual,A2,oxford-3000,Oxford 3000,,kept,en-a2-0039,A2
-en-a2-0754,usual,A2,oxford-3000,Oxford 3000,,moved,en-b1-0848,B1
-en-a2-0755,valley,A2,oxford-3000,Oxford 3000,,moved,en-b1-0557,B1
-en-a2-0756,van,A2,oxford-3000,Oxford 3000,,moved,en-b1-0316,B1
-en-a2-0757,variety,A2,oxford-3000,Oxford 3000,,moved,en-b1-1092,B1
-en-a2-0758,vehicle,A2,oxford-3000,Oxford 3000,,moved,en-b1-0314,B1
-en-a2-0759,view,A2,oxford-3000,Oxford 3000,,kept,en-a2-0632,A2
-en-a2-0760,virus,A2,oxford-3000,Oxford 3000,,moved,en-b1-0771,B1
-en-a2-0761,voice,A2,oxford-3000,Oxford 3000,,moved,en-b1-0705,B1
-en-a2-0762,war,A2,oxford-3000,Oxford 3000,,kept,en-a2-0867,A2
-en-a2-0763,washing,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0764,wave,A2,oxford-3000,Oxford 3000,,moved,en-b1-0548,B1
-en-a2-0765,weak,A2,oxford-3000,Oxford 3000,,moved,en-b1-1388,B1
-en-a2-0766,web,A2,oxford-3000,Oxford 3000,,moved,en-b1-0035,B1
-en-a2-0767,wedding,A2,oxford-3000,Oxford 3000,,moved,en-b1-1206,B1
-en-a2-0768,weight,A2,oxford-3000,Oxford 3000,,moved,en-b1-1427,B1
-en-a2-0769,wet,A2,oxford-3000,Oxford 3000,,kept,en-a2-0332,A2
-en-a2-0770,wheel,A2,oxford-3000,Oxford 3000,,kept,en-a2-0425,A2
-en-a2-0771,while,A2,oxford-3000,Oxford 3000,,moved,en-b1-0206,B1
-en-a2-0772,whole,A2,oxford-3000,Oxford 3000,,kept,en-a2-0020,A2
-en-a2-0773,whose,A2,oxford-3000,Oxford 3000,,moved,en-b1-1055,B1
-en-a2-0774,wide,A2,oxford-3000,Oxford 3000,,kept,en-a2-0349,A2
-en-a2-0775,wild,A2,oxford-3000,Oxford 3000,,kept,en-a2-0691,A2
-en-a2-0776,wind,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0777,winner,A2,oxford-3000,Oxford 3000,,kept,en-a2-0703,A2
-en-a2-0778,wish,A2,oxford-3000,Oxford 3000,,moved,en-b2-0467,B2
-en-a2-0779,wood,A2,oxford-3000,Oxford 3000,,kept,en-a2-0352,A2
-en-a2-0780,wooden,A2,oxford-3000,Oxford 3000,,kept,en-a2-0353,A2
-en-a2-0781,working,A2,oxford-3000,Oxford 3000,,moved,en-b1-0142,B1
-en-a2-0782,worried,A2,oxford-3000,Oxford 3000,,kept,en-a2-0058,A2
-en-a2-0783,worry,A2,oxford-3000,Oxford 3000,,kept,en-a2-0880,A2
-en-a2-0784,worse,A2,oxford-3000,Oxford 3000,,moved,en-c1-0209,C1
-en-a2-0785,worst,A2,oxford-3000,Oxford 3000,,kept,en-a2-0013,A2
-en-a2-0786,wow,A2,oxford-3000,Oxford 3000,,added,,
-en-a2-0787,yet,A2,oxford-3000,Oxford 3000,,kept,en-a2-0078,A2
-en-a2-0788,yours,A2,oxford-3000,Oxford 3000,,kept,en-a2-0148,A2
-en-a2-0789,zero,A2,oxford-3000,Oxford 3000,,moved,en-a1-0032,A1
+en-a2-0361,instruction,A2,oxford-3000,Oxford 3000,,kept,en-a2-0558,A2
+en-a2-0362,instructor,A2,oxford-3000,Oxford 3000,,moved,en-b1-0109,B1
+en-a2-0363,instrument,A2,oxford-3000,Oxford 3000,,kept,en-a2-0588,A2
+en-a2-0364,intelligent,A2,oxford-3000,Oxford 3000,,moved,en-b1-0393,B1
+en-a2-0365,international,A2,oxford-3000,Oxford 3000,,kept,en-a2-0407,A2
+en-a2-0366,introduction,A2,oxford-3000,Oxford 3000,,moved,en-b2-0199,B2
+en-a2-0367,invent,A2,oxford-3000,Oxford 3000,,moved,en-b1-0803,B1
+en-a2-0368,invention,A2,oxford-3000,Oxford 3000,,moved,en-b1-0802,B1
+en-a2-0369,invitation,A2,oxford-3000,Oxford 3000,,kept,en-a2-0216,A2
+en-a2-0370,invite,A2,oxford-3000,Oxford 3000,,moved,en-a1-0456,A1
+en-a2-0371,involve,A2,oxford-3000,Oxford 3000,,moved,en-b1-1179,B1
+en-a2-0372,item,A2,oxford-3000,Oxford 3000,,moved,en-b1-0090,B1
+en-a2-0373,itself,A2,oxford-3000,Oxford 3000,,kept,en-a2-0143,A2
+en-a2-0374,jam,A2,oxford-3000,Oxford 3000,,kept,en-a2-0482,A2
+en-a2-0375,jazz,A2,oxford-3000,Oxford 3000,,kept,en-a2-0581,A2
+en-a2-0376,jewellery,A2,oxford-3000,Oxford 3000,,kept,en-a2-0777,A2
+en-a2-0377,joke,A2,oxford-3000,Oxford 3000,,moved,en-b1-0992,B1
+en-a2-0378,journalist,A2,oxford-3000,Oxford 3000,,moved,en-b1-0135,B1
+en-a2-0379,jump,A2,oxford-3000,Oxford 3000,,kept,en-a2-0864,A2
+en-a2-0380,kid,A2,oxford-3000,Oxford 3000,,kept,en-a2-0531,A2
+en-a2-0381,kill,A2,oxford-3000,Oxford 3000,,kept,en-a2-0866,A2
+en-a2-0382,king,A2,oxford-3000,Oxford 3000,,kept,en-a2-0163,A2
+en-a2-0383,knee,A2,oxford-3000,Oxford 3000,,moved,en-b1-0050,B1
+en-a2-0384,knife,A2,oxford-3000,Oxford 3000,,moved,en-a1-0186,A1
+en-a2-0385,knock,A2,oxford-3000,Oxford 3000,,moved,en-b1-0810,B1
+en-a2-0386,knowledge,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0387,lab,A2,oxford-3000,Oxford 3000,,moved,en-b1-0792,B1
+en-a2-0388,lady,A2,oxford-3000,Oxford 3000,,moved,en-b1-1203,B1
+en-a2-0389,lake,A2,oxford-3000,Oxford 3000,,kept,en-a2-0345,A2
+en-a2-0390,lamp,A2,oxford-3000,Oxford 3000,,kept,en-a2-0652,A2
+en-a2-0391,laptop,A2,oxford-3000,Oxford 3000,,kept,en-a2-0755,A2
+en-a2-0392,laughter,A2,oxford-3000,Oxford 3000,,moved,en-b2-0572,B2
+en-a2-0393,law,A2,oxford-3000,Oxford 3000,,moved,en-b1-0156,B1
+en-a2-0394,lawyer,A2,oxford-3000,Oxford 3000,,moved,en-b1-0144,B1
+en-a2-0395,lazy,A2,oxford-3000,Oxford 3000,,kept,en-a2-0051,A2
+en-a2-0396,lead,A2,oxford-3000,Oxford 3000,,moved,en-b1-0998,B1
+en-a2-0397,leader,A2,oxford-3000,Oxford 3000,,moved,en-b1-1381,B1
+en-a2-0398,learning,A2,oxford-3000,Oxford 3000,,moved,en-b2-0806,B2
+en-a2-0399,least,A2,oxford-3000,Oxford 3000,,moved,en-b1-0057,B1
+en-a2-0400,lecture,A2,oxford-3000,Oxford 3000,,moved,en-b1-0262,B1
+en-a2-0401,lemon,A2,oxford-3000,Oxford 3000,,kept,en-a2-0505,A2
+en-a2-0402,lend,A2,oxford-3000,Oxford 3000,,kept,en-a2-0860,A2
+en-a2-0403,less,A2,oxford-3000,Oxford 3000,,kept,en-a2-0153,A2
+en-a2-0404,level,A2,oxford-3000,Oxford 3000,,kept,en-a2-0183,A2
+en-a2-0405,lifestyle,A2,oxford-3000,Oxford 3000,,moved,en-b2-1364,B2
+en-a2-0406,lift,A2,oxford-3000,Oxford 3000,,kept,en-a2-0423,A2
+en-a2-0407,likely,A2,oxford-3000,Oxford 3000,,moved,en-b1-0476,B1
+en-a2-0408,link,A2,oxford-3000,Oxford 3000,,moved,en-b1-1119,B1
+en-a2-0409,listener,A2,oxford-3000,Oxford 3000,,moved,en-c1-1214,C1
+en-a2-0410,lock,A2,oxford-3000,Oxford 3000,,moved,en-b1-0993,B1
+en-a2-0411,lorry,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0412,lost,A2,oxford-3000,Oxford 3000,,kept,en-a2-0014,A2
+en-a2-0413,loud,A2,oxford-3000,Oxford 3000,,kept,en-a2-0017,A2
+en-a2-0414,loudly,A2,oxford-3000,Oxford 3000,,moved,en-b1-0459,B1
+en-a2-0415,lovely,A2,oxford-3000,Oxford 3000,,moved,en-b2-0410,B2
+en-a2-0416,low,A2,oxford-3000,Oxford 3000,,kept,en-a2-0293,A2
+en-a2-0417,luck,A2,oxford-3000,Oxford 3000,,kept,en-a2-0185,A2
+en-a2-0418,lucky,A2,oxford-3000,Oxford 3000,,kept,en-a2-0034,A2
+en-a2-0419,mail,A2,oxford-3000,Oxford 3000,,kept,en-a2-0569,A2
+en-a2-0420,major,A2,oxford-3000,Oxford 3000,,moved,en-b2-1304,B2
+en-a2-0421,male,A2,oxford-3000,Oxford 3000,,moved,en-b1-0018,B1
+en-a2-0422,manage,A2,oxford-3000,Oxford 3000,,moved,en-b1-1172,B1
+en-a2-0423,manager,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0424,manner,A2,oxford-3000,Oxford 3000,,moved,en-b2-0619,B2
+en-a2-0425,mark,A2,oxford-3000,Oxford 3000,,kept,en-a2-0745,A2
+en-a2-0426,marry,A2,oxford-3000,Oxford 3000,,moved,en-b1-1189,B1
+en-a2-0427,material,A2,oxford-3000,Oxford 3000,,moved,en-b1-0187,B1
+en-a2-0428,mathematics,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0429,maths,A2,oxford-3000,Oxford 3000,,kept,en-a2-0769,A2
+en-a2-0430,matter,A2,oxford-3000,Oxford 3000,,kept,en-a2-0442,A2
+en-a2-0431,media,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0432,medical,A2,oxford-3000,Oxford 3000,,moved,en-b2-0528,B2
+en-a2-0433,medicine,A2,oxford-3000,Oxford 3000,,kept,en-a2-0377,A2
+en-a2-0434,memory,A2,oxford-3000,Oxford 3000,,kept,en-a2-0541,A2
+en-a2-0435,mention,A2,oxford-3000,Oxford 3000,,moved,en-b1-1133,B1
+en-a2-0436,metal,A2,oxford-3000,Oxford 3000,,moved,en-b1-0590,B1
+en-a2-0437,method,A2,oxford-3000,Oxford 3000,,moved,en-b1-1110,B1
+en-a2-0438,middle,A2,oxford-3000,Oxford 3000,,moved,en-a1-0100,A1
+en-a2-0439,might,A2,oxford-3000,Oxford 3000,,moved,en-a1-0559,A1
+en-a2-0440,mind,A2,oxford-3000,Oxford 3000,,kept,en-a2-0869,A2
+en-a2-0441,mine,A2,oxford-3000,Oxford 3000,,kept,en-a2-0149,A2
+en-a2-0442,mirror,A2,oxford-3000,Oxford 3000,,kept,en-a2-0656,A2
+en-a2-0443,missing,A2,oxford-3000,Oxford 3000,,kept,en-a2-0002,A2
+en-a2-0444,mobile,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0445,monkey,A2,oxford-3000,Oxford 3000,,kept,en-a2-0683,A2
+en-a2-0446,moon,A2,oxford-3000,Oxford 3000,,kept,en-a2-0341,A2
+en-a2-0447,mostly,A2,oxford-3000,Oxford 3000,,moved,en-b1-0413,B1
+en-a2-0448,motorcycle,A2,oxford-3000,Oxford 3000,,kept,en-a2-0427,A2
+en-a2-0449,movement,A2,oxford-3000,Oxford 3000,,moved,en-b2-1008,B2
+en-a2-0450,musical,A2,oxford-3000,Oxford 3000,,kept,en-a2-0591,A2
+en-a2-0451,musician,A2,oxford-3000,Oxford 3000,,moved,en-b1-0137,B1
+en-a2-0452,myself,A2,oxford-3000,Oxford 3000,,kept,en-a2-0142,A2
+en-a2-0453,narrow,A2,oxford-3000,Oxford 3000,,moved,en-b1-0319,B1
+en-a2-0454,national,A2,oxford-3000,Oxford 3000,,kept,en-a2-0386,A2
+en-a2-0455,nature,A2,oxford-3000,Oxford 3000,,kept,en-a2-0337,A2
+en-a2-0456,nearly,A2,oxford-3000,Oxford 3000,,kept,en-a2-0097,A2
+en-a2-0457,necessary,A2,oxford-3000,Oxford 3000,,moved,en-b1-0901,B1
+en-a2-0458,neck,A2,oxford-3000,Oxford 3000,,kept,en-a2-0362,A2
+en-a2-0459,neither,A2,oxford-3000,Oxford 3000,,moved,en-b2-1691,B2
+en-a2-0460,nervous,A2,oxford-3000,Oxford 3000,,moved,en-b1-0405,B1
+en-a2-0461,network,A2,oxford-3000,Oxford 3000,,moved,en-b2-0229,B2
+en-a2-0462,noise,A2,oxford-3000,Oxford 3000,,moved,en-a1-0508,A1
+en-a2-0463,noisy,A2,oxford-3000,Oxford 3000,,kept,en-a2-0046,A2
+en-a2-0464,none,A2,oxford-3000,Oxford 3000,,moved,en-b1-0060,B1
+en-a2-0465,normal,A2,oxford-3000,Oxford 3000,,kept,en-a2-0084,A2
+en-a2-0466,normally,A2,oxford-3000,Oxford 3000,,moved,en-b1-0415,B1
+en-a2-0467,notice,A2,oxford-3000,Oxford 3000,,kept,en-a2-0180,A2
+en-a2-0468,novel,A2,oxford-3000,Oxford 3000,,moved,en-b1-1293,B1
+en-a2-0469,nowhere,A2,oxford-3000,Oxford 3000,,moved,en-b1-0473,B1
+en-a2-0470,nut,A2,oxford-3000,Oxford 3000,,moved,en-b2-0889,B2
+en-a2-0471,ocean,A2,oxford-3000,Oxford 3000,,kept,en-a2-0336,A2
+en-a2-0472,offer,A2,oxford-3000,Oxford 3000,,kept,en-a2-0445,A2
+en-a2-0473,officer,A2,oxford-3000,Oxford 3000,,moved,en-b1-0119,B1
+en-a2-0474,oil,A2,oxford-3000,Oxford 3000,,kept,en-a2-0500,A2
+en-a2-0475,onto,A2,oxford-3000,Oxford 3000,,moved,en-b1-0519,B1
+en-a2-0476,opportunity,A2,oxford-3000,Oxford 3000,,moved,en-b1-1102,B1
+en-a2-0477,option,A2,oxford-3000,Oxford 3000,,moved,en-b1-1091,B1
+en-a2-0478,ordinary,A2,oxford-3000,Oxford 3000,,moved,en-b1-1037,B1
+en-a2-0479,organisation,A2,oxford-3000,Oxford 3000,,moved,en-b1-0829,B1
+en-a2-0480,organise,A2,oxford-3000,Oxford 3000,,moved,en-b1-0828,B1
+en-a2-0481,original,A2,oxford-3000,Oxford 3000,,moved,en-b1-1021,B1
+en-a2-0482,ourselves,A2,oxford-3000,Oxford 3000,,kept,en-a2-0138,A2
+en-a2-0483,oven,A2,oxford-3000,Oxford 3000,,moved,en-b1-0953,B1
+en-a2-0484,owner,A2,oxford-3000,Oxford 3000,,moved,en-b1-1180,B1
+en-a2-0485,pack,A2,oxford-3000,Oxford 3000,,kept,en-a2-0863,A2
+en-a2-0486,pain,A2,oxford-3000,Oxford 3000,,kept,en-a2-0368,A2
+en-a2-0487,painter,A2,oxford-3000,Oxford 3000,,kept,en-a2-0243,A2
+en-a2-0488,palace,A2,oxford-3000,Oxford 3000,,moved,en-b1-0941,B1
+en-a2-0489,pants,A2,oxford-3000,Oxford 3000,,moved,en-a1-0265,A1
+en-a2-0490,parking,A2,oxford-3000,Oxford 3000,,moved,en-b1-0274,B1
+en-a2-0491,particular,A2,oxford-3000,Oxford 3000,,moved,en-b2-1740,B2
+en-a2-0492,pass,A2,oxford-3000,Oxford 3000,,kept,en-a2-0748,A2
+en-a2-0493,passenger,A2,oxford-3000,Oxford 3000,,kept,en-a2-0417,A2
+en-a2-0494,patient,A2,oxford-3000,Oxford 3000,,moved,en-b1-0355,B1
+en-a2-0495,pattern,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0496,peace,A2,oxford-3000,Oxford 3000,,moved,en-b1-1378,B1
+en-a2-0497,penny,A2,oxford-3000,Oxford 3000,,moved,en-b1-0068,B1
+en-a2-0498,per,A2,oxford-3000,Oxford 3000,,kept,en-a2-0287,A2
+en-a2-0499,perform,A2,oxford-3000,Oxford 3000,,moved,en-b1-0818,B1
+en-a2-0500,perhaps,A2,oxford-3000,Oxford 3000,,kept,en-a2-0102,A2
+en-a2-0501,permission,A2,oxford-3000,Oxford 3000,,moved,en-b1-0675,B1
+en-a2-0502,personality,A2,oxford-3000,Oxford 3000,,moved,en-b2-0618,B2
+en-a2-0503,pet,A2,oxford-3000,Oxford 3000,,moved,en-a1-0520,A1
+en-a2-0504,petrol,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0505,physical,A2,oxford-3000,Oxford 3000,,moved,en-b2-0219,B2
+en-a2-0506,physics,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0507,pick,A2,oxford-3000,Oxford 3000,,moved,en-b1-0611,B1
+en-a2-0508,pilot,A2,oxford-3000,Oxford 3000,,kept,en-a2-0242,A2
+en-a2-0509,planet,A2,oxford-3000,Oxford 3000,,moved,en-b1-0580,B1
+en-a2-0510,plastic,A2,oxford-3000,Oxford 3000,,kept,en-a2-0800,A2
+en-a2-0511,plate,A2,oxford-3000,Oxford 3000,,moved,en-a1-0185,A1
+en-a2-0512,platform,A2,oxford-3000,Oxford 3000,,kept,en-a2-0397,A2
+en-a2-0513,pleased,A2,oxford-3000,Oxford 3000,,kept,en-a2-0061,A2
+en-a2-0514,pocket,A2,oxford-3000,Oxford 3000,,kept,en-a2-0798,A2
+en-a2-0515,polite,A2,oxford-3000,Oxford 3000,,kept,en-a2-0092,A2
+en-a2-0516,pollution,A2,oxford-3000,Oxford 3000,,moved,en-b1-0581,B1
+en-a2-0517,pop,A2,oxford-3000,Oxford 3000,,kept,en-a2-0593,A2
+en-a2-0518,population,A2,oxford-3000,Oxford 3000,,moved,en-b1-0577,B1
+en-a2-0519,position,A2,oxford-3000,Oxford 3000,,moved,en-b1-0521,B1
+en-a2-0520,possession,A2,oxford-3000,Oxford 3000,,moved,en-b2-1452,B2
+en-a2-0521,possibility,A2,oxford-3000,Oxford 3000,,moved,en-b1-0691,B1
+en-a2-0522,poster,A2,oxford-3000,Oxford 3000,,kept,en-a2-0606,A2
+en-a2-0523,power,A2,oxford-3000,Oxford 3000,,moved,en-b1-0783,B1
+en-a2-0524,predict,A2,oxford-3000,Oxford 3000,,moved,en-b1-1165,B1
+en-a2-0525,president,A2,oxford-3000,Oxford 3000,,kept,en-a2-0257,A2
+en-a2-0526,prevent,A2,oxford-3000,Oxford 3000,,moved,en-b1-1009,B1
+en-a2-0527,print,A2,oxford-3000,Oxford 3000,,kept,en-a2-0566,A2
+en-a2-0528,printer,A2,oxford-3000,Oxford 3000,,kept,en-a2-0567,A2
+en-a2-0529,prison,A2,oxford-3000,Oxford 3000,,moved,en-b1-1352,B1
+en-a2-0530,prize,A2,oxford-3000,Oxford 3000,,kept,en-a2-0176,A2
+en-a2-0531,process,A2,oxford-3000,Oxford 3000,,moved,en-b2-0026,B2
+en-a2-0532,produce,A2,oxford-3000,Oxford 3000,,moved,en-b1-0821,B1
+en-a2-0533,professional,A2,oxford-3000,Oxford 3000,,moved,en-b1-0122,B1
+en-a2-0534,professor,A2,oxford-3000,Oxford 3000,,moved,en-b1-0268,B1
+en-a2-0535,profile,A2,oxford-3000,Oxford 3000,,moved,en-b1-1234,B1
+en-a2-0536,program,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0537,progress,A2,oxford-3000,Oxford 3000,,moved,en-b1-0628,B1
+en-a2-0538,promise,A2,oxford-3000,Oxford 3000,,moved,en-b1-1122,B1
+en-a2-0539,pronounce,A2,oxford-3000,Oxford 3000,,moved,en-b1-0245,B1
+en-a2-0540,protect,A2,oxford-3000,Oxford 3000,,moved,en-b1-1173,B1
+en-a2-0541,provide,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0542,pub,A2,oxford-3000,Oxford 3000,,moved,en-c1-1113,C1
+en-a2-0543,public,A2,oxford-3000,Oxford 3000,,moved,en-b2-1015,B2
+en-a2-0544,publish,A2,oxford-3000,Oxford 3000,,moved,en-b1-1295,B1
+en-a2-0545,pull,A2,oxford-3000,Oxford 3000,,kept,en-a2-0843,A2
+en-a2-0546,purpose,A2,oxford-3000,Oxford 3000,,moved,en-b1-1085,B1
+en-a2-0547,push,A2,oxford-3000,Oxford 3000,,kept,en-a2-0844,A2
+en-a2-0548,quality,A2,oxford-3000,Oxford 3000,,moved,en-b1-1227,B1
+en-a2-0549,quantity,A2,oxford-3000,Oxford 3000,,moved,en-b1-1431,B1
+en-a2-0550,queen,A2,oxford-3000,Oxford 3000,,kept,en-a2-0164,A2
+en-a2-0551,quietly,A2,oxford-3000,Oxford 3000,,moved,en-b1-0480,B1
+en-a2-0552,race,A2,oxford-3000,Oxford 3000,,kept,en-a2-0717,A2
+en-a2-0553,railway,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0554,raise,A2,oxford-3000,Oxford 3000,,moved,en-b1-0816,B1
+en-a2-0555,rate,A2,oxford-3000,Oxford 3000,,moved,en-b2-0116,B2
+en-a2-0556,rather,A2,oxford-3000,Oxford 3000,,moved,en-b1-0458,B1
+en-a2-0557,reach,A2,oxford-3000,Oxford 3000,,moved,en-b1-1001,B1
+en-a2-0558,react,A2,oxford-3000,Oxford 3000,,moved,en-b2-0728,B2
+en-a2-0559,realise,A2,oxford-3000,Oxford 3000,,moved,en-b1-0614,B1
+en-a2-0560,receive,A2,oxford-3000,Oxford 3000,,kept,en-a2-0222,A2
+en-a2-0561,recent,A2,oxford-3000,Oxford 3000,,moved,en-b1-0218,B1
+en-a2-0562,recently,A2,oxford-3000,Oxford 3000,,moved,en-b1-0224,B1
+en-a2-0563,reception,A2,oxford-3000,Oxford 3000,,moved,en-b2-1593,B2
+en-a2-0564,recipe,A2,oxford-3000,Oxford 3000,,moved,en-b1-1236,B1
+en-a2-0565,recognise,A2,oxford-3000,Oxford 3000,,moved,en-b1-0623,B1
+en-a2-0566,recommend,A2,oxford-3000,Oxford 3000,,moved,en-b1-0627,B1
+en-a2-0567,record,A2,oxford-3000,Oxford 3000,,kept,en-a2-0592,A2
+en-a2-0568,recording,A2,oxford-3000,Oxford 3000,,moved,en-b1-1448,B1
+en-a2-0569,recycle,A2,oxford-3000,Oxford 3000,,moved,en-b1-0585,B1
+en-a2-0570,reduce,A2,oxford-3000,Oxford 3000,,moved,en-b1-1156,B1
+en-a2-0571,refer,A2,oxford-3000,Oxford 3000,,moved,en-b2-0484,B2
+en-a2-0572,refuse,A2,oxford-3000,Oxford 3000,,moved,en-b1-0621,B1
+en-a2-0573,region,A2,oxford-3000,Oxford 3000,,moved,en-b1-0961,B1
+en-a2-0574,regular,A2,oxford-3000,Oxford 3000,,kept,en-a2-0029,A2
+en-a2-0575,relationship,A2,oxford-3000,Oxford 3000,,moved,en-b1-1216,B1
+en-a2-0576,remove,A2,oxford-3000,Oxford 3000,,moved,en-b1-1184,B1
+en-a2-0577,repair,A2,oxford-3000,Oxford 3000,,kept,en-a2-0853,A2
+en-a2-0578,replace,A2,oxford-3000,Oxford 3000,,moved,en-b1-0826,B1
+en-a2-0579,reply,A2,oxford-3000,Oxford 3000,,moved,en-b1-1120,B1
+en-a2-0580,reporter,A2,oxford-3000,Oxford 3000,,moved,en-b1-0098,B1
+en-a2-0581,request,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0582,research,A2,oxford-3000,Oxford 3000,,moved,en-b1-0798,B1
+en-a2-0583,researcher,A2,oxford-3000,Oxford 3000,,moved,en-b2-1473,B2
+en-a2-0584,respond,A2,oxford-3000,Oxford 3000,,moved,en-b2-0968,B2
+en-a2-0585,response,A2,oxford-3000,Oxford 3000,,moved,en-b2-0986,B2
+en-a2-0586,rest,A2,oxford-3000,Oxford 3000,,kept,en-a2-0174,A2
+en-a2-0587,review,A2,oxford-3000,Oxford 3000,,moved,en-b1-1321,B1
+en-a2-0588,ring,A2,oxford-3000,Oxford 3000,,kept,en-a2-0781,A2
+en-a2-0589,rise,A2,oxford-3000,Oxford 3000,,moved,en-b1-0841,B1
+en-a2-0590,rock,A2,oxford-3000,Oxford 3000,,kept,en-a2-0579,A2
+en-a2-0591,role,A2,oxford-3000,Oxford 3000,,moved,en-b1-1090,B1
+en-a2-0592,roof,A2,oxford-3000,Oxford 3000,,kept,en-a2-0644,A2
+en-a2-0593,round,A2,oxford-3000,Oxford 3000,,kept,en-a2-0292,A2
+en-a2-0594,route,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0595,rubbish,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0596,rude,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0597,runner,A2,oxford-3000,Oxford 3000,,kept,en-a2-0706,A2
+en-a2-0598,running,A2,oxford-3000,Oxford 3000,,kept,en-a2-0716,A2
+en-a2-0599,sadly,A2,oxford-3000,Oxford 3000,,moved,en-b2-1110,B2
+en-a2-0600,safe,A2,oxford-3000,Oxford 3000,,moved,en-a1-0487,A1
+en-a2-0601,sail,A2,oxford-3000,Oxford 3000,,moved,en-b1-0288,B1
+en-a2-0602,sailing,A2,oxford-3000,Oxford 3000,,kept,en-a2-0624,A2
+en-a2-0603,salary,A2,oxford-3000,Oxford 3000,,moved,en-b1-0077,B1
+en-a2-0604,sale,A2,oxford-3000,Oxford 3000,,moved,en-b2-1423,B2
+en-a2-0605,sauce,A2,oxford-3000,Oxford 3000,,kept,en-a2-0479,A2
+en-a2-0606,save,A2,oxford-3000,Oxford 3000,,kept,en-a2-0440,A2
+en-a2-0607,scared,A2,oxford-3000,Oxford 3000,,moved,en-b1-0381,B1
+en-a2-0608,scary,A2,oxford-3000,Oxford 3000,,moved,en-b1-1063,B1
+en-a2-0609,scene,A2,oxford-3000,Oxford 3000,,moved,en-b1-1319,B1
+en-a2-0610,schedule,A2,oxford-3000,Oxford 3000,,kept,en-a2-0760,A2
+en-a2-0611,score,A2,oxford-3000,Oxford 3000,,moved,en-b1-0270,B1
+en-a2-0612,screen,A2,oxford-3000,Oxford 3000,,kept,en-a2-0575,A2
+en-a2-0613,search,A2,oxford-3000,Oxford 3000,,moved,en-b1-0797,B1
+en-a2-0614,season,A2,oxford-3000,Oxford 3000,,moved,en-b1-0212,B1
+en-a2-0615,seat,A2,oxford-3000,Oxford 3000,,kept,en-a2-0401,A2
+en-a2-0616,secondly,A2,oxford-3000,Oxford 3000,,moved,en-b2-0067,B2
+en-a2-0617,secret,A2,oxford-3000,Oxford 3000,,moved,en-b1-0701,B1
+en-a2-0618,secretary,A2,oxford-3000,Oxford 3000,,moved,en-c1-0751,C1
+en-a2-0619,seem,A2,oxford-3000,Oxford 3000,,moved,en-b1-1164,B1
+en-a2-0620,sense,A2,oxford-3000,Oxford 3000,,moved,en-b1-1089,B1
+en-a2-0621,separate,A2,oxford-3000,Oxford 3000,,moved,en-b1-0903,B1
+en-a2-0622,series,A2,oxford-3000,Oxford 3000,,moved,en-b1-1340,B1
+en-a2-0623,serious,A2,oxford-3000,Oxford 3000,,moved,en-b2-0387,B2
+en-a2-0624,serve,A2,oxford-3000,Oxford 3000,,kept,en-a2-0461,A2
+en-a2-0625,service,A2,oxford-3000,Oxford 3000,,moved,en-b1-0141,B1
+en-a2-0626,several,A2,oxford-3000,Oxford 3000,,kept,en-a2-0150,A2
+en-a2-0627,shake,A2,oxford-3000,Oxford 3000,,moved,en-b1-0809,B1
+en-a2-0628,shall,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0629,shape,A2,oxford-3000,Oxford 3000,,moved,en-b1-1429,B1
+en-a2-0630,sheet,A2,oxford-3000,Oxford 3000,,kept,en-a2-0758,A2
+en-a2-0631,ship,A2,oxford-3000,Oxford 3000,,kept,en-a2-0408,A2
+en-a2-0632,shoulder,A2,oxford-3000,Oxford 3000,,moved,en-b1-0051,B1
+en-a2-0633,shout,A2,oxford-3000,Oxford 3000,,kept,en-a2-0448,A2
+en-a2-0634,shut,A2,oxford-3000,Oxford 3000,,kept,en-a2-0850,A2
+en-a2-0635,side,A2,oxford-3000,Oxford 3000,,kept,en-a2-0310,A2
+en-a2-0636,sign,A2,oxford-3000,Oxford 3000,,moved,en-b1-1014,B1
+en-a2-0637,silver,A2,oxford-3000,Oxford 3000,,kept,en-a2-0784,A2
+en-a2-0638,simple,A2,oxford-3000,Oxford 3000,,kept,en-a2-0009,A2
+en-a2-0639,since,A2,oxford-3000,Oxford 3000,,kept,en-a2-0281,A2
+en-a2-0640,singing,A2,oxford-3000,Oxford 3000,,kept,en-a2-0576,A2
+en-a2-0641,single,A2,oxford-3000,Oxford 3000,,kept,en-a2-0544,A2
+en-a2-0642,sir,A2,oxford-3000,Oxford 3000,,moved,en-b1-1204,B1
+en-a2-0643,site,A2,oxford-3000,Oxford 3000,,moved,en-b1-0936,B1
+en-a2-0644,size,A2,oxford-3000,Oxford 3000,,kept,en-a2-0795,A2
+en-a2-0645,ski,A2,oxford-3000,Oxford 3000,,moved,en-b1-0507,B1
+en-a2-0646,skiing,A2,oxford-3000,Oxford 3000,,kept,en-a2-0725,A2
+en-a2-0647,skin,A2,oxford-3000,Oxford 3000,,moved,en-b1-0038,B1
+en-a2-0648,sky,A2,oxford-3000,Oxford 3000,,kept,en-a2-0340,A2
+en-a2-0649,slowly,A2,oxford-3000,Oxford 3000,,kept,en-a2-0117,A2
+en-a2-0650,smartphone,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0651,smell,A2,oxford-3000,Oxford 3000,,moved,en-b1-0613,B1
+en-a2-0652,smile,A2,oxford-3000,Oxford 3000,,moved,en-b1-0655,B1
+en-a2-0653,smoke,A2,oxford-3000,Oxford 3000,,moved,en-b1-0592,B1
+en-a2-0654,smoking,A2,oxford-3000,Oxford 3000,,moved,en-a1-0513,A1
+en-a2-0655,soap,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0656,soccer,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0657,social,A2,oxford-3000,Oxford 3000,,moved,en-b1-0349,B1
+en-a2-0658,society,A2,oxford-3000,Oxford 3000,,moved,en-b1-1380,B1
+en-a2-0659,sock,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0660,soft,A2,oxford-3000,Oxford 3000,,kept,en-a2-0008,A2
+en-a2-0661,soldier,A2,oxford-3000,Oxford 3000,,moved,en-b1-0093,B1
+en-a2-0662,solution,A2,oxford-3000,Oxford 3000,,moved,en-b1-0683,B1
+en-a2-0663,solve,A2,oxford-3000,Oxford 3000,,moved,en-b1-0615,B1
+en-a2-0664,somewhere,A2,oxford-3000,Oxford 3000,,kept,en-a2-0073,A2
+en-a2-0665,sort,A2,oxford-3000,Oxford 3000,,kept,en-a2-0188,A2
+en-a2-0666,source,A2,oxford-3000,Oxford 3000,,moved,en-b2-1665,B2
+en-a2-0667,speaker,A2,oxford-3000,Oxford 3000,,kept,en-a2-0552,A2
+en-a2-0668,specific,A2,oxford-3000,Oxford 3000,,moved,en-b2-1302,B2
+en-a2-0669,speech,A2,oxford-3000,Oxford 3000,,moved,en-b1-1142,B1
+en-a2-0670,speed,A2,oxford-3000,Oxford 3000,,moved,en-b1-0305,B1
+en-a2-0671,spider,A2,oxford-3000,Oxford 3000,,moved,en-b1-0007,B1
+en-a2-0672,spoon,A2,oxford-3000,Oxford 3000,,kept,en-a2-0466,A2
+en-a2-0673,square,A2,oxford-3000,Oxford 3000,,kept,en-a2-0302,A2
+en-a2-0674,stage,A2,oxford-3000,Oxford 3000,,kept,en-a2-0609,A2
+en-a2-0675,stair,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0676,stamp,A2,oxford-3000,Oxford 3000,,kept,en-a2-0213,A2
+en-a2-0677,state,A2,oxford-3000,Oxford 3000,,moved,en-b1-0934,B1
+en-a2-0678,steal,A2,oxford-3000,Oxford 3000,,kept,en-a2-0865,A2
+en-a2-0679,step,A2,oxford-3000,Oxford 3000,,moved,en-b1-0943,B1
+en-a2-0680,stomach,A2,oxford-3000,Oxford 3000,,kept,en-a2-0364,A2
+en-a2-0681,stone,A2,oxford-3000,Oxford 3000,,moved,en-b1-0547,B1
+en-a2-0682,store,A2,oxford-3000,Oxford 3000,,moved,en-a1-0289,A1
+en-a2-0683,storm,A2,oxford-3000,Oxford 3000,,kept,en-a2-0334,A2
+en-a2-0684,straight,A2,oxford-3000,Oxford 3000,,kept,en-a2-0322,A2
+en-a2-0685,strange,A2,oxford-3000,Oxford 3000,,kept,en-a2-0044,A2
+en-a2-0686,strategy,A2,oxford-3000,Oxford 3000,,moved,en-b2-0838,B2
+en-a2-0687,stress,A2,oxford-3000,Oxford 3000,,moved,en-b1-1401,B1
+en-a2-0688,structure,A2,oxford-3000,Oxford 3000,,moved,en-b2-0843,B2
+en-a2-0689,stupid,A2,oxford-3000,Oxford 3000,,moved,en-b1-0361,B1
+en-a2-0690,succeed,A2,oxford-3000,Oxford 3000,,moved,en-b1-1018,B1
+en-a2-0691,successful,A2,oxford-3000,Oxford 3000,,moved,en-b1-1020,B1
+en-a2-0692,such,A2,oxford-3000,Oxford 3000,,moved,en-b2-1693,B2
+en-a2-0693,suddenly,A2,oxford-3000,Oxford 3000,,moved,en-b1-0460,B1
+en-a2-0694,suggest,A2,oxford-3000,Oxford 3000,,moved,en-b1-0625,B1
+en-a2-0695,suggestion,A2,oxford-3000,Oxford 3000,,moved,en-b1-0626,B1
+en-a2-0696,suit,A2,oxford-3000,Oxford 3000,,moved,en-b2-1682,B2
+en-a2-0697,support,A2,oxford-3000,Oxford 3000,,moved,en-b1-0622,B1
+en-a2-0698,suppose,A2,oxford-3000,Oxford 3000,,moved,en-c1-0773,C1
+en-a2-0699,surprise,A2,oxford-3000,Oxford 3000,,moved,en-b1-0647,B1
+en-a2-0700,surprised,A2,oxford-3000,Oxford 3000,,kept,en-a2-0094,A2
+en-a2-0701,surprising,A2,oxford-3000,Oxford 3000,,moved,en-b1-0890,B1
+en-a2-0702,survey,A2,oxford-3000,Oxford 3000,,moved,en-b2-0234,B2
+en-a2-0703,sweet,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0704,symbol,A2,oxford-3000,Oxford 3000,,moved,en-b2-0826,B2
+en-a2-0705,system,A2,oxford-3000,Oxford 3000,,moved,en-b1-0773,B1
+en-a2-0706,tablet,A2,oxford-3000,Oxford 3000,,moved,en-b1-1390,B1
+en-a2-0707,target,A2,oxford-3000,Oxford 3000,,moved,en-b2-1833,B2
+en-a2-0708,task,A2,oxford-3000,Oxford 3000,,moved,en-b2-1512,B2
+en-a2-0709,taste,A2,oxford-3000,Oxford 3000,,moved,en-b1-1282,B1
+en-a2-0710,teaching,A2,oxford-3000,Oxford 3000,,moved,en-b1-0153,B1
+en-a2-0711,technology,A2,oxford-3000,Oxford 3000,,moved,en-b1-0769,B1
+en-a2-0712,teenage,A2,oxford-3000,Oxford 3000,,moved,en-b1-1193,B1
+en-a2-0713,temperature,A2,oxford-3000,Oxford 3000,,kept,en-a2-0296,A2
+en-a2-0714,term,A2,oxford-3000,Oxford 3000,,moved,en-b2-0766,B2
+en-a2-0715,themselves,A2,oxford-3000,Oxford 3000,,kept,en-a2-0137,A2
+en-a2-0716,thick,A2,oxford-3000,Oxford 3000,,moved,en-b1-1035,B1
+en-a2-0717,thief,A2,oxford-3000,Oxford 3000,,moved,en-b1-1348,B1
+en-a2-0718,thin,A2,oxford-3000,Oxford 3000,,kept,en-a2-0067,A2
+en-a2-0719,thinking,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0720,thought,A2,oxford-3000,Oxford 3000,,moved,en-b1-0610,B1
+en-a2-0721,throw,A2,oxford-3000,Oxford 3000,,kept,en-a2-0846,A2
+en-a2-0722,tidy,A2,oxford-3000,Oxford 3000,,kept,en-a2-0033,A2
+en-a2-0723,tie,A2,oxford-3000,Oxford 3000,,kept,en-a2-0801,A2
+en-a2-0724,tip,A2,oxford-3000,Oxford 3000,,moved,en-b1-1109,B1
+en-a2-0725,tool,A2,oxford-3000,Oxford 3000,,moved,en-b2-1504,B2
+en-a2-0726,top,A2,oxford-3000,Oxford 3000,,kept,en-a2-0319,A2
+en-a2-0727,touch,A2,oxford-3000,Oxford 3000,,moved,en-b1-0996,B1
+en-a2-0728,tour,A2,oxford-3000,Oxford 3000,,kept,en-a2-0421,A2
+en-a2-0729,tourism,A2,oxford-3000,Oxford 3000,,moved,en-b1-0157,B1
+en-a2-0730,towards,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0731,towel,A2,oxford-3000,Oxford 3000,,kept,en-a2-0787,A2
+en-a2-0732,tower,A2,oxford-3000,Oxford 3000,,moved,en-b1-0940,B1
+en-a2-0733,toy,A2,oxford-3000,Oxford 3000,,kept,en-a2-0621,A2
+en-a2-0734,track,A2,oxford-3000,Oxford 3000,,moved,en-b1-0530,B1
+en-a2-0735,tradition,A2,oxford-3000,Oxford 3000,,moved,en-b2-1349,B2
+en-a2-0736,traditional,A2,oxford-3000,Oxford 3000,,moved,en-b1-1068,B1
+en-a2-0737,trainer,A2,oxford-3000,Oxford 3000,,kept,en-a2-0695,A2
+en-a2-0738,training,A2,oxford-3000,Oxford 3000,,moved,en-b1-0253,B1
+en-a2-0739,transport,A2,oxford-3000,Oxford 3000,,moved,en-b2-1601,B2
+en-a2-0740,traveller,A2,oxford-3000,Oxford 3000,,moved,en-b1-0298,B1
+en-a2-0741,trouble,A2,oxford-3000,Oxford 3000,,moved,en-b1-0706,B1
+en-a2-0742,truck,A2,oxford-3000,Oxford 3000,,moved,en-b1-0283,B1
+en-a2-0743,twin,A2,oxford-3000,Oxford 3000,,moved,en-b1-1197,B1
+en-a2-0744,typical,A2,oxford-3000,Oxford 3000,,moved,en-b1-1064,B1
+en-a2-0745,underground,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0746,understanding,A2,oxford-3000,Oxford 3000,,moved,en-b2-0037,B2
+en-a2-0747,unfortunately,A2,oxford-3000,Oxford 3000,,kept,en-a2-0099,A2
+en-a2-0748,unhappy,A2,oxford-3000,Oxford 3000,,kept,en-a2-0052,A2
+en-a2-0749,uniform,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0750,unit,A2,oxford-3000,Oxford 3000,,moved,en-b1-0962,B1
+en-a2-0751,united,A2,oxford-3000,Oxford 3000,,moved,en-b2-0994,B2
+en-a2-0752,unusual,A2,oxford-3000,Oxford 3000,,kept,en-a2-0039,A2
+en-a2-0753,usual,A2,oxford-3000,Oxford 3000,,moved,en-b1-0848,B1
+en-a2-0754,valley,A2,oxford-3000,Oxford 3000,,moved,en-b1-0557,B1
+en-a2-0755,van,A2,oxford-3000,Oxford 3000,,moved,en-b1-0316,B1
+en-a2-0756,variety,A2,oxford-3000,Oxford 3000,,moved,en-b1-1092,B1
+en-a2-0757,vehicle,A2,oxford-3000,Oxford 3000,,moved,en-b1-0314,B1
+en-a2-0758,view,A2,oxford-3000,Oxford 3000,,kept,en-a2-0632,A2
+en-a2-0759,virus,A2,oxford-3000,Oxford 3000,,moved,en-b1-0771,B1
+en-a2-0760,voice,A2,oxford-3000,Oxford 3000,,moved,en-b1-0705,B1
+en-a2-0761,war,A2,oxford-3000,Oxford 3000,,kept,en-a2-0867,A2
+en-a2-0762,washing,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0763,wave,A2,oxford-3000,Oxford 3000,,moved,en-b1-0548,B1
+en-a2-0764,weak,A2,oxford-3000,Oxford 3000,,moved,en-b1-1388,B1
+en-a2-0765,web,A2,oxford-3000,Oxford 3000,,moved,en-b1-0035,B1
+en-a2-0766,wedding,A2,oxford-3000,Oxford 3000,,moved,en-b1-1206,B1
+en-a2-0767,weight,A2,oxford-3000,Oxford 3000,,moved,en-b1-1427,B1
+en-a2-0768,wet,A2,oxford-3000,Oxford 3000,,kept,en-a2-0332,A2
+en-a2-0769,wheel,A2,oxford-3000,Oxford 3000,,kept,en-a2-0425,A2
+en-a2-0770,while,A2,oxford-3000,Oxford 3000,,moved,en-b1-0206,B1
+en-a2-0771,whole,A2,oxford-3000,Oxford 3000,,kept,en-a2-0020,A2
+en-a2-0772,whose,A2,oxford-3000,Oxford 3000,,moved,en-b1-1055,B1
+en-a2-0773,wide,A2,oxford-3000,Oxford 3000,,kept,en-a2-0349,A2
+en-a2-0774,wild,A2,oxford-3000,Oxford 3000,,kept,en-a2-0691,A2
+en-a2-0775,wind,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0776,winner,A2,oxford-3000,Oxford 3000,,kept,en-a2-0703,A2
+en-a2-0777,wish,A2,oxford-3000,Oxford 3000,,moved,en-b2-0467,B2
+en-a2-0778,wood,A2,oxford-3000,Oxford 3000,,kept,en-a2-0352,A2
+en-a2-0779,wooden,A2,oxford-3000,Oxford 3000,,kept,en-a2-0353,A2
+en-a2-0780,working,A2,oxford-3000,Oxford 3000,,moved,en-b1-0142,B1
+en-a2-0781,worried,A2,oxford-3000,Oxford 3000,,kept,en-a2-0058,A2
+en-a2-0782,worry,A2,oxford-3000,Oxford 3000,,kept,en-a2-0880,A2
+en-a2-0783,worse,A2,oxford-3000,Oxford 3000,,moved,en-c1-0209,C1
+en-a2-0784,worst,A2,oxford-3000,Oxford 3000,,kept,en-a2-0013,A2
+en-a2-0785,wow,A2,oxford-3000,Oxford 3000,,added,,
+en-a2-0786,yet,A2,oxford-3000,Oxford 3000,,kept,en-a2-0078,A2
+en-a2-0787,yours,A2,oxford-3000,Oxford 3000,,kept,en-a2-0148,A2
+en-a2-0788,zero,A2,oxford-3000,Oxford 3000,,moved,en-a1-0032,A1
 en-b1-0001,absolutely,B1,oxford-3000,Oxford 3000,,kept,en-b1-0482,B1
 en-b1-0002,academic,B1,oxford-3000,Oxford 3000,,moved,en-b2-0775,B2
 en-b1-0003,access,B1,oxford-3000,Oxford 3000,,kept,en-b1-1177,B1
@@ -3846,7 +3845,7 @@ en-c1-0179,cease,C1,oxford-5000,Oxford 5000,,added,,
 en-c1-0180,cemetery,C1,oxford-5000,Oxford 5000,,moved,en-b2-1354,B2
 en-c1-0181,chamber,C1,oxford-5000,Oxford 5000,,added,,
 en-c1-0182,chaos,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-0183,characterize,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-0183,characterise,C1,oxford-5000,Oxford 5000,,added,,
 en-c1-0184,charm,C1,oxford-5000,Oxford 5000,,moved,en-b2-0404,B2
 en-c1-0185,charming,C1,oxford-5000,Oxford 5000,,moved,en-b1-0324,B1
 en-c1-0186,charter,C1,oxford-5000,Oxford 5000,,added,,
@@ -4429,7 +4428,7 @@ en-c1-0762,missile,C1,oxford-5000,Oxford 5000,,added,,
 en-c1-0763,mitigate,C1,oxford-5000,Oxford 5000,,added,,
 en-c1-0764,mob,C1,oxford-5000,Oxford 5000,,added,,
 en-c1-0765,mobility,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-0766,mobilize,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-0766,mobilise,C1,oxford-5000,Oxford 5000,,added,,
 en-c1-0767,moderate,C1,oxford-5000,Oxford 5000,,kept,en-c1-0034,C1
 en-c1-0768,modification,C1,oxford-5000,Oxford 5000,,kept,en-c1-0280,C1
 en-c1-0769,momentum,C1,oxford-5000,Oxford 5000,,added,,
@@ -4474,7 +4473,7 @@ en-c1-0807,opt,C1,oxford-5000,Oxford 5000,,kept,en-c1-0791,C1
 en-c1-0808,optical,C1,oxford-5000,Oxford 5000,,added,,
 en-c1-0809,optimism,C1,oxford-5000,Oxford 5000,,added,,
 en-c1-0810,oral,C1,oxford-5000,Oxford 5000,,moved,en-b2-0784,B2
-en-c1-0811,organizational,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-0811,organisational,C1,oxford-5000,Oxford 5000,,added,,
 en-c1-0812,orientation,C1,oxford-5000,Oxford 5000,,kept,en-c1-0979,C1
 en-c1-0813,originate,C1,oxford-5000,Oxford 5000,,added,,
 en-c1-0814,outbreak,C1,oxford-5000,Oxford 5000,,added,,
@@ -4746,7 +4745,7 @@ en-c1-1079,squad,C1,oxford-5000,Oxford 5000,,added,,
 en-c1-1080,squeeze,C1,oxford-5000,Oxford 5000,,moved,en-b2-0715,B2
 en-c1-1081,stab,C1,oxford-5000,Oxford 5000,,moved,en-b2-1860,B2
 en-c1-1082,stability,C1,oxford-5000,Oxford 5000,,kept,en-c1-0400,C1
-en-c1-1083,stabilize,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1083,stabilise,C1,oxford-5000,Oxford 5000,,added,,
 en-c1-1084,stake,C1,oxford-5000,Oxford 5000,,added,,
 en-c1-1085,stark,C1,oxford-5000,Oxford 5000,,added,,
 en-c1-1086,start-up,C1,oxford-5000,Oxford 5000,,added,,
@@ -4847,103 +4846,129 @@ en-c1-1180,trademark,C1,oxford-5000,Oxford 5000,,added,,
 en-c1-1181,trafficking,C1,oxford-5000,Oxford 5000,,added,,
 en-c1-1182,trail,C1,oxford-5000,Oxford 5000,,moved,en-b2-1634,B2
 en-c1-1183,trailer,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1184,trans,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1185,transaction,C1,oxford-5000,Oxford 5000,,kept,en-c1-0701,C1
-en-c1-1186,transcript,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1187,transformation,C1,oxford-5000,Oxford 5000,,kept,en-c1-0281,C1
-en-c1-1188,transit,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1189,transmission,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1190,transparency,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1191,transparent,C1,oxford-5000,Oxford 5000,,moved,en-b2-1280,B2
-en-c1-1192,trauma,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1193,treaty,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1194,tremendous,C1,oxford-5000,Oxford 5000,,moved,en-b2-1743,B2
-en-c1-1195,tribal,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1196,tribunal,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1197,tribute,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1198,trio,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1199,triumph,C1,oxford-5000,Oxford 5000,,kept,en-c1-1137,C1
-en-c1-1200,trophy,C1,oxford-5000,Oxford 5000,,moved,en-b2-1176,B2
-en-c1-1201,troubled,C1,oxford-5000,Oxford 5000,,kept,en-c1-0006,C1
-en-c1-1202,trustee,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1203,tuition,C1,oxford-5000,Oxford 5000,,kept,en-c1-1152,C1
-en-c1-1204,turnout,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1205,turnover,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1206,twist,C1,oxford-5000,Oxford 5000,,kept,en-c1-0484,C1
-en-c1-1207,underlying,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1208,undermine,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1209,undoubtedly,C1,oxford-5000,Oxford 5000,,kept,en-c1-0632,C1
-en-c1-1210,unify,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1211,unprecedented,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1212,unveil,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1213,upcoming,C1,oxford-5000,Oxford 5000,,kept,en-c1-0343,C1
-en-c1-1214,upgrade,C1,oxford-5000,Oxford 5000,,moved,en-b2-0210,B2
-en-c1-1215,uphold,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1216,utility,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1217,utilise,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1218,utterly,C1,oxford-5000,Oxford 5000,,kept,en-c1-0627,C1
-en-c1-1219,vacuum,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1220,vague,C1,oxford-5000,Oxford 5000,,kept,en-c1-0374,C1
-en-c1-1221,vanish,C1,oxford-5000,Oxford 5000,,moved,en-b2-0011,B2
-en-c1-1222,variable,C1,oxford-5000,Oxford 5000,,kept,en-c1-0337,C1
-en-c1-1223,varied,C1,oxford-5000,Oxford 5000,,moved,en-b2-1221,B2
-en-c1-1224,vegan,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1225,vein,C1,oxford-5000,Oxford 5000,,kept,en-c1-1223,C1
-en-c1-1226,vendor,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1227,venture,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1228,verbal,C1,oxford-5000,Oxford 5000,,kept,en-c1-1156,C1
-en-c1-1229,verdict,C1,oxford-5000,Oxford 5000,,kept,en-c1-0101,C1
-en-c1-1230,verify,C1,oxford-5000,Oxford 5000,,kept,en-c1-0794,C1
-en-c1-1231,verse,C1,oxford-5000,Oxford 5000,,moved,en-b2-1141,B2
-en-c1-1232,versus,C1,oxford-5000,Oxford 5000,,kept,en-c1-0252,C1
-en-c1-1233,vessel,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1234,veteran,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1235,viable,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1236,vibrant,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1237,vice,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1238,vicious,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1239,villager,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1240,violate,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1241,violation,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1242,viral,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1243,virtue,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1244,vocal,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1245,vow,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1246,vulnerability,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1247,vulnerable,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1248,ward,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1249,warehouse,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1250,warfare,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1251,warrant,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1252,warrior,C1,oxford-5000,Oxford 5000,,kept,en-c1-0115,C1
-en-c1-1253,weaken,C1,oxford-5000,Oxford 5000,,kept,en-c1-0549,C1
-en-c1-1254,weave,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1255,weed,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1256,whatsoever,C1,oxford-5000,Oxford 5000,,kept,en-c1-0628,C1
-en-c1-1257,whip,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1258,wholly,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1259,widen,C1,oxford-5000,Oxford 5000,,moved,en-b2-0099,B2
-en-c1-1260,widow,C1,oxford-5000,Oxford 5000,,moved,en-b2-1359,B2
-en-c1-1261,width,C1,oxford-5000,Oxford 5000,,moved,en-b2-0120,B2
-en-c1-1262,wildfire,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1263,willingness,C1,oxford-5000,Oxford 5000,,moved,en-b2-0039,B2
-en-c1-1264,wipe,C1,oxford-5000,Oxford 5000,,moved,en-b2-0330,B2
-en-c1-1265,wit,C1,oxford-5000,Oxford 5000,,kept,en-c1-0771,C1
-en-c1-1266,withdrawal,C1,oxford-5000,Oxford 5000,,added,,
-en-c1-1267,workout,C1,oxford-5000,Oxford 5000,,moved,en-b1-0523,B1
-en-c1-1268,worsen,C1,oxford-5000,Oxford 5000,,kept,en-c1-0421,C1
-en-c1-1269,worship,C1,oxford-5000,Oxford 5000,,kept,en-c1-1252,C1
-en-c1-1270,worthwhile,C1,oxford-5000,Oxford 5000,,moved,en-b2-1764,B2
-en-c1-1271,worthy,C1,oxford-5000,Oxford 5000,,kept,en-c1-0198,C1
-en-c1-1272,yell,C1,oxford-5000,Oxford 5000,,moved,en-b2-0981,B2
-en-c1-1273,yield,C1,oxford-5000,Oxford 5000,,kept,en-c1-1054,C1
-en-c1-1274,youngster,C1,oxford-5000,Oxford 5000,,kept,en-c1-0808,C1
-en-a2-0790,single ticket,A2,checklist,our checklist,transport,added,,
-en-a2-0791,return ticket,A2,checklist,our checklist,transport,added,,
-en-a2-0792,tram,A2,checklist,our checklist,transport,added,,
-en-a2-0793,driving licence,A2,checklist,our checklist,transport,kept,en-a2-0388,A2
-en-a2-0794,petrol station,A2,checklist,our checklist,transport,added,,
-en-a2-0795,car park,A2,checklist,our checklist,transport,added,,
+en-c1-1184,transaction,C1,oxford-5000,Oxford 5000,,kept,en-c1-0701,C1
+en-c1-1185,transcript,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1186,transformation,C1,oxford-5000,Oxford 5000,,kept,en-c1-0281,C1
+en-c1-1187,transit,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1188,transmission,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1189,transparency,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1190,transparent,C1,oxford-5000,Oxford 5000,,moved,en-b2-1280,B2
+en-c1-1191,trauma,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1192,treaty,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1193,tremendous,C1,oxford-5000,Oxford 5000,,moved,en-b2-1743,B2
+en-c1-1194,tribal,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1195,tribunal,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1196,tribute,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1197,trio,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1198,triumph,C1,oxford-5000,Oxford 5000,,kept,en-c1-1137,C1
+en-c1-1199,trophy,C1,oxford-5000,Oxford 5000,,moved,en-b2-1176,B2
+en-c1-1200,troubled,C1,oxford-5000,Oxford 5000,,kept,en-c1-0006,C1
+en-c1-1201,trustee,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1202,tuition,C1,oxford-5000,Oxford 5000,,kept,en-c1-1152,C1
+en-c1-1203,turnout,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1204,turnover,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1205,twist,C1,oxford-5000,Oxford 5000,,kept,en-c1-0484,C1
+en-c1-1206,underlying,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1207,undermine,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1208,undoubtedly,C1,oxford-5000,Oxford 5000,,kept,en-c1-0632,C1
+en-c1-1209,unify,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1210,unprecedented,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1211,unveil,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1212,upcoming,C1,oxford-5000,Oxford 5000,,kept,en-c1-0343,C1
+en-c1-1213,upgrade,C1,oxford-5000,Oxford 5000,,moved,en-b2-0210,B2
+en-c1-1214,uphold,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1215,utility,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1216,utilise,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1217,utterly,C1,oxford-5000,Oxford 5000,,kept,en-c1-0627,C1
+en-c1-1218,vacuum,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1219,vague,C1,oxford-5000,Oxford 5000,,kept,en-c1-0374,C1
+en-c1-1220,vanish,C1,oxford-5000,Oxford 5000,,moved,en-b2-0011,B2
+en-c1-1221,variable,C1,oxford-5000,Oxford 5000,,kept,en-c1-0337,C1
+en-c1-1222,varied,C1,oxford-5000,Oxford 5000,,moved,en-b2-1221,B2
+en-c1-1223,vegan,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1224,vein,C1,oxford-5000,Oxford 5000,,kept,en-c1-1223,C1
+en-c1-1225,vendor,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1226,venture,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1227,verbal,C1,oxford-5000,Oxford 5000,,kept,en-c1-1156,C1
+en-c1-1228,verdict,C1,oxford-5000,Oxford 5000,,kept,en-c1-0101,C1
+en-c1-1229,verify,C1,oxford-5000,Oxford 5000,,kept,en-c1-0794,C1
+en-c1-1230,verse,C1,oxford-5000,Oxford 5000,,moved,en-b2-1141,B2
+en-c1-1231,versus,C1,oxford-5000,Oxford 5000,,kept,en-c1-0252,C1
+en-c1-1232,vessel,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1233,veteran,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1234,viable,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1235,vibrant,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1236,vice,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1237,vicious,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1238,villager,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1239,violate,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1240,violation,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1241,viral,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1242,virtue,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1243,vocal,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1244,vow,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1245,vulnerability,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1246,vulnerable,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1247,ward,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1248,warehouse,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1249,warfare,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1250,warrant,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1251,warrior,C1,oxford-5000,Oxford 5000,,kept,en-c1-0115,C1
+en-c1-1252,weaken,C1,oxford-5000,Oxford 5000,,kept,en-c1-0549,C1
+en-c1-1253,weave,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1254,weed,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1255,whatsoever,C1,oxford-5000,Oxford 5000,,kept,en-c1-0628,C1
+en-c1-1256,whip,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1257,wholly,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1258,widen,C1,oxford-5000,Oxford 5000,,moved,en-b2-0099,B2
+en-c1-1259,widow,C1,oxford-5000,Oxford 5000,,moved,en-b2-1359,B2
+en-c1-1260,width,C1,oxford-5000,Oxford 5000,,moved,en-b2-0120,B2
+en-c1-1261,wildfire,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1262,willingness,C1,oxford-5000,Oxford 5000,,moved,en-b2-0039,B2
+en-c1-1263,wipe,C1,oxford-5000,Oxford 5000,,moved,en-b2-0330,B2
+en-c1-1264,wit,C1,oxford-5000,Oxford 5000,,kept,en-c1-0771,C1
+en-c1-1265,withdrawal,C1,oxford-5000,Oxford 5000,,added,,
+en-c1-1266,workout,C1,oxford-5000,Oxford 5000,,moved,en-b1-0523,B1
+en-c1-1267,worsen,C1,oxford-5000,Oxford 5000,,kept,en-c1-0421,C1
+en-c1-1268,worship,C1,oxford-5000,Oxford 5000,,kept,en-c1-1252,C1
+en-c1-1269,worthwhile,C1,oxford-5000,Oxford 5000,,moved,en-b2-1764,B2
+en-c1-1270,worthy,C1,oxford-5000,Oxford 5000,,kept,en-c1-0198,C1
+en-c1-1271,yell,C1,oxford-5000,Oxford 5000,,moved,en-b2-0981,B2
+en-c1-1272,yield,C1,oxford-5000,Oxford 5000,,kept,en-c1-1054,C1
+en-c1-1273,youngster,C1,oxford-5000,Oxford 5000,,kept,en-c1-0808,C1
+en-a2-0789,single ticket,A2,checklist,our checklist,transport,added,,
+en-a2-0790,return ticket,A2,checklist,our checklist,transport,added,,
+en-a2-0791,tram,A2,checklist,our checklist,transport,added,,
+en-a2-0792,driving licence,A2,checklist,our checklist,transport,kept,en-a2-0388,A2
+en-a2-0793,petrol station,A2,checklist,our checklist,transport,added,,
+en-a2-0794,car park,A2,checklist,our checklist,transport,added,,
+en-a2-0795,ham,A2,checklist,our checklist,food,kept,en-a2-0474,A2
+en-a2-0796,pasta,A2,checklist,our checklist,food,kept,en-a2-0483,A2
+en-a2-0797,honey,A2,checklist,our checklist,food,kept,en-a2-0456,A2
+en-a2-0798,yogurt,A2,checklist,our checklist,food,kept,en-a2-0490,A2
+en-a2-0799,garlic,A2,checklist,our checklist,food,kept,en-a2-0510,A2
+en-a2-0800,pear,A2,checklist,our checklist,food,kept,en-a2-0507,A2
+en-a2-0801,melon,A2,checklist,our checklist,food,kept,en-a2-0501,A2
+en-a2-0802,steak,A2,checklist,our checklist,food,kept,en-a2-0485,A2
+en-a2-0803,curry,A2,checklist,our checklist,food,kept,en-a2-0455,A2
+en-a2-0804,toast,A2,checklist,our checklist,food,kept,en-a2-0489,A2
+en-a2-0805,mango,A2,checklist,our checklist,food,kept,en-a2-0511,A2
+en-a2-0806,burger,A2,checklist,our checklist,food,kept,en-a2-0475,A2
+en-a2-0807,jelly,A2,checklist,our checklist,food,kept,en-a2-0476,A2
+en-a2-0808,snack,A2,checklist,our checklist,food,kept,en-a2-0487,A2
+en-a2-0809,sausage,A2,checklist,our checklist,food,kept,en-a2-0453,A2
+en-a2-0810,pork,A2,checklist,our checklist,food,moved,en-b1-1276,B1
+en-a2-0811,lamb,A2,checklist,our checklist,food,moved,en-b1-1277,B1
+en-a2-0812,grape,A2,checklist,our checklist,food,kept,en-a2-0504,A2
+en-a2-0813,peach,A2,checklist,our checklist,food,moved,en-b1-1263,B1
+en-a2-0814,cherry,A2,checklist,our checklist,food,moved,en-b2-0886,B2
+en-a2-0815,strawberry,A2,checklist,our checklist,food,moved,en-b1-1266,B1
+en-a2-0816,pineapple,A2,checklist,our checklist,food,moved,en-b1-1262,B1
+en-a2-0817,coconut,A2,checklist,our checklist,food,moved,en-b1-1264,B1
+en-a2-0818,pie,A2,checklist,our checklist,food,moved,en-b1-1243,B1
+en-a2-0819,mug,A2,checklist,our checklist,food,kept,en-a2-0636,A2
+en-a2-0820,sour,A2,checklist,our checklist,food,moved,en-b1-1256,B1
+en-a2-0821,salty,A2,checklist,our checklist,food,moved,en-b2-0873,B2
 en-b1-0689,identity card,B1,checklist,our checklist,administration,added,,
 en-b1-0690,birth certificate,B1,checklist,our checklist,administration,added,,
 en-b1-0691,application form,B1,checklist,our checklist,administration,added,,
@@ -4963,6 +4988,12 @@ en-b1-0704,savings account,B1,checklist,our checklist,money,added,,
 en-b1-0705,postcode,B1,checklist,our checklist,daily life,added,,
 en-b1-0706,takeaway,B1,checklist,our checklist,food,added,,
 en-b1-0707,starter,B1,checklist,our checklist,food,added,,
+en-b1-0708,vinegar,B1,checklist,our checklist,food,moved,en-b2-0885,B2
+en-b1-0709,mustard,B1,checklist,our checklist,food,moved,en-c1-0939,C1
+en-b1-0710,pudding,B1,checklist,our checklist,food,moved,en-b2-0882,B2
+en-b1-0711,supper,B1,checklist,our checklist,food,moved,en-a2-0495,A2
+en-b1-0712,freezer,B1,checklist,our checklist,food,kept,en-b1-0947,B1
+en-b1-0713,vegetarian,B1,checklist,our checklist,food,kept,en-b1-1259,B1
 en-b2-1297,residence permit,B2,checklist,our checklist,administration,added,,
 en-b2-1298,municipal office,B2,checklist,our checklist,administration,added,,
 en-b2-1299,civil servant,B2,checklist,our checklist,administration,added,,
@@ -4979,19 +5010,19 @@ en-b2-1309,allergy,B2,checklist,our checklist,food + health,added,,
 en-b2-1310,expiry date,B2,checklist,our checklist,food,added,,
 en-b2-1311,packaging,B2,checklist,our checklist,food,added,,
 en-b2-1312,humidity,B2,checklist,our checklist,weather,added,,
-en-c1-1275,tenancy agreement,C1,checklist,our checklist,administration,added,,
-en-c1-1276,tax return,C1,checklist,our checklist,administration,added,,
-en-c1-1277,probation,C1,checklist,our checklist,work,added,,
-en-c1-1278,notice period,C1,checklist,our checklist,work,added,,
-en-c1-1279,trade union,C1,checklist,our checklist,work,added,,
-en-c1-1280,redundancy,C1,checklist,our checklist,work,added,,
-en-c1-1281,workload,C1,checklist,our checklist,work,added,,
-en-c1-1282,direct debit,C1,checklist,our checklist,money,added,,
-en-c1-1283,value added tax,C1,checklist,our checklist,money,added,,
-en-c1-1284,payslip,C1,checklist,our checklist,money,added,,
-en-c1-1285,general practitioner,C1,checklist,our checklist,health,added,,
-en-c1-1286,heatwave,C1,checklist,our checklist,weather,added,,
-en-c1-1287,small talk,C1,checklist,our checklist,social,added,,
+en-c1-1274,tenancy agreement,C1,checklist,our checklist,administration,added,,
+en-c1-1275,tax return,C1,checklist,our checklist,administration,added,,
+en-c1-1276,probation,C1,checklist,our checklist,work,added,,
+en-c1-1277,notice period,C1,checklist,our checklist,work,added,,
+en-c1-1278,trade union,C1,checklist,our checklist,work,added,,
+en-c1-1279,redundancy,C1,checklist,our checklist,work,added,,
+en-c1-1280,workload,C1,checklist,our checklist,work,added,,
+en-c1-1281,direct debit,C1,checklist,our checklist,money,added,,
+en-c1-1282,value added tax,C1,checklist,our checklist,money,added,,
+en-c1-1283,payslip,C1,checklist,our checklist,money,added,,
+en-c1-1284,general practitioner,C1,checklist,our checklist,health,added,,
+en-c1-1285,heatwave,C1,checklist,our checklist,weather,added,,
+en-c1-1286,small talk,C1,checklist,our checklist,social,added,,
 en-a1-0893,see you later,A1,phrase,"our phrase, level set by us",,kept,en-a1-0005,A1
 en-a1-0894,good evening,A1,phrase,"our phrase, level set by us",,kept,en-a1-0006,A1
 en-a1-0895,good morning,A1,phrase,"our phrase, level set by us",,kept,en-a1-0007,A1
@@ -5029,212 +5060,212 @@ en-a1-0926,how many,A1,phrase,"our phrase, level set by us",,kept,en-a1-0569,A1
 en-a1-0927,very much,A1,phrase,"our phrase, level set by us",,kept,en-a1-0570,A1
 en-a1-0928,a lot,A1,phrase,"our phrase, level set by us",,kept,en-a1-0571,A1
 en-a1-0929,as well,A1,phrase,"our phrase, level set by us",,kept,en-a1-0575,A1
-en-a2-0796,any more,A2,phrase,"our phrase, level set by us",,kept,en-a2-0071,A2
-en-a2-0797,a little bit,A2,phrase,"our phrase, level set by us",,kept,en-a2-0112,A2
-en-a2-0798,no problem,A2,phrase,"our phrase, level set by us",,kept,en-a2-0119,A2
-en-a2-0799,never mind,A2,phrase,"our phrase, level set by us",,kept,en-a2-0121,A2
-en-a2-0800,at least,A2,phrase,"our phrase, level set by us",,kept,en-a2-0122,A2
-en-a2-0801,each other,A2,phrase,"our phrase, level set by us",,kept,en-a2-0127,A2
-en-a2-0802,no one,A2,phrase,"our phrase, level set by us",,kept,en-a2-0131,A2
-en-a2-0803,pen pal,A2,phrase,"our phrase, level set by us",,kept,en-a2-0211,A2
-en-a2-0804,give back,A2,phrase,"our phrase, level set by us",,kept,en-a2-0220,A2
-en-a2-0805,text message,A2,phrase,"our phrase, level set by us",,kept,en-a2-0224,A2
-en-a2-0806,ID card,A2,phrase,"our phrase, level set by us",,kept,en-a2-0228,A2
-en-a2-0807,police officer,A2,phrase,"our phrase, level set by us",,kept,en-a2-0254,A2
-en-a2-0808,at times,A2,phrase,"our phrase, level set by us",,kept,en-a2-0264,A2
-en-a2-0809,out of,A2,phrase,"our phrase, level set by us",,kept,en-a2-0309,A2
-en-a2-0810,get on,A2,phrase,"our phrase, level set by us",,kept,en-a2-0389,A2
-en-a2-0811,bus station,A2,phrase,"our phrase, level set by us",,kept,en-a2-0398,A2
-en-a2-0812,gas station,A2,phrase,"our phrase, level set by us",,kept,en-a2-0399,A2
-en-a2-0813,parking lot,A2,phrase,"our phrase, level set by us",,kept,en-a2-0403,A2
-en-a2-0814,traffic light,A2,phrase,"our phrase, level set by us",,kept,en-a2-0404,A2
-en-a2-0815,bus stop,A2,phrase,"our phrase, level set by us",,kept,en-a2-0406,A2
-en-a2-0816,find out,A2,phrase,"our phrase, level set by us",,kept,en-a2-0410,A2
-en-a2-0817,look after,A2,phrase,"our phrase, level set by us",,kept,en-a2-0412,A2
-en-a2-0818,tour guide,A2,phrase,"our phrase, level set by us",,kept,en-a2-0416,A2
-en-a2-0819,get off,A2,phrase,"our phrase, level set by us",,kept,en-a2-0428,A2
-en-a2-0820,lie down,A2,phrase,"our phrase, level set by us",,kept,en-a2-0436,A2
-en-a2-0821,let know,A2,phrase,"our phrase, level set by us",,kept,en-a2-0437,A2
-en-a2-0822,mineral water,A2,phrase,"our phrase, level set by us",,kept,en-a2-0467,A2
-en-a2-0823,soft drink,A2,phrase,"our phrase, level set by us",,kept,en-a2-0468,A2
-en-a2-0824,fast food,A2,phrase,"our phrase, level set by us",,kept,en-a2-0477,A2
-en-a2-0825,potato chip,A2,phrase,"our phrase, level set by us",,kept,en-a2-0478,A2
-en-a2-0826,grocery store,A2,phrase,"our phrase, level set by us",,kept,en-a2-0484,A2
-en-a2-0827,main course,A2,phrase,"our phrase, level set by us",,kept,en-a2-0494,A2
-en-a2-0828,get married,A2,phrase,"our phrase, level set by us",,kept,en-a2-0533,A2
-en-a2-0829,grow up,A2,phrase,"our phrase, level set by us",,kept,en-a2-0542,A2
-en-a2-0830,MP3 player,A2,phrase,"our phrase, level set by us",,kept,en-a2-0546,A2
-en-a2-0831,digital camera,A2,phrase,"our phrase, level set by us",,kept,en-a2-0547,A2
-en-a2-0832,put on,A2,phrase,"our phrase, level set by us",,kept,en-a2-0589,A2
-en-a2-0833,board game,A2,phrase,"our phrase, level set by us",,kept,en-a2-0617,A2
-en-a2-0834,video game,A2,phrase,"our phrase, level set by us",,kept,en-a2-0619,A2
-en-a2-0835,enjoy oneself,A2,phrase,"our phrase, level set by us",,kept,en-a2-0620,A2
-en-a2-0836,washing machine,A2,phrase,"our phrase, level set by us",,kept,en-a2-0630,A2
-en-a2-0837,alarm clock,A2,phrase,"our phrase, level set by us",,kept,en-a2-0637,A2
-en-a2-0838,apartment building,A2,phrase,"our phrase, level set by us",,kept,en-a2-0639,A2
-en-a2-0839,police station,A2,phrase,"our phrase, level set by us",,kept,en-a2-0664,A2
-en-a2-0840,post office,A2,phrase,"our phrase, level set by us",,kept,en-a2-0666,A2
-en-a2-0841,by the way,A2,phrase,"our phrase, level set by us",,kept,en-a2-0674,A2
-en-a2-0842,take care,A2,phrase,"our phrase, level set by us",,kept,en-a2-0678,A2
-en-a2-0843,ice hockey,A2,phrase,"our phrase, level set by us",,kept,en-a2-0696,A2
-en-a2-0844,table tennis,A2,phrase,"our phrase, level set by us",,kept,en-a2-0712,A2
-en-a2-0845,capital letter,A2,phrase,"our phrase, level set by us",,kept,en-a2-0735,A2
-en-a2-0846,report card,A2,phrase,"our phrase, level set by us",,kept,en-a2-0743,A2
-en-a2-0847,high school,A2,phrase,"our phrase, level set by us",,kept,en-a2-0763,A2
-en-a2-0848,try on,A2,phrase,"our phrase, level set by us",,kept,en-a2-0794,A2
-en-a2-0849,bathing suit,A2,phrase,"our phrase, level set by us",,kept,en-a2-0808,A2
-en-a2-0850,half price,A2,phrase,"our phrase, level set by us",,kept,en-a2-0823,A2
-en-a2-0851,department store,A2,phrase,"our phrase, level set by us",,kept,en-a2-0827,A2
-en-a2-0852,go in,A2,phrase,"our phrase, level set by us",,kept,en-a2-0833,A2
-en-a2-0853,get back,A2,phrase,"our phrase, level set by us",,kept,en-a2-0835,A2
-en-a2-0854,turn on,A2,phrase,"our phrase, level set by us",,kept,en-a2-0851,A2
-en-a2-0855,turn off,A2,phrase,"our phrase, level set by us",,kept,en-a2-0852,A2
-en-a2-0856,pick up,A2,phrase,"our phrase, level set by us",,kept,en-a2-0859,A2
-en-a2-0857,cut off,A2,phrase,"our phrase, level set by us",,kept,en-a2-0862,A2
-en-a2-0858,get along,A2,phrase,"our phrase, level set by us",,kept,en-a2-0881,A2
-en-b1-0708,go bald,B1,phrase,"our phrase, level set by us",,kept,en-b1-0042,B1
-en-b1-0709,exchange rate,B1,phrase,"our phrase, level set by us",,kept,en-b1-0063,B1
-en-b1-0710,cash machine,B1,phrase,"our phrase, level set by us",,kept,en-b1-0064,B1
-en-b1-0711,travel agent,B1,phrase,"our phrase, level set by us",,kept,en-b1-0139,B1
-en-b1-0712,no longer,B1,phrase,"our phrase, level set by us",,kept,en-b1-0193,B1
-en-b1-0713,for days,B1,phrase,"our phrase, level set by us",,kept,en-b1-0194,B1
-en-b1-0714,all day long,B1,phrase,"our phrase, level set by us",,kept,en-b1-0195,B1
-en-b1-0715,once upon a time,B1,phrase,"our phrase, level set by us",,kept,en-b1-0196,B1
-en-b1-0716,as long as,B1,phrase,"our phrase, level set by us",,kept,en-b1-0198,B1
-en-b1-0717,as soon as possible,B1,phrase,"our phrase, level set by us",,kept,en-b1-0201,B1
-en-b1-0718,at the same time,B1,phrase,"our phrase, level set by us",,kept,en-b1-0202,B1
-en-b1-0719,at first,B1,phrase,"our phrase, level set by us",,kept,en-b1-0203,B1
-en-b1-0720,at once,B1,phrase,"our phrase, level set by us",,kept,en-b1-0204,B1
-en-b1-0721,some day,B1,phrase,"our phrase, level set by us",,kept,en-b1-0208,B1
-en-b1-0722,so far,B1,phrase,"our phrase, level set by us",,kept,en-b1-0209,B1
-en-b1-0723,later on,B1,phrase,"our phrase, level set by us",,kept,en-b1-0210,B1
-en-b1-0724,once more,B1,phrase,"our phrase, level set by us",,kept,en-b1-0211,B1
-en-b1-0725,hardly ever,B1,phrase,"our phrase, level set by us",,kept,en-b1-0217,B1
-en-b1-0726,uncountable noun,B1,phrase,"our phrase, level set by us",,kept,en-b1-0225,B1
-en-b1-0727,proper noun,B1,phrase,"our phrase, level set by us",,kept,en-b1-0235,B1
-en-b1-0728,question mark,B1,phrase,"our phrase, level set by us",,kept,en-b1-0242,B1
-en-b1-0729,bulletin board,B1,phrase,"our phrase, level set by us",,kept,en-b1-0257,B1
-en-b1-0730,message board,B1,phrase,"our phrase, level set by us",,kept,en-b1-0258,B1
-en-b1-0731,elementary school,B1,phrase,"our phrase, level set by us",,kept,en-b1-0260,B1
-en-b1-0732,secondary school,B1,phrase,"our phrase, level set by us",,kept,en-b1-0261,B1
-en-b1-0733,air conditioning,B1,phrase,"our phrase, level set by us",,kept,en-b1-0282,B1
-en-b1-0734,traffic jam,B1,phrase,"our phrase, level set by us",,kept,en-b1-0295,B1
-en-b1-0735,public transportation,B1,phrase,"our phrase, level set by us",,kept,en-b1-0297,B1
-en-b1-0736,change one's mind,B1,phrase,"our phrase, level set by us",,kept,en-b1-0353,B1
-en-b1-0737,be in charge,B1,phrase,"our phrase, level set by us",,kept,en-b1-0354,B1
-en-b1-0738,above all,B1,phrase,"our phrase, level set by us",,kept,en-b1-0382,B1
-en-b1-0739,what about,B1,phrase,"our phrase, level set by us",,kept,en-b1-0383,B1
-en-b1-0740,old friend,B1,phrase,"our phrase, level set by us",,kept,en-b1-0384,B1
-en-b1-0741,by hand,B1,phrase,"our phrase, level set by us",,kept,en-b1-0408,B1
-en-b1-0742,for instance,B1,phrase,"our phrase, level set by us",,kept,en-b1-0409,B1
-en-b1-0743,how about,B1,phrase,"our phrase, level set by us",,kept,en-b1-0410,B1
-en-b1-0744,due to,B1,phrase,"our phrase, level set by us",,kept,en-b1-0422,B1
-en-b1-0745,for sure,B1,phrase,"our phrase, level set by us",,kept,en-b1-0436,B1
-en-b1-0746,on your own,B1,phrase,"our phrase, level set by us",,kept,en-b1-0446,B1
-en-b1-0747,on the whole,B1,phrase,"our phrase, level set by us",,kept,en-b1-0447,B1
-en-b1-0748,on time,B1,phrase,"our phrase, level set by us",,kept,en-b1-0448,B1
-en-b1-0749,on purpose,B1,phrase,"our phrase, level set by us",,kept,en-b1-0449,B1
-en-b1-0750,not at all,B1,phrase,"our phrase, level set by us",,kept,en-b1-0454,B1
-en-b1-0751,in back of,B1,phrase,"our phrase, level set by us",,kept,en-b1-0514,B1
-en-b1-0752,in fact,B1,phrase,"our phrase, level set by us",,kept,en-b1-0515,B1
-en-b1-0753,by accident,B1,phrase,"our phrase, level set by us",,kept,en-b1-0516,B1
-en-b1-0754,because of,B1,phrase,"our phrase, level set by us",,kept,en-b1-0517,B1
-en-b1-0755,according to,B1,phrase,"our phrase, level set by us",,kept,en-b1-0518,B1
-en-b1-0756,in order to,B1,phrase,"our phrase, level set by us",,kept,en-b1-0520,B1
-en-b1-0757,in particular,B1,phrase,"our phrase, level set by us",,kept,en-b1-0535,B1
-en-b1-0758,instead of,B1,phrase,"our phrase, level set by us",,kept,en-b1-0536,B1
-en-b1-0759,rain forest,B1,phrase,"our phrase, level set by us",,kept,en-b1-0563,B1
-en-b1-0760,navy blue,B1,phrase,"our phrase, level set by us",,kept,en-b1-0566,B1
-en-b1-0761,all over,B1,phrase,"our phrase, level set by us",,kept,en-b1-0567,B1
-en-b1-0762,weather forecast,B1,phrase,"our phrase, level set by us",,kept,en-b1-0605,B1
-en-b1-0763,turn into,B1,phrase,"our phrase, level set by us",,kept,en-b1-0719,B1
-en-b1-0764,phrasal verb,B1,phrase,"our phrase, level set by us",,kept,en-b1-0720,B1
-en-b1-0765,look around,B1,phrase,"our phrase, level set by us",,kept,en-b1-0721,B1
-en-b1-0766,carry out,B1,phrase,"our phrase, level set by us",,kept,en-b1-0722,B1
-en-b1-0767,carry on,B1,phrase,"our phrase, level set by us",,kept,en-b1-0723,B1
-en-b1-0768,put off,B1,phrase,"our phrase, level set by us",,kept,en-b1-0724,B1
-en-b1-0769,take away,B1,phrase,"our phrase, level set by us",,kept,en-b1-0725,B1
-en-b1-0770,take part,B1,phrase,"our phrase, level set by us",,kept,en-b1-0726,B1
-en-b1-0771,get in,B1,phrase,"our phrase, level set by us",,kept,en-b1-0727,B1
-en-b1-0772,split up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0728,B1
-en-b1-0773,fall over,B1,phrase,"our phrase, level set by us",,kept,en-b1-0729,B1
-en-b1-0774,fall asleep,B1,phrase,"our phrase, level set by us",,kept,en-b1-0730,B1
-en-b1-0775,fall down,B1,phrase,"our phrase, level set by us",,kept,en-b1-0731,B1
-en-b1-0776,set off,B1,phrase,"our phrase, level set by us",,kept,en-b1-0732,B1
-en-b1-0777,set up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0733,B1
-en-b1-0778,give up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0734,B1
-en-b1-0779,give in,B1,phrase,"our phrase, level set by us",,kept,en-b1-0735,B1
-en-b1-0780,give out,B1,phrase,"our phrase, level set by us",,kept,en-b1-0736,B1
-en-b1-0781,go back,B1,phrase,"our phrase, level set by us",,kept,en-b1-0737,B1
-en-b1-0782,blow up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0738,B1
-en-b1-0783,keep up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0739,B1
-en-b1-0784,hand out,B1,phrase,"our phrase, level set by us",,kept,en-b1-0740,B1
-en-b1-0785,keep on,B1,phrase,"our phrase, level set by us",,kept,en-b1-0741,B1
-en-b1-0786,keep off,B1,phrase,"our phrase, level set by us",,kept,en-b1-0742,B1
-en-b1-0787,start off,B1,phrase,"our phrase, level set by us",,kept,en-b1-0743,B1
-en-b1-0788,put up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0744,B1
-en-b1-0789,go on,B1,phrase,"our phrase, level set by us",,kept,en-b1-0745,B1
-en-b1-0790,put out,B1,phrase,"our phrase, level set by us",,kept,en-b1-0746,B1
-en-b1-0791,switch on,B1,phrase,"our phrase, level set by us",,kept,en-b1-0747,B1
-en-b1-0792,switch off,B1,phrase,"our phrase, level set by us",,kept,en-b1-0748,B1
-en-b1-0793,put back,B1,phrase,"our phrase, level set by us",,kept,en-b1-0749,B1
-en-b1-0794,wear out,B1,phrase,"our phrase, level set by us",,kept,en-b1-0750,B1
-en-b1-0795,take out,B1,phrase,"our phrase, level set by us",,kept,en-b1-0751,B1
-en-b1-0796,bring up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0752,B1
-en-b1-0797,hang on,B1,phrase,"our phrase, level set by us",,kept,en-b1-0753,B1
-en-b1-0798,take back,B1,phrase,"our phrase, level set by us",,kept,en-b1-0754,B1
-en-b1-0799,turn down,B1,phrase,"our phrase, level set by us",,kept,en-b1-0755,B1
-en-b1-0800,turn up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0756,B1
-en-b1-0801,take place,B1,phrase,"our phrase, level set by us",,kept,en-b1-0757,B1
-en-b1-0802,break down,B1,phrase,"our phrase, level set by us",,kept,en-b1-0758,B1
-en-b1-0803,come true,B1,phrase,"our phrase, level set by us",,kept,en-b1-0759,B1
-en-b1-0804,take a break,B1,phrase,"our phrase, level set by us",,kept,en-b1-0760,B1
-en-b1-0805,to take advantage of,B1,phrase,"our phrase, level set by us",,kept,en-b1-0761,B1
-en-b1-0806,hand in,B1,phrase,"our phrase, level set by us",,kept,en-b1-0762,B1
-en-b1-0807,shut down,B1,phrase,"our phrase, level set by us",,kept,en-b1-0763,B1
-en-b1-0808,come out,B1,phrase,"our phrase, level set by us",,kept,en-b1-0764,B1
-en-b1-0809,catch fire,B1,phrase,"our phrase, level set by us",,kept,en-b1-0765,B1
-en-b1-0810,hurry up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0766,B1
-en-b1-0811,send back,B1,phrase,"our phrase, level set by us",,kept,en-b1-0767,B1
-en-b1-0812,social network,B1,phrase,"our phrase, level set by us",,kept,en-b1-0776,B1
-en-b1-0813,up to date,B1,phrase,"our phrase, level set by us",,kept,en-b1-0782,B1
-en-b1-0814,remote control,B1,phrase,"our phrase, level set by us",,kept,en-b1-0786,B1
-en-b1-0815,throw away,B1,phrase,"our phrase, level set by us",,kept,en-b1-0834,B1
-en-b1-0816,put down,B1,phrase,"our phrase, level set by us",,kept,en-b1-0837,B1
-en-b1-0817,look up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0838,B1
-en-b1-0818,put away,B1,phrase,"our phrase, level set by us",,kept,en-b1-0845,B1
-en-b1-0819,out of date,B1,phrase,"our phrase, level set by us",,kept,en-b1-0878,B1
-en-b1-0820,out of order,B1,phrase,"our phrase, level set by us",,kept,en-b1-0879,B1
-en-b1-0821,chest of drawers,B1,phrase,"our phrase, level set by us",,kept,en-b1-0908,B1
-en-b1-0822,first floor,B1,phrase,"our phrase, level set by us",,kept,en-b1-0909,B1
-en-b1-0823,ground floor,B1,phrase,"our phrase, level set by us",,kept,en-b1-0910,B1
-en-b1-0824,central heating,B1,phrase,"our phrase, level set by us",,kept,en-b1-0917,B1
-en-b1-0825,fire station,B1,phrase,"our phrase, level set by us",,kept,en-b1-0931,B1
-en-b1-0826,hair dryer,B1,phrase,"our phrase, level set by us",,kept,en-b1-0952,B1
-en-b1-0827,go down,B1,phrase,"our phrase, level set by us",,kept,en-b1-0972,B1
-en-b1-0828,go up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0973,B1
-en-b1-0829,in front of,B1,phrase,"our phrase, level set by us",,kept,en-b1-0982,B1
-en-b1-0830,hear from,B1,phrase,"our phrase, level set by us",,kept,en-b1-1111,B1
-en-b1-0831,face to face,B1,phrase,"our phrase, level set by us",,kept,en-b1-1114,B1
-en-b1-0832,get in touch,B1,phrase,"our phrase, level set by us",,kept,en-b1-1115,B1
-en-b1-0833,hang up,B1,phrase,"our phrase, level set by us",,kept,en-b1-1138,B1
-en-b1-0834,sign up,B1,phrase,"our phrase, level set by us",,kept,en-b1-1140,B1
-en-b1-0835,ought to,B1,phrase,"our phrase, level set by us",,kept,en-b1-1178,B1
-en-b1-0836,daily life,B1,phrase,"our phrase, level set by us",,kept,en-b1-1185,B1
-en-b1-0837,hang out,B1,phrase,"our phrase, level set by us",,kept,en-b1-1217,B1
-en-b1-0838,break up,B1,phrase,"our phrase, level set by us",,kept,en-b1-1220,B1
-en-b1-0839,fall in love,B1,phrase,"our phrase, level set by us",,kept,en-b1-1222,B1
-en-b1-0840,chewing gum,B1,phrase,"our phrase, level set by us",,kept,en-b1-1237,B1
-en-b1-0841,frying pan,B1,phrase,"our phrase, level set by us",,kept,en-b1-1245,B1
-en-b1-0842,hot dog,B1,phrase,"our phrase, level set by us",,kept,en-b1-1261,B1
-en-b1-0843,talk show,B1,phrase,"our phrase, level set by us",,kept,en-b1-1307,B1
-en-b1-0844,soap opera,B1,phrase,"our phrase, level set by us",,kept,en-b1-1308,B1
-en-b1-0845,science fiction,B1,phrase,"our phrase, level set by us",,kept,en-b1-1309,B1
-en-b1-0846,action movie,B1,phrase,"our phrase, level set by us",,kept,en-b1-1318,B1
-en-b1-0847,video clip,B1,phrase,"our phrase, level set by us",,kept,en-b1-1327,B1
-en-b1-0848,common sense,B1,phrase,"our phrase, level set by us",,kept,en-b1-1365,B1
-en-b1-0849,air force,B1,phrase,"our phrase, level set by us",,kept,en-b1-1377,B1
-en-b1-0850,get worse,B1,phrase,"our phrase, level set by us",,kept,en-b1-1392,B1
+en-a2-0822,any more,A2,phrase,"our phrase, level set by us",,kept,en-a2-0071,A2
+en-a2-0823,a little bit,A2,phrase,"our phrase, level set by us",,kept,en-a2-0112,A2
+en-a2-0824,no problem,A2,phrase,"our phrase, level set by us",,kept,en-a2-0119,A2
+en-a2-0825,never mind,A2,phrase,"our phrase, level set by us",,kept,en-a2-0121,A2
+en-a2-0826,at least,A2,phrase,"our phrase, level set by us",,kept,en-a2-0122,A2
+en-a2-0827,each other,A2,phrase,"our phrase, level set by us",,kept,en-a2-0127,A2
+en-a2-0828,no one,A2,phrase,"our phrase, level set by us",,kept,en-a2-0131,A2
+en-a2-0829,pen pal,A2,phrase,"our phrase, level set by us",,kept,en-a2-0211,A2
+en-a2-0830,give back,A2,phrase,"our phrase, level set by us",,kept,en-a2-0220,A2
+en-a2-0831,text message,A2,phrase,"our phrase, level set by us",,kept,en-a2-0224,A2
+en-a2-0832,ID card,A2,phrase,"our phrase, level set by us",,kept,en-a2-0228,A2
+en-a2-0833,police officer,A2,phrase,"our phrase, level set by us",,kept,en-a2-0254,A2
+en-a2-0834,at times,A2,phrase,"our phrase, level set by us",,kept,en-a2-0264,A2
+en-a2-0835,out of,A2,phrase,"our phrase, level set by us",,kept,en-a2-0309,A2
+en-a2-0836,get on,A2,phrase,"our phrase, level set by us",,kept,en-a2-0389,A2
+en-a2-0837,bus station,A2,phrase,"our phrase, level set by us",,kept,en-a2-0398,A2
+en-a2-0838,gas station,A2,phrase,"our phrase, level set by us",,kept,en-a2-0399,A2
+en-a2-0839,parking lot,A2,phrase,"our phrase, level set by us",,kept,en-a2-0403,A2
+en-a2-0840,traffic light,A2,phrase,"our phrase, level set by us",,kept,en-a2-0404,A2
+en-a2-0841,bus stop,A2,phrase,"our phrase, level set by us",,kept,en-a2-0406,A2
+en-a2-0842,find out,A2,phrase,"our phrase, level set by us",,kept,en-a2-0410,A2
+en-a2-0843,look after,A2,phrase,"our phrase, level set by us",,kept,en-a2-0412,A2
+en-a2-0844,tour guide,A2,phrase,"our phrase, level set by us",,kept,en-a2-0416,A2
+en-a2-0845,get off,A2,phrase,"our phrase, level set by us",,kept,en-a2-0428,A2
+en-a2-0846,lie down,A2,phrase,"our phrase, level set by us",,kept,en-a2-0436,A2
+en-a2-0847,let know,A2,phrase,"our phrase, level set by us",,kept,en-a2-0437,A2
+en-a2-0848,mineral water,A2,phrase,"our phrase, level set by us",,kept,en-a2-0467,A2
+en-a2-0849,soft drink,A2,phrase,"our phrase, level set by us",,kept,en-a2-0468,A2
+en-a2-0850,fast food,A2,phrase,"our phrase, level set by us",,kept,en-a2-0477,A2
+en-a2-0851,potato chip,A2,phrase,"our phrase, level set by us",,kept,en-a2-0478,A2
+en-a2-0852,grocery store,A2,phrase,"our phrase, level set by us",,kept,en-a2-0484,A2
+en-a2-0853,main course,A2,phrase,"our phrase, level set by us",,kept,en-a2-0494,A2
+en-a2-0854,get married,A2,phrase,"our phrase, level set by us",,kept,en-a2-0533,A2
+en-a2-0855,grow up,A2,phrase,"our phrase, level set by us",,kept,en-a2-0542,A2
+en-a2-0856,MP3 player,A2,phrase,"our phrase, level set by us",,kept,en-a2-0546,A2
+en-a2-0857,digital camera,A2,phrase,"our phrase, level set by us",,kept,en-a2-0547,A2
+en-a2-0858,put on,A2,phrase,"our phrase, level set by us",,kept,en-a2-0589,A2
+en-a2-0859,board game,A2,phrase,"our phrase, level set by us",,kept,en-a2-0617,A2
+en-a2-0860,video game,A2,phrase,"our phrase, level set by us",,kept,en-a2-0619,A2
+en-a2-0861,enjoy oneself,A2,phrase,"our phrase, level set by us",,kept,en-a2-0620,A2
+en-a2-0862,washing machine,A2,phrase,"our phrase, level set by us",,kept,en-a2-0630,A2
+en-a2-0863,alarm clock,A2,phrase,"our phrase, level set by us",,kept,en-a2-0637,A2
+en-a2-0864,apartment building,A2,phrase,"our phrase, level set by us",,kept,en-a2-0639,A2
+en-a2-0865,police station,A2,phrase,"our phrase, level set by us",,kept,en-a2-0664,A2
+en-a2-0866,post office,A2,phrase,"our phrase, level set by us",,kept,en-a2-0666,A2
+en-a2-0867,by the way,A2,phrase,"our phrase, level set by us",,kept,en-a2-0674,A2
+en-a2-0868,take care,A2,phrase,"our phrase, level set by us",,kept,en-a2-0678,A2
+en-a2-0869,ice hockey,A2,phrase,"our phrase, level set by us",,kept,en-a2-0696,A2
+en-a2-0870,table tennis,A2,phrase,"our phrase, level set by us",,kept,en-a2-0712,A2
+en-a2-0871,capital letter,A2,phrase,"our phrase, level set by us",,kept,en-a2-0735,A2
+en-a2-0872,report card,A2,phrase,"our phrase, level set by us",,kept,en-a2-0743,A2
+en-a2-0873,high school,A2,phrase,"our phrase, level set by us",,kept,en-a2-0763,A2
+en-a2-0874,try on,A2,phrase,"our phrase, level set by us",,kept,en-a2-0794,A2
+en-a2-0875,bathing suit,A2,phrase,"our phrase, level set by us",,kept,en-a2-0808,A2
+en-a2-0876,half price,A2,phrase,"our phrase, level set by us",,kept,en-a2-0823,A2
+en-a2-0877,department store,A2,phrase,"our phrase, level set by us",,kept,en-a2-0827,A2
+en-a2-0878,go in,A2,phrase,"our phrase, level set by us",,kept,en-a2-0833,A2
+en-a2-0879,get back,A2,phrase,"our phrase, level set by us",,kept,en-a2-0835,A2
+en-a2-0880,turn on,A2,phrase,"our phrase, level set by us",,kept,en-a2-0851,A2
+en-a2-0881,turn off,A2,phrase,"our phrase, level set by us",,kept,en-a2-0852,A2
+en-a2-0882,pick up,A2,phrase,"our phrase, level set by us",,kept,en-a2-0859,A2
+en-a2-0883,cut off,A2,phrase,"our phrase, level set by us",,kept,en-a2-0862,A2
+en-a2-0884,get along,A2,phrase,"our phrase, level set by us",,kept,en-a2-0881,A2
+en-b1-0714,go bald,B1,phrase,"our phrase, level set by us",,kept,en-b1-0042,B1
+en-b1-0715,exchange rate,B1,phrase,"our phrase, level set by us",,kept,en-b1-0063,B1
+en-b1-0716,cash machine,B1,phrase,"our phrase, level set by us",,kept,en-b1-0064,B1
+en-b1-0717,travel agent,B1,phrase,"our phrase, level set by us",,kept,en-b1-0139,B1
+en-b1-0718,no longer,B1,phrase,"our phrase, level set by us",,kept,en-b1-0193,B1
+en-b1-0719,for days,B1,phrase,"our phrase, level set by us",,kept,en-b1-0194,B1
+en-b1-0720,all day long,B1,phrase,"our phrase, level set by us",,kept,en-b1-0195,B1
+en-b1-0721,once upon a time,B1,phrase,"our phrase, level set by us",,kept,en-b1-0196,B1
+en-b1-0722,as long as,B1,phrase,"our phrase, level set by us",,kept,en-b1-0198,B1
+en-b1-0723,as soon as possible,B1,phrase,"our phrase, level set by us",,kept,en-b1-0201,B1
+en-b1-0724,at the same time,B1,phrase,"our phrase, level set by us",,kept,en-b1-0202,B1
+en-b1-0725,at first,B1,phrase,"our phrase, level set by us",,kept,en-b1-0203,B1
+en-b1-0726,at once,B1,phrase,"our phrase, level set by us",,kept,en-b1-0204,B1
+en-b1-0727,some day,B1,phrase,"our phrase, level set by us",,kept,en-b1-0208,B1
+en-b1-0728,so far,B1,phrase,"our phrase, level set by us",,kept,en-b1-0209,B1
+en-b1-0729,later on,B1,phrase,"our phrase, level set by us",,kept,en-b1-0210,B1
+en-b1-0730,once more,B1,phrase,"our phrase, level set by us",,kept,en-b1-0211,B1
+en-b1-0731,hardly ever,B1,phrase,"our phrase, level set by us",,kept,en-b1-0217,B1
+en-b1-0732,uncountable noun,B1,phrase,"our phrase, level set by us",,kept,en-b1-0225,B1
+en-b1-0733,proper noun,B1,phrase,"our phrase, level set by us",,kept,en-b1-0235,B1
+en-b1-0734,question mark,B1,phrase,"our phrase, level set by us",,kept,en-b1-0242,B1
+en-b1-0735,bulletin board,B1,phrase,"our phrase, level set by us",,kept,en-b1-0257,B1
+en-b1-0736,message board,B1,phrase,"our phrase, level set by us",,kept,en-b1-0258,B1
+en-b1-0737,elementary school,B1,phrase,"our phrase, level set by us",,kept,en-b1-0260,B1
+en-b1-0738,secondary school,B1,phrase,"our phrase, level set by us",,kept,en-b1-0261,B1
+en-b1-0739,air conditioning,B1,phrase,"our phrase, level set by us",,kept,en-b1-0282,B1
+en-b1-0740,traffic jam,B1,phrase,"our phrase, level set by us",,kept,en-b1-0295,B1
+en-b1-0741,public transportation,B1,phrase,"our phrase, level set by us",,kept,en-b1-0297,B1
+en-b1-0742,change one's mind,B1,phrase,"our phrase, level set by us",,kept,en-b1-0353,B1
+en-b1-0743,be in charge,B1,phrase,"our phrase, level set by us",,kept,en-b1-0354,B1
+en-b1-0744,above all,B1,phrase,"our phrase, level set by us",,kept,en-b1-0382,B1
+en-b1-0745,what about,B1,phrase,"our phrase, level set by us",,kept,en-b1-0383,B1
+en-b1-0746,old friend,B1,phrase,"our phrase, level set by us",,kept,en-b1-0384,B1
+en-b1-0747,by hand,B1,phrase,"our phrase, level set by us",,kept,en-b1-0408,B1
+en-b1-0748,for instance,B1,phrase,"our phrase, level set by us",,kept,en-b1-0409,B1
+en-b1-0749,how about,B1,phrase,"our phrase, level set by us",,kept,en-b1-0410,B1
+en-b1-0750,due to,B1,phrase,"our phrase, level set by us",,kept,en-b1-0422,B1
+en-b1-0751,for sure,B1,phrase,"our phrase, level set by us",,kept,en-b1-0436,B1
+en-b1-0752,on your own,B1,phrase,"our phrase, level set by us",,kept,en-b1-0446,B1
+en-b1-0753,on the whole,B1,phrase,"our phrase, level set by us",,kept,en-b1-0447,B1
+en-b1-0754,on time,B1,phrase,"our phrase, level set by us",,kept,en-b1-0448,B1
+en-b1-0755,on purpose,B1,phrase,"our phrase, level set by us",,kept,en-b1-0449,B1
+en-b1-0756,not at all,B1,phrase,"our phrase, level set by us",,kept,en-b1-0454,B1
+en-b1-0757,in back of,B1,phrase,"our phrase, level set by us",,kept,en-b1-0514,B1
+en-b1-0758,in fact,B1,phrase,"our phrase, level set by us",,kept,en-b1-0515,B1
+en-b1-0759,by accident,B1,phrase,"our phrase, level set by us",,kept,en-b1-0516,B1
+en-b1-0760,because of,B1,phrase,"our phrase, level set by us",,kept,en-b1-0517,B1
+en-b1-0761,according to,B1,phrase,"our phrase, level set by us",,kept,en-b1-0518,B1
+en-b1-0762,in order to,B1,phrase,"our phrase, level set by us",,kept,en-b1-0520,B1
+en-b1-0763,in particular,B1,phrase,"our phrase, level set by us",,kept,en-b1-0535,B1
+en-b1-0764,instead of,B1,phrase,"our phrase, level set by us",,kept,en-b1-0536,B1
+en-b1-0765,rain forest,B1,phrase,"our phrase, level set by us",,kept,en-b1-0563,B1
+en-b1-0766,navy blue,B1,phrase,"our phrase, level set by us",,kept,en-b1-0566,B1
+en-b1-0767,all over,B1,phrase,"our phrase, level set by us",,kept,en-b1-0567,B1
+en-b1-0768,weather forecast,B1,phrase,"our phrase, level set by us",,kept,en-b1-0605,B1
+en-b1-0769,turn into,B1,phrase,"our phrase, level set by us",,kept,en-b1-0719,B1
+en-b1-0770,phrasal verb,B1,phrase,"our phrase, level set by us",,kept,en-b1-0720,B1
+en-b1-0771,look around,B1,phrase,"our phrase, level set by us",,kept,en-b1-0721,B1
+en-b1-0772,carry out,B1,phrase,"our phrase, level set by us",,kept,en-b1-0722,B1
+en-b1-0773,carry on,B1,phrase,"our phrase, level set by us",,kept,en-b1-0723,B1
+en-b1-0774,put off,B1,phrase,"our phrase, level set by us",,kept,en-b1-0724,B1
+en-b1-0775,take away,B1,phrase,"our phrase, level set by us",,kept,en-b1-0725,B1
+en-b1-0776,take part,B1,phrase,"our phrase, level set by us",,kept,en-b1-0726,B1
+en-b1-0777,get in,B1,phrase,"our phrase, level set by us",,kept,en-b1-0727,B1
+en-b1-0778,split up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0728,B1
+en-b1-0779,fall over,B1,phrase,"our phrase, level set by us",,kept,en-b1-0729,B1
+en-b1-0780,fall asleep,B1,phrase,"our phrase, level set by us",,kept,en-b1-0730,B1
+en-b1-0781,fall down,B1,phrase,"our phrase, level set by us",,kept,en-b1-0731,B1
+en-b1-0782,set off,B1,phrase,"our phrase, level set by us",,kept,en-b1-0732,B1
+en-b1-0783,set up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0733,B1
+en-b1-0784,give up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0734,B1
+en-b1-0785,give in,B1,phrase,"our phrase, level set by us",,kept,en-b1-0735,B1
+en-b1-0786,give out,B1,phrase,"our phrase, level set by us",,kept,en-b1-0736,B1
+en-b1-0787,go back,B1,phrase,"our phrase, level set by us",,kept,en-b1-0737,B1
+en-b1-0788,blow up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0738,B1
+en-b1-0789,keep up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0739,B1
+en-b1-0790,hand out,B1,phrase,"our phrase, level set by us",,kept,en-b1-0740,B1
+en-b1-0791,keep on,B1,phrase,"our phrase, level set by us",,kept,en-b1-0741,B1
+en-b1-0792,keep off,B1,phrase,"our phrase, level set by us",,kept,en-b1-0742,B1
+en-b1-0793,start off,B1,phrase,"our phrase, level set by us",,kept,en-b1-0743,B1
+en-b1-0794,put up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0744,B1
+en-b1-0795,go on,B1,phrase,"our phrase, level set by us",,kept,en-b1-0745,B1
+en-b1-0796,put out,B1,phrase,"our phrase, level set by us",,kept,en-b1-0746,B1
+en-b1-0797,switch on,B1,phrase,"our phrase, level set by us",,kept,en-b1-0747,B1
+en-b1-0798,switch off,B1,phrase,"our phrase, level set by us",,kept,en-b1-0748,B1
+en-b1-0799,put back,B1,phrase,"our phrase, level set by us",,kept,en-b1-0749,B1
+en-b1-0800,wear out,B1,phrase,"our phrase, level set by us",,kept,en-b1-0750,B1
+en-b1-0801,take out,B1,phrase,"our phrase, level set by us",,kept,en-b1-0751,B1
+en-b1-0802,bring up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0752,B1
+en-b1-0803,hang on,B1,phrase,"our phrase, level set by us",,kept,en-b1-0753,B1
+en-b1-0804,take back,B1,phrase,"our phrase, level set by us",,kept,en-b1-0754,B1
+en-b1-0805,turn down,B1,phrase,"our phrase, level set by us",,kept,en-b1-0755,B1
+en-b1-0806,turn up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0756,B1
+en-b1-0807,take place,B1,phrase,"our phrase, level set by us",,kept,en-b1-0757,B1
+en-b1-0808,break down,B1,phrase,"our phrase, level set by us",,kept,en-b1-0758,B1
+en-b1-0809,come true,B1,phrase,"our phrase, level set by us",,kept,en-b1-0759,B1
+en-b1-0810,take a break,B1,phrase,"our phrase, level set by us",,kept,en-b1-0760,B1
+en-b1-0811,to take advantage of,B1,phrase,"our phrase, level set by us",,kept,en-b1-0761,B1
+en-b1-0812,hand in,B1,phrase,"our phrase, level set by us",,kept,en-b1-0762,B1
+en-b1-0813,shut down,B1,phrase,"our phrase, level set by us",,kept,en-b1-0763,B1
+en-b1-0814,come out,B1,phrase,"our phrase, level set by us",,kept,en-b1-0764,B1
+en-b1-0815,catch fire,B1,phrase,"our phrase, level set by us",,kept,en-b1-0765,B1
+en-b1-0816,hurry up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0766,B1
+en-b1-0817,send back,B1,phrase,"our phrase, level set by us",,kept,en-b1-0767,B1
+en-b1-0818,social network,B1,phrase,"our phrase, level set by us",,kept,en-b1-0776,B1
+en-b1-0819,up to date,B1,phrase,"our phrase, level set by us",,kept,en-b1-0782,B1
+en-b1-0820,remote control,B1,phrase,"our phrase, level set by us",,kept,en-b1-0786,B1
+en-b1-0821,throw away,B1,phrase,"our phrase, level set by us",,kept,en-b1-0834,B1
+en-b1-0822,put down,B1,phrase,"our phrase, level set by us",,kept,en-b1-0837,B1
+en-b1-0823,look up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0838,B1
+en-b1-0824,put away,B1,phrase,"our phrase, level set by us",,kept,en-b1-0845,B1
+en-b1-0825,out of date,B1,phrase,"our phrase, level set by us",,kept,en-b1-0878,B1
+en-b1-0826,out of order,B1,phrase,"our phrase, level set by us",,kept,en-b1-0879,B1
+en-b1-0827,chest of drawers,B1,phrase,"our phrase, level set by us",,kept,en-b1-0908,B1
+en-b1-0828,first floor,B1,phrase,"our phrase, level set by us",,kept,en-b1-0909,B1
+en-b1-0829,ground floor,B1,phrase,"our phrase, level set by us",,kept,en-b1-0910,B1
+en-b1-0830,central heating,B1,phrase,"our phrase, level set by us",,kept,en-b1-0917,B1
+en-b1-0831,fire station,B1,phrase,"our phrase, level set by us",,kept,en-b1-0931,B1
+en-b1-0832,hair dryer,B1,phrase,"our phrase, level set by us",,kept,en-b1-0952,B1
+en-b1-0833,go down,B1,phrase,"our phrase, level set by us",,kept,en-b1-0972,B1
+en-b1-0834,go up,B1,phrase,"our phrase, level set by us",,kept,en-b1-0973,B1
+en-b1-0835,in front of,B1,phrase,"our phrase, level set by us",,kept,en-b1-0982,B1
+en-b1-0836,hear from,B1,phrase,"our phrase, level set by us",,kept,en-b1-1111,B1
+en-b1-0837,face to face,B1,phrase,"our phrase, level set by us",,kept,en-b1-1114,B1
+en-b1-0838,get in touch,B1,phrase,"our phrase, level set by us",,kept,en-b1-1115,B1
+en-b1-0839,hang up,B1,phrase,"our phrase, level set by us",,kept,en-b1-1138,B1
+en-b1-0840,sign up,B1,phrase,"our phrase, level set by us",,kept,en-b1-1140,B1
+en-b1-0841,ought to,B1,phrase,"our phrase, level set by us",,kept,en-b1-1178,B1
+en-b1-0842,daily life,B1,phrase,"our phrase, level set by us",,kept,en-b1-1185,B1
+en-b1-0843,hang out,B1,phrase,"our phrase, level set by us",,kept,en-b1-1217,B1
+en-b1-0844,break up,B1,phrase,"our phrase, level set by us",,kept,en-b1-1220,B1
+en-b1-0845,fall in love,B1,phrase,"our phrase, level set by us",,kept,en-b1-1222,B1
+en-b1-0846,chewing gum,B1,phrase,"our phrase, level set by us",,kept,en-b1-1237,B1
+en-b1-0847,frying pan,B1,phrase,"our phrase, level set by us",,kept,en-b1-1245,B1
+en-b1-0848,hot dog,B1,phrase,"our phrase, level set by us",,kept,en-b1-1261,B1
+en-b1-0849,talk show,B1,phrase,"our phrase, level set by us",,kept,en-b1-1307,B1
+en-b1-0850,soap opera,B1,phrase,"our phrase, level set by us",,kept,en-b1-1308,B1
+en-b1-0851,science fiction,B1,phrase,"our phrase, level set by us",,kept,en-b1-1309,B1
+en-b1-0852,action movie,B1,phrase,"our phrase, level set by us",,kept,en-b1-1318,B1
+en-b1-0853,video clip,B1,phrase,"our phrase, level set by us",,kept,en-b1-1327,B1
+en-b1-0854,common sense,B1,phrase,"our phrase, level set by us",,kept,en-b1-1365,B1
+en-b1-0855,air force,B1,phrase,"our phrase, level set by us",,kept,en-b1-1377,B1
+en-b1-0856,get worse,B1,phrase,"our phrase, level set by us",,kept,en-b1-1392,B1
 en-b2-1313,break out,B2,phrase,"our phrase, level set by us",,kept,en-b2-0018,B2
 en-b2-1314,turn out,B2,phrase,"our phrase, level set by us",,kept,en-b2-0019,B2
 en-b2-1315,keep down,B2,phrase,"our phrase, level set by us",,kept,en-b2-0020,B2
@@ -5459,258 +5490,258 @@ en-b2-1533,global warming,B2,phrase,"our phrase, level set by us",,kept,en-b2-16
 en-b2-1534,do up,B2,phrase,"our phrase, level set by us",,kept,en-b2-1675,B2
 en-b2-1535,get away,B2,phrase,"our phrase, level set by us",,kept,en-b2-1832,B2
 en-b2-1536,give away,B2,phrase,"our phrase, level set by us",,kept,en-b2-1834,B2
-en-c1-1288,well off,C1,phrase,"our phrase, level set by us",,kept,en-c1-0010,C1
-en-c1-1289,course of action,C1,phrase,"our phrase, level set by us",,kept,en-c1-0059,C1
-en-c1-1290,upper class,C1,phrase,"our phrase, level set by us",,kept,en-c1-0077,C1
-en-c1-1291,middle class,C1,phrase,"our phrase, level set by us",,kept,en-c1-0079,C1
-en-c1-1292,working class,C1,phrase,"our phrase, level set by us",,kept,en-c1-0100,C1
-en-c1-1293,up to speed,C1,phrase,"our phrase, level set by us",,kept,en-c1-0146,C1
-en-c1-1294,clean up,C1,phrase,"our phrase, level set by us",,kept,en-c1-0235,C1
-en-c1-1295,vice versa,C1,phrase,"our phrase, level set by us",,kept,en-c1-0251,C1
-en-c1-1296,other than,C1,phrase,"our phrase, level set by us",,kept,en-c1-0264,C1
-en-c1-1297,status symbol,C1,phrase,"our phrase, level set by us",,kept,en-c1-0272,C1
-en-c1-1298,run on,C1,phrase,"our phrase, level set by us",,kept,en-c1-0321,C1
-en-c1-1299,run down,C1,phrase,"our phrase, level set by us",,kept,en-c1-0322,C1
-en-c1-1300,state of the art,C1,phrase,"our phrase, level set by us",,kept,en-c1-0326,C1
-en-c1-1301,junk mail,C1,phrase,"our phrase, level set by us",,kept,en-c1-0341,C1
-en-c1-1302,genetically modified,C1,phrase,"our phrase, level set by us",,kept,en-c1-0351,C1
-en-c1-1303,come around,C1,phrase,"our phrase, level set by us",,kept,en-c1-0411,C1
-en-c1-1304,bounce back,C1,phrase,"our phrase, level set by us",,kept,en-c1-0415,C1
-en-c1-1305,side effects,C1,phrase,"our phrase, level set by us",,kept,en-c1-0427,C1
-en-c1-1306,health care,C1,phrase,"our phrase, level set by us",,kept,en-c1-0430,C1
-en-c1-1307,kick in,C1,phrase,"our phrase, level set by us",,kept,en-c1-0481,C1
-en-c1-1308,mess around,C1,phrase,"our phrase, level set by us",,kept,en-c1-0482,C1
-en-c1-1309,come over,C1,phrase,"our phrase, level set by us",,kept,en-c1-0490,C1
-en-c1-1310,catch on,C1,phrase,"our phrase, level set by us",,kept,en-c1-0494,C1
-en-c1-1311,back out,C1,phrase,"our phrase, level set by us",,kept,en-c1-0495,C1
-en-c1-1312,check up on,C1,phrase,"our phrase, level set by us",,kept,en-c1-0496,C1
-en-c1-1313,close off,C1,phrase,"our phrase, level set by us",,kept,en-c1-0497,C1
-en-c1-1314,clear away,C1,phrase,"our phrase, level set by us",,kept,en-c1-0498,C1
-en-c1-1315,come under,C1,phrase,"our phrase, level set by us",,kept,en-c1-0499,C1
-en-c1-1316,come off,C1,phrase,"our phrase, level set by us",,kept,en-c1-0500,C1
-en-c1-1317,draw up,C1,phrase,"our phrase, level set by us",,kept,en-c1-0501,C1
-en-c1-1318,do away,C1,phrase,"our phrase, level set by us",,kept,en-c1-0502,C1
-en-c1-1319,hold back,C1,phrase,"our phrase, level set by us",,kept,en-c1-0503,C1
-en-c1-1320,lie ahead,C1,phrase,"our phrase, level set by us",,kept,en-c1-0504,C1
-en-c1-1321,look on,C1,phrase,"our phrase, level set by us",,kept,en-c1-0505,C1
-en-c1-1322,rip out,C1,phrase,"our phrase, level set by us",,kept,en-c1-0506,C1
-en-c1-1323,rush into,C1,phrase,"our phrase, level set by us",,kept,en-c1-0507,C1
-en-c1-1324,scare away,C1,phrase,"our phrase, level set by us",,kept,en-c1-0508,C1
-en-c1-1325,stick by,C1,phrase,"our phrase, level set by us",,kept,en-c1-0509,C1
-en-c1-1326,scare off,C1,phrase,"our phrase, level set by us",,kept,en-c1-0510,C1
-en-c1-1327,stay away,C1,phrase,"our phrase, level set by us",,kept,en-c1-0511,C1
-en-c1-1328,call on,C1,phrase,"our phrase, level set by us",,kept,en-c1-0512,C1
-en-c1-1329,draw on,C1,phrase,"our phrase, level set by us",,kept,en-c1-0513,C1
-en-c1-1330,tear up,C1,phrase,"our phrase, level set by us",,kept,en-c1-0514,C1
-en-c1-1331,tear down,C1,phrase,"our phrase, level set by us",,kept,en-c1-0515,C1
-en-c1-1332,tear off,C1,phrase,"our phrase, level set by us",,kept,en-c1-0516,C1
-en-c1-1333,put forward,C1,phrase,"our phrase, level set by us",,kept,en-c1-0517,C1
-en-c1-1334,look over,C1,phrase,"our phrase, level set by us",,kept,en-c1-0518,C1
-en-c1-1335,brush up,C1,phrase,"our phrase, level set by us",,kept,en-c1-0519,C1
-en-c1-1336,cut out,C1,phrase,"our phrase, level set by us",,kept,en-c1-0520,C1
-en-c1-1337,get back to,C1,phrase,"our phrase, level set by us",,kept,en-c1-0521,C1
-en-c1-1338,start out,C1,phrase,"our phrase, level set by us",,kept,en-c1-0522,C1
-en-c1-1339,check out,C1,phrase,"our phrase, level set by us",,kept,en-c1-0523,C1
-en-c1-1340,bump into,C1,phrase,"our phrase, level set by us",,kept,en-c1-0524,C1
-en-c1-1341,build up,C1,phrase,"our phrase, level set by us",,kept,en-c1-0525,C1
-en-c1-1342,cover up,C1,phrase,"our phrase, level set by us",,kept,en-c1-0526,C1
-en-c1-1343,shake up,C1,phrase,"our phrase, level set by us",,kept,en-c1-0527,C1
-en-c1-1344,set back,C1,phrase,"our phrase, level set by us",,kept,en-c1-0528,C1
-en-c1-1345,move on,C1,phrase,"our phrase, level set by us",,kept,en-c1-0529,C1
-en-c1-1346,get rid of,C1,phrase,"our phrase, level set by us",,kept,en-c1-0530,C1
-en-c1-1347,stand up to,C1,phrase,"our phrase, level set by us",,kept,en-c1-0531,C1
-en-c1-1348,account for,C1,phrase,"our phrase, level set by us",,kept,en-c1-0532,C1
-en-c1-1349,stick up for,C1,phrase,"our phrase, level set by us",,kept,en-c1-0533,C1
-en-c1-1350,come on,C1,phrase,"our phrase, level set by us",,kept,en-c1-0556,C1
-en-c1-1351,let alone,C1,phrase,"our phrase, level set by us",,kept,en-c1-0557,C1
-en-c1-1352,all set,C1,phrase,"our phrase, level set by us",,kept,en-c1-0558,C1
-en-c1-1353,certainly not,C1,phrase,"our phrase, level set by us",,kept,en-c1-0559,C1
-en-c1-1354,for certain,C1,phrase,"our phrase, level set by us",,kept,en-c1-0560,C1
-en-c1-1355,for good,C1,phrase,"our phrase, level set by us",,kept,en-c1-0563,C1
-en-c1-1356,for life,C1,phrase,"our phrase, level set by us",,kept,en-c1-0564,C1
-en-c1-1357,for long,C1,phrase,"our phrase, level set by us",,kept,en-c1-0565,C1
-en-c1-1358,from scratch,C1,phrase,"our phrase, level set by us",,kept,en-c1-0566,C1
-en-c1-1359,far from,C1,phrase,"our phrase, level set by us",,kept,en-c1-0567,C1
-en-c1-1360,yet again,C1,phrase,"our phrase, level set by us",,kept,en-c1-0588,C1
-en-c1-1361,even so,C1,phrase,"our phrase, level set by us",,kept,en-c1-0614,C1
-en-c1-1362,first and foremost,C1,phrase,"our phrase, level set by us",,kept,en-c1-0616,C1
-en-c1-1363,regardless of,C1,phrase,"our phrase, level set by us",,kept,en-c1-0623,C1
-en-c1-1364,how come,C1,phrase,"our phrase, level set by us",,kept,en-c1-0640,C1
-en-c1-1365,how far,C1,phrase,"our phrase, level set by us",,kept,en-c1-0641,C1
-en-c1-1366,out of tune,C1,phrase,"our phrase, level set by us",,kept,en-c1-0642,C1
-en-c1-1367,running water,C1,phrase,"our phrase, level set by us",,kept,en-c1-0651,C1
-en-c1-1368,stock market,C1,phrase,"our phrase, level set by us",,kept,en-c1-0691,C1
-en-c1-1369,kick out,C1,phrase,"our phrase, level set by us",,kept,en-c1-0719,C1
-en-c1-1370,conventional wisdom,C1,phrase,"our phrase, level set by us",,kept,en-c1-0759,C1
-en-c1-1371,store up,C1,phrase,"our phrase, level set by us",,kept,en-c1-0764,C1
-en-c1-1372,take to,C1,phrase,"our phrase, level set by us",,kept,en-c1-0767,C1
-en-c1-1373,cater to,C1,phrase,"our phrase, level set by us",,kept,en-c1-0782,C1
-en-c1-1374,hold on,C1,phrase,"our phrase, level set by us",,kept,en-c1-0804,C1
-en-c1-1375,settle in,C1,phrase,"our phrase, level set by us",,kept,en-c1-0806,C1
-en-c1-1376,day care,C1,phrase,"our phrase, level set by us",,kept,en-c1-0807,C1
-en-c1-1377,to catch one's breath,C1,phrase,"our phrase, level set by us",,kept,en-c1-0817,C1
-en-c1-1378,beat around the bush,C1,phrase,"our phrase, level set by us",,kept,en-c1-0818,C1
-en-c1-1379,by all accounts,C1,phrase,"our phrase, level set by us",,kept,en-c1-0819,C1
-en-c1-1380,on the air,C1,phrase,"our phrase, level set by us",,kept,en-c1-0820,C1
-en-c1-1381,couldn't care less,C1,phrase,"our phrase, level set by us",,kept,en-c1-0821,C1
-en-c1-1382,by way of,C1,phrase,"our phrase, level set by us",,kept,en-c1-0822,C1
-en-c1-1383,in bulk,C1,phrase,"our phrase, level set by us",,kept,en-c1-0823,C1
-en-c1-1384,bring to an end,C1,phrase,"our phrase, level set by us",,kept,en-c1-0824,C1
-en-c1-1385,look on the bright side,C1,phrase,"our phrase, level set by us",,kept,en-c1-0825,C1
-en-c1-1386,new blood,C1,phrase,"our phrase, level set by us",,kept,en-c1-0826,C1
-en-c1-1387,bit by bit,C1,phrase,"our phrase, level set by us",,kept,en-c1-0827,C1
-en-c1-1388,next best thing,C1,phrase,"our phrase, level set by us",,kept,en-c1-0828,C1
-en-c1-1389,before you know it,C1,phrase,"our phrase, level set by us",,kept,en-c1-0829,C1
-en-c1-1390,at first sight,C1,phrase,"our phrase, level set by us",,kept,en-c1-0830,C1
-en-c1-1391,at a glance,C1,phrase,"our phrase, level set by us",,kept,en-c1-0831,C1
-en-c1-1392,at the expense of,C1,phrase,"our phrase, level set by us",,kept,en-c1-0832,C1
-en-c1-1393,as many as,C1,phrase,"our phrase, level set by us",,kept,en-c1-0833,C1
-en-c1-1394,as it happens,C1,phrase,"our phrase, level set by us",,kept,en-c1-0834,C1
-en-c1-1395,around the clock,C1,phrase,"our phrase, level set by us",,kept,en-c1-0835,C1
-en-c1-1396,anywhere near,C1,phrase,"our phrase, level set by us",,kept,en-c1-0836,C1
-en-c1-1397,far cry,C1,phrase,"our phrase, level set by us",,kept,en-c1-0837,C1
-en-c1-1398,when it comes to,C1,phrase,"our phrase, level set by us",,kept,en-c1-0838,C1
-en-c1-1399,come first,C1,phrase,"our phrase, level set by us",,kept,en-c1-0839,C1
-en-c1-1400,come naturally,C1,phrase,"our phrase, level set by us",,kept,en-c1-0840,C1
-en-c1-1401,come easily,C1,phrase,"our phrase, level set by us",,kept,en-c1-0841,C1
-en-c1-1402,with flying colours,C1,phrase,"our phrase, level set by us",,kept,en-c1-0842,C1
-en-c1-1403,matter of course,C1,phrase,"our phrase, level set by us",,kept,en-c1-0843,C1
-en-c1-1404,dead set against something,C1,phrase,"our phrase, level set by us",,kept,en-c1-0844,C1
-en-c1-1405,in any event,C1,phrase,"our phrase, level set by us",,kept,en-c1-0845,C1
-en-c1-1406,in the event of,C1,phrase,"our phrase, level set by us",,kept,en-c1-0846,C1
-en-c1-1407,have had enough,C1,phrase,"our phrase, level set by us",,kept,en-c1-0847,C1
-en-c1-1408,take the easy way out,C1,phrase,"our phrase, level set by us",,kept,en-c1-0848,C1
-en-c1-1409,take effect,C1,phrase,"our phrase, level set by us",,kept,en-c1-0849,C1
-en-c1-1410,due for,C1,phrase,"our phrase, level set by us",,kept,en-c1-0850,C1
-en-c1-1411,fine line,C1,phrase,"our phrase, level set by us",,kept,en-c1-0851,C1
-en-c1-1412,far from it,C1,phrase,"our phrase, level set by us",,kept,en-c1-0852,C1
-en-c1-1413,fall flat,C1,phrase,"our phrase, level set by us",,kept,en-c1-0853,C1
-en-c1-1414,face the music,C1,phrase,"our phrase, level set by us",,kept,en-c1-0854,C1
-en-c1-1415,at face value,C1,phrase,"our phrase, level set by us",,kept,en-c1-0855,C1
-en-c1-1416,face value,C1,phrase,"our phrase, level set by us",,kept,en-c1-0856,C1
-en-c1-1417,turn a blind eye,C1,phrase,"our phrase, level set by us",,kept,en-c1-0857,C1
-en-c1-1418,do everything in one's power,C1,phrase,"our phrase, level set by us",,kept,en-c1-0858,C1
-en-c1-1419,lose one's head,C1,phrase,"our phrase, level set by us",,kept,en-c1-0859,C1
-en-c1-1420,in safe hands,C1,phrase,"our phrase, level set by us",,kept,en-c1-0860,C1
-en-c1-1421,keep somebody going,C1,phrase,"our phrase, level set by us",,kept,en-c1-0861,C1
-en-c1-1422,go hand in hand,C1,phrase,"our phrase, level set by us",,kept,en-c1-0862,C1
-en-c1-1423,be getting at something,C1,phrase,"our phrase, level set by us",,kept,en-c1-0863,C1
-en-c1-1424,get something straight,C1,phrase,"our phrase, level set by us",,kept,en-c1-0864,C1
-en-c1-1425,get a grip,C1,phrase,"our phrase, level set by us",,kept,en-c1-0865,C1
-en-c1-1426,make yourself at home,C1,phrase,"our phrase, level set by us",,kept,en-c1-0866,C1
-en-c1-1427,in the same way,C1,phrase,"our phrase, level set by us",,kept,en-c1-0867,C1
-en-c1-1428,in tune,C1,phrase,"our phrase, level set by us",,kept,en-c1-0868,C1
-en-c1-1429,in a nutshell,C1,phrase,"our phrase, level set by us",,kept,en-c1-0869,C1
-en-c1-1430,in light of,C1,phrase,"our phrase, level set by us",,kept,en-c1-0870,C1
-en-c1-1431,take the initiative,C1,phrase,"our phrase, level set by us",,kept,en-c1-0871,C1
-en-c1-1432,know something inside out,C1,phrase,"our phrase, level set by us",,kept,en-c1-0872,C1
-en-c1-1433,keep one's cool,C1,phrase,"our phrase, level set by us",,kept,en-c1-0873,C1
-en-c1-1434,keep a low profile,C1,phrase,"our phrase, level set by us",,kept,en-c1-0874,C1
-en-c1-1435,to say the least,C1,phrase,"our phrase, level set by us",,kept,en-c1-0875,C1
-en-c1-1436,keep pace with,C1,phrase,"our phrase, level set by us",,kept,en-c1-0876,C1
-en-c1-1437,intended for,C1,phrase,"our phrase, level set by us",,kept,en-c1-0877,C1
-en-c1-1438,keep one's word,C1,phrase,"our phrase, level set by us",,kept,en-c1-0878,C1
-en-c1-1439,it's just as well,C1,phrase,"our phrase, level set by us",,kept,en-c1-0879,C1
-en-c1-1440,on the job,C1,phrase,"our phrase, level set by us",,kept,en-c1-0880,C1
-en-c1-1441,take the liberty of doing something,C1,phrase,"our phrase, level set by us",,kept,en-c1-0881,C1
-en-c1-1442,be lost without somebody or something,C1,phrase,"our phrase, level set by us",,kept,en-c1-0882,C1
-en-c1-1443,to make a long story short,C1,phrase,"our phrase, level set by us",,kept,en-c1-0883,C1
-en-c1-1444,make oneself understood,C1,phrase,"our phrase, level set by us",,kept,en-c1-0884,C1
-en-c1-1445,take it from me,C1,phrase,"our phrase, level set by us",,kept,en-c1-0885,C1
-en-c1-1446,make time,C1,phrase,"our phrase, level set by us",,kept,en-c1-0886,C1
-en-c1-1447,it's only a matter of time,C1,phrase,"our phrase, level set by us",,kept,en-c1-0887,C1
-en-c1-1448,meant for,C1,phrase,"our phrase, level set by us",,kept,en-c1-0888,C1
-en-c1-1449,put one's mind to it,C1,phrase,"our phrase, level set by us",,kept,en-c1-0889,C1
-en-c1-1450,be of two minds,C1,phrase,"our phrase, level set by us",,kept,en-c1-0890,C1
-en-c1-1451,on short notice,C1,phrase,"our phrase, level set by us",,kept,en-c1-0891,C1
-en-c1-1452,nothing of the kind,C1,phrase,"our phrase, level set by us",,kept,en-c1-0892,C1
-en-c1-1453,nothing of the sort,C1,phrase,"our phrase, level set by us",,kept,en-c1-0893,C1
-en-c1-1454,stop at nothing,C1,phrase,"our phrase, level set by us",,kept,en-c1-0894,C1
-en-c1-1455,on track,C1,phrase,"our phrase, level set by us",,kept,en-c1-0895,C1
-en-c1-1456,take something personally,C1,phrase,"our phrase, level set by us",,kept,en-c1-0896,C1
-en-c1-1457,make a point of doing,C1,phrase,"our phrase, level set by us",,kept,en-c1-0897,C1
-en-c1-1458,keep somebody posted,C1,phrase,"our phrase, level set by us",,kept,en-c1-0898,C1
-en-c1-1459,strong point,C1,phrase,"our phrase, level set by us",,kept,en-c1-0899,C1
-en-c1-1460,put a stop to something,C1,phrase,"our phrase, level set by us",,kept,en-c1-0900,C1
-en-c1-1461,refresh one's memory,C1,phrase,"our phrase, level set by us",,kept,en-c1-0901,C1
-en-c1-1462,in reverse,C1,phrase,"our phrase, level set by us",,kept,en-c1-0902,C1
-en-c1-1463,we'll see,C1,phrase,"our phrase, level set by us",,kept,en-c1-0903,C1
-en-c1-1464,you see,C1,phrase,"our phrase, level set by us",,kept,en-c1-0904,C1
-en-c1-1465,safe to say,C1,phrase,"our phrase, level set by us",,kept,en-c1-0905,C1
-en-c1-1466,save somebody from doing something,C1,phrase,"our phrase, level set by us",,kept,en-c1-0906,C1
-en-c1-1467,just the same,C1,phrase,"our phrase, level set by us",,kept,en-c1-0907,C1
-en-c1-1468,no sooner ... than,C1,phrase,"our phrase, level set by us",,kept,en-c1-0908,C1
-en-c1-1469,same old,C1,phrase,"our phrase, level set by us",,kept,en-c1-0909,C1
-en-c1-1470,have a low opinion of,C1,phrase,"our phrase, level set by us",,kept,en-c1-0910,C1
-en-c1-1471,have a high opinion of,C1,phrase,"our phrase, level set by us",,kept,en-c1-0911,C1
-en-c1-1472,on the side,C1,phrase,"our phrase, level set by us",,kept,en-c1-0912,C1
-en-c1-1473,all to myself,C1,phrase,"our phrase, level set by us",,kept,en-c1-0913,C1
-en-c1-1474,of no consequence,C1,phrase,"our phrase, level set by us",,kept,en-c1-0914,C1
-en-c1-1475,not nearly,C1,phrase,"our phrase, level set by us",,kept,en-c1-0915,C1
-en-c1-1476,of little consequence,C1,phrase,"our phrase, level set by us",,kept,en-c1-0916,C1
-en-c1-1477,have something to do with,C1,phrase,"our phrase, level set by us",,kept,en-c1-0917,C1
-en-c1-1478,so as not to do something,C1,phrase,"our phrase, level set by us",,kept,en-c1-0918,C1
-en-c1-1479,step by step,C1,phrase,"our phrase, level set by us",,kept,en-c1-0919,C1
-en-c1-1480,lay out,C1,phrase,"our phrase, level set by us",,kept,en-c1-0943,C1
-en-c1-1481,role model,C1,phrase,"our phrase, level set by us",,kept,en-c1-0944,C1
-en-c1-1482,dozens of,C1,phrase,"our phrase, level set by us",,kept,en-c1-0978,C1
-en-c1-1483,by no means,C1,phrase,"our phrase, level set by us",,kept,en-c1-1118,C1
-en-c1-1484,throw oneself into something,C1,phrase,"our phrase, level set by us",,kept,en-c1-1119,C1
-en-c1-1485,on loan,C1,phrase,"our phrase, level set by us",,kept,en-c1-1120,C1
-en-c1-1486,for the most part,C1,phrase,"our phrase, level set by us",,kept,en-c1-1121,C1
-en-c1-1487,or other,C1,phrase,"our phrase, level set by us",,kept,en-c1-1122,C1
-en-c1-1488,in store,C1,phrase,"our phrase, level set by us",,kept,en-c1-1123,C1
-en-c1-1489,in turn,C1,phrase,"our phrase, level set by us",,kept,en-c1-1124,C1
-en-c1-1490,in short,C1,phrase,"our phrase, level set by us",,kept,en-c1-1125,C1
-en-c1-1491,in no way,C1,phrase,"our phrase, level set by us",,kept,en-c1-1126,C1
-en-c1-1492,take issue,C1,phrase,"our phrase, level set by us",,kept,en-c1-1127,C1
-en-c1-1493,nowhere near,C1,phrase,"our phrase, level set by us",,kept,en-c1-1128,C1
-en-c1-1494,all at once,C1,phrase,"our phrase, level set by us",,kept,en-c1-1129,C1
-en-c1-1495,in luck,C1,phrase,"our phrase, level set by us",,kept,en-c1-1130,C1
-en-c1-1496,with all due respect,C1,phrase,"our phrase, level set by us",,kept,en-c1-1131,C1
-en-c1-1497,set foot,C1,phrase,"our phrase, level set by us",,kept,en-c1-1132,C1
-en-c1-1498,have an ear for,C1,phrase,"our phrase, level set by us",,kept,en-c1-1133,C1
-en-c1-1499,compare notes,C1,phrase,"our phrase, level set by us",,kept,en-c1-1142,C1
-en-c1-1500,master's degree,C1,phrase,"our phrase, level set by us",,kept,en-c1-1143,C1
-en-c1-1501,bend over backwards,C1,phrase,"our phrase, level set by us",,kept,en-c1-1160,C1
-en-c1-1502,at hand,C1,phrase,"our phrase, level set by us",,kept,en-c1-1161,C1
-en-c1-1503,rule of thumb,C1,phrase,"our phrase, level set by us",,kept,en-c1-1162,C1
-en-c1-1504,in a sense,C1,phrase,"our phrase, level set by us",,kept,en-c1-1163,C1
-en-c1-1505,after all,C1,phrase,"our phrase, level set by us",,kept,en-c1-1164,C1
-en-c1-1506,as yet,C1,phrase,"our phrase, level set by us",,kept,en-c1-1165,C1
-en-c1-1507,make both ends meet,C1,phrase,"our phrase, level set by us",,kept,en-c1-1166,C1
-en-c1-1508,make a note,C1,phrase,"our phrase, level set by us",,kept,en-c1-1167,C1
-en-c1-1509,on show,C1,phrase,"our phrase, level set by us",,kept,en-c1-1168,C1
-en-c1-1510,all things considered,C1,phrase,"our phrase, level set by us",,kept,en-c1-1169,C1
-en-c1-1511,at the very least,C1,phrase,"our phrase, level set by us",,kept,en-c1-1170,C1
-en-c1-1512,all the same,C1,phrase,"our phrase, level set by us",,kept,en-c1-1171,C1
-en-c1-1513,at random,C1,phrase,"our phrase, level set by us",,kept,en-c1-1172,C1
-en-c1-1514,put somebody's mind at ease,C1,phrase,"our phrase, level set by us",,kept,en-c1-1173,C1
-en-c1-1515,best of both worlds,C1,phrase,"our phrase, level set by us",,kept,en-c1-1174,C1
-en-c1-1516,by and large,C1,phrase,"our phrase, level set by us",,kept,en-c1-1175,C1
-en-c1-1517,behind the times,C1,phrase,"our phrase, level set by us",,kept,en-c1-1176,C1
-en-c1-1518,easier said than done,C1,phrase,"our phrase, level set by us",,kept,en-c1-1177,C1
-en-c1-1519,in the region of,C1,phrase,"our phrase, level set by us",,kept,en-c1-1178,C1
-en-c1-1520,make it,C1,phrase,"our phrase, level set by us",,kept,en-c1-1179,C1
-en-c1-1521,in reserve,C1,phrase,"our phrase, level set by us",,kept,en-c1-1180,C1
-en-c1-1522,needless to say,C1,phrase,"our phrase, level set by us",,kept,en-c1-1181,C1
-en-c1-1523,sad to say,C1,phrase,"our phrase, level set by us",,kept,en-c1-1182,C1
-en-c1-1524,no doubt,C1,phrase,"our phrase, level set by us",,kept,en-c1-1183,C1
-en-c1-1525,on hold,C1,phrase,"our phrase, level set by us",,kept,en-c1-1184,C1
-en-c1-1526,out of season,C1,phrase,"our phrase, level set by us",,kept,en-c1-1185,C1
-en-c1-1527,pain in the neck,C1,phrase,"our phrase, level set by us",,kept,en-c1-1186,C1
-en-c1-1528,put something into practice,C1,phrase,"our phrase, level set by us",,kept,en-c1-1187,C1
-en-c1-1529,on the ball,C1,phrase,"our phrase, level set by us",,kept,en-c1-1188,C1
-en-c1-1530,get on one's nerves,C1,phrase,"our phrase, level set by us",,kept,en-c1-1189,C1
-en-c1-1531,in no time,C1,phrase,"our phrase, level set by us",,kept,en-c1-1190,C1
-en-c1-1532,in the public eye,C1,phrase,"our phrase, level set by us",,kept,en-c1-1191,C1
-en-c1-1533,break even,C1,phrase,"our phrase, level set by us",,kept,en-c1-1192,C1
-en-c1-1534,room for improvement,C1,phrase,"our phrase, level set by us",,kept,en-c1-1193,C1
-en-c1-1535,happen to,C1,phrase,"our phrase, level set by us",,kept,en-c1-1194,C1
-en-c1-1536,come to mind,C1,phrase,"our phrase, level set by us",,kept,en-c1-1195,C1
-en-c1-1537,keep track,C1,phrase,"our phrase, level set by us",,kept,en-c1-1196,C1
-en-c1-1538,out of the blue,C1,phrase,"our phrase, level set by us",,kept,en-c1-1197,C1
-en-c1-1539,long ago,C1,phrase,"our phrase, level set by us",,kept,en-c1-1199,C1
-en-c1-1540,every now and then,C1,phrase,"our phrase, level set by us",,kept,en-c1-1204,C1
-en-c1-1541,back road,C1,phrase,"our phrase, level set by us",,kept,en-c1-1224,C1
-en-c1-1542,head off,C1,phrase,"our phrase, level set by us",,kept,en-c1-1225,C1
+en-c1-1287,well off,C1,phrase,"our phrase, level set by us",,kept,en-c1-0010,C1
+en-c1-1288,course of action,C1,phrase,"our phrase, level set by us",,kept,en-c1-0059,C1
+en-c1-1289,upper class,C1,phrase,"our phrase, level set by us",,kept,en-c1-0077,C1
+en-c1-1290,middle class,C1,phrase,"our phrase, level set by us",,kept,en-c1-0079,C1
+en-c1-1291,working class,C1,phrase,"our phrase, level set by us",,kept,en-c1-0100,C1
+en-c1-1292,up to speed,C1,phrase,"our phrase, level set by us",,kept,en-c1-0146,C1
+en-c1-1293,clean up,C1,phrase,"our phrase, level set by us",,kept,en-c1-0235,C1
+en-c1-1294,vice versa,C1,phrase,"our phrase, level set by us",,kept,en-c1-0251,C1
+en-c1-1295,other than,C1,phrase,"our phrase, level set by us",,kept,en-c1-0264,C1
+en-c1-1296,status symbol,C1,phrase,"our phrase, level set by us",,kept,en-c1-0272,C1
+en-c1-1297,run on,C1,phrase,"our phrase, level set by us",,kept,en-c1-0321,C1
+en-c1-1298,run down,C1,phrase,"our phrase, level set by us",,kept,en-c1-0322,C1
+en-c1-1299,state of the art,C1,phrase,"our phrase, level set by us",,kept,en-c1-0326,C1
+en-c1-1300,junk mail,C1,phrase,"our phrase, level set by us",,kept,en-c1-0341,C1
+en-c1-1301,genetically modified,C1,phrase,"our phrase, level set by us",,kept,en-c1-0351,C1
+en-c1-1302,come around,C1,phrase,"our phrase, level set by us",,kept,en-c1-0411,C1
+en-c1-1303,bounce back,C1,phrase,"our phrase, level set by us",,kept,en-c1-0415,C1
+en-c1-1304,side effects,C1,phrase,"our phrase, level set by us",,kept,en-c1-0427,C1
+en-c1-1305,health care,C1,phrase,"our phrase, level set by us",,kept,en-c1-0430,C1
+en-c1-1306,kick in,C1,phrase,"our phrase, level set by us",,kept,en-c1-0481,C1
+en-c1-1307,mess around,C1,phrase,"our phrase, level set by us",,kept,en-c1-0482,C1
+en-c1-1308,come over,C1,phrase,"our phrase, level set by us",,kept,en-c1-0490,C1
+en-c1-1309,catch on,C1,phrase,"our phrase, level set by us",,kept,en-c1-0494,C1
+en-c1-1310,back out,C1,phrase,"our phrase, level set by us",,kept,en-c1-0495,C1
+en-c1-1311,check up on,C1,phrase,"our phrase, level set by us",,kept,en-c1-0496,C1
+en-c1-1312,close off,C1,phrase,"our phrase, level set by us",,kept,en-c1-0497,C1
+en-c1-1313,clear away,C1,phrase,"our phrase, level set by us",,kept,en-c1-0498,C1
+en-c1-1314,come under,C1,phrase,"our phrase, level set by us",,kept,en-c1-0499,C1
+en-c1-1315,come off,C1,phrase,"our phrase, level set by us",,kept,en-c1-0500,C1
+en-c1-1316,draw up,C1,phrase,"our phrase, level set by us",,kept,en-c1-0501,C1
+en-c1-1317,do away,C1,phrase,"our phrase, level set by us",,kept,en-c1-0502,C1
+en-c1-1318,hold back,C1,phrase,"our phrase, level set by us",,kept,en-c1-0503,C1
+en-c1-1319,lie ahead,C1,phrase,"our phrase, level set by us",,kept,en-c1-0504,C1
+en-c1-1320,look on,C1,phrase,"our phrase, level set by us",,kept,en-c1-0505,C1
+en-c1-1321,rip out,C1,phrase,"our phrase, level set by us",,kept,en-c1-0506,C1
+en-c1-1322,rush into,C1,phrase,"our phrase, level set by us",,kept,en-c1-0507,C1
+en-c1-1323,scare away,C1,phrase,"our phrase, level set by us",,kept,en-c1-0508,C1
+en-c1-1324,stick by,C1,phrase,"our phrase, level set by us",,kept,en-c1-0509,C1
+en-c1-1325,scare off,C1,phrase,"our phrase, level set by us",,kept,en-c1-0510,C1
+en-c1-1326,stay away,C1,phrase,"our phrase, level set by us",,kept,en-c1-0511,C1
+en-c1-1327,call on,C1,phrase,"our phrase, level set by us",,kept,en-c1-0512,C1
+en-c1-1328,draw on,C1,phrase,"our phrase, level set by us",,kept,en-c1-0513,C1
+en-c1-1329,tear up,C1,phrase,"our phrase, level set by us",,kept,en-c1-0514,C1
+en-c1-1330,tear down,C1,phrase,"our phrase, level set by us",,kept,en-c1-0515,C1
+en-c1-1331,tear off,C1,phrase,"our phrase, level set by us",,kept,en-c1-0516,C1
+en-c1-1332,put forward,C1,phrase,"our phrase, level set by us",,kept,en-c1-0517,C1
+en-c1-1333,look over,C1,phrase,"our phrase, level set by us",,kept,en-c1-0518,C1
+en-c1-1334,brush up,C1,phrase,"our phrase, level set by us",,kept,en-c1-0519,C1
+en-c1-1335,cut out,C1,phrase,"our phrase, level set by us",,kept,en-c1-0520,C1
+en-c1-1336,get back to,C1,phrase,"our phrase, level set by us",,kept,en-c1-0521,C1
+en-c1-1337,start out,C1,phrase,"our phrase, level set by us",,kept,en-c1-0522,C1
+en-c1-1338,check out,C1,phrase,"our phrase, level set by us",,kept,en-c1-0523,C1
+en-c1-1339,bump into,C1,phrase,"our phrase, level set by us",,kept,en-c1-0524,C1
+en-c1-1340,build up,C1,phrase,"our phrase, level set by us",,kept,en-c1-0525,C1
+en-c1-1341,cover up,C1,phrase,"our phrase, level set by us",,kept,en-c1-0526,C1
+en-c1-1342,shake up,C1,phrase,"our phrase, level set by us",,kept,en-c1-0527,C1
+en-c1-1343,set back,C1,phrase,"our phrase, level set by us",,kept,en-c1-0528,C1
+en-c1-1344,move on,C1,phrase,"our phrase, level set by us",,kept,en-c1-0529,C1
+en-c1-1345,get rid of,C1,phrase,"our phrase, level set by us",,kept,en-c1-0530,C1
+en-c1-1346,stand up to,C1,phrase,"our phrase, level set by us",,kept,en-c1-0531,C1
+en-c1-1347,account for,C1,phrase,"our phrase, level set by us",,kept,en-c1-0532,C1
+en-c1-1348,stick up for,C1,phrase,"our phrase, level set by us",,kept,en-c1-0533,C1
+en-c1-1349,come on,C1,phrase,"our phrase, level set by us",,kept,en-c1-0556,C1
+en-c1-1350,let alone,C1,phrase,"our phrase, level set by us",,kept,en-c1-0557,C1
+en-c1-1351,all set,C1,phrase,"our phrase, level set by us",,kept,en-c1-0558,C1
+en-c1-1352,certainly not,C1,phrase,"our phrase, level set by us",,kept,en-c1-0559,C1
+en-c1-1353,for certain,C1,phrase,"our phrase, level set by us",,kept,en-c1-0560,C1
+en-c1-1354,for good,C1,phrase,"our phrase, level set by us",,kept,en-c1-0563,C1
+en-c1-1355,for life,C1,phrase,"our phrase, level set by us",,kept,en-c1-0564,C1
+en-c1-1356,for long,C1,phrase,"our phrase, level set by us",,kept,en-c1-0565,C1
+en-c1-1357,from scratch,C1,phrase,"our phrase, level set by us",,kept,en-c1-0566,C1
+en-c1-1358,far from,C1,phrase,"our phrase, level set by us",,kept,en-c1-0567,C1
+en-c1-1359,yet again,C1,phrase,"our phrase, level set by us",,kept,en-c1-0588,C1
+en-c1-1360,even so,C1,phrase,"our phrase, level set by us",,kept,en-c1-0614,C1
+en-c1-1361,first and foremost,C1,phrase,"our phrase, level set by us",,kept,en-c1-0616,C1
+en-c1-1362,regardless of,C1,phrase,"our phrase, level set by us",,kept,en-c1-0623,C1
+en-c1-1363,how come,C1,phrase,"our phrase, level set by us",,kept,en-c1-0640,C1
+en-c1-1364,how far,C1,phrase,"our phrase, level set by us",,kept,en-c1-0641,C1
+en-c1-1365,out of tune,C1,phrase,"our phrase, level set by us",,kept,en-c1-0642,C1
+en-c1-1366,running water,C1,phrase,"our phrase, level set by us",,kept,en-c1-0651,C1
+en-c1-1367,stock market,C1,phrase,"our phrase, level set by us",,kept,en-c1-0691,C1
+en-c1-1368,kick out,C1,phrase,"our phrase, level set by us",,kept,en-c1-0719,C1
+en-c1-1369,conventional wisdom,C1,phrase,"our phrase, level set by us",,kept,en-c1-0759,C1
+en-c1-1370,store up,C1,phrase,"our phrase, level set by us",,kept,en-c1-0764,C1
+en-c1-1371,take to,C1,phrase,"our phrase, level set by us",,kept,en-c1-0767,C1
+en-c1-1372,cater to,C1,phrase,"our phrase, level set by us",,kept,en-c1-0782,C1
+en-c1-1373,hold on,C1,phrase,"our phrase, level set by us",,kept,en-c1-0804,C1
+en-c1-1374,settle in,C1,phrase,"our phrase, level set by us",,kept,en-c1-0806,C1
+en-c1-1375,day care,C1,phrase,"our phrase, level set by us",,kept,en-c1-0807,C1
+en-c1-1376,to catch one's breath,C1,phrase,"our phrase, level set by us",,kept,en-c1-0817,C1
+en-c1-1377,beat around the bush,C1,phrase,"our phrase, level set by us",,kept,en-c1-0818,C1
+en-c1-1378,by all accounts,C1,phrase,"our phrase, level set by us",,kept,en-c1-0819,C1
+en-c1-1379,on the air,C1,phrase,"our phrase, level set by us",,kept,en-c1-0820,C1
+en-c1-1380,couldn't care less,C1,phrase,"our phrase, level set by us",,kept,en-c1-0821,C1
+en-c1-1381,by way of,C1,phrase,"our phrase, level set by us",,kept,en-c1-0822,C1
+en-c1-1382,in bulk,C1,phrase,"our phrase, level set by us",,kept,en-c1-0823,C1
+en-c1-1383,bring to an end,C1,phrase,"our phrase, level set by us",,kept,en-c1-0824,C1
+en-c1-1384,look on the bright side,C1,phrase,"our phrase, level set by us",,kept,en-c1-0825,C1
+en-c1-1385,new blood,C1,phrase,"our phrase, level set by us",,kept,en-c1-0826,C1
+en-c1-1386,bit by bit,C1,phrase,"our phrase, level set by us",,kept,en-c1-0827,C1
+en-c1-1387,next best thing,C1,phrase,"our phrase, level set by us",,kept,en-c1-0828,C1
+en-c1-1388,before you know it,C1,phrase,"our phrase, level set by us",,kept,en-c1-0829,C1
+en-c1-1389,at first sight,C1,phrase,"our phrase, level set by us",,kept,en-c1-0830,C1
+en-c1-1390,at a glance,C1,phrase,"our phrase, level set by us",,kept,en-c1-0831,C1
+en-c1-1391,at the expense of,C1,phrase,"our phrase, level set by us",,kept,en-c1-0832,C1
+en-c1-1392,as many as,C1,phrase,"our phrase, level set by us",,kept,en-c1-0833,C1
+en-c1-1393,as it happens,C1,phrase,"our phrase, level set by us",,kept,en-c1-0834,C1
+en-c1-1394,around the clock,C1,phrase,"our phrase, level set by us",,kept,en-c1-0835,C1
+en-c1-1395,anywhere near,C1,phrase,"our phrase, level set by us",,kept,en-c1-0836,C1
+en-c1-1396,far cry,C1,phrase,"our phrase, level set by us",,kept,en-c1-0837,C1
+en-c1-1397,when it comes to,C1,phrase,"our phrase, level set by us",,kept,en-c1-0838,C1
+en-c1-1398,come first,C1,phrase,"our phrase, level set by us",,kept,en-c1-0839,C1
+en-c1-1399,come naturally,C1,phrase,"our phrase, level set by us",,kept,en-c1-0840,C1
+en-c1-1400,come easily,C1,phrase,"our phrase, level set by us",,kept,en-c1-0841,C1
+en-c1-1401,with flying colours,C1,phrase,"our phrase, level set by us",,kept,en-c1-0842,C1
+en-c1-1402,matter of course,C1,phrase,"our phrase, level set by us",,kept,en-c1-0843,C1
+en-c1-1403,dead set against something,C1,phrase,"our phrase, level set by us",,kept,en-c1-0844,C1
+en-c1-1404,in any event,C1,phrase,"our phrase, level set by us",,kept,en-c1-0845,C1
+en-c1-1405,in the event of,C1,phrase,"our phrase, level set by us",,kept,en-c1-0846,C1
+en-c1-1406,have had enough,C1,phrase,"our phrase, level set by us",,kept,en-c1-0847,C1
+en-c1-1407,take the easy way out,C1,phrase,"our phrase, level set by us",,kept,en-c1-0848,C1
+en-c1-1408,take effect,C1,phrase,"our phrase, level set by us",,kept,en-c1-0849,C1
+en-c1-1409,due for,C1,phrase,"our phrase, level set by us",,kept,en-c1-0850,C1
+en-c1-1410,fine line,C1,phrase,"our phrase, level set by us",,kept,en-c1-0851,C1
+en-c1-1411,far from it,C1,phrase,"our phrase, level set by us",,kept,en-c1-0852,C1
+en-c1-1412,fall flat,C1,phrase,"our phrase, level set by us",,kept,en-c1-0853,C1
+en-c1-1413,face the music,C1,phrase,"our phrase, level set by us",,kept,en-c1-0854,C1
+en-c1-1414,at face value,C1,phrase,"our phrase, level set by us",,kept,en-c1-0855,C1
+en-c1-1415,face value,C1,phrase,"our phrase, level set by us",,kept,en-c1-0856,C1
+en-c1-1416,turn a blind eye,C1,phrase,"our phrase, level set by us",,kept,en-c1-0857,C1
+en-c1-1417,do everything in one's power,C1,phrase,"our phrase, level set by us",,kept,en-c1-0858,C1
+en-c1-1418,lose one's head,C1,phrase,"our phrase, level set by us",,kept,en-c1-0859,C1
+en-c1-1419,in safe hands,C1,phrase,"our phrase, level set by us",,kept,en-c1-0860,C1
+en-c1-1420,keep somebody going,C1,phrase,"our phrase, level set by us",,kept,en-c1-0861,C1
+en-c1-1421,go hand in hand,C1,phrase,"our phrase, level set by us",,kept,en-c1-0862,C1
+en-c1-1422,be getting at something,C1,phrase,"our phrase, level set by us",,kept,en-c1-0863,C1
+en-c1-1423,get something straight,C1,phrase,"our phrase, level set by us",,kept,en-c1-0864,C1
+en-c1-1424,get a grip,C1,phrase,"our phrase, level set by us",,kept,en-c1-0865,C1
+en-c1-1425,make yourself at home,C1,phrase,"our phrase, level set by us",,kept,en-c1-0866,C1
+en-c1-1426,in the same way,C1,phrase,"our phrase, level set by us",,kept,en-c1-0867,C1
+en-c1-1427,in tune,C1,phrase,"our phrase, level set by us",,kept,en-c1-0868,C1
+en-c1-1428,in a nutshell,C1,phrase,"our phrase, level set by us",,kept,en-c1-0869,C1
+en-c1-1429,in light of,C1,phrase,"our phrase, level set by us",,kept,en-c1-0870,C1
+en-c1-1430,take the initiative,C1,phrase,"our phrase, level set by us",,kept,en-c1-0871,C1
+en-c1-1431,know something inside out,C1,phrase,"our phrase, level set by us",,kept,en-c1-0872,C1
+en-c1-1432,keep one's cool,C1,phrase,"our phrase, level set by us",,kept,en-c1-0873,C1
+en-c1-1433,keep a low profile,C1,phrase,"our phrase, level set by us",,kept,en-c1-0874,C1
+en-c1-1434,to say the least,C1,phrase,"our phrase, level set by us",,kept,en-c1-0875,C1
+en-c1-1435,keep pace with,C1,phrase,"our phrase, level set by us",,kept,en-c1-0876,C1
+en-c1-1436,intended for,C1,phrase,"our phrase, level set by us",,kept,en-c1-0877,C1
+en-c1-1437,keep one's word,C1,phrase,"our phrase, level set by us",,kept,en-c1-0878,C1
+en-c1-1438,it's just as well,C1,phrase,"our phrase, level set by us",,kept,en-c1-0879,C1
+en-c1-1439,on the job,C1,phrase,"our phrase, level set by us",,kept,en-c1-0880,C1
+en-c1-1440,take the liberty of doing something,C1,phrase,"our phrase, level set by us",,kept,en-c1-0881,C1
+en-c1-1441,be lost without somebody or something,C1,phrase,"our phrase, level set by us",,kept,en-c1-0882,C1
+en-c1-1442,to make a long story short,C1,phrase,"our phrase, level set by us",,kept,en-c1-0883,C1
+en-c1-1443,make oneself understood,C1,phrase,"our phrase, level set by us",,kept,en-c1-0884,C1
+en-c1-1444,take it from me,C1,phrase,"our phrase, level set by us",,kept,en-c1-0885,C1
+en-c1-1445,make time,C1,phrase,"our phrase, level set by us",,kept,en-c1-0886,C1
+en-c1-1446,it's only a matter of time,C1,phrase,"our phrase, level set by us",,kept,en-c1-0887,C1
+en-c1-1447,meant for,C1,phrase,"our phrase, level set by us",,kept,en-c1-0888,C1
+en-c1-1448,put one's mind to it,C1,phrase,"our phrase, level set by us",,kept,en-c1-0889,C1
+en-c1-1449,be of two minds,C1,phrase,"our phrase, level set by us",,kept,en-c1-0890,C1
+en-c1-1450,on short notice,C1,phrase,"our phrase, level set by us",,kept,en-c1-0891,C1
+en-c1-1451,nothing of the kind,C1,phrase,"our phrase, level set by us",,kept,en-c1-0892,C1
+en-c1-1452,nothing of the sort,C1,phrase,"our phrase, level set by us",,kept,en-c1-0893,C1
+en-c1-1453,stop at nothing,C1,phrase,"our phrase, level set by us",,kept,en-c1-0894,C1
+en-c1-1454,on track,C1,phrase,"our phrase, level set by us",,kept,en-c1-0895,C1
+en-c1-1455,take something personally,C1,phrase,"our phrase, level set by us",,kept,en-c1-0896,C1
+en-c1-1456,make a point of doing,C1,phrase,"our phrase, level set by us",,kept,en-c1-0897,C1
+en-c1-1457,keep somebody posted,C1,phrase,"our phrase, level set by us",,kept,en-c1-0898,C1
+en-c1-1458,strong point,C1,phrase,"our phrase, level set by us",,kept,en-c1-0899,C1
+en-c1-1459,put a stop to something,C1,phrase,"our phrase, level set by us",,kept,en-c1-0900,C1
+en-c1-1460,refresh one's memory,C1,phrase,"our phrase, level set by us",,kept,en-c1-0901,C1
+en-c1-1461,in reverse,C1,phrase,"our phrase, level set by us",,kept,en-c1-0902,C1
+en-c1-1462,we'll see,C1,phrase,"our phrase, level set by us",,kept,en-c1-0903,C1
+en-c1-1463,you see,C1,phrase,"our phrase, level set by us",,kept,en-c1-0904,C1
+en-c1-1464,safe to say,C1,phrase,"our phrase, level set by us",,kept,en-c1-0905,C1
+en-c1-1465,save somebody from doing something,C1,phrase,"our phrase, level set by us",,kept,en-c1-0906,C1
+en-c1-1466,just the same,C1,phrase,"our phrase, level set by us",,kept,en-c1-0907,C1
+en-c1-1467,no sooner ... than,C1,phrase,"our phrase, level set by us",,kept,en-c1-0908,C1
+en-c1-1468,same old,C1,phrase,"our phrase, level set by us",,kept,en-c1-0909,C1
+en-c1-1469,have a low opinion of,C1,phrase,"our phrase, level set by us",,kept,en-c1-0910,C1
+en-c1-1470,have a high opinion of,C1,phrase,"our phrase, level set by us",,kept,en-c1-0911,C1
+en-c1-1471,on the side,C1,phrase,"our phrase, level set by us",,kept,en-c1-0912,C1
+en-c1-1472,all to myself,C1,phrase,"our phrase, level set by us",,kept,en-c1-0913,C1
+en-c1-1473,of no consequence,C1,phrase,"our phrase, level set by us",,kept,en-c1-0914,C1
+en-c1-1474,not nearly,C1,phrase,"our phrase, level set by us",,kept,en-c1-0915,C1
+en-c1-1475,of little consequence,C1,phrase,"our phrase, level set by us",,kept,en-c1-0916,C1
+en-c1-1476,have something to do with,C1,phrase,"our phrase, level set by us",,kept,en-c1-0917,C1
+en-c1-1477,so as not to do something,C1,phrase,"our phrase, level set by us",,kept,en-c1-0918,C1
+en-c1-1478,step by step,C1,phrase,"our phrase, level set by us",,kept,en-c1-0919,C1
+en-c1-1479,lay out,C1,phrase,"our phrase, level set by us",,kept,en-c1-0943,C1
+en-c1-1480,role model,C1,phrase,"our phrase, level set by us",,kept,en-c1-0944,C1
+en-c1-1481,dozens of,C1,phrase,"our phrase, level set by us",,kept,en-c1-0978,C1
+en-c1-1482,by no means,C1,phrase,"our phrase, level set by us",,kept,en-c1-1118,C1
+en-c1-1483,throw oneself into something,C1,phrase,"our phrase, level set by us",,kept,en-c1-1119,C1
+en-c1-1484,on loan,C1,phrase,"our phrase, level set by us",,kept,en-c1-1120,C1
+en-c1-1485,for the most part,C1,phrase,"our phrase, level set by us",,kept,en-c1-1121,C1
+en-c1-1486,or other,C1,phrase,"our phrase, level set by us",,kept,en-c1-1122,C1
+en-c1-1487,in store,C1,phrase,"our phrase, level set by us",,kept,en-c1-1123,C1
+en-c1-1488,in turn,C1,phrase,"our phrase, level set by us",,kept,en-c1-1124,C1
+en-c1-1489,in short,C1,phrase,"our phrase, level set by us",,kept,en-c1-1125,C1
+en-c1-1490,in no way,C1,phrase,"our phrase, level set by us",,kept,en-c1-1126,C1
+en-c1-1491,take issue,C1,phrase,"our phrase, level set by us",,kept,en-c1-1127,C1
+en-c1-1492,nowhere near,C1,phrase,"our phrase, level set by us",,kept,en-c1-1128,C1
+en-c1-1493,all at once,C1,phrase,"our phrase, level set by us",,kept,en-c1-1129,C1
+en-c1-1494,in luck,C1,phrase,"our phrase, level set by us",,kept,en-c1-1130,C1
+en-c1-1495,with all due respect,C1,phrase,"our phrase, level set by us",,kept,en-c1-1131,C1
+en-c1-1496,set foot,C1,phrase,"our phrase, level set by us",,kept,en-c1-1132,C1
+en-c1-1497,have an ear for,C1,phrase,"our phrase, level set by us",,kept,en-c1-1133,C1
+en-c1-1498,compare notes,C1,phrase,"our phrase, level set by us",,kept,en-c1-1142,C1
+en-c1-1499,master's degree,C1,phrase,"our phrase, level set by us",,kept,en-c1-1143,C1
+en-c1-1500,bend over backwards,C1,phrase,"our phrase, level set by us",,kept,en-c1-1160,C1
+en-c1-1501,at hand,C1,phrase,"our phrase, level set by us",,kept,en-c1-1161,C1
+en-c1-1502,rule of thumb,C1,phrase,"our phrase, level set by us",,kept,en-c1-1162,C1
+en-c1-1503,in a sense,C1,phrase,"our phrase, level set by us",,kept,en-c1-1163,C1
+en-c1-1504,after all,C1,phrase,"our phrase, level set by us",,kept,en-c1-1164,C1
+en-c1-1505,as yet,C1,phrase,"our phrase, level set by us",,kept,en-c1-1165,C1
+en-c1-1506,make both ends meet,C1,phrase,"our phrase, level set by us",,kept,en-c1-1166,C1
+en-c1-1507,make a note,C1,phrase,"our phrase, level set by us",,kept,en-c1-1167,C1
+en-c1-1508,on show,C1,phrase,"our phrase, level set by us",,kept,en-c1-1168,C1
+en-c1-1509,all things considered,C1,phrase,"our phrase, level set by us",,kept,en-c1-1169,C1
+en-c1-1510,at the very least,C1,phrase,"our phrase, level set by us",,kept,en-c1-1170,C1
+en-c1-1511,all the same,C1,phrase,"our phrase, level set by us",,kept,en-c1-1171,C1
+en-c1-1512,at random,C1,phrase,"our phrase, level set by us",,kept,en-c1-1172,C1
+en-c1-1513,put somebody's mind at ease,C1,phrase,"our phrase, level set by us",,kept,en-c1-1173,C1
+en-c1-1514,best of both worlds,C1,phrase,"our phrase, level set by us",,kept,en-c1-1174,C1
+en-c1-1515,by and large,C1,phrase,"our phrase, level set by us",,kept,en-c1-1175,C1
+en-c1-1516,behind the times,C1,phrase,"our phrase, level set by us",,kept,en-c1-1176,C1
+en-c1-1517,easier said than done,C1,phrase,"our phrase, level set by us",,kept,en-c1-1177,C1
+en-c1-1518,in the region of,C1,phrase,"our phrase, level set by us",,kept,en-c1-1178,C1
+en-c1-1519,make it,C1,phrase,"our phrase, level set by us",,kept,en-c1-1179,C1
+en-c1-1520,in reserve,C1,phrase,"our phrase, level set by us",,kept,en-c1-1180,C1
+en-c1-1521,needless to say,C1,phrase,"our phrase, level set by us",,kept,en-c1-1181,C1
+en-c1-1522,sad to say,C1,phrase,"our phrase, level set by us",,kept,en-c1-1182,C1
+en-c1-1523,no doubt,C1,phrase,"our phrase, level set by us",,kept,en-c1-1183,C1
+en-c1-1524,on hold,C1,phrase,"our phrase, level set by us",,kept,en-c1-1184,C1
+en-c1-1525,out of season,C1,phrase,"our phrase, level set by us",,kept,en-c1-1185,C1
+en-c1-1526,pain in the neck,C1,phrase,"our phrase, level set by us",,kept,en-c1-1186,C1
+en-c1-1527,put something into practice,C1,phrase,"our phrase, level set by us",,kept,en-c1-1187,C1
+en-c1-1528,on the ball,C1,phrase,"our phrase, level set by us",,kept,en-c1-1188,C1
+en-c1-1529,get on one's nerves,C1,phrase,"our phrase, level set by us",,kept,en-c1-1189,C1
+en-c1-1530,in no time,C1,phrase,"our phrase, level set by us",,kept,en-c1-1190,C1
+en-c1-1531,in the public eye,C1,phrase,"our phrase, level set by us",,kept,en-c1-1191,C1
+en-c1-1532,break even,C1,phrase,"our phrase, level set by us",,kept,en-c1-1192,C1
+en-c1-1533,room for improvement,C1,phrase,"our phrase, level set by us",,kept,en-c1-1193,C1
+en-c1-1534,happen to,C1,phrase,"our phrase, level set by us",,kept,en-c1-1194,C1
+en-c1-1535,come to mind,C1,phrase,"our phrase, level set by us",,kept,en-c1-1195,C1
+en-c1-1536,keep track,C1,phrase,"our phrase, level set by us",,kept,en-c1-1196,C1
+en-c1-1537,out of the blue,C1,phrase,"our phrase, level set by us",,kept,en-c1-1197,C1
+en-c1-1538,long ago,C1,phrase,"our phrase, level set by us",,kept,en-c1-1199,C1
+en-c1-1539,every now and then,C1,phrase,"our phrase, level set by us",,kept,en-c1-1204,C1
+en-c1-1540,back road,C1,phrase,"our phrase, level set by us",,kept,en-c1-1224,C1
+en-c1-1541,head off,C1,phrase,"our phrase, level set by us",,kept,en-c1-1225,C1

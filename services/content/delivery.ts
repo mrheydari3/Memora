@@ -52,7 +52,7 @@ export type ContentLevel = {
 };
 
 export type ContentManifest = {
-  schema: 1;
+  schema: 2;
   cardSize: number;
   pack: string;
   levels: ContentLevel[];
@@ -83,7 +83,7 @@ export type CardsResult = {
   unresolved: string[];
 };
 
-export const MANIFEST_URL = '/content/v1/manifest.json';
+export const MANIFEST_URL = '/content/v2/manifest.json';
 const HEX64 = /^[a-f0-9]{64}$/;
 const CARD_ID = /^en-(a1|a2|b1|b2|c1)-(\d{4})$/;
 const DEFAULT_TIMEOUT_MS = 8_000;
@@ -101,7 +101,7 @@ function isInt(value: unknown, min = 0): value is number {
 
 function readResource(value: unknown): ContentResource | null {
   if (!isRecord(value)) return null;
-  if (typeof value.path !== 'string' || !value.path.startsWith('/content/v1/')) return null;
+  if (typeof value.path !== 'string' || !value.path.startsWith('/content/v2/')) return null;
   if (!isInt(value.from, 1) || !isInt(value.to, 1) || value.to < value.from) return null;
   if (!isInt(value.cards, 1) || !isInt(value.bytes, 1)) return null;
   if (typeof value.sha256 !== 'string' || !HEX64.test(value.sha256)) return null;
@@ -118,7 +118,7 @@ function readResource(value: unknown): ContentResource | null {
 /** A manifest this build can use, or null. Never throws. */
 export function parseContentManifest(value: unknown): ContentManifest | null {
   if (!isRecord(value)) return null;
-  if (value.schema !== 1) return null;
+  if (value.schema !== 2) return null;
   if (!isInt(value.cardSize, 1)) return null;
   if (typeof value.pack !== 'string' || !HEX64.test(value.pack)) return null;
   if (!Array.isArray(value.levels) || value.levels.length === 0) return null;
@@ -138,7 +138,7 @@ export function parseContentManifest(value: unknown): ContentManifest | null {
     if (!pack) return null;
     levels.push({ code: entry.code, cards: entry.cards, resources, pack });
   }
-  return { schema: 1, cardSize: value.cardSize, pack: value.pack, levels };
+  return { schema: 2, cardSize: value.cardSize, pack: value.pack, levels };
 }
 
 /** The cards of one resource body, or null when the body is not a resource. */
@@ -147,7 +147,7 @@ export function parseResource(
   expected: { path: string; level: string; from: number; to: number }
 ): DeliveredCard[] | null {
   if (!isRecord(value)) return null;
-  if (value.schema !== 1) return null;
+  if (value.schema !== 2) return null;
   if (value.level !== expected.level) return null;
   if (value.from !== expected.from || value.to !== expected.to) return null;
   if (!Array.isArray(value.cards)) return null;
@@ -293,7 +293,7 @@ export function createContentDelivery(options: DeliveryOptions = {}) {
   }
 
   function levelOf(path: string): string | null {
-    const match = /^\/content\/v1\/([a-z][0-9])\//.exec(path);
+    const match = /^\/content\/v2\/([a-z][0-9])\//.exec(path);
     return match ? match[1] : null;
   }
 
