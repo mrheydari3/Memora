@@ -116,7 +116,7 @@ test('lesson: introduction advances, recall keeps the fixed 12-recall denominato
   ).toBeVisible();
 
   await page.getByRole('button', { name: 'Show meaning' }).click();
-  await expect(page.getByText('استخر شنا', { exact: true }).last()).toBeVisible();
+  await expect(page.getByText('هر دو', { exact: true }).last()).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('radio').first().click();
   await expect(page.getByText(/Correct|Not quite/).first()).toBeVisible();

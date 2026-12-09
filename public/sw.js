@@ -322,12 +322,14 @@ function contentCacheName(fingerprint) {
 
 /**
  * The manifest shape the loader already refuses to use when it is wrong:
- * schema 1, a `pack` fingerprint, and levels whose resources name their paths.
+ * schema 1 or 2, a `pack` fingerprint, and levels whose resources name their
+ * paths. Both schemas are accepted because a worker that outlives a deploy must
+ * still read the generation its tab was served.
  */
 function parseManifest(text) {
   try {
     const manifest = JSON.parse(text);
-    if (!manifest || manifest.schema !== 1) return null;
+    if (!manifest || (manifest.schema !== 1 && manifest.schema !== 2)) return null;
     if (typeof manifest.pack !== 'string' || manifest.pack.length === 0) return null;
     if (!Array.isArray(manifest.levels)) return null;
     const paths = new Set([CONTENT_MANIFEST_PATH]);
