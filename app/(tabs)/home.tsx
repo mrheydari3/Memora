@@ -12,6 +12,7 @@ import {
   toneForLevel,
 } from '../../services/engines/curriculum';
 import { entriesByIds, findEntry } from '../../services/content/vocabulary';
+import { useContentPrefetch } from '../../services/content/useContentPrefetch';
 import { count, greeting, percent } from '../../services/engines/format';
 import { isDue } from '../../services/engines/memory';
 import { recommend } from '../../services/engines/recommendation';
@@ -67,6 +68,10 @@ export default function HomeScreen() {
   const startPractice = useLearningStore((store) => store.startPractice);
   const toggleBookmark = useLearningStore((store) => store.toggleBookmark);
   const [speechError, setSpeechError] = useState<string | null>(null);
+  // Fill the on-device card store from the CDN once this screen is idle and no
+  // session is running. Nothing renders from it here; the session path is the
+  // reader, and a device that never gets this leaves the bundle as the answer.
+  useContentPrefetch();
 
   useEffect(() => {
     if (!loaded) void load();
