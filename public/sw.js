@@ -391,6 +391,9 @@ async function currentContent() {
   }
 
   try {
+    // Opening a cache creates it. A read must never leave an empty cache
+    // behind: on this origin that would be a Memora cache with nothing in it.
+    if (!(await caches.has(MANIFEST_CACHE))) return null;
     const cache = await caches.open(MANIFEST_CACHE);
     const held = await cache.match(target);
     if (held) {

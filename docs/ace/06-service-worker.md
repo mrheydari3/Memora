@@ -172,8 +172,8 @@ answers 200 and is in the cache. Chromium and WebKit.
 
 ### 7.5 Unit and worker tests
 
-`services/offline-sw.test.ts` runs the real worker in `node:vm` (17 tests). The
-ten new ones:
+`services/offline-sw.test.ts` runs the real worker in `node:vm` (18 tests). The
+eleven new ones:
 
 | Test | What it pins |
 | --- | --- |
@@ -187,6 +187,7 @@ ten new ones:
 | P6-8 | a content read with no network and no stored copy answers 503 and stores nothing |
 | P6-9 | the status message reports the generation and the cache the reads use |
 | P6-10 | an indexed previous generation survives activation (the sweep reads the index, not only the markers) |
+| P6-11 | a manifest read that fails leaves **no** empty cache behind (a read never creates a cache on this origin) |
 
 `scripts/service-worker-build.test.mjs` now pins the split: the A1 pack is in the
 content warm list, never in the shell precache, never critical.

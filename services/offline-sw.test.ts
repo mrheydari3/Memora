@@ -673,3 +673,19 @@ test('P6-10 an indexed previous generation is kept, not swept as unmarked', asyn
   );
   assert.equal(store.has('memora-v4-runtime-previous'), true);
 });
+
+test('P6-11 a manifest read that fails leaves no empty cache behind', async () => {
+  // In a dev preview the manifest path answers the app document. Nothing may be
+  // stored, and the read must not create a cache that then looks like ours.
+  const net = network(() => new Response('<!doctype html><title>preview</title>'));
+  const { context, store } = load({ critical: ['/'], fetch: net.fetch });
+  const handle = context.handleRequest as (request: Request, event: unknown) => Promise<Response>;
+
+  const response = await handle(contentRequest(`${BASE}${RESOURCE_A}`), event());
+  assert.notEqual(response.status, 200, 'no body is served without a manifest');
+  assert.equal(store.has(MANIFEST_CACHE), false, 'no empty manifest cache is created');
+  assert.equal(
+    [...store.keys()].some((name) => name.startsWith('memora-v4-content-')),
+    false
+  );
+});
