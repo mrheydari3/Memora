@@ -1,0 +1,128 @@
+/**
+ * The vocabulary source — the one module that knows the content and its ids.
+ *
+ * Every other module asks this one for an entry, its examples or its grammar
+ * row. Nothing outside `data/englishVocab/` may import `data/englishVocab/*`
+ * directly: `services/engines/curriculum.ts` builds the course structure from
+ * `LEVEL_ENTRIES`, `services/engines/vocabCard.ts` reads grammar through
+ * `grammarFor`, and every screen resolves ids through `findEntry`,
+ * `entriesByIds` or `ALL_ENTRIES`.
+ *
+ * The contract that later phases depend on: a *learning record* is addressed by
+ * a word id alone. Content may be absent for an id — not loaded yet, evicted,
+ * or dropped from a release — and this module then returns the entry as
+ * `null` and the record exactly as it was stored. It never throws and never
+ * drops a record. `services/storage/schema.ts` validates the same rule: an id
+ * is checked for shape, never for presence in the pack.
+ */
+
+import { a1Words, a2Words, b1Words, b2Words, c1Words } from '../../data/englishVocab/examples/index';
+import { ENGLISH_GRAMMAR } from '../../data/englishVocab/grammar';
+import type { StoredGrammar } from '../../data/englishVocab/grammar';
+import type { LevelCode, Memory, VocabWord } from '../engines/types';
+
+type RawWord = { id: string; front: string; back: string; example?: string; examples?: string[] };
+
+export type VocabularyLevel = {
+  code: LevelCode;
+  /** The level's entries, in curriculum order, as the card reads them. */
+  words: VocabWord[];
+};
+
+const SOURCES: Array<{ code: LevelCode; words: RawWord[] }> = [
+  { code: 'A1', words: a1Words },
+  { code: 'A2', words: a2Words },
+  { code: 'B1', words: b1Words },
+  { code: 'B2', words: b2Words },
+  { code: 'C1', words: c1Words },
+];
+
+function toWord(entry: RawWord, level: LevelCode): VocabWord {
+  return {
+    id: entry.id,
+    level,
+    en: entry.front,
+    fa: entry.back,
+    ...(entry.example ? { example: entry.example } : {}),
+    ...(entry.examples && entry.examples.length > 0 ? { examples: [...entry.examples] } : {}),
+  };
+}
+
+/**
+ * The pack, level by level, as `VocabWord` objects.
+ *
+ * These objects are shared: the curriculum builds its lessons from this array
+ * rather than copying it, so one device holds one copy of each entry.
+ */
+export const LEVEL_ENTRIES: VocabularyLevel[] = SOURCES.map((source) => ({
+  code: source.code,
+  words: source.words.map((entry) => toWord(entry, source.code)),
+}));
+
+/** Every entry in curriculum order: A1, A2, B1, B2, C1, ids ascending. */
+export const ALL_ENTRIES: VocabWord[] = LEVEL_ENTRIES.flatMap((level) => level.words);
+
+const ENTRY_INDEX = new Map<string, VocabWord>();
+for (const entry of ALL_ENTRIES) ENTRY_INDEX.set(entry.id, entry);
+
+/** One entry, or `undefined` when the pack does not hold that id. */
+export function findEntry(id: string): VocabWord | undefined {
+  return ENTRY_INDEX.get(id);
+}
+
+/** The entries for these ids, in the order asked, skipping the missing ones. */
+export function entriesByIds(ids: readonly string[]): VocabWord[] {
+  return ids.map((id) => ENTRY_INDEX.get(id)).filter((word): word is VocabWord => Boolean(word));
+}
+
+/** The stored grammar row for one id, or `undefined` when there is none. */
+export function grammarFor(id: string): StoredGrammar | undefined {
+  return ENGLISH_GRAMMAR[id];
+}
+
+export type EntryStatus = 'resolved' | 'unresolved';
+
+export type EntryResolution = {
+  wordId: string;
+  /** The entry, or `null` when the pack does not hold this id. */
+  entry: VocabWord | null;
+  status: EntryStatus;
+};
+
+/** One row per id, in order: an id the pack does not hold is `unresolved`. */
+export function resolveEntries(ids: readonly string[]): EntryResolution[] {
+  return ids.map((wordId) => {
+    const entry = ENTRY_INDEX.get(wordId) ?? null;
+    return { wordId, entry, status: entry ? 'resolved' : 'unresolved' };
+  });
+}
+
+/**
+ * A card is the join of an entry and its learning record.
+ *
+ * The record is stored learning state and is returned whether or not its entry
+ * is here: an unresolved entry sets `status: 'unresolved-entry'` and leaves
+ * `record` exactly as it was loaded. Nothing is filtered out of the list, so a
+ * caller that renders only resolved entries is choosing to, not losing data.
+ */
+export type CardResolution = {
+  wordId: string;
+  entry: VocabWord | null;
+  record: Memory | null;
+  status: 'ready' | 'unresolved-entry';
+};
+
+export function resolveCards(
+  wordIds: readonly string[],
+  memory: Readonly<Record<string, Memory>>
+): CardResolution[] {
+  return wordIds.map((wordId) => {
+    const entry = ENTRY_INDEX.get(wordId) ?? null;
+    return {
+      wordId,
+      entry,
+      record: memory[wordId] ?? null,
+      status: entry ? 'ready' : 'unresolved-entry',
+    } as CardResolution;
+  });
+}

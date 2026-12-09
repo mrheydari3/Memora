@@ -3,7 +3,7 @@ import { View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { pushOnce } from '../../services/navigation';
-import { getWord } from '../../services/engines/curriculum';
+import { findEntry } from '../../services/content/vocabulary';
 import { count, dayLabel, percent } from '../../services/engines/format';
 import { formatDueIn, isDue } from '../../services/engines/memory';
 import { masteryOf } from '../../services/memory-engin/projections';
@@ -38,7 +38,7 @@ export default function WordScreen() {
   const toggleBookmark = useLearningStore((store) => store.toggleBookmark);
   const saveWord = useLearningStore((store) => store.toggleBookmark);
   const [speechError, setSpeechError] = useState<string | null>(null);
-  const word = getWord(params.id ?? '');
+  const word = findEntry(params.id ?? '');
   const memory = word ? state.memory[word.id] : undefined;
   const saved = word ? state.bookmarks.includes(word.id) : false;
 
@@ -88,7 +88,7 @@ export default function WordScreen() {
     ? retrievabilityFor({ state, wordId: word.id, memory: state.memory[word.id] })
     : null;
   const savedWords = state.bookmarks
-    .map((id) => getWord(id))
+    .map((id) => findEntry(id))
     .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
 
   return (

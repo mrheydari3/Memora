@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../store/useLearningStore';
 import { pushOnce } from '../services/navigation';
-import { ALL_WORDS } from '../services/engines/curriculum';
+import { ALL_ENTRIES } from '../services/content/vocabulary';
 import { count } from '../services/engines/format';
 import { isMastered } from '../services/engines/memory';
 import { masteryOf } from '../services/memory-engin/projections';
@@ -48,8 +48,8 @@ export default function DictionaryScreen() {
 
   const results = useMemo(() => {
     const base = query.trim()
-      ? searchCurriculum(ALL_WORDS, query, 500).map((hit) => hit.word)
-      : ALL_WORDS;
+      ? searchCurriculum(ALL_ENTRIES, query, 500).map((hit) => hit.word)
+      : ALL_ENTRIES;
     return base
       .filter((word) => {
         if (level !== 'ALL' && word.level !== level) return false;
@@ -104,7 +104,7 @@ export default function DictionaryScreen() {
           <AppText variant="caption" tone="tertiary">
             {query.trim()
               ? `${results.length}${results.length === MAX_RESULTS ? '+' : ''} result${results.length === 1 ? '' : 's'}`
-              : `${count(ALL_WORDS.length)} words · ${filter === 'all' ? 'offline' : filter}`}
+              : `${count(ALL_ENTRIES.length)} words · ${filter === 'all' ? 'offline' : filter}`}
           </AppText>
           <Pressable
             onPress={() => pushOnce(router, '/saved' as never)}
@@ -152,7 +152,7 @@ export default function DictionaryScreen() {
           <View style={{ alignItems: 'center', paddingVertical: 14, gap: 3 }}>
             <Eyebrow>Showing the first {MAX_RESULTS}</Eyebrow>
             <AppText variant="caption" tone="tertiary" align="center">
-              Type to search all {count(ALL_WORDS.length)} words, or narrow by level and state.
+              Type to search all {count(ALL_ENTRIES.length)} words, or narrow by level and state.
             </AppText>
           </View>
         ) : null}

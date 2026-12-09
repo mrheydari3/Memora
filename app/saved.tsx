@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../store/useLearningStore';
 import { pushOnce } from '../services/navigation';
-import { getWord } from '../services/engines/curriculum';
+import { findEntry } from '../services/content/vocabulary';
 import { count } from '../services/engines/format';
 import { masteryOf } from '../services/memory-engin/projections';
 import { AppText, Button, EmptyPanel, V4Screen, WordRow } from '../components/v4';
@@ -19,7 +19,7 @@ export default function SavedScreen() {
   }, [loaded, load]);
 
   const words = state.bookmarks
-    .map((id) => getWord(id))
+    .map((id) => findEntry(id))
     .filter((word): word is NonNullable<typeof word> => Boolean(word));
 
   if (!loaded) {

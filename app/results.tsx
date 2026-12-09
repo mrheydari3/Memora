@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../store/useLearningStore';
 import { pushOnce, goBackOr } from '../services/navigation';
-import { getWord } from '../services/engines/curriculum';
+import { findEntry } from '../services/content/vocabulary';
 import { count, durationLabel, percent } from '../services/engines/format';
 import { PRACTICE_LABELS } from '../services/engines/exercises';
 import { nextLessonId } from '../services/engines/session';
@@ -149,7 +149,7 @@ export default function ResultsScreen() {
           <Pane style={{ gap: 2 }}>
             <SectionTitle meta={`${result.words.length} words`}>This session</SectionTitle>
             {result.words.map((entry) => {
-              const word = getWord(entry.wordId);
+              const word = findEntry(entry.wordId);
               if (!word) return null;
               return (
                 <View

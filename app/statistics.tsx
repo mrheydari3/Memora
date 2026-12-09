@@ -6,7 +6,7 @@ import { useToday } from '../hooks/useToday';
 import { pushOnce } from '../services/navigation';
 import { localDateKey, count, durationLabel, percent } from '../services/engines/format';
 import { overview } from '../services/engines/stats';
-import { getWord } from '../services/engines/curriculum';
+import { findEntry } from '../services/content/vocabulary';
 import {
   AppText,
   Button,
@@ -186,7 +186,7 @@ export default function StatisticsScreen() {
           <SectionTitle meta={`${view.weakness.length} identified`}>Weakness</SectionTitle>
           {view.weakness.length > 0 ? (
             view.weakness.map((entry) => {
-              const word = getWord(entry.word.id) ?? entry.word;
+              const word = findEntry(entry.word.id) ?? entry.word;
               return (
                 <Row
                   key={entry.word.id}
