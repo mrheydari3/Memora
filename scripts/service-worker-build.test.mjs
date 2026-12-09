@@ -6,6 +6,7 @@ import test from 'node:test';
 import {
   assertStampedServiceWorker,
   buildCacheVersion,
+  contentPrecacheUrls,
   stampServiceWorker,
 } from './service-worker-build.mjs';
 
@@ -75,6 +76,50 @@ test('stamping is repeatable and never mutates the source template', () => {
     assert.equal(second.version, first.version);
     assert.equal(readFileSync(join(dist, 'sw.js'), 'utf8'), firstWorker);
     assert.equal(readFileSync(template, 'utf8'), before);
+  } finally {
+    rmSync(dist, { recursive: true, force: true });
+  }
+});
+
+test('the A1 pack joins the precache and never becomes critical', () => {
+  const dist = fixture();
+  try {
+    const pack = '/content/v1/a1/all-0586-abcdef123456.json';
+    mkdirSync(join(dist, 'content/v1/a1'), { recursive: true });
+    writeFileSync(join(dist, pack), '{"schema":1,"level":"a1","cards":[]}');
+    writeFileSync(
+      join(dist, 'content/v1/manifest.json'),
+      JSON.stringify({
+        schema: 1,
+        cardSize: 24,
+        pack: 'a'.repeat(64),
+        levels: [
+          {
+            code: 'a1',
+            cards: 586,
+            resources: [],
+            pack: { path: pack, from: 1, to: 586, cards: 586, bytes: 33, sha256: 'b'.repeat(64) },
+          },
+        ],
+      })
+    );
+    assert.deepEqual(contentPrecacheUrls(dist), [pack]);
+    const meta = stampServiceWorker({ distDirectory: dist, templatePath: template });
+    assert.ok(meta.precache.includes(pack), 'the level pack is cached at install');
+    assert.ok(!meta.critical.includes(pack), 'content never blocks installation');
+    const worker = readFileSync(join(dist, 'sw.js'), 'utf8');
+    assert.ok(worker.includes(pack));
+  } finally {
+    rmSync(dist, { recursive: true, force: true });
+  }
+});
+
+test('no content manifest means no content in the precache', () => {
+  const dist = fixture();
+  try {
+    assert.deepEqual(contentPrecacheUrls(dist), []);
+    const meta = stampServiceWorker({ distDirectory: dist, templatePath: template });
+    assert.equal(meta.precache.some((url) => url.startsWith('/content/')), false);
   } finally {
     rmSync(dist, { recursive: true, force: true });
   }
