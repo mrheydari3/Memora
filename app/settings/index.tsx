@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
@@ -35,6 +35,17 @@ import {
 } from '../../components/v3';
 import { colors, iconSize } from '../../theme/tokens';
 import { v3 } from '../../theme/v3';
+
+/**
+ * The offline storage section is loaded when Settings opens, not with the entry
+ * chunk: it reads the budget report and the card store, and a learner who never
+ * opens Settings never pays for it.
+ */
+const OfflineStorageSection = lazy(() =>
+  import('../../components/v3/OfflineStorageSection').then((module) => ({
+    default: module.OfflineStorageSection,
+  }))
+);
 
 const APP_VERSION = Constants.expoConfig?.version;
 
@@ -774,6 +785,12 @@ export default function SettingsScreen() {
                 last
               />
             </Chapter>
+          </RevealItem>
+
+          <RevealItem index={6}>
+            <Suspense fallback={null}>
+              <OfflineStorageSection />
+            </Suspense>
           </RevealItem>
 
           {pending ? (

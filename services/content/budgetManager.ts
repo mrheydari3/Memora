@@ -34,6 +34,7 @@ import {
   type SweepStep,
   EMPTY_COUNTERS,
   freezeReport,
+  planFreeSpace,
   planSweep,
   storageRoom,
   underPressure,
@@ -46,6 +47,10 @@ export type SweepReport = {
   steps: SweepStep[];
   /** Bytes the sweep actually freed, summed from what it deleted. */
   bytes: number;
+  /** Cards that actually left the store, not the number the plan asked for. */
+  cardsEvicted: number;
+  /** Content caches that actually left, not the number the plan asked for. */
+  generationsDropped: number;
   /** Room after the sweep, as the platform last answered it. */
   room: StorageRoom | null;
 };
@@ -237,7 +242,104 @@ export function createBudgetManager(deps: BudgetDeps) {
     // plan hoped for. The sample is refreshed; the TTL is not reused here.
     sampledAt = -Infinity;
     const after = await sample();
-    return { steps: plan, bytes: freed, room: after };
+    return { steps: plan, bytes: freed, cardsEvicted, generationsDropped, room: after };
+  }
+
+  /**
+   * The manual control: free space now, in the Phase 7 order, and stop before the
+   * current generation. It runs whether or not the device is under pressure,
+   * because a person asked. Nothing it deletes is the shell, the manifest or a
+   * card the open session teaches from.
+   */
+  async function freeSpace(): Promise<SweepReport | null> {
+    if (sweeping) return sweeping;
+    const run = (async () => {
+      const measured = await sample();
+      let runtimeBytes = 0;
+      const runtimeCaches: { cache: string; bytes: number }[] = [];
+      if (deps.cacheNames && deps.cacheBytes) {
+        try {
+          for (const cache of await deps.cacheNames()) {
+            if (!cache.startsWith(RUNTIME_CACHE_PREFIX)) continue;
+            const bytes = await deps.cacheBytes(cache);
+            runtimeCaches.push({ cache, bytes });
+            runtimeBytes += bytes;
+          }
+        } catch {
+          runtimeCaches.length = 0;
+          runtimeBytes = 0;
+        }
+      }
+      const generations = await measureGenerations();
+      let cards = { held: 0, bytes: 0, evictable: 0 };
+      if (deps.repository) {
+        try {
+          const held = await deps.repository.stats();
+          const protectedCount = new Set(deps.protect?.() ?? []).size;
+          cards = { held: held.cards, bytes: held.bytes, evictable: Math.max(0, held.cards - protectedCount) };
+        } catch {
+          cards = { held: 0, bytes: 0, evictable: 0 };
+        }
+      }
+
+      const plan = planFreeSpace({ runtimeBytes, generations, cards });
+      lastPlan = plan;
+      if (plan.length === 0) return null;
+
+      let freed = 0;
+      let cardsEvicted = 0;
+      let generationsDropped = 0;
+      const dropCache = async (cache: string, bytes: number): Promise<number> => {
+        if (!deps.deleteCache) return 0;
+        try {
+          return (await deps.deleteCache(cache)) ? bytes : 0;
+        } catch {
+          return 0;
+        }
+      };
+      for (const step of plan) {
+        if (step.kind === 'runtime') {
+          for (const entry of runtimeCaches) freed += await dropCache(entry.cache, entry.bytes);
+          continue;
+        }
+        if (step.kind === 'stale-generation') {
+          const bytes = await dropCache(step.cache, step.bytes);
+          freed += bytes;
+          if (bytes > 0) generationsDropped += 1;
+          continue;
+        }
+        if (step.kind !== 'cards' || !deps.repository) continue;
+        try {
+          const result = await deps.repository.evict({ count: step.count, protect: deps.protect?.() ?? [] });
+          if (!result.ok) continue;
+          freed += result.bytes;
+          cardsEvicted += result.evicted.length;
+        } catch {
+          // A store that cannot answer changes nothing.
+        }
+      }
+
+      counters.sweeps += 1;
+      counters.cardsEvicted += cardsEvicted;
+      counters.generationsDropped += generationsDropped;
+      counters.bytesReclaimed += freed;
+
+      sampledAt = -Infinity;
+      const after = await sample();
+      return { steps: plan, bytes: freed, cardsEvicted, generationsDropped, room: after };
+    })()
+      .catch(() => null)
+      .finally(() => {
+        sweeping = null;
+      });
+    sweeping = run;
+    return run;
+  }
+
+  /** Measure now and answer the report, without deciding anything. */
+  async function refresh(): Promise<BudgetReport> {
+    await sample();
+    return freezeReport({ ...counters, room, persisted, lastPlan });
   }
 
   function check(): Promise<SweepReport | null> {
@@ -263,11 +365,22 @@ export function createBudgetManager(deps: BudgetDeps) {
       await persistOnce();
       await check();
     },
+    /**
+     * Ask the platform once and answer what it said. The Settings screen calls
+     * this when it opens: it is the screen that reports the answer, and asking
+     * there is a foreground action, not boot and not a timer.
+     */
+    async persistNow(): Promise<boolean | null> {
+      await persistOnce();
+      return persisted;
+    },
     /** Content was written: check the budget. No timer, no retry. */
     async afterContentWrite(): Promise<void> {
       await check();
     },
     check,
+    freeSpace,
+    refresh,
     counters(): BudgetCounters {
       return Object.freeze({ ...counters });
     },
