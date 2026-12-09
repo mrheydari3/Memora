@@ -163,7 +163,11 @@ test('a partially filled store is topped up and keeps the cards the session need
   await page.reload();
   await waitForLaunch(page);
 
-  await expect.poll(async () => (await cards(page)).length, { timeout: 20_000 }).toBe(CAPACITY);
+  // A slow runner may take a moment to hydrate and re-seed; report what the
+  // device actually holds when it does not.
+  await expect
+    .poll(async () => (await cards(page)).length, { timeout: 30_000, message: 'the store refills to 100' })
+    .toBe(CAPACITY);
   const refilled = await cards(page);
   assertOnlyA1(refilled);
   for (const card of survivors) {

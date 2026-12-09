@@ -100,10 +100,10 @@ On a session, once per session id and once per local day:
 1. reads the state with `useLearningStore.getState()` at run time (so a due date
    written a minute ago is the one ranked, while the effect does not re-run on
    every answer);
-2. ranks with `Date.now()` passed in, timing only the ranking with
-   `performance.now()`; **a run slower than `OFFLINE_FRAME_BUDGET_MS` (16 ms,
-   `useOfflineCards.ts:41`) is skipped**, and a throw is caught — the device then
-   keeps whatever it already had and the screen keeps the bundle;
+2. **yields one turn of the event loop first** (`setTimeout(0)`), so the step the
+   learner is reading is already painted when the rank and the write run — no
+   frame waits for it; then ranks with `Date.now()` passed in. A throw is caught:
+   the device keeps whatever it already had and the screen keeps the bundle;
 3. builds the cards from the **bundle** with `cardFor`
    (`services/content/card.ts`), which mirrors the build's `deliveredCard`
    (`scripts/ace-content.mjs`) — `selection.test.ts:280` asserts they are deep
@@ -130,7 +130,7 @@ transaction.
 | No learning state | tier 1 leads with the first lesson of the level, 100 cards (`selection.test.ts:148`) |
 | Fewer candidates than the target | every candidate kept, `ids.length < target` (`selection.test.ts:198`) |
 | A stored card the ranking no longer wants | named first as a victim, over LRU and over a kept card |
-| Ranking throws or is over budget | caught; LRU or the previous snapshot answers; the app keeps working |
+| Ranking throws | caught; LRU or the previous snapshot answers, the store keeps what it had, the app keeps working |
 | Store unavailable, blocked or full | every repository method returns a failure value; the screen keeps the bundle |
 
 ## Proof in a browser

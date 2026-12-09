@@ -14,10 +14,11 @@
  * shape, and `selection.test.ts` compares them entry for entry — so nothing
  * visible changes, only the path.
  *
- * Nothing here blocks: a ranking that throws, a ranking slower than a frame, a
- * store that cannot open and a write that fails all leave an empty map, and the
- * screen keeps the bundle. The network is not asked for anything here; Phase 5
- * owns prefetching.
+ * Nothing here blocks: the run waits one turn of the event loop, so the first
+ * session step paints before the ranking starts; a ranking that throws, a store
+ * that cannot open and a write that fails all leave an empty map, and the screen
+ * keeps the bundle. The network is not asked for anything here; Phase 5 owns
+ * prefetching.
  */
 
 'use client';
@@ -36,9 +37,6 @@ import {
 import { contentRepository, setContentPolicy } from './repository';
 import { useLearningStore } from '../../store/useLearningStore';
 import { useToday } from '../../hooks/useToday';
-
-/** A ranking slower than this is skipped: a device that slow keeps the bundle. */
-export const OFFLINE_FRAME_BUDGET_MS = 16;
 
 const DAY_MS = 86_400_000;
 const EMPTY: ReadonlyMap<string, DeliveredCard> = new Map();
@@ -75,16 +73,20 @@ export function useOfflineCards(options: { target?: number } = {}): OfflineCards
         ...new Set((state.session?.steps ?? []).map((step) => step.wordId)),
       ];
 
-      const started = typeof performance === 'undefined' ? 0 : performance.now();
+      // Yield once: the current step is already on screen, so a rank and a write
+      // never land in the same frame as the card the learner is reading.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
       let selection = null;
       try {
         selection = rankOfflineCards({ state, now: Date.now(), target });
       } catch {
+        // A failed ranking leaves the store as it is; the screen keeps the
+        // bundle either way.
         selection = null;
       }
-      const elapsed = (typeof performance === 'undefined' ? 0 : performance.now()) - started;
 
-      if (selection && elapsed <= OFFLINE_FRAME_BUDGET_MS) {
+      if (selection) {
         ranking.current = { keep: selection.keep, rank: selection.rank };
         // The store reads this at write time, so a delivered card that the
         // ranking does not want leaves before a card it does.
