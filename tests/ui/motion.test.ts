@@ -108,6 +108,62 @@ test('button press feedback is the pre-engine spring, started on the press frame
   assert.ok(engine > visual, 'the animation starts before the engine is consulted');
 });
 
+test('the held press waits 500 ms and stands down for a scroll or a moving finger', () => {
+  const hook = source('components/haptics/useLongPress.ts');
+
+  assert.ok(/export const LONG_PRESS_DELAY = 500;/.test(hook), 'the brief\'s threshold');
+  assert.ok(/export const LONG_PRESS_MOVE_TOLERANCE = 8;/.test(hook), 'scrolling is not holding');
+  assert.ok(/addEventListener\('scroll'/.test(hook), 'a scrolling page cancels the hold');
+  assert.ok(/addEventListener\('pointermove'/.test(hook), 'a moving finger cancels the hold');
+  // The listeners exist only while one hold is in progress, so a resting list
+  // costs nothing.
+  assert.ok(/if \(!holding\.current\) return;/.test(hook), 'a stale timer cannot fire');
+  assert.ok(/detach\.current\?\.\(\);/.test(hook), 'the listeners are removed again');
+});
+
+test('a long press never also runs the ordinary press', () => {
+  const hook = source('components/haptics/useLongPress.ts');
+  const pressable = source('components/haptics/HapticPressable.tsx');
+
+  // Fired holds and gesture-abandoned holds both swallow the release.
+  assert.ok(/suppressed\.current = true;/.test(hook));
+  assert.ok(
+    /const claimed = suppressed\.current;/.test(hook),
+    'consume() reports and clears the claim once'
+  );
+
+  const guard = pressable.indexOf('if (pressGuard?.()) return;');
+  const dispatch = pressable.indexOf('deliverInteraction({', guard);
+  const action = pressable.indexOf('onPress?.(event);', guard);
+  assert.ok(guard > 0, 'the press handler asks the control\'s own hold first');
+  assert.ok(dispatch > guard, 'no cue is delivered for a swallowed press');
+  assert.ok(action > guard, 'the control does not act twice');
+
+  // The gesture lives with the row, because the settle is painted on the row's
+  // own animated node; the boundary is what refuses the second action.
+  const row = source('components/v4/index.tsx');
+  assert.ok(
+    /pressGuard=\{onLongPress \? longPress\.consume : undefined\}/.test(row),
+    'the row hands its own claim to the boundary'
+  );
+  assert.ok(
+    /const longPress = useLongPress\(\{/.test(row),
+    'the row owns the gesture and its animated settle'
+  );
+});
+
+test('reduce motion silences the hold cue and keeps the held action', () => {
+  const hook = source('components/haptics/useLongPress.ts');
+  const gate = hook.indexOf('if (!prefersReducedMotion()) {');
+  const timer = hook.indexOf('timer.current = setTimeout(');
+  assert.ok(gate > 0, 'the settle is gated on the preference');
+  assert.ok(timer > gate, 'the action is scheduled outside that gate, so the gesture stays');
+  assert.ok(
+    /springTo\(hold, 0\);/.test(hook),
+    'the cue returns through the shared spring, which is silent when reduced'
+  );
+});
+
 test('the Reduce motion switch still silences the restored motion', () => {
   const index = source('motion/index.ts');
 

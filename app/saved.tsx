@@ -7,12 +7,14 @@ import { findEntry } from '../services/content/vocabulary';
 import { count } from '../services/engines/format';
 import { masteryOf } from '../services/memory-engin/projections';
 import { AppText, Button, EmptyPanel, V4Screen, WordRow } from '../components/v4';
+import { spacing } from '../theme/tokens';
 
 export default function SavedScreen() {
   const router = useRouter();
   const state = useLearningStore((store) => store.state);
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
+  const toggleBookmark = useLearningStore((store) => store.toggleBookmark);
 
   useEffect(() => {
     if (!loaded) void load();
@@ -34,7 +36,7 @@ export default function SavedScreen() {
 
   return (
     <V4Screen title="Saved words" back maxWidth={760}>
-      <View style={{ paddingTop: 8, gap: 14 }}>
+      <View style={{ paddingTop: 8, gap: spacing.row }}>
         {words.length === 0 ? (
           <EmptyPanel
             icon="bookmark-simple"
@@ -56,6 +58,7 @@ export default function SavedScreen() {
                   master={masteryOf(state, word.id).mastered}
                   saved
                   onPress={() => pushOnce(router, `/word/${word.id}`)}
+                  onToggleSaved={() => toggleBookmark(word.id)}
                 />
               ))}
             </View>
