@@ -5,7 +5,9 @@ the CDN, and a cold start with the network off opens a session with the stored
 cards. The bundle is still complete, so a device that never prefetches behaves
 exactly as it did.
 
-**Branch:** `feat/ace-5-prefetch`, from `origin/main` @ `4c4fc45` (Phase 4).
+**Branch:** `feat/ace-5-prefetch`, from `origin/main` @ `4c4fc45` (Phase 4),
+rebased on `d1386d6` (vocabulary R1) before merge. R1 keeps every id and level, so
+nothing in this phase needed to change for it.
 
 ---
 
@@ -129,8 +131,8 @@ the real switch:
 
 | | Chromium | WebKit |
 |---|---:|---:|
-| idle Home → 100 cards in the store | 1,782 ms | 1,801 ms |
-| offline reload → session word on screen | 1,682 ms | 1,594 ms |
+| idle Home → 100 cards in the store | 1,706 ms | 1,821 ms |
+| offline reload → session word on screen | 1,688 ms | 1,592 ms |
 
 (Both include Playwright's document load and `waitForLaunch`; the second number is
 the whole cold offline start, network off.) Six requests produced the store; the
@@ -159,9 +161,10 @@ assumes today's ids or count.
 
 ## 9. Cost
 
-Entry chunk: **3,940,273 B raw / 953,520 B gzip** (local `--clear` export), against
-Phase 4's 3,936,585 / 952,411 — **+1,109 B gzip** for the prefetch module and its
-hook. `prefetch.test.ts` is not in the bundle.
+Entry chunk: **3,964,889 B raw / 959,679 B gzip** (local `--clear` export of this
+branch), against `main` at `d1386d6` with the same toolchain, **3,961,201 B raw /
+958,583 B gzip** — **+1,096 B gzip** for the prefetch module and its hook.
+`prefetch.test.ts` is not in the bundle.
 
 ## 10. Tests
 
@@ -190,7 +193,7 @@ New e2e, 2 specs × 2 engines = 4 passing:
 | idle first screen fills the store, cold offline start shows those cards | prefetch from the CDN, `en`/`fa` equal to the bundle, offline reload, records intact |
 | the session path asks the network for nothing | zero `/content/v1/` requests with a session running, store at 100 |
 
-Suite: **760 node tests** (747 + 13) plus 5 service-worker tests, and 264 e2e
+Suite: **765 node tests** (752 + 13) plus 5 service-worker tests, and 264 e2e
 specs (was 260). `tsc` clean, design tokens clean.
 
 The prefetch spec needs the export, so it is excluded from the dev-server project
