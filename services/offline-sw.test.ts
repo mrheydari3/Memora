@@ -146,6 +146,7 @@ function load(options: {
     );
   }
   const handlers = new Map<string, Handler[]>();
+  const messages: unknown[] = [];
   const context: Record<string, unknown> = {
     console,
     Response,
@@ -170,7 +171,10 @@ function load(options: {
     indexedDB: options.indexed ? fakeIndexedDb(options.indexed) : undefined,
     self: {
       location: { origin: BASE },
-      clients: { claim: async () => undefined },
+      clients: {
+        claim: async () => undefined,
+        matchAll: async () => [{ postMessage: (data: unknown) => messages.push(data) }],
+      },
       skipWaiting: async () => undefined,
       addEventListener: (type: string, handler: Handler) => {
         handlers.set(type, [...(handlers.get(type) ?? []), handler]);
@@ -186,7 +190,7 @@ function load(options: {
     ),
     context
   );
-  return { context, store, handlers };
+  return { context, store, handlers, messages };
 }
 
 function event() {
@@ -688,4 +692,38 @@ test('P6-11 a manifest read that fails leaves no empty cache behind', async () =
     [...store.keys()].some((name) => name.startsWith('memora-v4-content-')),
     false
   );
+});
+
+test('P7-20 a stored content resource tells the page, so the budget can check', async () => {
+  const net = network((url) =>
+    url.endsWith(MANIFEST) ? new Response(manifestBody('packA', [RESOURCE_A])) : new Response('body')
+  );
+  const { context, messages } = load({ critical: ['/'], fetch: net.fetch });
+  const handle = context.handleRequest as (request: Request, event: unknown) => Promise<Response>;
+
+  assert.equal((await handle(contentRequest(`${BASE}${RESOURCE_A}`), event())).status, 200);
+  // Let the fire-and-forget post settle.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  // The message crossed the vm boundary, so compare its data, not its prototype.
+  assert.deepEqual(JSON.parse(JSON.stringify(messages)), [
+    { type: 'MEMORA_CONTENT_WRITTEN', cache: 'memora-v4-content-packA' },
+  ]);
+
+  // A second read is a hit: no new write, so no new message.
+  await handle(contentRequest(`${BASE}${RESOURCE_A}`), event());
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(messages.length, 1, 'a cache hit writes nothing and tells nobody');
+});
+
+test('P7-21 a 404 or an unnamed resource tells the page nothing', async () => {
+  const net = network((url) =>
+    url.endsWith(MANIFEST) ? new Response(manifestBody('packA', [RESOURCE_A])) : new Response('missing', { status: 404 })
+  );
+  const { context, messages } = load({ critical: ['/'], fetch: net.fetch });
+  const handle = context.handleRequest as (request: Request, event: unknown) => Promise<Response>;
+
+  await handle(contentRequest(`${BASE}/content/v1/a1/9999-9999-dead.json`), event());
+  await handle(contentRequest(`${BASE}${RESOURCE_B}`), event());
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(JSON.parse(JSON.stringify(messages)), []);
 });

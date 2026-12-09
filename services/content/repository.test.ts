@@ -429,3 +429,40 @@ test('the object store is versioned, keyed by id and indexed on last use', async
   assert.equal(store?.indexes.get('lastUsedAt'), 'lastUsedAt', 'the index is on the store');
   assert.equal(store?.records.size, 1);
 });
+
+test('evict takes cards in the policy order and reports the bytes', async () => {
+  const { repo } = setup({ capacity: 5 });
+  await repo.put([cardAt(0), cardAt(1), cardAt(2)]);
+  const before = await repo.stats();
+  assert.equal(before.cards, 3);
+  assert.ok(before.bytes > 0, 'the store measures its own bytes');
+
+  const result = await repo.evict({ count: 2 });
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.deepEqual(result.evicted, [cardAt(0).id, cardAt(1).id], 'least recently used first');
+  assert.ok(result.bytes > 0);
+  assert.ok(result.bytes <= before.bytes);
+  assert.equal(await repo.count(), 1);
+  assert.equal(await repo.get(cardAt(2).id) !== null, true, 'the newest card stays');
+});
+
+test('evict never takes a protected card, even when the policy puts it first', async () => {
+  const { repo } = setup({ capacity: 5 });
+  await repo.put([cardAt(0), cardAt(1), cardAt(2)]);
+  const result = await repo.evict({ count: 3, protect: [cardAt(0).id, cardAt(2).id] });
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  // The open lesson's cards are a hard floor: only the unprotected card leaves,
+  // because a sweep never takes a card the policy did not choose.
+  assert.deepEqual(result.evicted, [cardAt(1).id]);
+  assert.equal(await repo.has(cardAt(0).id), true);
+  assert.equal(await repo.has(cardAt(2).id), true);
+});
+
+test('evict with nothing to take is a success, not a failure', async () => {
+  const { repo } = setup();
+  assert.deepEqual(await repo.evict({ count: 0 }), { ok: true, evicted: [], bytes: 0 });
+  assert.deepEqual(await repo.evict({ count: 5 }), { ok: true, evicted: [], bytes: 0 });
+  assert.equal(await repo.count(), 0);
+});

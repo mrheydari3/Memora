@@ -46,18 +46,6 @@ function networkAllows(): boolean {
   return connection.effectiveType !== 'slow-2g' && connection.effectiveType !== '2g';
 }
 
-/** Free browser quota, or null when the platform cannot answer. */
-async function freeBytes(): Promise<number | null> {
-  try {
-    const estimate = await globalThis.navigator?.storage?.estimate?.();
-    if (!estimate || typeof estimate.quota !== 'number') return null;
-    const used = typeof estimate.usage === 'number' ? estimate.usage : 0;
-    return Math.max(0, estimate.quota - used);
-  } catch {
-    return null;
-  }
-}
-
 export function useContentPrefetch(options: { delayMs?: number } = {}): void {
   const delayMs = options.delayMs ?? PREFETCH_IDLE_MS;
   const loaded = useLearningStore((store) => store.loaded);
@@ -76,12 +64,19 @@ export function useContentPrefetch(options: { delayMs?: number } = {}): void {
       if (!alive) return;
       const state = useLearningStore.getState().state;
       if (state.session) return;
-      await prefetchOfflineCards(state, {
+      // The budget manager is loaded when it is first needed, not with the entry
+      // chunk: an idle prefetch is the first thing that needs it.
+      const { contentBudget } = await import('./contentBudget');
+      const result = await prefetchOfflineCards(state, {
         delivery: contentDelivery,
         repository: contentRepository,
-        freeBytes,
+        // The budget manager's measurement, not a second estimate call.
+        freeBytes: () => contentBudget.freeBytes(),
         shouldContinue: () => alive,
       });
+      // A run that wrote content is the first successful content read: ask to
+      // persist once, then let the manager check the room it wrote into.
+      if (result.status === 'ready') await contentBudget.afterContentRead();
     };
 
     let cancel: () => void;
