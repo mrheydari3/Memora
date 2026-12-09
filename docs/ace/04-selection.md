@@ -22,26 +22,27 @@ Everything else — another level, not introduced — has **no opinion** and is 
 returned, so the store may hold it or drop it without an argument.
 
 - **Context.** The current lesson is `state.session.lessonId` when a lesson
-  session is live (`offlineSelection.ts:81`); otherwise the first lesson of
+  session is live (`offlineSelection.ts:92`); otherwise the first lesson of
   `state.prefs.level` with no `completedAt`. Level is the lesson's level, or the
   preference when there is no lesson.
 - **Ties** break by level (`levelIndex`), then by the id's number
-  (`offlineSelection.ts:70`).
+  (`offlineSelection.ts:82`).
 - **Determinism.** No randomness, no `Date.now()`, no `Math.random()`: `now` is a
   parameter, and it is used only to express a due date as a distance, which is a
   monotone shift. The same state gives the same list with any clock; the tests
-  pin it with two clocks a quarter apart (`selection.test.ts:186`), and freeze
-  `Date.now` to a throw inside the module (`selection.test.ts:255`).
+  pin it with two clocks a quarter apart (`selection.test.ts:223`), and freeze
+  `Date.now` to a throw inside the module (`selection.test.ts:305`).
 - **Cost.** One pass over `ALL_WORDS` (6,080) into a bounded top-`target` list:
   binary insert, drop the tail, no second copy of the curriculum
-  (`offlineSelection.ts:126`). Measured in `selection.test.ts:242` with all 6,080
+  (`offlineSelection.ts:123`). Measured in `selection.test.ts:289` with all 6,080
   records introduced (the worst case, every candidate in tier 0):
 
   ```
   ranking 6,080 records: median 1.03 ms over 5 runs (1.4, 1.1, 1.0, 1.0, 1.0)
   ```
 
-  The test fails if the median is not under 16 ms (one frame at 60 Hz).
+  The test fails if the median is not under 16 ms (one frame at 60 Hz). The
+  session path never waits on it: the hook yields a turn of the event loop first.
 
 ## The read-only contract with Memory Engine 7
 
@@ -51,7 +52,7 @@ nothing. It imports the curriculum and the repository's policy types
 (`offlineSelection.ts:28`), never `ts-fsrs`, never `services/engines/memory.ts`
 or the adapter, so it cannot advance a card even by accident.
 
-Proof: `selection.test.ts:210` builds a state with all 6,080 records introduced,
+Proof: `selection.test.ts:249` builds a state with all 6,080 records introduced,
 serialises it, ranks three times with three different clocks and runs a policy
 over the same records, then asserts the serialised state is **byte-identical**
 and that `due`, `state`, `stability`, `difficulty`, `elapsedDays`,
@@ -76,12 +77,12 @@ oldest-first if a policy returns too few ids.
   it reads the installed policy **at write time** inside the same transaction
   (`repository.ts:410`). `null` puts LRU back.
 - **Fallbacks, all of them to LRU:** no snapshot yet, an empty `keep` set, or a
-  reader that throws (`offlineSelection.ts:203`). A failed ranking never blocks a
+  reader that throws (`offlineSelection.ts:204`). A failed ranking never blocks a
   write — the store just evicts by age.
 
-Tests: `selection.test.ts:300` (drop-not-kept-before-kept, rank order, empty
-target), `selection.test.ts:313` (null / empty / throwing reader → exactly
-`leastRecentlyUsed.select`), and `selection.test.ts:333`, which drives a real
+Tests: `selection.test.ts:334` (drop-not-kept-before-kept, rank order, empty
+target), `selection.test.ts:348` (null / empty / throwing reader → exactly
+`leastRecentlyUsed.select`), and `selection.test.ts:365`, which drives a real
 Phase 3 write transaction on the IndexedDB double: 100 A1 cards in, ranking
 keeps the 50 oldest, 20 foreign A2 cards written, and the 20 evicted are the 20
 the ranking does **not** keep — the exact opposite of what LRU would have chosen.
@@ -92,7 +93,7 @@ the single transaction and the clamp are exactly Phase 3's.
 
 ## The real caller
 
-`useOfflineCards(options)` in `services/content/useOfflineCards.ts:55`, used by
+`useOfflineCards(options)` in `services/content/useOfflineCards.ts:53`, used by
 the session screen at `app/session.tsx:73`.
 
 On a session, once per session id and once per local day:
@@ -106,7 +107,7 @@ On a session, once per session id and once per local day:
    the device keeps whatever it already had and the screen keeps the bundle;
 3. builds the cards from the **bundle** with `cardFor`
    (`services/content/card.ts`), which mirrors the build's `deliveredCard`
-   (`scripts/ace-content.mjs`) — `selection.test.ts:280` asserts they are deep
+   (`scripts/ace-content.mjs`) — `selection.test.ts:319` asserts they are deep
    equal for all 6,080 entries, so a seeded card is byte-for-byte the card the
    resource delivers. No network call; Phase 5 owns prefetching;
 4. installs the predictive policy with the fresh snapshot and writes the ranked
@@ -127,8 +128,8 @@ transaction.
 
 | Case | Behaviour |
 | --- | --- |
-| No learning state | tier 1 leads with the first lesson of the level, 100 cards (`selection.test.ts:148`) |
-| Fewer candidates than the target | every candidate kept, `ids.length < target` (`selection.test.ts:198`) |
+| No learning state | tier 1 leads with the first lesson of the level, 100 cards (`selection.test.ts:173`) |
+| Fewer candidates than the target | every candidate kept, `ids.length < target` (`selection.test.ts:237`) |
 | A stored card the ranking no longer wants | named first as a victim, over LRU and over a kept card |
 | Ranking throws | caught; LRU or the previous snapshot answers, the store keeps what it had, the app keeps working |
 | Store unavailable, blocked or full | every repository method returns a failure value; the screen keeps the bundle |
