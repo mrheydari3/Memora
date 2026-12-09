@@ -158,7 +158,7 @@ test('dictionary is reachable from Home and Learn', async ({ page }) => {
 test('level, lesson and word are addressable deep links', async ({ page }) => {
   await open(page, '/level/A1');
   await expect(page.getByRole('heading', { name: /A1 · Beginner/ })).toBeVisible();
-  await expect(page.getByText('49 lessons')).toBeVisible();
+  await expect(page.getByText('78 lessons')).toBeVisible();
 
   await open(page, '/lesson/l-a1-01');
   await expect(page.getByRole('heading', { name: /A1 · Lesson 1/ })).toBeVisible();
