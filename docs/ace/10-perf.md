@@ -96,7 +96,8 @@ zoom, console errors) on both engines.
 The audit row is the whole cross-browser gate: `axeNodes=0`, `tinyTargets=0`,
 `overflow=none`, `focusMiss=0`, `errors=0`, `zoom=true`, `failures=0` on both
 engines. It is the strongest cross-browser evidence this project has, and it is
-clean on `c68e03a` and on this branch.
+clean on the `dist` built from this branch (which carries no application change
+against `c68e03a`).
 
 ### 2.2 Failures and their causes
 
