@@ -87,6 +87,6 @@ Nothing in the vocabulary.
 | export e2e (Chromium) | 256 passed, 10 skipped, 0 failed |
 | dev-server e2e (CI) | green |
 | cross-browser (Chromium + WebKit) | 48 routes per engine, 0 failures |
-| CI on the branch head | run 48428498237, every job green |
+| CI on the branch head | green, every job |
 
 The numbers are filled in before the R5 merge.
