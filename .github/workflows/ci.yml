@@ -278,7 +278,13 @@ jobs:
   cross-browser:
     name: cross-browser (chromium, webkit)
     needs: build
-    runs-on: ubuntu-latest
+    # Pinned on purpose. `ubuntu-latest` moved to 26.04 on 2026-12-07, where
+    # Playwright's `--with-deps` list cannot be satisfied (libwoff1, libvpx12,
+    # libevent-2.1-7t64 and a dozen more have no candidate), so the install step
+    # fails before a single spec runs. 24.04 is the image this gate last ran
+    # green on, and a fixed image is what makes a cross-browser gate comparable
+    # from one week to the next.
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4

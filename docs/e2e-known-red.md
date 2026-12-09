@@ -68,3 +68,51 @@ each a real sentence (capital opening, terminal mark), every stored span
 re-derived from its sentence, no duplicate anywhere in the pack, no Persian text.
 `node --import ./scripts/ts-resolve.mjs scripts/audit-vocab.mjs` runs the same
 rules offline and prints the offending sentence and id.
+
+
+## Flaky, content-dependent: the practice choice layout spec
+
+`tests/e2e/practice.spec.ts:446` — "choice options fill the phone body and stay
+usable in landscape and at 200% text".
+
+Recorded 2026-12-09 against `main` at `7d73426` (R3 content, PR #39). The branch
+that found it, `feat/ace-10-perf`, changes **no** application code — its diff
+against `main` is one document, one script and one CI runner line.
+
+**Evidence**
+
+- CI run [48411684233](https://github.com/mrheydari3/Memora/actions/runs/48411684233),
+  job `e2e (production export)`: 1 failed, this spec, at the 200 % text step
+  (`expect(zoomed.overflow).toBeLessThanOrEqual(1)` — received `22`). The failure
+  snapshot shows option 3 as
+  `یک (تخصیص گر)؛ [نشانه اسامی نامعین قبل از حروف صدادار] (تخصیص گر)`.
+- The same failure reproduces on a `dist` built from `main` at `7d73426`:
+  in 13 local runs of this single spec, 2 failed, one at the 200 % overflow
+  check (22 px) and one at the portrait equal-height check
+  (`practice.spec.ts:460`, received `21.999984741210938`), and the next 10 runs
+  in a row passed.
+- CI on `main` at `7d73426` (run 48407809001) is green: the same code passes when
+  the distractor draw is benign.
+
+**Cause**
+
+The four option texts must have the same line count for the layout law to hold:
+the tile is `body` text (line height 22) + 24 px of padding, minimum height 64.
+One line → 64 px. Two lines → 68 px. Three lines → 90 px. The spec requires the
+four tiles to be within 1 px of each other, so any option that wraps while the
+others do not is a failure by construction.
+
+Practice options are drawn with `shuffle()` (`Math.random`), so whether a long
+gloss (the R3 rebuild added dictionary-style glosses such as the one above) lands
+in the four options is a coin toss per session. That is the flake.
+
+**Not a test to weaken.** The spec states a design law ("four equal answer
+tiles, no horizontal overflow, at 100 %, 150 % and 200 % text") and it is right.
+The fix belongs to the content: an answer option is a short meaning, not a
+dictionary sense. Either the glosses that are used as options are shortened in
+R4/R5, or the option list must change its layout law on purpose (a design
+decision, not a stabilisation one).
+
+**Rule:** this spec must not be deleted, skipped or given a longer timeout.
+Re-run the `e2e (production export)` job when it trips; if it fails twice in a
+row on the same sha, the content that drew that session is the suspect.
