@@ -10,7 +10,8 @@
  *      choosing it would be right.
  */
 
-import { ALL_WORDS, WORDS_PER_LESSON, wordsByIds } from './curriculum';
+import { WORDS_PER_LESSON } from './curriculum';
+import { ALL_ENTRIES, entriesByIds } from '../content/vocabulary';
 import { normalizeEn, normalizeFa } from './persian';
 import type { Step, VocabWord } from './types';
 
@@ -70,7 +71,7 @@ export function buildCloze(word: VocabWord): { before: string; after: string; an
 export function buildChoice(
   word: VocabWord,
   direction: 'en-fa' | 'fa-en',
-  pool: readonly VocabWord[] = ALL_WORDS,
+  pool: readonly VocabWord[] = ALL_ENTRIES,
   rng: Rng = Math.random,
   audio = false
 ): Step | null {
@@ -159,7 +160,7 @@ export function buildMatch(words: readonly VocabWord[], rng: Rng = Math.random):
 
 /** Build a lesson: introduce every word, then test active recall of it. */
 export function buildLessonSteps(lessonWordIds: readonly string[], rng: Rng = Math.random): Step[] {
-  const words = wordsByIds(lessonWordIds);
+  const words = entriesByIds(lessonWordIds);
   const steps: Step[] = [];
 
   words.forEach((word, index) => {
@@ -180,7 +181,7 @@ export function buildLessonSteps(lessonWordIds: readonly string[], rng: Rng = Ma
       return;
     }
     const direction = mode === 0 ? 'en-fa' : 'fa-en';
-    const choice = buildChoice(word, direction, words.length >= WORDS_PER_LESSON ? words : ALL_WORDS, rng);
+    const choice = buildChoice(word, direction, words.length >= WORDS_PER_LESSON ? words : ALL_ENTRIES, rng);
     steps.push(choice ?? buildSpell(word));
   });
 

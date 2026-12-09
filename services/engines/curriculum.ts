@@ -1,9 +1,10 @@
 /**
  * Curriculum engine — production adapter.
  *
- * The prototype's engine, minus its JSON fixture: this reads the bundled
- * b-amooz CEFR pack directly (`data/englishVocab/*`), so there is one word list
- * in the app rather than a second copy that can drift.
+ * The prototype's engine, minus its JSON fixture: this builds the course
+ * structure (Level → Unit → Lesson → Word) over the entries that
+ * `services/content/vocabulary.ts` supplies, so there is one word list in the
+ * app rather than a second copy that can drift.
  *
  * Structure is the approved one: Level → Unit → Lesson → Word, with lessons
  * fixed at 12 words and units at four lessons. Lessons are sequential rather
@@ -13,15 +14,17 @@
  * Counts come from the data, never from a constant: the full pack is 6,080
  * words, which is 508 lessons and 130 units across five levels. A level's tail
  * lesson may hold fewer than 12 words.
+ *
+ * This module no longer imports the content files. `getWord` and `wordsByIds`
+ * stay as the structure-era aliases the engines read, and both delegate to the
+ * vocabulary source; new code resolves ids there instead.
  */
 
-import { a1Words, a2Words, b1Words, b2Words, c1Words } from '../../data/englishVocab/examples/index';
+import { LEVEL_ENTRIES, entriesByIds, findEntry } from '../content/vocabulary';
 import type { LevelCode, VocabWord } from './types';
 
 export const WORDS_PER_LESSON = 12;
 export const LESSONS_PER_UNIT = 4;
-
-type RawWord = { id: string; front: string; back: string; example?: string; examples?: string[] };
 
 export type Level = {
   code: LevelCode;
@@ -74,28 +77,8 @@ const LEVEL_META: Record<LevelCode, { name: string; blurb: string; tone: Level['
 
 const LEVEL_ORDER: LevelCode[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
 
-const RAW: Array<{ code: LevelCode; words: RawWord[] }> = [
-  { code: 'A1', words: a1Words },
-  { code: 'A2', words: a2Words },
-  { code: 'B1', words: b1Words },
-  { code: 'B2', words: b2Words },
-  { code: 'C1', words: c1Words },
-];
-
-function toWord(entry: RawWord, level: LevelCode): VocabWord {
-  return {
-    id: entry.id,
-    level,
-    en: entry.front,
-    fa: entry.back,
-    ...(entry.example ? { example: entry.example } : {}),
-    ...(entry.examples && entry.examples.length > 0 ? { examples: [...entry.examples] } : {}),
-  };
-}
-
-function buildLevel(code: LevelCode, rawWords: RawWord[]): Level {
+function buildLevel(code: LevelCode, words: VocabWord[]): Level {
   const meta = LEVEL_META[code];
-  const words = rawWords.map((entry) => toWord(entry, code));
   const lessons: Lesson[] = [];
 
   for (let start = 0; start < words.length; start += WORDS_PER_LESSON) {
@@ -142,15 +125,15 @@ function buildLevel(code: LevelCode, rawWords: RawWord[]): Level {
   };
 }
 
-export const LEVELS: Level[] = rawToLevels();
-
 function rawToLevels(): Level[] {
   return LEVEL_ORDER.map((code) => {
-    const entry = RAW.find((level) => level.code === code);
-    if (!entry) throw new Error(`Curriculum pack is missing level ${code}`);
-    return buildLevel(code, entry.words);
+    const source = LEVEL_ENTRIES.find((level) => level.code === code);
+    if (!source) throw new Error(`Curriculum pack is missing level ${code}`);
+    return buildLevel(code, source.words);
   });
 }
+
+export const LEVELS: Level[] = rawToLevels();
 
 export const ALL_WORDS: VocabWord[] = LEVELS.flatMap((level) => level.words);
 export const ALL_LESSONS: Lesson[] = LEVELS.flatMap((level) => level.lessons);
@@ -163,11 +146,11 @@ export const CURRICULUM_TOTALS = {
   units: LEVELS.reduce((sum, level) => sum + level.units.length, 0),
 };
 
-const WORD_INDEX = new Map<string, VocabWord>();
+// The content module already indexes every entry; these two maps only answer
+// structural questions (which level, which lesson), never "does the word exist".
 const WORD_LEVEL = new Map<string, LevelCode>();
 for (const level of LEVELS) {
   for (const word of level.words) {
-    WORD_INDEX.set(word.id, word);
     WORD_LEVEL.set(word.id, level.code);
   }
 }
@@ -175,14 +158,14 @@ for (const level of LEVELS) {
 const LESSON_INDEX = new Map<string, Lesson>();
 for (const lesson of ALL_LESSONS) LESSON_INDEX.set(lesson.id, lesson);
 
+/** Structure-era alias: the entry comes from the vocabulary source. */
 export function getWord(id: string): VocabWord | undefined {
-  return WORD_INDEX.get(id);
+  return findEntry(id);
 }
 
+/** Structure-era alias: the entries come from the vocabulary source, in order. */
 export function wordsByIds(ids: readonly string[]): VocabWord[] {
-  return ids
-    .map((id) => WORD_INDEX.get(id))
-    .filter((word): word is VocabWord => Boolean(word));
+  return entriesByIds(ids);
 }
 
 export function getLesson(id: string): Lesson | undefined {

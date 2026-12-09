@@ -3,9 +3,14 @@
  * before anything is allowed to replace good data.
  *
  * The table below is the defect's reproduction list: nulls where objects belong,
- * strings where arrays belong, unknown versions, unresolvable ids, absurd
+ * strings where arrays belong, unknown versions, malformed ids, absurd
  * collections and prototype keys. Every one must be refused and the live root
  * must stay byte-identical.
+ *
+ * An id that is merely *absent* from the pack is not on this list: since Phase 1
+ * of the Adaptive Cache Engine a learning record is addressed by its word id
+ * alone, and `record-integrity.test.ts` pins that it survives validation, save,
+ * hydration, backup, restore and migration.
  */
 
 import test from 'node:test';
@@ -140,11 +145,11 @@ const MALFORMED: { name: string; value: unknown }[] = [
   },
   { name: 'a memory record with an unknown state', value: withLearning((l) => { (l.memory as Record<string, Record<string, unknown>>)[ALL_WORDS[0].id].state = 'Bogus'; }) },
   { name: 'a memory record with a string stability', value: withLearning((l) => { (l.memory as Record<string, Record<string, unknown>>)[ALL_WORDS[0].id].stability = 'high'; }) },
-  { name: 'a curriculum id that does not exist', value: withLearning((l) => { l.memory = { 'en-a1-9999': memoryRecord() }; }) },
+  { name: 'a memory record keyed by a blank id', value: withLearning((l) => { l.memory = { '': memoryRecord() }; }) },
   { name: 'a review rating outside 1..4', value: withLearning((l) => { (l.reviews as Record<string, unknown>[])[0].rating = 9; }) },
-  { name: 'a review pointing at a curriculum id that does not exist', value: withLearning((l) => { (l.reviews as Record<string, unknown>[])[0].wordId = 'en-a1-9999'; }) },
+  { name: 'a review whose word id contains a space', value: withLearning((l) => { (l.reviews as Record<string, unknown>[])[0].wordId = 'en-a1 0001'; }) },
   { name: 'bookmarks that are a string', value: withLearning((l) => { l.bookmarks = 'en-a1-0001'; }) },
-  { name: 'a bookmark that is a fabricated curriculum id', value: withLearning((l) => { l.bookmarks = ['en-a1-9999']; }) },
+  { name: 'a bookmark that is a 500-character id', value: withLearning((l) => { l.bookmarks = ['x'.repeat(500)]; }) },
   { name: 'newByDay that is an array', value: withLearning((l) => { l.newByDay = []; }) },
   { name: 'a study entry with a string duration', value: withLearning((l) => { l.studyLog = [{ at: NOW.toISOString(), kind: 'lesson', ms: 'long', items: 1 }]; }) },
   { name: 'a result with a string total', value: withLearning((l) => { l.lastResult = { kind: 'lesson', label: 'L', total: 'twelve', correct: 1, durationMs: 1, newWords: 0, words: [], finishedAt: NOW.toISOString() }; }) },
@@ -222,8 +227,12 @@ test('D-5.1 the session shape is validated with the state', () => {
   };
   assert.ok(readAppState(learningWith((l) => { l.session = session; })));
   assert.equal(
-    readAppState(learningWith((l) => { l.session = { ...session, steps: [{ kind: 'intro', wordId: 'en-a1-9999' }] }; })),
+    readAppState(learningWith((l) => { l.session = { ...session, steps: [{ kind: 'intro', wordId: '' }] }; })),
     null
+  );
+  // A step for a word the pack does not hold is stored state, not corruption.
+  assert.ok(
+    readAppState(learningWith((l) => { l.session = { ...session, steps: [{ kind: 'intro', wordId: 'en-z9-0001' }] }; }))
   );
   assert.equal(readAppState(learningWith((l) => { l.session = { ...session, total: -1 }; })), null);
 });

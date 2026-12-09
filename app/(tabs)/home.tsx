@@ -8,11 +8,10 @@ import {
   CURRICULUM_TOTALS,
   LEVELS,
   getLesson,
-  getWord,
   levelIndex,
   toneForLevel,
-  wordsByIds,
 } from '../../services/engines/curriculum';
+import { entriesByIds, findEntry } from '../../services/content/vocabulary';
 import { count, greeting, percent } from '../../services/engines/format';
 import { isDue } from '../../services/engines/memory';
 import { recommend } from '../../services/engines/recommendation';
@@ -108,11 +107,11 @@ export default function HomeScreen() {
     () =>
       reviewQueue(state, now)
         .slice(0, 3)
-        .map((id) => getWord(id))
+        .map((id) => findEntry(id))
         .filter((word): word is NonNullable<typeof word> => Boolean(word)),
     [state, now]
   );
-  const weak = useMemo(() => wordsByIds(weakWordIds(state, 60)), [state]);
+  const weak = useMemo(() => entriesByIds(weakWordIds(state, 60)), [state]);
 
   const begin = () => {
     switch (rec.action) {

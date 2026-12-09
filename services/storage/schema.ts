@@ -16,7 +16,7 @@
  */
 
 import type { Settings } from '../../data/types';
-import { getLesson, getWord } from '../engines/curriculum';
+import { getLesson } from '../engines/curriculum';
 import type {
   ActiveSession,
   Answer,
@@ -132,27 +132,36 @@ function isNullableIso(value: unknown): value is string | null {
   return value === null || isIso(value);
 }
 
-function isWordId(value: unknown): value is string {
-  return typeof value === 'string' && value.length <= SCHEMA_LIMITS.shortString && getWord(value) !== undefined;
+/**
+ * A learning record's address is a word id, and nothing more.
+ *
+ * This guard answers "could this be an id this app wrote?", never "does the
+ * pack hold this word?". Content can be missing — not fetched yet, evicted, or
+ * dropped from a release — while the record stays valid, readable and
+ * exportable. A presence check here would make a missing word look like corrupt
+ * learning data and refuse the whole root, which is the coupling this shape
+ * ends.
+ *
+ * Shape only: a non-empty string of at most `shortString` characters, with no
+ * whitespace and no control characters. Prototype keys are refused by the
+ * object guards, not here.
+ */
+const RECORD_ID = /^[^\s\u0000-\u001f\u007f-\u009f]{1,200}$/;
+
+function isRecordId(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length <= SCHEMA_LIMITS.shortString &&
+    RECORD_ID.test(value)
+  );
 }
 
 function isWordIdArray(
   value: unknown,
   max = SCHEMA_LIMITS.bookmarks,
-  guard: (item: unknown) => boolean = isWordId
+  guard: (item: unknown) => boolean = isRecordId
 ): value is string[] {
   return Array.isArray(value) && value.length <= max && value.every(guard);
-}
-
-/**
- * Progress rows can name a curriculum word or a card the learner created in v3.
- * A curriculum-shaped id that does not exist is a fabrication and is refused;
- * a custom id is legitimate data this app cannot resolve against the course.
- */
-function isProgressId(value: unknown): value is string {
-  if (!isString(value, SCHEMA_LIMITS.shortString)) return false;
-  if (getWord(value) !== undefined) return true;
-  return !/^en-(a1|a2|b1|b2|c1)-\d{4}$/.test(value);
 }
 
 function isRating(value: unknown): boolean {
@@ -212,7 +221,7 @@ function isReview(value: unknown): value is ReviewEvent {
   if (!isRecord(value)) return false;
   return (
     isString(value.id, SCHEMA_LIMITS.shortString) &&
-    isProgressId(value.wordId) &&
+    isRecordId(value.wordId) &&
     isIso(value.at) &&
     isRating(value.rating) &&
     isBool(value.correct) &&
@@ -237,7 +246,7 @@ function isLedgerEvent(value: unknown): value is LedgerEvent {
     isInt(value.seq, 1) &&
     isString(value.id, SCHEMA_LIMITS.shortString) &&
     isString(value.key, SCHEMA_LIMITS.shortString) &&
-    isProgressId(value.wordId) &&
+    isRecordId(value.wordId) &&
     isIso(value.at) &&
     (value.kind === 'answer' || value.kind === 'undo') &&
     (value.source === 'lesson' || value.source === 'review' || value.source === 'practice') &&
@@ -253,7 +262,7 @@ function isMistake(value: unknown): value is MistakeEvent {
   if (!isRecord(value)) return false;
   return (
     isString(value.id, SCHEMA_LIMITS.shortString) &&
-    isWordId(value.wordId) &&
+    isRecordId(value.wordId) &&
     isIso(value.at) &&
     isBoundedString(value.exercise) &&
     isBoundedString(value.chosen) &&
@@ -285,13 +294,13 @@ function isMemoryMap(value: unknown): value is Record<string, Memory> {
   if (!isRecord(value)) return false;
   const keys = Object.keys(value);
   if (keys.length > SCHEMA_LIMITS.memory) return false;
-  return keys.every((key) => isProgressId(key) && isMemory(value[key]));
+  return keys.every((key) => isRecordId(key) && isMemory(value[key]));
 }
 
 function isAnswer(value: unknown): value is Answer {
   if (!isRecord(value)) return false;
   return (
-    isWordId(value.wordId) &&
+    isRecordId(value.wordId) &&
     isInt(value.stepIndex) &&
     isBool(value.correct) &&
     isBoundedString(value.chosen) &&
@@ -305,7 +314,7 @@ function isStep(value: unknown): value is Step {
   if (!isRecord(value) || typeof value.kind !== 'string' || !STEP_KINDS.has(value.kind)) {
     return false;
   }
-  if (!isWordId(value.wordId)) return false;
+  if (!isRecordId(value.wordId)) return false;
   switch (value.kind) {
     case 'intro':
     case 'rate':
@@ -356,7 +365,7 @@ function isFeedback(value: unknown): boolean {
 function isUndo(value: unknown): boolean {
   if (!isRecord(value)) return false;
   return (
-    isWordId(value.wordId) &&
+    isRecordId(value.wordId) &&
     isMemory(value.before) &&
     isMemory(value.after) &&
     (value.key === undefined || isBoundedString(value.key)) &&
@@ -493,8 +502,8 @@ export function isAppState(value: unknown): value is AppState {
       isCappedArray(value.ledger, SCHEMA_LIMITS.ledger, isLedgerEvent))],
     ['state:ledgerHead', isRecord(value) && (value.ledgerHead === undefined || isInt(value.ledgerHead))],
     ['state:mistakes', isRecord(value) && isCappedArray(value.mistakes, SCHEMA_LIMITS.mistakes, isMistake)],
-    // Bookmarks came from the v3 library too, so a custom card id is valid.
-    ['state:bookmarks', isRecord(value) && isWordIdArray(value.bookmarks, SCHEMA_LIMITS.bookmarks, isProgressId)],
+    // A bookmark is an address, not a lookup: any well-formed id is valid.
+    ['state:bookmarks', isRecord(value) && isWordIdArray(value.bookmarks, SCHEMA_LIMITS.bookmarks, isRecordId)],
     ['state:lessons', isRecord(value) && isRecord(value.lessons) &&
       Object.keys(value.lessons).length <= SCHEMA_LIMITS.lessons &&
       Object.keys(value.lessons).every((key) => getLesson(key) !== undefined) &&
@@ -615,7 +624,7 @@ export function readStorageV4(value: unknown): StorageV4 | null {
       SCHEMA_LIMITS.legacyReviews,
       // v3 log rows may name a card the learner created or later deleted, so the
       // row must be well formed rather than resolvable against the course.
-      (row) => isRecord(row) && isProgressId(row.cardId)
+      (row) => isRecord(row) && isRecordId(row.cardId)
     )
   ) {
     return bad('legacy:reviewLog');

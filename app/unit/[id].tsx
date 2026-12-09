@@ -3,7 +3,8 @@ import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { pushOnce } from '../../services/navigation';
-import { LEVELS, wordsByIds } from '../../services/engines/curriculum';
+import { LEVELS } from '../../services/engines/curriculum';
+import { entriesByIds } from '../../services/content/vocabulary';
 import { count } from '../../services/engines/format';
 import { pickNextLesson } from '../../services/engines/session';
 import {
@@ -59,7 +60,7 @@ export default function UnitScreen() {
     );
   }
 
-  const words = wordsByIds(unit.lessons.flatMap((lesson) => lesson.wordIds));
+  const words = entriesByIds(unit.lessons.flatMap((lesson) => lesson.wordIds));
   const introduced = words.filter((word) => state.memory[word.id]?.introducedAt).length;
   const nextId = pickNextLesson(state, level.code);
   const next = nextId ? unit.lessons.find((lesson) => lesson.id === nextId) : null;

@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useLearningStore } from '../store/useLearningStore';
 import { pushOnce } from '../services/navigation';
 import { SessionConflict, type SessionConflictAction } from '../components/SessionConflict';
-import { getWord } from '../services/engines/curriculum';
+import { findEntry } from '../services/content/vocabulary';
 import { weakWordIds } from '../services/engines/session';
 import { overview } from '../services/engines/stats';
 import { masteryOf } from '../services/memory-engin/projections';
@@ -33,7 +33,7 @@ export default function DifficultScreen() {
 
   const view = useMemo(() => overview(state), [state]);
   const words = weakWordIds(state, 60)
-    .map((id) => getWord(id))
+    .map((id) => findEntry(id))
     .filter((word): word is NonNullable<typeof word> => Boolean(word));
 
   const launch = () => {

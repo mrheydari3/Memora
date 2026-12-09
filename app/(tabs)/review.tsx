@@ -5,7 +5,7 @@ import { useLearningStore } from '../../store/useLearningStore';
 import { useToday } from '../../hooks/useToday';
 import { pushOnce } from '../../services/navigation';
 import { overview } from '../../services/engines/stats';
-import { getWord } from '../../services/engines/curriculum';
+import { findEntry } from '../../services/content/vocabulary';
 import { reviewPlan } from '../../services/engines/session';
 import { masteryOf } from '../../services/memory-engin/projections';
 import { count, percent } from '../../services/engines/format';
@@ -50,7 +50,7 @@ export default function ReviewScreen() {
   const overdue = plan.overdue;
   const preview = plan.ids
     .slice(0, 5)
-    .map((id) => getWord(id))
+    .map((id) => findEntry(id))
     .filter((word): word is NonNullable<typeof word> => Boolean(word));
 
   /**

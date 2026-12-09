@@ -2,12 +2,14 @@
  * The vocabulary card's data adapter.
  *
  * It joins three things that must not drift apart: the bundled entry (headword,
- * Persian meaning, English example), the offline-validated grammar metadata
- * (`data/englishVocab/grammar.ts`), and the grammar engine that re-derives both
- * when an entry has no metadata yet. Nothing here mutates the curriculum, the
- * memory record or the session — reading a card is display only.
+ * Persian meaning, English examples), the offline-validated grammar metadata,
+ * and the grammar engine that re-derives both when an entry has no metadata
+ * yet. The entry and its grammar row both come from
+ * `services/content/vocabulary.ts`, the one module that reads the pack. Nothing
+ * here mutates the curriculum, the memory record or the session — reading a card
+ * is display only.
  */
-import { ENGLISH_GRAMMAR } from '../../data/englishVocab/grammar';
+import { grammarFor } from '../content/vocabulary';
 import type { GrammarRole, GrammarSpan } from './grammar';
 import { analyzeExample, headwordRole } from './grammar';
 import type { VocabWord } from './types';
@@ -24,7 +26,7 @@ export type VocabExample = {
 
 /** The badge's role for a headword: stored, or derived from its form. */
 export function grammarRoleOf(word: VocabWord): GrammarRole {
-  return ENGLISH_GRAMMAR[word.id]?.pos ?? headwordRole(word.en);
+  return grammarFor(word.id)?.pos ?? headwordRole(word.en);
 }
 
 /**
@@ -37,7 +39,7 @@ export function grammarRoleOf(word: VocabWord): GrammarRole {
  * is what would colour an unrelated word that merely shares the letters.
  */
 function storedSpan(text: string, word: VocabWord, index: number): GrammarSpan | null {
-  const stored = ENGLISH_GRAMMAR[word.id]?.spans[index];
+  const stored = grammarFor(word.id)?.spans[index];
   if (!stored) return null;
   if (stored.start < 0 || stored.end > text.length || stored.end <= stored.start) return null;
   const slice = text.slice(stored.start, stored.end);

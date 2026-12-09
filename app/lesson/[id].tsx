@@ -4,7 +4,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { pushOnce } from '../../services/navigation';
 import { SessionConflict, type SessionConflictAction } from '../../components/SessionConflict';
-import { getLesson, getLevel, wordsByIds } from '../../services/engines/curriculum';
+import { getLesson, getLevel } from '../../services/engines/curriculum';
+import { entriesByIds } from '../../services/content/vocabulary';
 import { count } from '../../services/engines/format';
 import {
   AppText,
@@ -60,7 +61,7 @@ export default function LessonScreen() {
     );
   }
 
-  const words = wordsByIds(lesson.wordIds);
+  const words = entriesByIds(lesson.wordIds);
   const introduced = words.filter((word) => state.memory[word.id]?.introducedAt).length;
   const completed = state.lessons[lesson.id]?.completedAt;
   const sessionHere = state.session?.kind === 'lesson' && state.session.lessonId === lesson.id;
