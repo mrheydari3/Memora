@@ -85,6 +85,23 @@ export const leastRecentlyUsed: EvictionPolicy = {
   },
 };
 
+/**
+ * The policy the app's store uses, when the caller did not hand one in.
+ *
+ * Phase 4 installs the predictive policy here from the session hook; a null
+ * argument puts the least-recently-used order back. Tests pass a policy to
+ * `createContentRepository` and that one still wins.
+ */
+let installedPolicy: EvictionPolicy = leastRecentlyUsed;
+
+export function setContentPolicy(policy: EvictionPolicy | null): void {
+  installedPolicy = policy ?? leastRecentlyUsed;
+}
+
+export function contentPolicy(): EvictionPolicy {
+  return installedPolicy;
+}
+
 export type ContentRepository = {
   /** False when the platform has no IndexedDB; every method then reports a value. */
   readonly available: boolean;
@@ -169,7 +186,9 @@ export function createContentRepository(options: RepositoryOptions = {}) {
   const factory = options.indexedDB === undefined ? platformIndexedDb() : options.indexedDB;
   const now = options.now ?? (() => Date.now());
   const capacity = options.capacity ?? CONTENT_CAPACITY;
-  const policy = options.policy ?? leastRecentlyUsed;
+  // A policy given at creation is fixed; otherwise the installed one is read at
+  // write time, so the session hook can swap it without a new connection.
+  const fixedPolicy = options.policy ?? null;
 
   let connection: Promise<Open> | null = null;
 
@@ -388,6 +407,7 @@ export function createContentRepository(options: RepositoryOptions = {}) {
       lastUsedAt: stamp,
     }));
 
+    const policy = fixedPolicy ?? contentPolicy();
     const tx = opened.db.transaction(CONTENT_STORE, 'readwrite');
     const done = transactionDone(tx);
     const store = tx.objectStore(CONTENT_STORE);
