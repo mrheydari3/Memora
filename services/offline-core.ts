@@ -7,6 +7,13 @@
  */
 
 export const OFFLINE_CACHE_ROOT = 'memora-v4';
+/**
+ * Content lives outside the build's shell/runtime pair: one cache per content
+ * generation (the manifest's `pack`), plus one slot for the manifest answer.
+ * They are Memora's caches, so turning offline off must remove them too.
+ */
+export const CONTENT_CACHE_PREFIX = `${OFFLINE_CACHE_ROOT}-content-`;
+export const MANIFEST_CACHE_NAME = `${OFFLINE_CACHE_ROOT}-manifest`;
 export const SERVICE_WORKER_URL = '/sw.js';
 export const SERVICE_WORKER_SCOPE = '/';
 export const RUNTIME_CACHE_LIMIT = 80;

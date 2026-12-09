@@ -20,9 +20,18 @@ const RUNTIME = `memora-v4-runtime-${VERSION}`;
 
 type Handler = (event: Record<string, unknown>) => void;
 
-function stamped(precache: string[], critical: string[]): string {
+/** A clock the tests can move: the manifest answer is reused for a few seconds. */
+let clock = Date.now();
+class TestDate extends Date {
+  static override now(): number {
+    return clock;
+  }
+}
+
+function stamped(precache: string[], critical: string[], content: string[] = []): string {
   return TEMPLATE.replace("'__MEMORA_BUILD__'", JSON.stringify(VERSION))
     .replace("['__MEMORA_PRECACHE__']", JSON.stringify(precache))
+    .replace("['__MEMORA_CONTENT__']", JSON.stringify(content))
     .replace("['__MEMORA_CRITICAL__']", JSON.stringify(critical));
 }
 
@@ -85,6 +94,7 @@ function load(options: {
   seed?: Record<string, Record<string, Response>>;
   critical?: string[];
   precache?: string[];
+  content?: string[];
 }) {
   const store = new Map<string, Entries>();
   for (const [name, entries] of Object.entries(options.seed ?? {})) {
@@ -100,7 +110,7 @@ function load(options: {
     Request,
     Headers,
     URL,
-    Date,
+    Date: TestDate,
     Promise,
     JSON,
     Number,
@@ -127,7 +137,11 @@ function load(options: {
   };
   context.globalThis = context;
   vm.runInNewContext(
-    stamped(options.precache ?? options.critical ?? [], options.critical ?? []),
+    stamped(
+      options.precache ?? options.critical ?? [],
+      options.critical ?? [],
+      options.content ?? []
+    ),
     context
   );
   return { context, store, handlers };
@@ -355,4 +369,237 @@ test('D-3.6 eviction removes the least recently used entry, not the oldest inser
     false,
     'the least recently used entry is the one evicted'
   );
+});
+
+/* ------------------------------------------------------------------ */
+/* Phase 6: URL classes, one content generation, no duplicate caching  */
+/* ------------------------------------------------------------------ */
+
+const MANIFEST = '/content/v1/manifest.json';
+const MANIFEST_CACHE = 'memora-v4-manifest';
+const RESOURCE_A = '/content/v1/a1/0001-0024-aaaa1111.json';
+const RESOURCE_B = '/content/v1/a1/0001-0024-bbbb2222.json';
+
+function manifestBody(pack: string, paths: string[]): string {
+  return JSON.stringify({
+    schema: 1,
+    cardSize: 24,
+    pack,
+    levels: [
+      {
+        code: 'a1',
+        cards: paths.length * 24,
+        resources: paths.map((path, index) => ({
+          path,
+          from: index * 24 + 1,
+          to: index * 24 + 24,
+          cards: 24,
+          bytes: 10,
+          sha256: 'a'.repeat(64),
+        })),
+        pack: { path: paths[0], from: 1, to: 24, cards: 24, bytes: 10, sha256: 'b'.repeat(64) },
+      },
+    ],
+  });
+}
+
+function network(handler: (url: string) => Response | null) {
+  const calls: string[] = [];
+  return {
+    calls,
+    fetch: async (request: Request) => {
+      calls.push(request.url);
+      const answer = handler(request.url);
+      if (!answer) throw new Error('offline');
+      return answer;
+    },
+  };
+}
+
+function contentRequest(url: string): Request {
+  return new Request(url);
+}
+
+function storedKeys(store: Map<string, Map<string, Response>>, cache: string): string[] {
+  // The owner marker is bookkeeping, not content.
+  return [...(store.get(cache)?.keys() ?? [])].filter((key) => !key.endsWith('/__memora-cache-owner__'));
+}
+
+test('P6-1 a named resource is fetched once and then served without revalidation', async () => {
+  const body = '{"cards":[{"id":"a1-0001"}]}';
+  const net = network((url) =>
+    url.endsWith(MANIFEST) ? new Response(manifestBody('packA', [RESOURCE_A])) : new Response(body)
+  );
+  const { context, store } = load({ critical: ['/'], fetch: net.fetch });
+  const handle = context.handleRequest as (request: Request, event: unknown) => Promise<Response>;
+
+  const first = await handle(contentRequest(`${BASE}${RESOURCE_A}`), event());
+  assert.equal(first.status, 200);
+  assert.equal(await first.text(), body);
+  const afterFirst = net.calls.length;
+
+  const second = await handle(contentRequest(`${BASE}${RESOURCE_A}`), event());
+  assert.equal(await second.text(), body, 'the stored body answers the second read');
+  assert.equal(net.calls.length, afterFirst, 'an immutable resource is never revalidated');
+  assert.deepEqual(storedKeys(store, 'memora-v4-content-packA'), [`${BASE}${RESOURCE_A}`]);
+});
+
+test('P6-2 a 404 on a content file fails and is never cached as a hit', async () => {
+  const net = network((url) =>
+    url.endsWith(MANIFEST)
+      ? new Response(manifestBody('packA', [RESOURCE_A]))
+      : new Response('missing', { status: 404 })
+  );
+  const { context, store } = load({ critical: ['/'], fetch: net.fetch });
+  const handle = context.handleRequest as (request: Request, event: unknown) => Promise<Response>;
+
+  const missing = await handle(contentRequest(`${BASE}${RESOURCE_B}`), event());
+  assert.notEqual(missing.status, 200, 'a path the manifest does not name is not content');
+  const absent = await handle(contentRequest(`${BASE}/content/v1/a1/9999-9999-dead.json`), event());
+  assert.equal(absent.status, 404, 'a missing file is a failure, not a body');
+  assert.equal(absent.headers.get('cache-control'), 'no-store');
+
+  for (const [name, entries] of store.entries()) {
+    if (!name.startsWith('memora-v4-content-')) continue;
+    assert.equal(
+      [...entries.keys()].some((key) => key.includes('dead')),
+      false,
+      `nothing is stored for the missing file in ${name}`
+    );
+  }
+});
+
+test('P6-3 an unnamed resource is never stored, even when the network returns one', async () => {
+  const net = network((url) =>
+    url.endsWith(MANIFEST) ? new Response(manifestBody('packA', [RESOURCE_A])) : new Response('x')
+  );
+  const { context, store } = load({ critical: ['/'], fetch: net.fetch });
+  const handle = context.handleRequest as (request: Request, event: unknown) => Promise<Response>;
+
+  const response = await handle(contentRequest(`${BASE}${RESOURCE_B}`), event());
+  assert.notEqual(response.status, 200, 'the current generation does not claim this body');
+  assert.deepEqual(storedKeys(store, 'memora-v4-content-packA'), []);
+});
+
+test('P6-4 a new manifest selects its own generation and the old body is not served', async () => {
+  clock = Date.now();
+  let pack = 'packA';
+  let paths = [RESOURCE_A];
+  const net = network((url) => {
+    if (url.endsWith(MANIFEST)) return new Response(manifestBody(pack, paths));
+    return url.endsWith(RESOURCE_A) || url.endsWith(RESOURCE_B)
+      ? new Response(`body-${pack}`)
+      : null;
+  });
+  const { context, store } = load({ critical: ['/'], fetch: net.fetch });
+  const handle = context.handleRequest as (request: Request, event: unknown) => Promise<Response>;
+
+  assert.equal(await (await handle(contentRequest(`${BASE}${RESOURCE_A}`), event())).text(), 'body-packA');
+
+  clock += 6_000;
+  pack = 'packB';
+  paths = [RESOURCE_B];
+
+  const oldPath = await handle(contentRequest(`${BASE}${RESOURCE_A}`), event());
+  assert.notEqual(oldPath.status, 200, 'generation A is not read under generation B');
+  const held = storedKeys(store, 'memora-v4-content-packA');
+  assert.equal(held.length, 1, 'the previous generation is kept for a tab still on it');
+
+  const fresh = await handle(contentRequest(`${BASE}${RESOURCE_B}`), event());
+  assert.equal(await fresh.text(), 'body-packB');
+  assert.equal(storedKeys(store, 'memora-v4-content-packB').length, 1);
+});
+
+test('P6-5 a failed manifest fetch still serves a stored generation from its own cache', async () => {
+  const net = network(() => null);
+  const { context } = load({
+    critical: ['/'],
+    fetch: net.fetch,
+    seed: {
+      [MANIFEST_CACHE]: { [MANIFEST]: new Response(manifestBody('packA', [RESOURCE_A])) },
+      'memora-v4-content-packA': { [RESOURCE_A]: new Response('stored-body') },
+    },
+  });
+  const handle = context.handleRequest as (request: Request, event: unknown) => Promise<Response>;
+
+  const response = await handle(contentRequest(`${BASE}${RESOURCE_A}`), event());
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), 'stored-body');
+  assert.equal(net.calls.length > 0, true, 'the manifest was asked for first');
+});
+
+test('P6-6 a document and a precached asset are not copied into the runtime cache', async () => {
+  const net = network(() => new Response('<!doctype html><title>Home</title>'));
+  const { context, store } = load({
+    critical: ['/', '/index.html', '/assets/app.js'],
+    precache: ['/', '/index.html', '/assets/app.js'],
+    fetch: net.fetch,
+  });
+  const handle = context.handleRequest as (request: Request, event: unknown) => Promise<Response>;
+
+  await handle(navigation(`${BASE}/home`), event());
+  await handle(navigation(`${BASE}/session`), event());
+  await handle(new Request(`${BASE}/assets/app.js`), event());
+
+  assert.equal(
+    (store.get(`memora-v4-runtime-${VERSION}`)?.size ?? 0),
+    0,
+    'the shell already holds these; a second copy is the duplication the audit found'
+  );
+});
+
+test('P6-7 the content sweep keeps the current generation and one predecessor', async () => {
+  const net = network((url) =>
+    url.endsWith(MANIFEST)
+      ? new Response(manifestBody('gennew', [RESOURCE_A]))
+      : new Response('body')
+  );
+  const { context, store } = load({
+    critical: ['/'],
+    fetch: net.fetch,
+    seed: {
+      'memora-v4-content-gen1000': { '/__memora-cache-owner__': new Response('1000') },
+      'memora-v4-content-gen2000': { '/__memora-cache-owner__': new Response('2000') },
+      'memora-v4-content-gen3000': { '/__memora-cache-owner__': new Response('3000') },
+    },
+  });
+  const handle = context.handleRequest as (request: Request, event: unknown) => Promise<Response>;
+
+  const pending = event();
+  await handle(contentRequest(`${BASE}${RESOURCE_A}`), pending);
+  await Promise.allSettled(pending.promises);
+
+  assert.ok(store.has('memora-v4-content-gennew'), 'the generation in use is kept');
+  assert.ok(store.has('memora-v4-content-gen3000'), 'the one before it is kept');
+  assert.equal(store.has('memora-v4-content-gen2000'), false, 'older generations are swept');
+  assert.equal(store.has('memora-v4-content-gen1000'), false);
+});
+
+test('P6-8 a content read with no network and no stored copy answers 503 and stores nothing', async () => {
+  const net = network((url) => (url.endsWith(MANIFEST) ? new Response(manifestBody('packA', [RESOURCE_A])) : null));
+  const { context, store } = load({ critical: ['/'], fetch: net.fetch });
+  const handle = context.handleRequest as (request: Request, event: unknown) => Promise<Response>;
+
+  const response = await handle(contentRequest(`${BASE}${RESOURCE_A}`), event());
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(storedKeys(store, 'memora-v4-content-packA'), []);
+});
+
+test('P6-9 the status message reports the generation the reads use', async () => {
+  const net = network((url) =>
+    url.endsWith(MANIFEST) ? new Response(manifestBody('packA', [RESOURCE_A])) : new Response('body')
+  );
+  const { context, handlers } = load({ critical: ['/'], fetch: net.fetch });
+  const handle = context.handleRequest as (request: Request, event: unknown) => Promise<Response>;
+  await handle(contentRequest(`${BASE}${RESOURCE_A}`), event());
+
+  const message = handlers.get('message')?.[0];
+  assert.ok(message);
+  const { received, port: channel } = port();
+  message!({ data: { type: 'MEMORA_STATUS' }, ports: [channel], waitUntil: () => undefined });
+  const status = (await received) as { generation?: string; contentCache?: string; contentEntries?: number };
+  assert.equal(status.generation, 'packA');
+  assert.equal(status.contentCache, 'memora-v4-content-packA');
+  assert.equal(status.contentEntries, 1);
 });
