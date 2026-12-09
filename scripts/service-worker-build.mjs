@@ -88,6 +88,28 @@ function manifestIconUrls(dist) {
 }
 
 /**
+ * The generated content an installed app keeps offline.
+ *
+ * Phase 2 ships the A1 pack inside the shell cache at install, so a cold device
+ * with the worker active can still teach the first level when the network is
+ * gone. It is best effort: a missing manifest only means the shell is what it
+ * was before this phase, and registration must not fail for content.
+ */
+export function contentPrecacheUrls(distDirectory = 'dist') {
+  const manifestPath = join(resolve(distDirectory), 'content/v1/manifest.json');
+  if (!existsSync(manifestPath)) return [];
+  try {
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    const levels = Array.isArray(manifest.levels) ? manifest.levels : [];
+    const first = levels.find((level) => level && level.code === 'a1') ?? levels[0];
+    const path = first?.pack?.path;
+    return typeof path === 'string' && path.startsWith('/content/v1/') ? [path] : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
  * The assets a build cannot boot without: the document, the manifest, the icons
  * it declares (and links), and every script the document loads. Everything else
  * in the precache is best effort.
@@ -149,7 +171,9 @@ export function stampServiceWorker({
   const version = buildCacheVersion(dist);
   const indexHtml = readFileSync(index, 'utf8');
   const critical = criticalAssetUrls(indexHtml, dist);
-  const precache = Array.from(new Set([...localAssetUrls(indexHtml, dist), ...critical])).sort();
+  const precache = Array.from(
+    new Set([...localAssetUrls(indexHtml, dist), ...critical, ...contentPrecacheUrls(dist)])
+  ).sort();
   const worker = template
     .replace("'__MEMORA_BUILD__'", JSON.stringify(version))
     .replace("['__MEMORA_PRECACHE__']", JSON.stringify(precache))

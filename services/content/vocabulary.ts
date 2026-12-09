@@ -20,6 +20,7 @@ import { a1Words, a2Words, b1Words, b2Words, c1Words } from '../../data/englishV
 import { ENGLISH_GRAMMAR } from '../../data/englishVocab/grammar';
 import type { StoredGrammar } from '../../data/englishVocab/grammar';
 import type { LevelCode, Memory, VocabWord } from '../engines/types';
+import { contentDelivery, type ContentDelivery, type DeliveredCard } from './delivery';
 
 type RawWord = { id: string; front: string; back: string; example?: string; examples?: string[] };
 
@@ -124,5 +125,59 @@ export function resolveCards(
       record: memory[wordId] ?? null,
       status: entry ? 'ready' : 'unresolved-entry',
     } as CardResolution;
+  });
+}
+
+/**
+ * A delivered card as the card renderer expects it.
+ *
+ * The payload keeps both sentences in order; `VocabWord` keeps the primary in
+ * `example` and the rest in `examples`. The conversion is the same one the
+ * bundle path makes, so a delivered entry and a bundled entry are equal for
+ * every id the pack holds.
+ */
+export function deliveredEntry(card: DeliveredCard): VocabWord {
+  const [primary, ...rest] = card.examples;
+  return {
+    id: card.id,
+    level: card.level.toUpperCase() as LevelCode,
+    en: card.en,
+    fa: card.fa,
+    ...(primary ? { example: primary } : {}),
+    ...(rest.length > 0 ? { examples: rest } : {}),
+  };
+}
+
+export type DeliveredCardResolution = CardResolution & {
+  /** Where the entry came from; `none` means neither the CDN nor the bundle has it. */
+  source: 'delivered' | 'bundle' | 'none';
+};
+
+/**
+ * The Phase 1 seam, now able to read from the CDN.
+ *
+ * It asks the delivery loader for the resources that hold these ids and uses a
+ * delivered card when one verifies. The bundle stays the fallback, so a failed
+ * fetch — or no network at all — gives the same entries this app had before
+ * Phase 2, and the learning records are returned either way. No screen calls
+ * this yet: the bundle is complete in this phase.
+ */
+export async function resolveCardsWithDelivery(
+  wordIds: readonly string[],
+  memory: Readonly<Record<string, Memory>>,
+  delivery: ContentDelivery = contentDelivery
+): Promise<DeliveredCardResolution[]> {
+  const result = await delivery.loadCards(wordIds);
+  return wordIds.map((wordId) => {
+    const record = memory[wordId] ?? null;
+    const card = result.cards.get(wordId);
+    const entry = card ? deliveredEntry(card) : (findEntry(wordId) ?? null);
+    return {
+      wordId,
+      entry,
+      record,
+      status: entry ? 'ready' : 'unresolved-entry',
+      source: card ? 'delivered' : entry ? 'bundle' : 'none',
+    } as DeliveredCardResolution;
   });
 }

@@ -16,7 +16,6 @@
  */
 
 import type { Settings } from '../../data/types';
-import { getLesson } from '../engines/curriculum';
 import type {
   ActiveSession,
   Answer,
@@ -504,9 +503,12 @@ export function isAppState(value: unknown): value is AppState {
     ['state:mistakes', isRecord(value) && isCappedArray(value.mistakes, SCHEMA_LIMITS.mistakes, isMistake)],
     // A bookmark is an address, not a lookup: any well-formed id is valid.
     ['state:bookmarks', isRecord(value) && isWordIdArray(value.bookmarks, SCHEMA_LIMITS.bookmarks, isRecordId)],
+    // A lesson key is an address too (Phase 2): a lesson whose content is not
+    // loaded keeps its progress, and the screen that cannot resolve it shows
+    // nothing rather than dropping the row.
     ['state:lessons', isRecord(value) && isRecord(value.lessons) &&
       Object.keys(value.lessons).length <= SCHEMA_LIMITS.lessons &&
-      Object.keys(value.lessons).every((key) => getLesson(key) !== undefined) &&
+      Object.keys(value.lessons).every((key) => isRecordId(key)) &&
       Object.values(value.lessons).every(isLessonProgress)],
     ['state:practice', isRecord(value) && isCappedArray(value.practice, SCHEMA_LIMITS.practice, isPractice)],
     ['state:session', isRecord(value) && (value.session === null || isSession(value.session))],
