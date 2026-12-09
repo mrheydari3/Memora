@@ -210,9 +210,17 @@ async function ownedCacheEntries() {
     database.close();
   }
 
+  // Keyed by cache name: the shell cache of a generation carries the marker,
+  // and a content generation or the manifest slot carries its own.
   const marked = new Map();
   for (const name of names) {
-    if (!name.startsWith(`${CACHE_ROOT}-shell-`) && !name.startsWith(CONTENT_PREFIX)) continue;
+    if (
+      !name.startsWith(`${CACHE_ROOT}-shell-`) &&
+      !name.startsWith(CONTENT_PREFIX) &&
+      name !== MANIFEST_CACHE
+    ) {
+      continue;
+    }
     try {
       const cache = await caches.open(name);
       const marker = await cache.match(OWNER_MARKER);
@@ -229,13 +237,9 @@ async function ownedCacheEntries() {
       if (marked.has(name)) entries.push({ name, at: marked.get(name) ?? 0 });
       continue;
     }
-    if (indexed.has(name)) {
-      entries.push({ name, at: marked.get(generation) ?? 0 });
-      continue;
-    }
-    if (marked.has(`${CACHE_ROOT}-shell-${generation}`)) {
-      entries.push({ name, at: marked.get(`${CACHE_ROOT}-shell-${generation}`) });
-    }
+    const shellName = `${CACHE_ROOT}-shell-${generation}`;
+    const at = marked.get(name) ?? marked.get(shellName) ?? 0;
+    if (indexed.has(name) || marked.has(shellName)) entries.push({ name, at });
   }
   return entries;
 }

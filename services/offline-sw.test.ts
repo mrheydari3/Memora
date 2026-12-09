@@ -88,6 +88,47 @@ function fakeCaches(store: Map<string, Entries>, putThrows: boolean) {
   };
 }
 
+/**
+ * The ownership index, as the worker reads it: one cursor over the recorded
+ * names. Only the shape the worker uses is implemented.
+ */
+function fakeIndexedDb(names: string[]) {
+  return {
+    open() {
+      const request: Record<string, unknown> = {};
+      const store = {
+        openCursor() {
+          const cursor: Record<string, unknown> = {};
+          let index = 0;
+          const step = () => {
+            if (index >= names.length) {
+              cursor.result = null;
+              (cursor.onsuccess as (() => void) | undefined)?.();
+              return;
+            }
+            const name = names[index];
+            index += 1;
+            cursor.result = { key: name, value: 1, continue: step };
+            (cursor.onsuccess as (() => void) | undefined)?.();
+          };
+          setTimeout(step, 0);
+          return cursor;
+        },
+      };
+      const database = {
+        objectStoreNames: { contains: () => true },
+        transaction: () => ({ objectStore: () => store }),
+        close: () => undefined,
+      };
+      setTimeout(() => {
+        request.result = database;
+        (request.onsuccess as (() => void) | undefined)?.();
+      }, 0);
+      return request;
+    },
+  };
+}
+
 function load(options: {
   fetch?: (request: Request) => Promise<Response>;
   putThrows?: boolean;
@@ -95,6 +136,7 @@ function load(options: {
   critical?: string[];
   precache?: string[];
   content?: string[];
+  indexed?: string[];
 }) {
   const store = new Map<string, Entries>();
   for (const [name, entries] of Object.entries(options.seed ?? {})) {
@@ -125,7 +167,7 @@ function load(options: {
     RegExp,
     caches: fakeCaches(store, options.putThrows ?? false),
     fetch: options.fetch ?? (async () => new Response('network')),
-    indexedDB: undefined,
+    indexedDB: options.indexed ? fakeIndexedDb(options.indexed) : undefined,
     self: {
       location: { origin: BASE },
       clients: { claim: async () => undefined },
@@ -602,4 +644,32 @@ test('P6-9 the status message reports the generation the reads use', async () =>
   assert.equal(status.generation, 'packA');
   assert.equal(status.contentCache, 'memora-v4-content-packA');
   assert.equal(status.contentEntries, 1);
+});
+
+test('P6-10 an indexed previous generation is kept, not swept as unmarked', async () => {
+  const { handlers, store } = load({
+    critical: ['/'],
+    indexed: [SHELL, 'memora-v4-shell-previous'],
+    seed: {
+      [SHELL]: { '/': new Response('current'), '/__memora-cache-owner__': new Response('3000') },
+      'memora-v4-shell-previous': {
+        '/': new Response('previous'),
+        '/__memora-cache-owner__': new Response('2000'),
+      },
+      'memora-v4-runtime-previous': { '/old': new Response('previous') },
+    },
+  });
+
+  const activate = handlers.get('activate')?.[0];
+  assert.ok(activate);
+  const pending = event();
+  activate!(pending);
+  await Promise.all(pending.promises);
+
+  assert.equal(
+    store.has('memora-v4-shell-previous'),
+    true,
+    'the generation a tab is still running survives activation'
+  );
+  assert.equal(store.has('memora-v4-runtime-previous'), true);
 });

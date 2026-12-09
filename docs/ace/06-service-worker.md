@@ -112,6 +112,10 @@ The rule that removes the duplication: `cacheFor` (`public/sw.js`) refuses to
 write a navigation, an app route, a content path, or any URL already in the
 shell's precache list. The runtime cache now holds only what the shell does not.
 
+`tests/boot/phase7-cache.spec.ts` still pins the 80-entry budget, and now drives
+it with a real chunk the shell does not carry (`/_expo/static/js/web/…`), because
+a precached URL is no longer stored twice. The assertions are unchanged.
+
 ## 6. Entry cost
 
 | | Before | After | Change |
@@ -168,8 +172,8 @@ answers 200 and is in the cache. Chromium and WebKit.
 
 ### 7.5 Unit and worker tests
 
-`services/offline-sw.test.ts` runs the real worker in `node:vm` (16 tests). The
-nine new ones:
+`services/offline-sw.test.ts` runs the real worker in `node:vm` (17 tests). The
+ten new ones:
 
 | Test | What it pins |
 | --- | --- |
@@ -182,6 +186,7 @@ nine new ones:
 | P6-7 | the content sweep keeps the current generation and one predecessor |
 | P6-8 | a content read with no network and no stored copy answers 503 and stores nothing |
 | P6-9 | the status message reports the generation and the cache the reads use |
+| P6-10 | an indexed previous generation survives activation (the sweep reads the index, not only the markers) |
 
 `scripts/service-worker-build.test.mjs` now pins the split: the A1 pack is in the
 content warm list, never in the shell precache, never critical.
