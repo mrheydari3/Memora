@@ -1,0 +1,149 @@
+{
+ "generated_by": "node --import ./scripts/ts-resolve.mjs scripts/vocab-target.mjs --oxford-3000=… --oxford-5000=…",
+ "authority_order": [
+  "oxford-3000",
+  "oxford-5000",
+  "checklist",
+  "phrase"
+ ],
+ "inputs": {
+  "oxford_3000": {
+   "file": "The_Oxford_3000_by_CEFR_level.pdf",
+   "words": 2967,
+   "sha256": "441aa79b39a720afbe78bf944f8df49bce9f61977c8ac2be9fbcbc81cd94046f"
+  },
+  "oxford_5000": {
+   "file": "The_Oxford_5000_by_CEFR_level.pdf",
+   "words": 1994,
+   "sha256": "41bb14648657bb5b6e0ac64fa6172b6c1f91b1960c5c282746470745de560a20"
+  },
+  "oxford_unique": {
+   "words": 4939,
+   "printed_american": 19,
+   "artifacts_skipped": 6
+  },
+  "checklist": {
+   "file": "docs/vocab/target/checklist.json",
+   "rows": 66,
+   "sha256": "2f6dbd1cca6bbd7d9b8bb2017982d0c1a4246ad0afbdeff5e85766984f3a2746"
+  },
+  "pack": {
+   "file": "data/englishVocab/index.ts",
+   "cards": 6080
+  }
+ },
+ "counts": {
+  "total": 5715,
+  "by_level": {
+   "A1": {
+    "before": 586,
+    "after": 929,
+    "kept": 531,
+    "moved": 360,
+    "added": 38,
+    "dropped": 28,
+    "phrases": 37,
+    "checklist": 0,
+    "oxford": 892
+   },
+   "A2": {
+    "before": 884,
+    "after": 858,
+    "kept": 345,
+    "moved": 452,
+    "added": 61,
+    "dropped": 167,
+    "phrases": 63,
+    "checklist": 6,
+    "oxford": 789
+   },
+   "B1": {
+    "before": 1452,
+    "after": 850,
+    "kept": 483,
+    "moved": 307,
+    "added": 60,
+    "dropped": 299,
+    "phrases": 143,
+    "checklist": 19,
+    "oxford": 688
+   },
+   "B2": {
+    "before": 1903,
+    "after": 1536,
+    "kept": 838,
+    "moved": 472,
+    "added": 226,
+    "dropped": 514,
+    "phrases": 224,
+    "checklist": 16,
+    "oxford": 1296
+   },
+   "C1": {
+    "before": 1255,
+    "after": 1542,
+    "kept": 549,
+    "moved": 257,
+    "added": 736,
+    "dropped": 478,
+    "phrases": 255,
+    "checklist": 13,
+    "oxford": 1274
+   }
+  },
+  "by_source": {
+   "oxford-3000": 2967,
+   "oxford-5000": 1972,
+   "checklist": 54,
+   "phrase": 722
+  },
+  "by_status": {
+   "kept": 2746,
+   "moved": 1848,
+   "added": 1121,
+   "dropped": 1486
+  }
+ },
+ "impact": {
+  "cards": {
+   "before": 6080,
+   "after": 5715
+  },
+  "lessons": {
+   "before": 508,
+   "after": 478
+  },
+  "units": {
+   "before": 130,
+   "after": 121
+  },
+  "content_files": {
+   "before": 262,
+   "after": 246
+  },
+  "word_routes": {
+   "before": 6080,
+   "after": 5715
+  },
+  "lesson_routes": {
+   "before": 508,
+   "after": 478
+  },
+  "unit_routes": {
+   "before": 130,
+   "after": 121
+  },
+  "new_persian_glosses": -365,
+  "new_examples": -730,
+  "moved_keep_persian": 1848,
+  "checklist_rows_outside_oxford": 54,
+  "checklist_already_on_oxford": 10,
+  "checklist_already_in_pack": 1,
+  "phrases_kept": 722,
+  "dropped": 1486
+ },
+ "rows": {
+  "target_list": "docs/vocab/target/target-list.csv",
+  "drops": "docs/vocab/target/target-drops.csv"
+ }
+}

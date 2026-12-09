@@ -1,0 +1,14 @@
+{
+  "generated_by": "hand-written",
+  "title": "Lines the Oxford PDF's text layer splits or merges",
+  "why": "The PDF splits a few lines into fragments, so a fragment arrives where a headword belongs (it sits between a headword and its part of speech). The list is short, visible and asserted at run time: the script fails if an entry here is not parsed, so it cannot rot.",
+  "method": "Every candidate that became a headword with no English word behind it was read in its context line: 'set' + 'pu' + 'v.' is 'set up', 'rock' + 'ston' + 'n.' is 'rock (stone)', 'used' + 'adj.' + 'useo' + 'adj.' is 'used to', 'next' + '…' + 'adv.' + 'nexo' + 'prep.' is 'next to', 'anybody' + 'pron.' + 'anore' + 'adv.' is 'anymore', 'kind' + 'typ' + 'n.' is 'kind (type)'.",
+  "artifacts": [
+    { "word": "pu", "level": "B1", "is": "a fragment of 'set up'" },
+    { "word": "ston", "level": "B1", "is": "a fragment of the sense note '(stone)' for 'rock'" },
+    { "word": "useo", "level": "B2", "is": "a fragment of 'used to'" },
+    { "word": "nexo", "level": "B1", "is": "a fragment of 'next to'" },
+    { "word": "anore", "level": "B1", "is": "a fragment of 'any more'" },
+    { "word": "typ", "level": "A2", "is": "a fragment of the sense note '(type)' for 'kind'" }
+  ]
+}
