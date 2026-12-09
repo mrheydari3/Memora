@@ -27,7 +27,15 @@ import { analyzeExample, GRAMMAR_ROLES } from '../../services/engines/grammar';
 
 const PERSIAN = /[\u0600-\u06FF\u200c]/;
 
-type Entry = { id: string; front: string; back: string; example?: string; examples?: string[] };
+type Entry = {
+  id: string;
+  level: string;
+  front: string;
+  back: string;
+  example?: string;
+  examples?: string[];
+  variants?: string[];
+};
 
 const ALL: { level: string; entry: Entry }[] = ENGLISH_LEVELS.flatMap((level) =>
   (level.words as Entry[]).map((entry) => ({ level: level.code, entry }))
@@ -40,6 +48,8 @@ const sentencesOf = (entry: Entry): string[] =>
 
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
+const LEVEL_CODES = ['a1', 'a2', 'b1', 'b2', 'c1'] as const;
+
 test('the pack is still 6,080 cards under stable ids', () => {
   assert.equal(ALL.length, ENGLISH_CARD_COUNT);
   assert.equal(ALL.length, 6080);
@@ -48,10 +58,45 @@ test('the pack is still 6,080 cards under stable ids', () => {
     assert.ok(!seen.has(entry.id), `${entry.id} appears twice`);
     seen.add(entry.id);
     assert.match(entry.id, /^en-(a1|a2|b1|b2|c1)-\d{4}$/);
-    assert.equal(entry.id.startsWith(`en-${level}-`), true, `${entry.id} names ${level}`);
     assert.ok(entry.front.length > 0, `${entry.id} has a front`);
     assert.ok(entry.back.length > 0, `${entry.id} has a back`);
+    assert.equal(LEVEL_CODES.includes(entry.level as (typeof LEVEL_CODES)[number]), true, `${entry.id} has a level`);
+    assert.equal(entry.level, level, `${entry.id} is filed under its own level`);
   }
+});
+
+/**
+ * The frozen id space.
+ *
+ * An id is `en-<level label>-<4 digits>` and it stays with its word for ever:
+ * never renumbered, never reused, never moved. The label records the level the
+ * card was minted at, not the level it has today — a corrected card keeps its id
+ * and changes `level`. What must never drift is the numbering itself: for each
+ * label the digits run 1..N with no gap and no repeat, so an id can always be
+ * resolved to exactly one card and a saved record can never collide.
+ */
+test('the frozen id space has no gaps and no duplicates', () => {
+  const byLabel = new Map<string, number[]>();
+  for (const { entry } of ALL) {
+    const [, label, digits] = entry.id.match(/^en-(a1|a2|b1|b2|c1)-(\d{4})$/) ?? [];
+    assert.ok(label && digits, `${entry.id} is not an id`);
+    byLabel.set(label, [...(byLabel.get(label) ?? []), Number(digits)]);
+  }
+  assert.deepEqual([...byLabel.keys()], [...LEVEL_CODES], 'every level label is present');
+  for (const [label, numbers] of byLabel) {
+    const sorted = [...numbers].sort((a, b) => a - b);
+    assert.equal(new Set(sorted).size, sorted.length, `${label} reuses a number`);
+    assert.deepEqual(
+      sorted,
+      Array.from({ length: sorted.length }, (_, index) => index + 1),
+      `${label} is not dense from 1 to ${sorted.length}`
+    );
+  }
+  assert.deepEqual(
+    [...byLabel.entries()].map(([label, numbers]) => [label, numbers.length]),
+    [['a1', 586], ['a2', 884], ['b1', 1452], ['b2', 1903], ['c1', 1255]],
+    'the per-label totals are the frozen ones'
+  );
 });
 
 test('every entry carries exactly two example sentences', () => {
