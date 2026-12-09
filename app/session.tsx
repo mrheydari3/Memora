@@ -12,6 +12,8 @@ import {
   type MatchTap,
 } from '../services/engines/session';
 import { previewsFor } from '../services/memory-engin/live';
+import { deliveredEntry } from '../services/content/vocabulary';
+import { useOfflineCards } from '../services/content/useOfflineCards';
 import type { Memory, Rating } from '../services/engines/types';
 import {
   AppText,
@@ -65,7 +67,14 @@ export default function SessionScreen() {
 
   const session = state.session;
   const step = session ? currentStep(session) : null;
-  const word = stepWord(step);
+  // The device's store answers first, the bundle second. Both carry the same
+  // card — same entry, same two examples, same spans — so what the screen shows
+  // does not change; only the path the text came from does.
+  const offline = useOfflineCards();
+  const word = useMemo(() => {
+    const stored = step ? offline.card(step.wordId) : null;
+    return stored ? deliveredEntry(stored) : stepWord(step);
+  }, [step, offline]);
   // Four FSRS scheduler calls per render, and an answer re-renders this screen
   // several times (optimistic commit, save result). Memoised on the record it
   // reads, so the previews cost is paid once per card, not once per render.
