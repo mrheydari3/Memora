@@ -21,6 +21,7 @@ import { ENGLISH_GRAMMAR } from '../../data/englishVocab/grammar';
 import type { StoredGrammar } from '../../data/englishVocab/grammar';
 import type { LevelCode, Memory, VocabWord } from '../engines/types';
 import { contentDelivery, type ContentDelivery, type DeliveredCard } from './delivery';
+import { contentRepository, type ContentRepository } from './repository';
 
 type RawWord = { id: string; front: string; back: string; example?: string; examples?: string[] };
 
@@ -149,35 +150,51 @@ export function deliveredEntry(card: DeliveredCard): VocabWord {
 }
 
 export type DeliveredCardResolution = CardResolution & {
-  /** Where the entry came from; `none` means neither the CDN nor the bundle has it. */
-  source: 'delivered' | 'bundle' | 'none';
+  /**
+   * Where the entry came from. `stored` is the on-device repository, `delivered`
+   * the CDN, `bundle` the pack in the build, and `none` means nothing has it.
+   */
+  source: 'stored' | 'delivered' | 'bundle' | 'none';
 };
 
 /**
- * The Phase 1 seam, now able to read from the CDN.
+ * The Phase 1 seam, reading through the on-device store, then the CDN.
  *
- * It asks the delivery loader for the resources that hold these ids and uses a
- * delivered card when one verifies. The bundle stays the fallback, so a failed
- * fetch — or no network at all — gives the same entries this app had before
- * Phase 2, and the learning records are returned either way. No screen calls
- * this yet: the bundle is complete in this phase.
+ * The chain is: repository → loader → bundle. A card the repository holds is
+ * served from it and marked used, so the eviction order follows what the learner
+ * actually reads. A card it does not hold is asked of the loader; a resource
+ * that verifies is written to the repository on the way out, which is how the
+ * store fills. The bundle is last, so a broken store, no network and no IndexedDB
+ * all give the same entries this app had before Phase 2, and the learning
+ * records are returned either way.
+ *
+ * No screen calls this yet: the bundle is still complete in this phase.
  */
 export async function resolveCardsWithDelivery(
   wordIds: readonly string[],
   memory: Readonly<Record<string, Memory>>,
-  delivery: ContentDelivery = contentDelivery
+  delivery: ContentDelivery = contentDelivery,
+  repository: ContentRepository = contentRepository
 ): Promise<DeliveredCardResolution[]> {
-  const result = await delivery.loadCards(wordIds);
+  const stored = await repository.getMany(wordIds);
+  const missing = wordIds.filter((id) => !stored.has(id));
+  const delivered = new Map<string, DeliveredCard>();
+  if (missing.length > 0) {
+    const result = await delivery.loadCards(missing);
+    for (const [id, card] of result.cards) delivered.set(id, card);
+    if (delivered.size > 0) await repository.put([...delivered.values()]);
+  }
+  if (stored.size > 0) await repository.touch([...stored.keys()]);
   return wordIds.map((wordId) => {
     const record = memory[wordId] ?? null;
-    const card = result.cards.get(wordId);
+    const card = stored.get(wordId) ?? delivered.get(wordId);
     const entry = card ? deliveredEntry(card) : (findEntry(wordId) ?? null);
     return {
       wordId,
       entry,
       record,
       status: entry ? 'ready' : 'unresolved-entry',
-      source: card ? 'delivered' : entry ? 'bundle' : 'none',
+      source: stored.has(wordId) ? 'stored' : card ? 'delivered' : entry ? 'bundle' : 'none',
     } as DeliveredCardResolution;
   });
 }
