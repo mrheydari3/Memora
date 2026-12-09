@@ -210,6 +210,40 @@ export function planSweep(input: SweepInput): SweepStep[] {
   return steps;
 }
 
+/**
+ * The plan for the manual control: free space now, whatever the room is.
+ *
+ * Same order as a pressure sweep, same exclusions, but it does not stop at a
+ * target and it never reaches step 4: a person asking for room is not asking to
+ * lose the content generation their open tab is reading. Only what can be
+ * rebuilt from the CDN is in this list.
+ */
+export function planFreeSpace(input: {
+  runtimeBytes: number;
+  generations: readonly Generation[];
+  cards: CardStore;
+}): SweepStep[] {
+  const steps: SweepStep[] = [];
+  if (input.runtimeBytes > 0) steps.push({ kind: 'runtime', bytes: input.runtimeBytes });
+
+  const stale = input.generations
+    .filter((generation) => !generation.referenced)
+    .sort((a, b) => a.firstSeen - b.firstSeen || a.cache.localeCompare(b.cache));
+  for (const generation of stale) {
+    steps.push({ kind: 'stale-generation', cache: generation.cache, bytes: generation.bytes });
+  }
+
+  if (input.cards.evictable > 0 && input.cards.bytes > 0) {
+    const average = input.cards.bytes / Math.max(1, input.cards.held);
+    steps.push({
+      kind: 'cards',
+      count: input.cards.evictable,
+      bytes: Math.round(input.cards.evictable * average),
+    });
+  }
+  return steps;
+}
+
 /** The counters the offline settings screen will show. Read-only. */
 export type BudgetCounters = {
   sweeps: number;

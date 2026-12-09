@@ -312,7 +312,17 @@ export function SettingsLine({
           {content}
         </Pressable>
       ) : (
-        <View style={baseStyle}>{content}</View>
+        // A row that only reports a value is not a button, and must not pretend
+        // to be one. When it carries a label it is one labelled group, so a
+        // screen reader reads the fact once instead of three fragments.
+        <View
+          style={baseStyle}
+          {...(accessibilityLabel
+            ? { accessible: true, accessibilityLabel, accessibilityRole: 'text' as const }
+            : {})}
+        >
+          {content}
+        </View>
       )}
 
       {!last && (
