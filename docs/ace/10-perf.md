@@ -110,6 +110,14 @@ against `c68e03a`).
 Nothing failed on WebKit, and no failure is caused by a change on this branch:
 the branch adds one script and this document.
 
+**One CI fix.** The `cross-browser (chromium, webkit)` job first failed (run
+48407979745) in `npx playwright install --with-deps chromium webkit`, before any
+spec: `ubuntu-latest` became Ubuntu 26.04 on 2026-12-07, and Playwright's
+dependency list has no candidate there (`libwoff1`, `libvpx12`,
+`libevent-2.1-7t64`, `libgtk-4-1` and a dozen more). The job is pinned to
+`ubuntu-24.04`, the image it last ran green on, with the reason in a comment.
+No test was changed, skipped or weakened.
+
 ---
 
 ## 3. The trim, step by step
