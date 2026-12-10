@@ -11,9 +11,15 @@
  *
  * Measured from `performance.timeOrigin` (navigation start):
  *   startup   — first tab is painted and both launch layers are gone.
- *   session   — Home -> Review tab -> "Review N words" -> first Show answer.
+ *   session   — Today -> "Words to review" -> /review -> "Review N words" ->
+ *               first Show answer.
  *   answer    — Show answer -> rating controls -> Good -> next Show answer.
- *   stats     — Home -> "Open statistics" -> "Your record".
+ *   stats     — Today -> "Open statistics" -> "Your record".
+ *
+ * The app has four destinations since 4.4.0 (Today · Learn · Practice · You) and
+ * Review is a screen the Today page links to, so the harness follows that path
+ * instead of the retired "Home" and "Review" tabs. The steps it measures are
+ * the same ones it always measured.
  *   large     — startup and route work with 1,000 introduced words and 2,000
  *               scheduled reviews.
  *
@@ -114,7 +120,12 @@ async function waitForLaunch(page) {
     null,
     { timeout: 60_000 }
   );
-  await page.getByRole('tab', { name: 'Home' }).waitFor({ state: 'visible', timeout: 15_000 });
+  // The first destination has been called Today since 4.4.0; older builds on a
+  // deployment still say Home, and the harness measures both.
+  await page
+    .getByRole('tab', { name: /^(Today|Home)$/ })
+    .first()
+    .waitFor({ state: 'visible', timeout: 15_000 });
   // The launch reveal finishes on the next frames after the overlay is gone.
   await page.waitForTimeout(300);
 }
@@ -143,7 +154,15 @@ async function clickControl(locator) {
 }
 
 async function openSession(page) {
-  await page.getByRole('tab', { name: 'Review' }).click();
+  const started = await now(page);
+  const reviewLink = page.getByTestId('today-review-link');
+  try {
+    await reviewLink.waitFor({ state: 'visible', timeout: 15_000 });
+  } catch (error) {
+    console.error('review link missing', page.url(), await page.locator('body').innerText());
+    throw error;
+  }
+  await clickControl(reviewLink);
   const startButton = page.getByRole('button', { name: /^Review \d+ words?$/ });
   try {
     await startButton.waitFor({ state: 'visible', timeout: 15_000 });
@@ -151,7 +170,6 @@ async function openSession(page) {
     console.error('review screen not ready', page.url(), await page.locator('body').innerText());
     throw error;
   }
-  const started = await now(page);
   await clickControl(startButton);
   await page.getByRole('button', { name: 'Show answer' }).waitFor({
     state: 'visible',

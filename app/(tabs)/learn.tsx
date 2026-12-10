@@ -3,6 +3,7 @@ import { Animated, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { useTextScale } from '../../hooks/useTextScale';
+import { useResponsive } from '../../hooks/useResponsive';
 import { useToday } from '../../hooks/useToday';
 import { usePressFeedback } from '../../motion';
 import { HapticPressable } from '../../components/haptics/HapticPressable';
@@ -58,6 +59,7 @@ export default function LearnScreen() {
     if (!loaded) void load();
   }, [loaded, load]);
 
+  const { mobile } = useResponsive();
   const current = getLevel(state.prefs.level) ?? LEVELS[0];
   const progress = levelProgress(state, current.code);
   const nextId = pickNextLesson(state, current.code);
@@ -112,9 +114,17 @@ export default function LearnScreen() {
     >
       <View style={{ paddingTop: 8, gap: spacing.section }}>
         <Pane tone="scene" style={{ gap: spacing.tight }}>
-          {/* The level is named once, by the heading. The badge that also read
-              "A1" above it was the third copy of one fact on this screen. */}
-          <Eyebrow>Your path</Eyebrow>
+          {/* On a phone the level is named once, by the heading: the badge that
+              also read "A1" above it was the third copy of one fact. The wide
+              layout keeps the badge it shipped with. */}
+          {mobile ? (
+            <Eyebrow>Your path</Eyebrow>
+          ) : (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+              <Eyebrow>Your path</Eyebrow>
+              <LevelBadge code={current.code} />
+            </View>
+          )}
           <View style={{ gap: 4 }}>
             <AppText variant="headline" headingLevel={2} style={{ letterSpacing: -0.3 }}>
               {current.code} · {current.name}
@@ -170,7 +180,11 @@ export default function LearnScreen() {
         </Pane>
 
         <View style={{ gap: spacing.tight }}>
-          <SectionTitle meta={`${LEVELS.length} levels`}>Levels</SectionTitle>
+          {/* "Open any level" is the wide layout's own line; the phone states the
+              size of the list instead, which is the fact a new reader needs. */}
+          <SectionTitle meta={mobile ? `${LEVELS.length} levels` : 'Open any level'}>
+            Levels
+          </SectionTitle>
           <Pane style={{ paddingVertical: 4 }}>
             {LEVELS.map((level) => (
               <LevelRow
