@@ -268,18 +268,42 @@ server answers with the pack hash you built.
 
 ---
 
-## Step (d) — not started, on purpose
+## Step (d) — not done: it would break the band
 
-(d) would compute the spans at load instead of storing them. On this build that
-means running the grammar analyser over 11,492 sentences during boot, to save
-about 24 KB of gzip. The gate that fails is boot time. A step that adds boot work
-to fix boot time is the wrong step, so it stays undone until the time gate is
-answered.
+(d) is "compute the spans at load". Measured on this build, it has two
+properties that make it the wrong step here.
+
+1. **Its saving is the thing the band requires.** `data/englishVocab/grammar.ts`
+is 77,331 B raw / **26,203 B gzip**, and it sits **in the entry chunk** (the
+`n46,49` marker appears once, in `entry`). Drop the stored spans and the entry
+goes from 543,671 to about **517,000 B gzip — under the 540 KB floor** the audit
+set. The band and (d) cannot both hold.
+2. **The spans are already shipped twice.** The delivered card JSON carries
+`spans` (`/content/v2/a1/0001-0024-….json`), and the pack hash the freeze test
+pins is computed over exactly those cards. Computing them at load removes only
+the JS copy, not the one on the wire, so the content hash would have to stay
+identical and `deliveredCard` would still need the analyser at build time. The
+win is 26 KB of bundle, in exchange for per-card analysis at runtime and a
+second, computed source for a value the device already holds.
+
+So (d) stays undone. The build-time span check does still run every build
+(`scripts/enrich-vocab.mjs` refuses a bad span, the freeze test recomputes the
+whole pack), which was (d)'s stated precondition; the band is what rules it out.
 
 ---
 
-## Next steps
+## The open decision
 
-- Decide the warm-start gate: keep it and make the app faster (a different work
-  stream), or accept that boot is fixed and record that decision deliberately.
-- (d) only when boot work is not the failing gate.
+The hard gate splits cleanly on this build, and the split is the decision:
+
+| Reading of "warm start under 1 s" | Number | Verdict |
+|---|---:|---|
+| the app is usable — pack, curriculum, both stores, route's first text | **309 ms** | passes |
+| what the learner sees — `memoraReady`, i.e. the splash has left | **1,168–1,192 ms** | fails by 170–190 ms |
+
+The 865 ms gap is `PAINT_GRACE_MS` (400) plus the `motion.slow` dissolve: a
+deliberate launch-layer design, not work. Everything the trim can touch is
+inside the 309 ms, and it is already 107 ms of it. To reach 1 s the launch layer
+has to change; to keep the launch layer, the gate has to be read the first way.
+That is a design decision for 4.x, so nothing here is retuned to make the number
+look right.
