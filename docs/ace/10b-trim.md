@@ -212,7 +212,7 @@ pack hash is unchanged, so every delivered card is byte-identical.
 | learning state byte-identical, 0 records lost | **yes: 1,785,113 B, 100 cards in the store** |
 | warm start under 1 s | **NO: 1,109–1,192 ms** |
 
-**Why the gate still fails, and why this step cannot fix it.** Warm start does
+**Why the gate still fails, and where the 1.1 s actually goes.** Warm start does
 not follow bundle size. Three measurements of the same protocol:
 
 | Build | Entry gzip | Warm app ready |
@@ -221,14 +221,42 @@ not follow bundle size. Three measurements of the same protocol:
 | 10a (`fa53ab9`) | 940,190 B | 1,080 / 1,115 ms |
 | after (a) | **543,671 B** | 1,192 / 1,109 ms |
 
-Removing 373 KB of gzip from the entry did not move the number, and adding five
-cache-served chunk requests cost about 20–90 ms. The work is the same either
-way: the same 3.5 MB of JS is parsed and the same 5,746 entries are built
-(`import` of the data plus the build is about 245 ms in Node). What remains is
-fixed app boot. Reaching 1 s needs less work at boot, not a different file
-layout — and the only way to have less is to not load four levels before the
-first paint, which would make a card whose level has not arrived render as
-missing. That is a behaviour change, so it is not in this step.
+A CPU profile of the warm load says why: **70 % of it is the main thread idle**
+(834 ms of 1,196 ms sampled). The work is not the cost. Temporary
+`performance.mark` calls in `_layout.tsx`, `AppSplash.tsx` and
+`levelData.web.ts` on the same build, warm, `/review`, two runs, give the
+breakdown to the millisecond:
+
+| Phase | t (run 2 / run 3) | Cost |
+|---|---:|---:|
+| navigation → boot effect | 68 / 67 ms | 68 ms |
+| boot effect → five chunks fetched **and evaluated**, pack built | 174 / 173 ms | **107 ms** |
+| pack built → `shellReady` (settings + learning store) | 209 / 209 ms | 35 ms |
+| `shellReady` → learning store hydrated | 259 / 259 ms | 50 ms |
+| learning store → route body has real text | 309 / 311 ms | 50 ms |
+| body has text → **paint grace ends** | 725 / 722 ms | **416 ms** |
+| paint grace → **splash is gone (`memoraReady`)** | 1,174 / 1,168 ms | **449 ms** |
+
+The whole content path — five cache reads, five chunk evaluations, the
+vocabulary, the curriculum, both stores, the route's first text — is **309 ms**.
+The other **865 ms is the launch layer's own choreography**: `PAINT_GRACE_MS`
+(400, held after the body text has settled so a late reflow cannot be exposed)
+and the `motion.slow` dissolve that follows it. That is the blocker. It is a
+deliberate design law from 10a, and no amount of trimming moves it.
+
+**What (a) added, and what could still be recovered.** Against (b) the same
+protocol reads +30 to +70 ms, and the table localises it: the five chunk
+requests plus their evaluation are the 107 ms between the boot effect and a
+built pack (each chunk is 3–5 ms in the worker, so the rest is script compile).
+That cost is intrinsic to shipping the cards as files. It cannot be removed by
+reordering: the learning store needs the pack (that is why it loads second, and
+why parallelising it dropped resumed sessions), the route needs the store, and
+the splash needs the route's text.
+
+**So the gate is reachable only by changing the launch layer**, e.g. a 250 ms
+paint grace and a 220 ms dissolve, which the same marks would put at about
+900 ms. That is a UX decision (the grace exists to stop a blink), not a trim, so
+it is not made here.
 
 **Two false alarms to remember.** `offline-cards.spec.ts:126` and
 `practice.spec.ts:446` failed on a build that was not mine: the export server sat
