@@ -144,7 +144,9 @@ No test was changed, skipped or weakened in either fix.
 
 ## 3. The trim, step by step
 
-None of the four steps is done. Here is what each needs and what I would do.
+Phase 10b records the work and its numbers in `docs/ace/10b-trim.md`. Step (c)
+was the first: the spans are packed, worth 23,300 B of entry gzip, and the gate
+still fails because the cards are still in the bundle.
 
 | Step | Win | Why it is not in 10a | What it needs |
 |---|---:|---|---|
