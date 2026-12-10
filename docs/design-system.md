@@ -58,7 +58,16 @@ sheets/menus and `card` for a focused learning card.
 ### Geometry
 
 - Page measure: **760px** (`PAGE_MAX`); Home may use a wider canvas.
-- Page gutter: **20px**; section gap: **28px**; row gap: **16px**.
+- Page gutter: **20px**; section gap: **28px** on the four destinations;
+  stack pages (`level`, `unit`, `lesson`, `word`, `results`, `achievements`,
+  `statistics`) use the same 28px between their one hero and the groups below.
+  Row gap: **16px**.
+- List rows are **56px** minimum everywhere, with a **34px** icon tile at the
+  10px micro radius. Settings uses the same row geometry as the dictionary: its
+  64px rows and 40px tiles were the last visible v3 drift and were removed in
+  4.4.2.
+- Section headings are the `SectionTitle` headline (20/27, sentence case).
+  Uppercase 12px chapter labels belong to the eyebrow role, not to a section.
 - Controls: **44px** minimum hit area, even when the drawn glyph is smaller.
 - Radii: micro **10**, control **14**, menu **16**, pane **24**, sheet **28**,
   pill **9999**.
@@ -158,7 +167,10 @@ used for new screens. New UI uses `components/v4`.
 
 ## 4. Typography and content
 
-- One h1 per page. `AppText headingLevel` is the only way to emit headings.
+- One h1 per page, and the app bar owns it: the route name on a stack page and
+  the `Memora` brand on a destination. A hero, a unit, a lesson, a word and a
+  session prompt are `headingLevel={2}`, never a second h1.
+- `AppText headingLevel` is the only way to emit headings.
 - Body text is at least 12px; the previous 11px caption floor is gone.
 - Copy states what is measured. If a number has no source, the UI says so rather
   than filling it with an estimate.
@@ -175,10 +187,29 @@ footer. Its prompt block is centered, and the four answer rows share the
 remaining height equally. Each row stretches to the full content column; the
 number badge is inset on the row's left and a balancing spacer keeps the answer
 text centered in the row.
+Each answer row also takes its share of any height the column has left, so the
+four tiles end where the dock begins instead of leaving an empty band under the
+last choice. Growth is extra space only: a long Persian meaning never shrinks a
+tile below its content, and a short screen scrolls.
+
 The same layout serves Quick, Reverse, Listening, Speed, Difficult and the
 choice steps in Mixed. Typing (Spelling) and cloze keep their input and sentence
 left-aligned because centering them makes the answer harder to read. Matching
 keeps its two-column pair grid.
+
+### Statistics strip
+
+`StatStrip` gives every figure the same column. Three figures are one row at
+phone width (equal thirds, 56px minimum), so a page never leaves the third
+figure stranded under two; four figures are two rows of two, or four across from
+700px up. A label wraps instead of truncating.
+
+### Settings
+
+Settings is the v4 language: a `scene` hero, `SectionTitle` chapters, one `pane`
+per group and 56px rows with a 34px tile. Rows separate by spacing, not by a
+divider. The hero's three-figure ledger wraps its labels; a single-line clamp
+printed "Words s…" and "Ready t…" at 320px.
 
 ## 5. Interaction and accessibility
 

@@ -6,6 +6,60 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 4.4.2 — 10 December 2026
+
+Memora 4.4.2, **“Mobile Visual Harmony”**, is a refinement release: a
+screenshot-driven audit of the whole mobile experience, and the fixes it found.
+Nothing was redesigned. The logo, Nocturne Focus, the Phosphor Duotone pack, the
+four destinations, the floating dock and every desktop layout are as 4.4.1 left
+them. Engine 7 / FSRS-7, the scheduler, the review intervals, the offline cache,
+the storage keys and schemas, the curriculum and session scoring are untouched.
+No dependency was added, and no colour, radius or type token was invented.
+
+### Audit
+
+The 4.4.1 deployment was captured at 320×568, 375×667, 390×844, 393×852 and
+430×932 in Chromium and WebKit, with deterministic fixtures, across 30 screen
+states — every reachable mobile route plus a seeded session in seven exercise
+states. 300 shots per run. The 4.4.2 export was captured the same way, and the
+two runs are archived with side-by-side sheets and pixel diffs in
+`artifacts/mobile-visual-harmony/`. The method, the defect list and the limits
+are in `docs/audit/mobile-visual-harmony.md`.
+
+### Fixed
+
+| Where | What changed |
+| --- | --- |
+| Settings | The hero ledger no longer clips its labels (it printed “Words s…”, “Lessons…”, “Ready t…” at 320). |
+| Settings | The last visible v3 drift is gone: a 24px pane, a 34px icon tile at the 10px micro radius, a 56px row, a 20px sentence-case chapter title and no row dividers. Every setting and its behaviour is unchanged. |
+| You | Three figures share one row at phone width; the third is no longer stranded under the other two. |
+| Statistics | The seven-day forecast reads four cells a row on a phone (4 + 3) instead of 3 + 3 + one. |
+| Session (choice) | The four answer tiles take an equal share of the column between the prompt and the dock, so the dead band under the last answer is gone. Growth is spare space only: a long Persian meaning still wraps at 15px, and a short screen still scrolls. |
+| Every page | One `h1`, owned by the app bar. Learn, Review, Results, Word, Unit, Lesson and the session prompt were marking their hero as a second `h1`. |
+| Learn | The level is named once, the “Levels / Open any level” meta reads “5 levels”, and the internal note about topic metadata is deleted. |
+| Practice | The footer paragraph repeated the hero’s sentence; it is gone. |
+| Lesson | The internal note about the dataset is replaced by the lesson’s own word count. |
+| Word | The saved state is stated once (the filled bookmark), and “Practise difficult words” is a secondary action. |
+| Results | The score is stated once; the corner chip that repeated the accuracy is gone. |
+| Unit | One pane of lesson rows, the same row as Learn and the level page, instead of one card per lesson. |
+| Today | The offline notice no longer carries an inert 44px button. |
+| Learn, Practice, Review | Level rows, lesson rows, unit headers, mode cards and the Statistics link settle on the shared press spring instead of a hand-written opacity. |
+| All stack pages | One 28px section gap, matching the four destinations, skeletons included. |
+
+### Not changed, on purpose
+
+- The four rating controls: Again red, Hard amber, Good green, Easy violet, with
+  the same behaviour, labels, icons, order and intervals.
+- The rating row’s verdict placement in an answer tile, which the session-chrome
+  tests pin to the badge’s trailing edge.
+- Desktop and tablet layouts. Every change is a shared primitive that desktop
+  already renders that way, or a mobile-only breakpoint.
+- The Phosphor pack, its registry, its licence and its attribution.
+- Icon, navigation, storage and curriculum architectures; all 5,746 cards, 481
+  lessons and 122 units remain.
+
+Version 4.4.2 in `package.json`, `package-lock.json` and `app.json`.
+
 ## 4.4.1 — 10 December 2026
 
 4.4.1 is a polish release for "Clear Path", from Hadi's first pass on the live
