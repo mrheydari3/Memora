@@ -11,6 +11,7 @@
  *
  * Measured from `performance.timeOrigin` (navigation start):
  *   startup   — first tab is painted and both launch layers are gone.
+ *   paint     — the browser's first-contentful-paint entry for that document.
  *   session   — Today -> "Words to review" -> /review -> "Review N words" ->
  *               first Show answer.
  *   answer    — Show answer -> rating controls -> Good -> next Show answer.
@@ -140,7 +141,14 @@ async function launch(context, base, options) {
   );
   await page.goto(`${base}/home`, { waitUntil: 'commit' });
   await waitForLaunch(page);
-  return { page, startupMs: await now(page) };
+  // First paint is the browser's own entry, recorded before the app's reveal.
+  const firstPaintMs = await page.evaluate(() => {
+    const paint = performance
+      .getEntriesByType('paint')
+      .find((entry) => entry.name === 'first-contentful-paint');
+    return paint ? Math.round(paint.startTime) : -1;
+  });
+  return { page, startupMs: await now(page), firstPaintMs };
 }
 
 /**
@@ -233,10 +241,10 @@ try {
   for (let run = 0; run < RUNS; run += 1) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     try {
-      const { page, startupMs } = await launch(context, base, SMALL);
+      const { page, startupMs, firstPaintMs } = await launch(context, base, SMALL);
       const sessionMs = await openSession(page);
       const answerMs = await answerCard(page);
-      smallSamples.push({ startupMs, sessionMs, answerMs });
+      smallSamples.push({ startupMs, firstPaintMs, sessionMs, answerMs });
       await page.close();
     } finally {
       await context.close();
@@ -247,7 +255,7 @@ try {
   for (let run = 0; run < RUNS; run += 1) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     try {
-      const { page, startupMs } = await launch(context, base, LARGE);
+      const { page, startupMs, firstPaintMs } = await launch(context, base, LARGE);
       const sessionMs = await openSession(page);
       const answerMs = await answerCard(page);
       // The answer switches the large fixture to generation-scoped chunks, so
@@ -255,7 +263,7 @@ try {
       await page.goto(`${base}/home`, { waitUntil: 'commit' });
       await waitForLaunch(page);
       const statsMs = await openStatistics(page);
-      largeSamples.push({ startupMs, statsMs, sessionMs, answerMs });
+      largeSamples.push({ startupMs, firstPaintMs, statsMs, sessionMs, answerMs });
       await page.close();
     } finally {
       await context.close();
