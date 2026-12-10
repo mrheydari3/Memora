@@ -12,9 +12,10 @@
 // the id of a card is its position in its level, which is why the generator
 // refuses to write an order the ids do not follow.
 //
-// `pos`/`start`/`end` mirror `spans[0]` so the card's badge can read one role
-// without indexing. There is one colour path: the role here is looked up in
-// `grammarColors`, and no renderer ever guesses a span with a substring search.
+// A row is only its spans: example `i` reads `spans[i]`, and the badge reads
+// the first role from `spans[0]`. Nothing is mirrored, so no copy can disagree.
+// There is one colour path: the role here is looked up in `grammarColors`, and
+// no renderer ever guesses a span with a substring search.
 
 import { decodeGrammar } from './grammarPack';
 import type { StoredGrammar } from './grammarPack';
