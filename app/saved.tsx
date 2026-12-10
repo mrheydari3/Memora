@@ -7,6 +7,7 @@ import { findEntry } from '../services/content/vocabulary';
 import { count } from '../services/engines/format';
 import { masteryOf } from '../services/memory-engin/projections';
 import { AppText, Button, EmptyPanel, V4Screen, WordRow } from '../components/v4';
+import { spacing } from '../theme/tokens';
 
 export default function SavedScreen() {
   const router = useRouter();
@@ -34,7 +35,7 @@ export default function SavedScreen() {
 
   return (
     <V4Screen title="Saved words" back maxWidth={760}>
-      <View style={{ paddingTop: 8, gap: 14 }}>
+      <View style={{ paddingTop: 8, gap: spacing.row }}>
         {words.length === 0 ? (
           <EmptyPanel
             icon="bookmark-simple"

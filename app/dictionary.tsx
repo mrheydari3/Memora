@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Animated, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../store/useLearningStore';
 import { pushOnce } from '../services/navigation';
@@ -22,6 +22,7 @@ import {
   radii,
 } from '../components/v4';
 import { SearchBar } from '../components/SearchBar';
+import { usePressFeedback } from '../motion';
 
 type Filter = 'all' | 'learning' | 'mastered' | 'saved';
 const MAX_RESULTS = 60;
@@ -79,7 +80,7 @@ export default function DictionaryScreen() {
           placeholder="Search English or Persian"
           accessibilityLabel="Search the dictionary"
         />
-        <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           {FILTERS.map((entry) => (
             <FilterChip
               key={entry.key}
@@ -93,7 +94,7 @@ export default function DictionaryScreen() {
             />
           ))}
         </View>
-        <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           <FilterChip label="All levels" active={level === 'ALL'} onPress={() => setLevel('ALL')} />
           {(['A1', 'A2', 'B1', 'B2', 'C1'] as LevelCode[]).map((code) => (
             <FilterChip key={code} label={code} active={level === code} onPress={() => setLevel(code)} />
@@ -170,26 +171,33 @@ function FilterChip({
   active: boolean;
   onPress: () => void;
 }) {
+  // The same dip the shared Chip uses, so the dictionary's pills and the
+  // library's filters answer a finger in one voice.
+  const press = usePressFeedback({ scale: 0.94 });
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      aria-pressed={active}
-      style={({ pressed }) => ({
-        minHeight: 44,
-        minWidth: 44,
-        paddingHorizontal: 13,
-        borderRadius: radii.pill,
-        justifyContent: 'center',
-        backgroundColor: active ? colors.primary : fills.tile,
-        opacity: pressed ? 0.8 : 1,
-      })}
-    >
-      <AppText variant="bodySm" weight="semibold" tone={active ? 'onAccent' : 'muted'}>
-        {label}
-      </AppText>
-    </Pressable>
+    <Animated.View style={press.style}>
+      <Pressable
+        onPress={onPress}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        accessibilityRole="button"
+        accessibilityState={{ selected: active }}
+        aria-pressed={active}
+        style={({ pressed }) => ({
+          minHeight: 44,
+          minWidth: 44,
+          paddingHorizontal: 13,
+          borderRadius: radii.pill,
+          justifyContent: 'center',
+          backgroundColor: active ? colors.primary : fills.tile,
+          opacity: pressed ? 0.9 : 1,
+        })}
+      >
+        <AppText variant="bodySm" weight="semibold" tone={active ? 'onAccent' : 'muted'}>
+          {label}
+        </AppText>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -198,12 +206,12 @@ function DictionarySkeleton() {
     <View style={{ paddingTop: 8, gap: 12 }}>
       <SkeletonGroup label="Loading Dictionary" gap={12}>
         <SkeletonBlock height={44} radius={14} />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {[46, 90, 96, 94].map((width, chip) => (
             <SkeletonBlock key={chip} width={width} height={44} radius={999} />
           ))}
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {[82, 42, 42, 42, 42, 42].map((width, chip) => (
             <SkeletonBlock key={chip} width={width} height={44} radius={999} />
           ))}

@@ -33,13 +33,11 @@ import {
   colors,
   fills,
   radii,
-  useWide,
 } from '../../components/v4';
 
 export default function LearnScreen() {
   const { largeText } = useTextScale();
   const router = useRouter();
-  const wide = useWide();
   const nowValue = useToday();
   const now = useMemo(() => new Date(nowValue), [nowValue]);
   const state = useLearningStore((store) => store.state);
@@ -161,13 +159,13 @@ export default function LearnScreen() {
                     flexGrow: 1,
                     flexBasis: 260,
                     flexShrink: 0,
-                    maxWidth: wide ? '48%' : '48%',
+                    maxWidth: '48%',
                     minWidth: 0,
                     minHeight: 44,
                     opacity: pressed ? 0.8 : 1,
                   })}
                 >
-                                      <Pane
+                  <Pane
                     style={{
                       gap: 10,
                       minHeight: 176,

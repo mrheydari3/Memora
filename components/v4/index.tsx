@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import {
   Animated,
   Platform,
-  Pressable,
   StyleSheet,
   View,
   useWindowDimensions,
@@ -16,10 +15,11 @@ import { IconButton } from '../IconButton';
 import { Screen } from '../Screen';
 import { Icon } from '../Icon';
 import { PageHeader } from '../v3/PageHeader';
+import { HapticPressable } from '../haptics/HapticPressable';
 import { Surface } from '../v3/Surface';
 import { HeaderIcon } from '../v3/HeaderIcon';
 import { colors, fills, iconSize, radii, spacing } from '../../theme/tokens';
-import { useReducedMotion, useSharedShimmer } from '../../motion';
+import { usePressFeedback, useReducedMotion, useSharedShimmer } from '../../motion';
 import { v3 } from '../../theme/v3';
 import { useTextScale } from '../../hooks/useTextScale';
 import { primeSpeech, speak, speakCard, stopSpeaking } from '../../services/tts';
@@ -408,6 +408,7 @@ export function Row({
   icon,
   rtl = false,
   subtitleLanguage,
+  testID,
 }: {
   title: string;
   subtitle?: React.ReactNode;
@@ -416,7 +417,12 @@ export function Row({
   icon?: React.ComponentProps<typeof Icon>['name'];
   rtl?: boolean;
   subtitleLanguage?: string;
+  testID?: string;
 }) {
+  // A pressed row settles a fraction and dims a touch, on the same damped
+  // spring as every other control. Lists used to jump straight to 70% opacity,
+  // which read as a flicker rather than a press.
+  const press = usePressFeedback({ scale: 0.99 });
   const body = (
     <View
       style={{
@@ -469,19 +475,27 @@ export function Row({
   );
   if (!onPress) return body;
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      /*
-       * The row's name is its visible content. A synthesized `${title}. ${subtitle}`
-       * label left out the status tag beside it, so axe saw a name that contradicted
-       * the pixels ("hi. سلام" over a row that also read "New"). Letting the row name
-       * itself keeps title, translation and state in the same accessible name.
-       */
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-    >
-      {body}
-    </Pressable>
+    <Animated.View style={press.style}>
+      <HapticPressable
+        testID={testID}
+        // A row is deliberately silent on a tap: the screens it lives on never
+        // asked for a cue on navigation, and `none` says that instead of guessing.
+        intent="none"
+        onPress={onPress}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        accessibilityRole="button"
+        /*
+         * The row's name is its visible content. A synthesized `${title}. ${subtitle}`
+         * label left out the status tag beside it, so axe saw a name that contradicted
+         * the pixels ("hi. سلام" over a row that also read "New"). Letting the row name
+         * itself keeps title, translation and state in the same accessible name.
+         */
+        style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1 })}
+      >
+        {body}
+      </HapticPressable>
+    </Animated.View>
   );
 }
 
@@ -514,6 +528,7 @@ export function WordRow({
         : memory.state;
   return (
     <Row
+      testID="word-row"
       title={word.en}
       subtitle={word.fa}
       subtitleLanguage="fa"
@@ -533,28 +548,34 @@ export function WordRow({
 }
 
 export function SearchEntry({ onPress, label = 'Search English or Persian' }: { onPress: () => void; label?: string }) {
+  const press = usePressFeedback({ scale: 0.99 });
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-        minHeight: 46,
-        paddingHorizontal: 14,
-        borderRadius: radii.control,
-        backgroundColor: fills.control,
-        opacity: pressed ? 0.75 : 1,
-      })}
-    >
-      <Icon name="magnifying-glass" size={iconSize.lg} color={colors.outline} />
-      <AppText variant="body" tone="tertiary" style={{ flex: 1 }}>
-        {label}
-      </AppText>
-      <Icon name="caret-right" size={iconSize.md} color={colors.outline} />
-    </Pressable>
+    <Animated.View style={press.style}>
+      <HapticPressable
+        intent="none"
+        onPress={onPress}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          minHeight: 46,
+          paddingHorizontal: 14,
+          borderRadius: radii.control,
+          backgroundColor: fills.control,
+          opacity: pressed ? 0.9 : 1,
+        })}
+      >
+        <Icon name="magnifying-glass" size={iconSize.lg} color={colors.outline} />
+        <AppText variant="body" tone="tertiary" style={{ flex: 1 }}>
+          {label}
+        </AppText>
+        <Icon name="caret-right" size={iconSize.md} color={colors.outline} />
+      </HapticPressable>
+    </Animated.View>
   );
 }
 

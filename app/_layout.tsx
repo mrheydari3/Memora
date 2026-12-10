@@ -19,6 +19,7 @@ import { ensureWebFonts } from '../services/webFonts';
 import { noteActivePath } from '../services/navigation';
 import { colors, motion } from '../theme/tokens';
 import { AppSplash } from '../components/AppSplash';
+import { NativeInteraction } from '../components/NativeInteraction';
 import { StorageNotice } from '../components/StorageNotice';
 import { AppText, PrimaryButton } from '../components';
 import { LaunchRevealContext } from '../motion/LaunchReveal';
@@ -250,6 +251,9 @@ export default function RootLayout() {
     <LaunchRevealContext.Provider value={splashDone}>
       <PlatformSafeArea>
         <StatusBar style="light" />
+        {/* Web only: no accidental selection, no native menu, no callout or
+            drag. It renders nothing and keeps fields fully editable. */}
+        <NativeInteraction />
         {/*
           One main landmark for the whole app. It wraps the navigator rather than
           each screen, because the router renders the floating tab capsule outside
