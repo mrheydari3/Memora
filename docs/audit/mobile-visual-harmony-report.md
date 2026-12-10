@@ -1,129 +1,136 @@
 # 4.4.2 “Mobile Visual Harmony” — release report
 
 Branch `fix/4-4-2-mobile-visual-harmony`, from `main` `f6be218` (4.4.1).
-Owner-approval work: **not merged, not promoted**. A pull request and a Vercel
-preview are the end of this release.
+Owner-approval work: **not merged, not promoted**. Pull request #55 and a local
+build for the owner's phone are the end of this release.
 
 ## 1. What changed
 
-Sixteen mobile fixes, all at shared-component level or in one screen, all
-documented with root cause and evidence in
-[`docs/audit/mobile-visual-harmony.md`](mobile-visual-harmony.md). In one line:
-Settings lost its last v3 geometry and its clipped ledger labels; three-figure
-strips and the seven-day forecast stopped leaving an orphan cell; the four answer
-tiles fill the column between the prompt and the dock; every page has one `h1`;
-the duplicate copy on Learn, Practice, Lesson, Word and Results is gone; the Unit
-page draws lesson rows like Learn; the offline notice lost an inert button; and
-the last hand-written press styles now use the shared spring.
+Sixteen mobile fixes, all at shared-component level or in one screen, documented
+with root cause and evidence in [`docs/audit/mobile-visual-harmony.md`](mobile-visual-harmony.md).
+In one line: Settings lost its last v3 geometry and its clipped ledger labels;
+three-figure strips and the seven-day forecast stopped leaving an orphan cell; the
+four answer tiles fill the column between the prompt and the dock; every page has
+one `h1`; the duplicate copy on Learn, Practice, Lesson, Word and Results is gone
+on a phone; the Unit page draws lesson rows like Learn; the offline notice lost an
+inert button; and the last hand-written press styles now use the shared spring.
 
 Nothing was added: no dependency, no token, no colour, no icon, no route, no
 feature. The rating controls, the icon pack, the engines, the storage layer, the
 curriculum and the session rules are untouched.
 
-## 2. Gates
+## 2. Desktop did not move
+
+The wide layout is pixel-identical to 4.4.1. The capture script ran at 1280×900 in
+Chromium and WebKit against the live 4.4.1 deployment and against this branch's
+export, and the comparison script counted changed pixels per route.
+
+**0% changed on all thirty routes, both engines.** The routes: `today`,
+`today-fresh`, `learn`, `practice`, `you`, `review`, `dictionary`, `library`,
+`level`, `unit`, `lesson`, `word`, `saved`, `saved-empty`, `difficult`,
+`achievements`, `statistics`, `settings`, `settings-offline`, `settings-tts`,
+`session-choice`, `session-choice-answered`, `session-intro`, `session-reveal`,
+`session-cloze`, `session-spell`, `session-match`, `results`, `launch`,
+`not-found`.
+
+Five leaks were found and closed on the way, each by restoring the 4.4.1 rendering
+above 768px: the Learn level-row height, its hero badge and its “Open any level”
+line; the You section gap and its meta line; the Unit lesson cards; the Results
+corner chip; and the Word saved tag and action weight. The phone keeps the trimmed
+version in every case.
+
+## 3. Timing, 4.4.1 against 4.4.2
+
+Both builds were made on this machine from the same tree with `npm run build:web`
+and measured by `scripts/phase9-perf.mjs --runs=5`: five cold browser contexts per
+fixture, median reported. The harness was repaired first — it waited for a `Home`
+tab and then a `Review` tab, neither of which has existed since 4.4.0, so it failed
+on `main` too. It now waits for Today and follows Today's own “Words to review”
+link to `/review`, which is the same path a reader takes and the same steps the
+script always measured. First paint was added as its own number.
+
+| Measure | 4.4.1 | 4.4.2 | Difference |
+| --- | --- | --- | --- |
+| App ready, small fixture | 1,773 ms | 1,775 ms | +2 ms |
+| First paint, small fixture | 24 ms | 24 ms | 0 |
+| Route change to the review queue | 62 ms | 55 ms | −7 ms |
+| Session step (answer → next card) | 33 ms | 34 ms | +1 ms |
+| App ready, 1,000 words / 2,000 reviews | 1,888 ms | 1,889 ms | +1 ms |
+| First paint, large fixture | 24 ms | 24 ms | 0 |
+| Route change to Statistics | 34 ms | 34 ms | 0 |
+| Session step, large fixture | 73 ms | 73 ms | 0 |
+| Entry chunk | 2,005,520 B | 2,008,675 B | +3,155 B (+0.16%) |
+| All JS | 3.51 MiB (4.4.1 release note) | 3,566,538 B (3.40 MiB) | see below |
+
+Every timing difference is inside this machine's run-to-run spread. Nothing is
+worse for a real reason, and nothing was tuned to look better. The one number that
+moved in a good direction is a click-timing difference, not less work in the app.
+
+The all-JS figure is 0.11 MiB below the 3.51 MiB the 4.4.1 release recorded; the
+two figures come from different points in the release cycle, so read them as
+“unchanged in practice”, not as a saving.
+
+## 4. Gates
 
 | Gate | Result |
 | --- | --- |
 | `npx tsc --noEmit` | 0 errors |
 | `npm test` | 828 + 5 passed, 0 failed |
 | `npm run test:engine` | 169 passed, 0 failed |
-| `npm run test:surfaces` | passed, 0 failed |
-| `npm run test:fixtures` | passed, 0 failed |
+| `npm run test:surfaces` | 11 passed, 0 failed |
+| `npm run test:fixtures` | 13 passed, 0 failed |
 | `npm run check:design` | clean, 80 files, 0 violations |
-| `npm run build:web` | exported, service worker stamped |
+| `npm run build:web` | exported |
 | `npm run test:boot` | 37 passed, 0 failed |
-| `npm run test:e2e` | 262 passed; 1 known red (`phase7.spec.ts:11`, documented in `docs/e2e-known-red.md`); 4 `stage-c-sweep` failures from a Playwright artefact-directory clash, all green on rerun (33/33 in `phase6` + `stage-c-sweep`) |
-| `npx playwright test --config playwright.cross-browser.config.ts` | 532 passed, 20 skipped, 8 failed — every failure a documented known red (Chromium + WebKit; see §3) |
-| `tests/e2e/mobile-visual-harmony.spec.ts` (new) | 5 passed |
+| `npm run test:e2e` | 262 passed; 1 documented red (`phase7.spec.ts:11`); 4 artefact-directory failures, green on rerun |
+| Chromium + WebKit, whole suite | 532 passed, 20 skipped, 8 failed — all documented known reds |
+| `tests/e2e/mobile-visual-harmony.spec.ts` + `session-chrome` + `phase13` | 19 passed, 0 failed |
 
 The four documented export failures (`phase6:89`, `phase7:11`, `startup:11`,
-`startup:27`) are unchanged and are not counted as this release’s failures.
-
-## 3. Cross-browser
-
-Chromium and WebKit against the 4.4.2 production export.
-
-`playwright.cross-browser.config.ts` points at the whole `tests/e2e` directory and
-runs it on both engines. Result against the 4.4.2 export: **532 passed, 20
-skipped, 8 failed** in 26.9 minutes, and every failure is one of the documented
-known reds below. (The known-red note that the config runs three specs is stale:
-it runs what the directory holds. CI still passes those three as positional
-arguments.)
-
-| Failure | Engine | Status |
-| --- | --- | --- |
-| `phase7.spec.ts:11` | both | known red, documented, dev-only server-worker check |
-| `startup.spec.ts:27` | Chromium | known red, documented |
-| `tab-bar-gestures.spec.ts` 70, 90, 111, 129, 160 | WebKit | known red, documented; they fail on unmodified `main` `99d26e5` too |
-
-The 20 skips are the `haptics-lab` “iOS web” block, which needs a WebKit build
-with the iOS user agent; they skip the same way on `main`.
-
-Reproduce:
-
-```bash
-node scripts/serve-dist.mjs --port=3194 --root=dist &
-BASE_URL=http://127.0.0.1:3194 npx playwright test --config playwright.cross-browser.config.ts
-```
-
-## 4. Bundle size
-
-Entry chunk, uncompressed, measured on both builds:
-
-| Build | Entry chunk | All JS |
-| --- | --- | --- |
-| 4.4.1, the live deployment | 2,005,520 B (1.913 MiB) | ~3.51 MiB (documented, not re-measured) |
-| 4.4.2, this branch's export | 2,006,865 B (1.914 MiB) | 3,564,728 B (3.40 MiB), 16 files |
-
-The entry chunk grew by **1,345 bytes (+0.07 %)** — the few guards and the shared
-press hook — and stays inside the ±1 % the brief allows. The all-JS figure is
-0.11 MiB below the 3.51 MiB the 4.4.1 release recorded; the two figures came from
-different points in the release cycle, so read them as “unchanged in practice”,
-not as a saving. No bundling, loading, caching or splitting behaviour was changed.
-
-**No timing comparison.** The repo's harness (`npm run perf`) cannot run against
-the current app, on this branch or on `main`: it waits for a `Home` tab and then
-a `Review` tab, and the four destinations have been Today · Learn · Practice ·
-You since 4.4.0. Rewriting the harness is a separate job, so this release claims
-no startup or session timing — only the byte counts above and a first-paint path
-that 4.4.2 did not touch.
+`startup:27`) are unchanged and are not counted as this release's failures. The
+eight cross-browser failures are the same documented reds: `phase7:11` on both
+engines, `startup:27`, and the five WebKit `tab-bar-gestures` specs that fail on
+unmodified `main` too.
 
 ## 5. Visual evidence
 
-- `artifacts/mobile-visual-harmony/before/` — 4.4.1, live deployment, 300 mobile
-  shots + 14 desktop shots.
-- `artifacts/mobile-visual-harmony/after/` — 4.4.2, local production export, the
-  same 314 shots.
-- `artifacts/mobile-visual-harmony/sheets/` — 300 side-by-side mobile sheets and
-  14 desktop sheets.
+- `artifacts/mobile-visual-harmony/before/` — 4.4.1: 300 phone shots + 60 desktop.
+- `artifacts/mobile-visual-harmony/after/` — 4.4.2: the same 360.
+- `artifacts/mobile-visual-harmony/sheets/` — 300 phone sheets + 60 desktop sheets.
 - `artifacts/mobile-visual-harmony/diff/` — one pixel diff per sheet.
-- `comparison.json` (mobile) and `comparison-wide.json` (desktop): the changed
-  pixel share per route, viewport and engine.
+- `comparison.json` (phone) and `comparison-wide.json` (desktop): changed pixel
+  share per route, viewport and engine.
 
-Desktop changed on two routes only, and only because a redundant label was
-deliberately removed: Learn (12.6%) and You (8.6%). Today, Practice, Settings,
-Statistics and the session are pixel-identical at 1280×900.
+The folder is gitignored by the project's own rule; the two scripts regenerate it:
 
-## 6. What the owner should check
+```bash
+BASE_URL=http://127.0.0.1:3188 node --import ./scripts/ts-resolve.mjs scripts/capture-mobile-visual-harmony.mjs after
+WIDE=1 BASE_URL=http://127.0.0.1:3188 node --import ./scripts/ts-resolve.mjs scripts/capture-mobile-visual-harmony.mjs after
+node --import ./scripts/ts-resolve.mjs scripts/compare-mobile-visual-harmony.mjs
+```
 
-1. **The preview on an iPhone.** Vercel preview deployments in this team sit
-   behind SSO; the URL is in the pull request. If it asks for a Vercel login on
-   the phone, that is the protection, not a broken build.
-2. **Settings on the phone.** It is the largest visual change in the release.
-3. **The four answer tiles** on a tall phone and on a small one, before and after
+## 6. The build for the owner's phone
+
+- URL: **http://172.20.10.2:8090**
+- Port: 8090, on `0.0.0.0`, so the phone on the same network reaches it.
+- Started with: `node scripts/serve-dist.mjs --port=8090 --root=dist`
+- Stop it with: `kill 60219` (or `lsof -nP -iTCP:8090 -sTCP:LISTEN` to find it again)
+- Checked from the Mac: `/`, `/home`, `/settings` and `/manifest.json` all answer
+  `200`.
+
+It serves the same production export the gates ran against. It is not the Vercel
+preview and it is not production.
+
+## 7. Pull request
+
+**#55** — https://github.com/mrheydari3/Memora/pull/55. Open, not merged. The
+Vercel preview exists but sits behind the team's SSO; the local URL above is the
+build to test.
+
+## 8. What the owner should check
+
+1. **Settings on the phone** — the largest visual change in the release.
+2. **The four answer tiles** on a tall phone and on a small one, before and after
    answering.
-4. **A physical device pass** for the on-screen keyboard and the installed PWA,
+3. **A physical device pass** for the on-screen keyboard and the installed PWA,
    which this run could not measure (see §6 of the audit).
-
-## 7. Pull request and preview
-
-- Pull request: **#55** — https://github.com/mrheydari3/Memora/pull/55
-- Preview: https://memora-au92p4yni-whosthehadi-3484.vercel.app (branch alias
-  https://memora-git-fix-4-4-2-mobile-visual-harmony-whosthehadi-3484.vercel.app)
-- Both answers `302` to `vercel.com/sso-api`, so the preview needs a Vercel login.
-  That is the team's deployment protection, not a broken build. Turning previews
-  public is a one-switch change in the project's Deployment Protection settings;
-  it was **not** changed here, because it is the owner's security decision.
-
-Nothing is merged and nothing is promoted: `main` is still `f6be218` (4.4.1) and
-production still serves 4.4.1.

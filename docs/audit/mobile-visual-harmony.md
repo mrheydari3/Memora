@@ -55,12 +55,12 @@ that now fails if the defect returns.
 | 4 | `/statistics` | The seven-day forecast read 3 + 3 + one stranded day | a fixed 72px basis gave three cells a row on a phone | four cells a row on a phone (4 + 3), same cells otherwise | all five, both | covered by the sheet `statistics` |
 | 5 | `/session` (choice) | A dead band under the fourth answer, and on a tall phone the four tiles did not fill the column the dock reserved | the answer grid took `flex: 1` but each tile had only a minimum height | each tile takes an equal share of the spare height; growth is extra space only, and a short screen still scrolls | 390, 393, 430, both | › the four answer tiles fill the column under them |
 | 6 | `/learn`, `/review`, `/results`, `/word`, `/unit`, `/lesson`, `/session` | Two `h1` per page: the app bar title and the hero heading | the hero was marked `headingLevel={1}` | the app bar owns the page’s `h1`; hero headings are level 2 | all five, both | › every mobile route carries one h1 |
-| 7 | `/learn` | The level was named three times (badge, heading, level list); “Levels / Open any level”; a footer sentence about missing topic metadata | leftover copy from the v3 shelf | one badge removed, the meta reads “5 levels”, the internal sentence deleted | 320, 390 | sheet `learn` |
+| 7 | `/learn` | The level was named three times (badge, heading, level list); “Levels / Open any level”; a footer sentence about missing topic metadata | leftover copy from the v3 shelf | on a phone one badge is removed, the meta reads “5 levels”, the internal sentence is deleted; the wide layout keeps its badge and its line | 320, 390 | sheet `learn` |
 | 8 | `/practice` | The footer repeated the hero’s sentence (“every exercise comes from the words already on this device”) | v3 copy left behind after the hero was shortened | the duplicate paragraph is gone | 320, 390 | sheet `practice` |
 | 9 | `/lesson` | A footer sentence about the dataset’s topic metadata | the same internal note | replaced by the lesson’s own word count | 390 | sheet `lesson` |
-| 10 | `/word` | The saved word was stated twice (filled bookmark in the bar and a “Saved” tag), and “Practise difficult words” was the page’s primary action | two owners for one state | the duplicate tag is gone; the action is secondary | 320, 390 | sheet `word` |
-| 11 | `/results` | The score appeared as a corner chip and again as “Accuracy” in the strip | two voices for one number | the chip is gone | 390 | sheet `results` |
-| 12 | `/unit` | Each lesson was its own card with a full-width button, so one unit read as four stacked pages | the unit page never got the 4.4 row treatment | one pane of lesson rows, the same row as Learn and the level page | 375, 390 | sheet `unit` |
+| 10 | `/word` | The saved word was stated twice (filled bookmark in the bar and a “Saved” tag), and “Practise difficult words” was the page’s primary action | two owners for one state | on a phone the duplicate tag is gone and the action is secondary; the wide layout keeps both | 320, 390 | sheet `word` |
+| 11 | `/results` | The score appeared as a corner chip and again as “Accuracy” in the strip | two voices for one number | on a phone the chip is gone; the wide layout keeps it | 390 | sheet `results` |
+| 12 | `/unit` | Each lesson was its own card with a full-width button, so one unit read as four stacked pages | the unit page never got the 4.4 row treatment | on a phone, one pane of lesson rows, the same row as Learn and the level page; the wide layout keeps its cards | 375, 390 | sheet `unit` |
 | 13 | `/home` | The offline notice carried an inert 44px button with nothing to do | a `HeaderIcon` used as an illustration | a decorative, hidden-from-AT glyph | 390 | sheet `today` |
 | 14 | `/learn`, `/practice`, `/review` | Level rows, lesson rows, unit headers, mode cards and the Statistics link dropped straight to 80% opacity | hand-written `pressed` styles outside the shared press layer | all of them settle on the shared spring through `HapticPressable` (`intent="none"`, so no new haptic) | all five, both | sheet-level |
 | 15 | stack pages | Results, Achievements, Statistics, Word, Unit and Lesson used an 18px section gap and the level page 20px, while the four destinations used the documented 28px | three different rhythms for one role | one 28px section gap on every mobile page; skeletons follow | all five, both | sheets |
@@ -101,8 +101,65 @@ were not edited; no icon was added, replaced or re-sized outside `iconSize`.
 
 ## 5. Gates
 
-See the release report (`docs/audit/mobile-visual-harmony-report.md`) and the
-CHANGELOG entry for the numbers of this run.
+| Gate | Result |
+| --- | --- |
+| `npx tsc --noEmit` | 0 errors |
+| `npm test` | 828 + 5 passed, 0 failed |
+| `npm run test:engine` | 169 passed, 0 failed |
+| `npm run test:surfaces` | passed, 0 failed |
+| `npm run test:fixtures` | passed, 0 failed |
+| `npm run check:design` | clean, 80 files, 0 violations |
+| `npm run build:web` | exported |
+| `npm run test:boot` | 37 passed, 0 failed |
+| `npm run test:e2e` | 262 passed; 1 documented red (`phase7.spec.ts:11`); 4 artefact-directory failures, green on rerun |
+| Chromium + WebKit, whole suite | 532 passed, 20 skipped, 8 failed — all documented known reds |
+| `tests/e2e/mobile-visual-harmony.spec.ts` | 5 passed |
+
+### Timing, 4.4.1 against 4.4.2
+
+Both builds were made on this machine from the same tree with `npm run build:web`
+and measured by `scripts/phase9-perf.mjs --runs=5`, five cold contexts each, the
+median reported. The harness was repaired first: it waited for a `Home` tab and a
+`Review` tab, neither of which has existed since 4.4.0.
+
+| Measure | 4.4.1 | 4.4.2 | Difference |
+| --- | --- | --- | --- |
+| App ready, small fixture | 1,773 ms | 1,775 ms | +2 ms |
+| First paint, small fixture | 24 ms | 24 ms | 0 |
+| Route change to the review queue | 62 ms | 55 ms | −7 ms |
+| Session step (answer → next card) | 33 ms | 34 ms | +1 ms |
+| App ready, 1,000 words / 2,000 reviews | 1,888 ms | 1,889 ms | +1 ms |
+| First paint, large fixture | 24 ms | 24 ms | 0 |
+| Route change to Statistics | 34 ms | 34 ms | 0 |
+| Session step, large fixture | 73 ms | 73 ms | 0 |
+| Entry chunk | 2,005,520 B | 2,008,675 B | +3,155 B |
+| All JS | 3.51 MiB (4.4.1 release note) | 3,566,538 B (3.40 MiB) | see the report |
+
+Every difference is inside the run-to-run spread of this machine; nothing is
+worse for a reason, and nothing was tuned to look better. The one number that
+moved in a good direction (the route change, −7 ms) is a click-timing difference,
+not a change in the app's work.
+
+## 7. Desktop preservation
+
+The release promises the desktop look did not move. It was checked, not assumed:
+the same capture script ran at 1280×900 in Chromium and WebKit against the live
+4.4.1 deployment and against this branch's export, and the comparison script
+counted changed pixels per route.
+
+**Result: 0% changed on all thirty routes, both engines.** The routes are
+`today`, `today-fresh`, `learn`, `practice`, `you`, `review`, `dictionary`,
+`library`, `level`, `unit`, `lesson`, `word`, `saved`, `saved-empty`, `difficult`,
+`achievements`, `statistics`, `settings`, `settings-offline`, `settings-tts`,
+`session-choice`, `session-choice-answered`, `session-intro`, `session-reveal`,
+`session-cloze`, `session-spell`, `session-match`, `results`, `launch`,
+`not-found`.
+
+Five leaks were found and closed on the way, each by restoring the 4.4.1
+rendering above 768px: the Learn level-row height and its hero badge and meta
+line, the You section gap and its meta line, the Unit lesson cards, the Results
+corner chip, and the Word saved tag and action weight. The phone keeps the
+trimmed version in every case.
 
 ## 6. What is verified, and what is not
 

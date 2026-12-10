@@ -31,6 +31,28 @@ The interface is **Nocturne Focus**: an ink canvas, one blue accent, and surface
 separated by tone rather than borders. The type is English; the cards are Persian
 and read right to left.
 
+## 4.4.2 — Mobile Visual Harmony
+
+4.4.2 is a refinement release for the phone: a screenshot-driven audit of every
+mobile screen, and the sixteen defects it found. Nothing was redesigned. The
+logo, Nocturne Focus, the Phosphor Duotone pack, the four destinations, the
+floating dock and every desktop layout are exactly as 4.4.1 left them. No engine,
+scheduler, storage key, curriculum or session rule changed, and no dependency,
+colour, radius or type token was added.
+
+- Settings lost its last v3 geometry and its clipped ledger labels.
+- Three figures share one row on You, and the Statistics forecast reads 4 + 3.
+- The four answer tiles fill the column between the prompt and the dock.
+- One `h1` per screen, owned by the app bar.
+- The duplicate sentences on Learn, Practice, Lesson, Word and Results are gone.
+- One 28px rhythm between sections on the phone.
+
+The wide layout was compared against 4.4.1 on all thirty routes at 1280×900: 0%
+changed in Chromium and WebKit. The entry chunk is 2,008,675 bytes against
+2,005,520, and startup, first paint and the session step are unchanged within
+noise. The audit, the limits and the numbers are in
+`docs/audit/mobile-visual-harmony.md`.
+
 ## 4.4.1 — Clear Path polish
 
 4.4.1 is a small pass on top of 4.4.0, from the first hands-on use of it. Wording

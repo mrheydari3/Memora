@@ -78,6 +78,14 @@ sheets/menus and `card` for a focused learning card.
 - Icons are **Phosphor**, Duotone by default, drawn by `components/Icon.tsx` from
   one registry. See §5 for the weight and colour rules.
 
+**The wide layout did not move in 4.4.2.** Every geometry, gap, fill and copy
+change in this release is gated on `mobile` (<768px) or `phone` (≤430px). Where a
+phone rule had leaked past the breakpoint — the Learn level rows, the Unit lesson
+cards, the Results corner chip, the Word saved tag and action weight, the You
+section gap — the 4.4.1 rendering is restored above it. All thirty routes were
+compared at 1280×900 in Chromium and WebKit and are 0% changed against the 4.4.1
+build (`docs/audit/mobile-visual-harmony.md` §7).
+
 The surviving v3 values in `theme/v3.ts` are only the app-bar geometry, spacing,
 radii, two type steps, the hero/deck rail and the 760px/420px measures still used
 by the shell, Settings and launch skeleton. The v3 deck/folder/study tokens were
