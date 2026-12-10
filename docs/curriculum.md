@@ -8,15 +8,17 @@ data directly; there is no second copy that can drift.
 
 | Measure | Value |
 | --- | ---: |
-| Words | **6,080** |
+| Cards | **5,746** |
 | CEFR levels | **5** |
-| Units | **130** |
-| Lessons | **508** |
-| Words per lesson | 12 (final lesson may be shorter) |
+| Units | **122** |
+| Lessons | **481** |
+| Cards per lesson | 12 (final lesson may be shorter) |
 | Lessons per unit | 4 (final unit may be shorter) |
 
-These numbers are asserted in `services/engines/curriculum.test.ts` against the
-data, not maintained as independent constants in the UI.
+These numbers are asserted in `data/englishVocab/freeze.test.ts` (the frozen
+counts, 481 lessons and 122 units) and in
+`services/engines/curriculum.test.ts` against the data, not maintained as
+independent constants in the UI.
 
 ## Structure
 
@@ -29,14 +31,14 @@ The app does not invent a theme name or reorder words by a guessed topic. A
 level’s final lesson and final unit may hold fewer than the standard 12 words or
 four lessons.
 
-| Level | Name | Words | Lessons | Units | Word ids |
+| Level | Name | Cards | Lessons | Units | Word ids |
 | --- | --- | ---: | ---: | ---: | --- |
-| A1 | Beginner | 586 | 49 | 13 | `en-a1-0001` … `en-a1-0586` |
+| A1 | Beginner | 929 | 78 | 20 | `en-a1-0001` … `en-a1-0929` |
 | A2 | Elementary | 884 | 74 | 19 | `en-a2-0001` … `en-a2-0884` |
-| B1 | Intermediate | 1,452 | 121 | 31 | `en-b1-0001` … `en-b1-1452` |
-| B2 | Upper Intermediate | 1,903 | 159 | 40 | `en-b2-0001` … `en-b2-1903` |
-| C1 | Advanced | 1,255 | 105 | 27 | `en-c1-0001` … `en-c1-1255` |
-| **Total** |  | **6,080** | **508** | **130** |  |
+| B1 | Intermediate | 856 | 72 | 18 | `en-b1-0001` … `en-b1-0856` |
+| B2 | Upper Intermediate | 1,536 | 128 | 32 | `en-b2-0001` … `en-b2-1536` |
+| C1 | Advanced | 1,541 | 129 | 33 | `en-c1-0001` … `en-c1-1541` |
+| **Total** |  | **5,746** | **481** | **122** |  |
 
 ## Id scheme
 
@@ -96,7 +98,7 @@ Examples are not generated. If the source row has no example, the word has no
 - matches English exact, prefix and contains;
 - returns the display text untouched.
 
-Dictionary search runs over all 6,080 words locally. It never calls a service.
+Dictionary search runs over all 5,746 cards locally. It never calls a service.
 
 ## Level progression
 
@@ -109,8 +111,8 @@ a completed level offers a revisit.
 
 `services/engines/curriculum.test.ts` verifies:
 
-- five levels and 6,080 unique words;
-- 508 lessons and 130 units;
+- five levels and 5,746 unique cards;
+- 481 lessons and 122 units;
 - no duplicate ids;
 - every lesson references existing words and a valid unit;
 - every level’s totals equal the sum of its lessons;
@@ -125,7 +127,7 @@ node --import ./scripts/ts-resolve.mjs --test services/engines/curriculum.test.t
 ## Source and content status
 
 The data is generated from the b-amooz pack by
-`scripts/fetch-b-amooz-vocab.mjs` and committed under `data/englishVocab/`.
+`scripts/enrich-vocab.mjs` and committed under `data/englishVocab/`.
 Those current Persian glosses and examples are provisional: the curriculum
 content will be rewritten and edited. This is a provenance note about the
 present data, not a release condition.

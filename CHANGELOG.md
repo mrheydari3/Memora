@@ -6,9 +6,106 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
-## Unreleased
+## 4.2.0 — 10 December 2026
 
-### Changed
+Memora 4.2 is a **stabilisation release**. It has no new screen, no new mode and
+no design change. The app got smaller, the launch got cheaper to reach, and the
+numbers are written down instead of claimed. The version steps straight from
+4.0.0 to 4.2.0; no 4.1.0 was released.
+
+### What got lighter
+
+- **The vocabulary is no longer in the entry chunk.** Every launch used to parse
+  all 5,746 cards before it could paint anything. Each CEFR level is now its own
+  chunk, loaded by one boot step, and the entry chunk carries **0 cards**.
+
+  | Metric | 4.0.0 | 4.2.0 |
+  | --- | ---: | ---: |
+  | Entry chunk, gzip | 916,867 B | **543,671 B** |
+  | Entry chunk, raw | 3,412,545 B | **2,014,822 B** |
+  | Cards in the entry chunk | 5,746 | **0** |
+  | All JS, gzip | 961,782 B | **969,312 B** |
+
+  All JS together is **7.5 KB gzip heavier**, not lighter, because five level
+  files each name their own ids. That is the honest cost of the split; the entry
+  chunk is 373 KB gzip smaller, and it is the one every launch must parse first.
+- **The stored word spans are packed.** The grammar table stored one object per
+  card; it now stores one string per level, cards in curriculum order. The file
+  went from 783,189 B to 77,269 B raw (65,846 → 26,239 B gzip), and about 23 KB
+  of that reaches the bundle, because the minifier had already shortened the
+  object syntax.
+- **A stored row is only its spans.** The duplicate `pos`/`start`/`end` mirror
+  is gone, so a reader cannot disagree with a second copy. It is worth 23 B of
+  entry gzip and 17,238 fewer allocated properties: a correctness change, not a
+  size change.
+- **The offline content is warmed by the worker.** The five level chunks join
+  the shell precache (25 entries, 5,037,906 B), so a warm start reads them from
+  the worker and a cold offline start still teaches. A warm start makes **0
+  network requests**.
+
+### What did not change
+
+- **5,746 cards.** A1 929, A2 884, B1 856, B2 1,536, C1 1,541, in 481 lessons
+  and 122 units. The content pack hash is still `c46a69e2…`, so every delivered
+  card is byte-identical to 4.0.0.
+- **The ids never change.** The frozen id fingerprint `7b64c35e…` still passes,
+  and a saved card, its FSRS state, its review log and a bookmark still point at
+  the same word.
+- **The learning state.** After the seed it is **1,785,113 B**, byte-identical,
+  with **100 cards** in the device card store. No record is lost and no migration
+  is needed.
+- **The design, including the launch layer.** The paint grace and the dissolve
+  are untouched, and so is every screen.
+
+### The launch, split honestly
+
+Warm start, production export, Chromium, two runs:
+
+| Phase | Cost |
+| --- | ---: |
+| The whole content path: five cache reads, five chunk evaluations, the vocabulary, the curriculum, both stores, the route's first real text | **309 ms** |
+| `PAINT_GRACE_MS` hold after the text has settled | **416 ms** |
+| the `motion.slow` dissolve | **449 ms** |
+| splash gone (`memoraReady`) | **1,168–1,192 ms** |
+
+The work is **309 ms**. The other 865 ms is the launch design from 4.0, held on
+purpose so a late reflow cannot be exposed; 4.2.0 names it rather than retuning
+it. Warm start does not follow bundle size: 743 KB gzip measured 1.08 s and 940
+KB measured 1.09 s, so a smaller bundle was never going to move this number. The
+per-phase marks and the CPU profile are in `docs/ace/10b-trim.md`.
+
+One trim step was **not** taken: computing the word spans at load instead of
+shipping them. It would put the entry at about **517,000 B gzip**, under the
+540 KB floor the size band sets, and the spans already ship in the card JSON the
+pack hash covers. The reason and the measurement are recorded with the decision.
+
+### Known red, recorded
+
+The three items in [`docs/e2e-known-red.md`](docs/e2e-known-red.md) stay red or
+flaky, and none of them is hidden by a skip or a weaker assertion:
+
+- **The practice choice layout spec** (`practice.spec.ts:446`) can fail when a
+  long gloss is drawn into the four answer tiles: the tiles must be equal height
+  and a gloss that wraps while the others do not breaks that law by
+  construction. It passed 5/5 alone on this content and in three full export
+  runs, and it stays as it is because the cause is a draw, not a fixed case.
+- **The four scheduler-activation specs** (`phase9-activation.spec.ts`) were red
+  on `main` when they were recorded; the export suite now runs 256/0 with them in
+  it, and the entry is kept until that surface has its own coverage.
+- **The `/session` asset 404** shows as one console error per engine in the
+  cross-browser run. `pageErrors` and `failedRequests` are empty and axe passes,
+  so it is a missing asset reference, not a broken page.
+
+**Local dev-server only.** The practice/review/a11y family can time out in a full
+parallel run while the Expo dev server is still compiling; the same specs pass in
+isolation, and the production export is the gate that counts. Reproduce a
+suspected failure at `--workers=1` before reading it as a regression.
+
+### Landed after 4.0.0, and included in this release
+
+These changes are not 4.2.0's own work: they landed on `main` after 4.0.0 without
+a version bump, so they ship here. They are listed apart so the stabilisation
+record above stays true.
 
 - **The animated icon mode is gone.** Interaction Engine 1.0.0 gave the five
   destinations a one-shot transform on every navigation. On the owner's iPhone in

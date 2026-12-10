@@ -16,22 +16,29 @@ npm run build:web
 npm run check:design
 ```
 
-Measured on the 4.0 tree:
+Measured on the 4.2.0 tree:
 
 | Gate | Command | Result |
 | --- | --- | ---: |
 | Types | `npx tsc --noEmit` | 0 errors |
-| Unit/domain | `npm test` | 604 passing (+ 3 service-worker) |
-| Surfaces | `npm run test:surfaces` | 56 surfaces / 24 routes |
+| Unit/domain | `npm test` | **824 passing** (+ 5 service-worker) |
+| Surfaces | `npm run test:surfaces` | 56 surfaces / 24 routes, 11 assertions passing |
 | Fixtures | `npm run test:fixtures` | 13 passing |
 | Engine suite | `npm run test:engine` | 169 passing |
-| Browser | `npm run test:e2e` | 194 passing (dev server) |
-| Browser (export) | `npm run test:e2e` on `dist/` | 178 passed, 10 skipped |
-| Production boot + flow | `npm run test:boot` | 34 passing |
+| Browser | `npm run test:e2e` | **259 passed, 1 failed** (dev server: `phase7.spec.ts:11` under four workers, passes alone — see below) |
+| Browser (export) | `npm run test:e2e` on `dist/` | **256 passed, 0 failed, 10 skipped** |
+| Production boot + flow | `npm run test:boot` | **37 passing** |
 | Export | `npm run build:web` | exit 0 |
-| Design tokens | `npm run check:design` | clean (72 files) |
+| Design tokens | `npm run check:design` | clean (79 files) |
 | Chromium / WebKit smoke | cross-browser config | 26/26 (shell + statistics) |
 | Cross-browser audit | `node scripts/cross-browser.mjs` | Chromium + WebKit, 24 route-widths each: 0 axe, 0 tiny targets, 0 overflow, 0 focus misses, 0 console errors |
+
+**The one dev-server failure is contention, not a regression.**
+`phase7.spec.ts:11` waits for the preview to unregister a worker it was made to
+register; under four workers the cleanup arrived after its 45 s wait. Alone with
+`--workers=1` it passes in 3.9 s, and the same job is green in CI. The gate that
+counts is the production export, which is 256/0. The classes are recorded in
+[`docs/e2e-known-red.md`](e2e-known-red.md).
 
 `test:e2e` starts Expo on `http://localhost:8081` when `BASE_URL` is unset and
 reuses an already-running server. In CI, set `BASE_URL` to the reserved preview
@@ -61,7 +68,9 @@ The ones that protect this release:
 | `tests/memory-engin/*.test.ts` | the FSRS-7 scheduler: adapter, replay migration, ledger, mastery, partition, policy and projections |
 | `services/storage/defaultEngine.test.ts` | FSRS-7 is the default: a stored library moves at launch, a second launch is a no-op, a refusal writes nothing, a brand-new install schedules its first card on FSRS-7 and writes the marker with that answer, and an explicit return survives the next launch |
 | `services/engines/persian.test.ts` | Arabic/Persian letter, ZWNJ, tatweel, digit and diacritic pairs; genuinely different words stay different |
-| `services/engines/curriculum.test.ts` | 6,080 words, 508 lessons, 130 units, unique ids, valid lesson/unit links |
+| `services/engines/curriculum.test.ts` | 5,746 cards, 481 lessons, 122 units, unique ids, valid lesson/unit links |
+| `data/englishVocab/freeze.test.ts` | the frozen id fingerprint, the shipped pack hash, the per-level counts (929/884/856/1,536/1,541), 481 lessons and 122 units |
+| `data/englishVocab/grammarPack.test.ts` | the packed span format: one letter per role, a corrupt token throws, and all 5,746 shipped entries survive pack → unpack → pack |
 | `services/engines/insights.test.ts` | overview, level progress, forecast and derived values |
 | `services/engines/stats.test.ts` | local calendar-day streaks across DST and time zones, protected-day bridging, review-only totals/activity/achievements, overdue-inclusive forecast |
 | `services/tts-core.test.ts` | mute gating, installed-voice matching, missing Persian voice, cancellation, async/sync speech failure, whole-card order, synchronous start from a warmed catalogue |
