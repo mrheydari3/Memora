@@ -17,7 +17,7 @@
  * reserves, left-aligned. The copy under the meaning is gone, and because the
  * line was reserved before the answer there is still nothing to move.
  */
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { AppText } from '../AppText';
 import { Icon } from '../Icon';
 import { HapticPressable } from '../haptics/HapticPressable';
@@ -50,6 +50,10 @@ export function AnswerTile({
   testID?: string;
 }) {
   const outcome = OUTCOME[state];
+  // The filling behaviour is the phone layout. The tablet/desktop session keeps
+  // the geometry it shipped with until its own pass.
+  const { width } = useWindowDimensions();
+  const mobile = width < 768;
   const background =
     state === 'correct'
       ? colors.successSoft
@@ -69,6 +73,13 @@ export function AnswerTile({
       accessibilityLabel={`${index + 1}. ${text}${outcome ? ` — ${outcome}` : ''}`}
       style={({ pressed }) => ({
         width: '100%',
+        // The four answers share the column that is left between the prompt and
+        // the dock: each tile takes its share of the spare height instead of
+        // leaving a dead band under the last choice. Growth is extra space only
+        // — a tile never shrinks below its content, so a long Persian meaning
+        // still wraps and the grid still scrolls on a short screen.
+        flexGrow: mobile ? 1 : 0,
+        flexShrink: 0,
         minHeight: heights.quizAnswer,
         borderRadius: radii.control,
         backgroundColor: background,

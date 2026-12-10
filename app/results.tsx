@@ -21,12 +21,15 @@ import {
   Tag,
   V4Screen,
   useWide,
+  spacing,
+  useSectionGap,
 } from '../components/v4';
 import { typography } from '../theme/tokens';
 import { deliverInteraction } from '../services/interaction-runtime';
 
 export default function ResultsScreen() {
   const router = useRouter();
+  const sectionGap = useSectionGap(18);
   const state = useLearningStore((store) => store.state);
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
@@ -80,15 +83,12 @@ export default function ResultsScreen() {
 
   return (
     <V4Screen title="Results" back maxWidth={760}>
-      <View style={{ paddingTop: 8, gap: 18 }}>
+      <View style={{ paddingTop: 8, gap: sectionGap }}>
         <Pane tone="scene" style={{ gap: 14 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-            <Eyebrow>{kindLabel}</Eyebrow>
-            <Tag tone={percentCorrect >= 0.8 ? 'success' : percentCorrect >= 0.5 ? 'warning' : 'error'}>
-              {percent(percentCorrect)}
-            </Tag>
-          </View>
-          <AppText variant="headline" headingLevel={1}>
+          {/* The percentage is in the strip below; the chip that repeated it in
+              the corner was the same number in a second voice. */}
+          <Eyebrow>{kindLabel}</Eyebrow>
+          <AppText variant="headline" headingLevel={2}>
             {result.label}
           </AppText>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
@@ -182,9 +182,10 @@ export default function ResultsScreen() {
 
 function ResultsSkeleton() {
   const wide = useWide();
+  const sectionGap = useSectionGap(18);
   return (
-    <View style={{ paddingTop: 8, gap: 18 }}>
-      <SkeletonGroup label="Loading Results" gap={18}>
+    <View style={{ paddingTop: 8, gap: sectionGap }}>
+      <SkeletonGroup label="Loading Results" gap={sectionGap}>
         <Pane tone="scene" style={{ gap: 14 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <SkeletonBlock width={110} height={14} radius={5} />
@@ -195,7 +196,7 @@ function ResultsSkeleton() {
             <SkeletonBlock width={52} height={56} radius={12} />
             <SkeletonBlock width={58} height={14} radius={7} style={{ marginBottom: 7 }} />
           </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: sectionGap }}>
             {[0, 1, 2, 3].map((stat) => (
               <View
                 key={stat}

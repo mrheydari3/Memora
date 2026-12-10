@@ -23,12 +23,15 @@ import {
   colors,
   fills,
   radii,
+  spacing,
+  useSectionGap,
 } from '../../components/v4';
 
 export default function LevelScreen() {
   const { largeText } = useTextScale();
   const { code } = useLocalSearchParams<{ code: string }>();
   const router = useRouter();
+  const sectionGap = useSectionGap(20);
   const state = useLearningStore((store) => store.state);
   const level = getLevel(code ?? '');
   const loaded = useLearningStore((store) => store.loaded);
@@ -87,7 +90,7 @@ export default function LevelScreen() {
 
   return (
     <V4Screen title={`${level.code} · ${level.name}`} back>
-      <View style={{ paddingTop: 8, gap: 20 }}>
+      <View style={{ paddingTop: 8, gap: sectionGap }}>
         <Pane tone="scene" style={{ gap: 14 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <LevelBadge code={level.code} />

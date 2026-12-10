@@ -21,11 +21,14 @@ import {
   colors,
   fills,
   radii,
+  spacing,
+  useSectionGap,
 } from '../../components/v4';
 
 export default function UnitScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const sectionGap = useSectionGap(18);
   const state = useLearningStore((store) => store.state);
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
@@ -80,13 +83,13 @@ export default function UnitScreen() {
 
   return (
     <V4Screen title={`${level.code} · ${unit.name}`} back>
-      <View style={{ paddingTop: 8, gap: 18 }}>
+      <View style={{ paddingTop: 8, gap: sectionGap }}>
         <Pane tone="scene" style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <Eyebrow>{unit.range}</Eyebrow>
             <LevelBadge code={level.code} />
           </View>
-          <AppText variant="title" headingLevel={1}>
+          <AppText variant="title" headingLevel={2}>
             {unit.name}
           </AppText>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
@@ -102,15 +105,42 @@ export default function UnitScreen() {
           ) : null}
         </Pane>
 
+        {/*
+         * One pane of lesson rows, the same shape Learn and the level page draw:
+         * a number pill, the name and its count, and a small action. A lesson
+         * used to be its own card with a full-width button, so one unit looked
+         * like four pages stacked instead of one list.
+         */}
         <View style={{ gap: 6 }}>
           <SectionTitle meta={`${unit.lessons.length} lessons`}>Lessons</SectionTitle>
-          {unit.lessons.map((lesson) => {
-            const seen = lesson.wordIds.filter((wordId) => state.memory[wordId]?.introducedAt).length;
-            const done = Boolean(state.lessons[lesson.id]?.completedAt);
-            return (
-              <Pane key={lesson.id} style={{ gap: 8 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                  <View style={{ flex: 1, gap: 2 }}>
+          <Pane style={{ paddingVertical: 4 }}>
+            {unit.lessons.map((lesson) => {
+              const seen = lesson.wordIds.filter(
+                (wordId) => state.memory[wordId]?.introducedAt
+              ).length;
+              const done = Boolean(state.lessons[lesson.id]?.completedAt);
+              return (
+                <View
+                  key={lesson.id}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}
+                >
+                  <View
+                    aria-hidden
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: radii.pill,
+                      backgroundColor: done ? colors.successSoft : fills.tile,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <AppText variant="caption" weight="semibold" tone={done ? 'success' : 'muted'}>
+                      {done ? '✓' : lesson.index}
+                    </AppText>
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
                     <AppText variant="body" weight="semibold">
                       {lesson.name}
                     </AppText>
@@ -118,30 +148,16 @@ export default function UnitScreen() {
                       Words {lesson.range} · {seen}/{lesson.wordIds.length} started
                     </AppText>
                   </View>
-                  <View
-                    style={{
-                      width: 30,
-                      height: 30,
-                      borderRadius: radii.pill,
-                      backgroundColor: done ? colors.successSoft : fills.tile,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <AppText variant="caption" tone={done ? 'success' : 'muted'}>
-                      {done ? '✓' : lesson.index}
-                    </AppText>
-                  </View>
+                  <Button
+                    label={done ? 'Practise' : seen > 0 ? 'Resume' : 'Start'}
+                    variant={done ? 'outline' : 'secondary'}
+                    size="md"
+                    onPress={() => beginLesson(lesson.id)}
+                  />
                 </View>
-                <Button
-                  label={done ? 'Practise this lesson' : seen > 0 ? 'Resume lesson' : 'Start lesson'}
-                  variant={done ? 'outline' : 'primary'}
-                  size="md"
-                  onPress={() => beginLesson(lesson.id)}
-                />
-              </Pane>
-            );
-          })}
+              );
+            })}
+          </Pane>
         </View>
       </View>
     </V4Screen>

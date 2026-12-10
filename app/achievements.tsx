@@ -19,6 +19,8 @@ import {
   fills,
   iconSize,
   radii,
+  spacing,
+  useSectionGap,
 } from '../components/v4';
 
 const ICONS: Record<string, React.ComponentProps<typeof Icon>['name']> = {
@@ -36,6 +38,7 @@ const ICONS: Record<string, React.ComponentProps<typeof Icon>['name']> = {
 export default function AchievementsScreen() {
   const nowValue = useToday();
   const now = useMemo(() => new Date(nowValue), [nowValue]);
+  const sectionGap = useSectionGap(18);
   const state = useLearningStore((store) => store.state);
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
@@ -60,7 +63,7 @@ export default function AchievementsScreen() {
 
   return (
     <V4Screen title="Achievements" back maxWidth={760}>
-      <View style={{ paddingTop: 8, gap: 18 }}>
+      <View style={{ paddingTop: 8, gap: sectionGap }}>
         <Pane tone="scene" style={{ gap: 12 }}>
           <Eyebrow>Measured milestones</Eyebrow>
           <SectionTitle level={2}>Your milestones</SectionTitle>

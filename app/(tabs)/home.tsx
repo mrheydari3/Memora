@@ -16,6 +16,7 @@ import {
   Button,
   Eyebrow,
   HeaderIcon,
+  Icon,
   Meter,
   Pane,
   ProgressRail,
@@ -30,6 +31,7 @@ import {
   V4Screen,
   colors,
   fills,
+  iconSize,
   radii,
   spacing,
   useWide,
@@ -221,7 +223,11 @@ export default function HomeScreen() {
               backgroundColor: colors.warningSoft,
             }}
           >
-            <HeaderIcon icon="wifi-slash" label="Offline" onPress={() => {}} />
+            {/* Decoration, not a control: the notice is already the alert and
+                an inert 44px button beside it was a stop with nothing to do. */}
+            <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Icon name="wifi-slash" size={iconSize.lg} color={colors.warning} />
+            </View>
             <AppText variant="bodySm" tone="warning" style={{ flex: 1 }}>
               Offline. Your curriculum, queue and progress are stored on this device.
             </AppText>

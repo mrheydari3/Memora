@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Animated, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { useToday } from '../../hooks/useToday';
@@ -28,6 +28,8 @@ import {
   useWide,
 } from '../../components/v4';
 import { Chip } from '../../components/Chip';
+import { HapticPressable } from '../../components/haptics/HapticPressable';
+import { usePressFeedback } from '../../motion';
 
 const MODE_ICONS: Record<PracticeMode, React.ComponentProps<typeof Icon>['name']> = {
   quick: 'play',
@@ -212,48 +214,15 @@ export default function PracticeScreen() {
         <View style={{ gap: 10 }}>
           <SectionTitle meta={`${MODES.length} modes`}>Modes</SectionTitle>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {MODES.map((mode) => {
-              const meta = PRACTICE_LABELS[mode];
-              const isWeak = mode === 'difficult';
-              const needsSpeech = mode === 'listening' && !ttsEnabled;
-              return (
-                <Pressable
-                  key={mode}
-                  accessibilityRole="button"
-                  aria-disabled={needsSpeech || undefined}
-                  onPress={() => begin(mode)}
-                  /* The title, blurb, instruction and warning are its name. */
-                  style={({ pressed }) => ({
-                    flexGrow: 1,
-                    flexBasis: 250,
-                    flexShrink: 0,
-                    maxWidth: wide ? '48%' : '100%',
-                    minWidth: 0,
-                    minHeight: 44,
-                    opacity: pressed ? 0.8 : 1,
-                  })}
-                >
-                  <Pane style={{ gap: 6, minHeight: 116 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                      <Icon
-                        name={MODE_ICONS[mode]}
-                        size={iconSize.lg}
-                        color={isWeak ? colors.warning : colors.primary}
-                      />
-                      <AppText variant="bodyLg" weight="semibold" style={{ flex: 1, minWidth: 0 }}>
-                        {meta.title}
-                      </AppText>
-                      {needsSpeech ? <Tag tone="warning">Needs Speech</Tag> : null}
-                    </View>
-                    {/* The blurb is the description; the old caption under it
-                        opened the instruction list with the same sentence. */}
-                    <AppText variant="bodySm" tone="muted">
-                      {meta.blurb}
-                    </AppText>
-                  </Pane>
-                </Pressable>
-              );
-            })}
+            {MODES.map((mode) => (
+              <ModeCard
+                key={mode}
+                mode={mode}
+                wide={wide}
+                needsSpeech={mode === 'listening' && !ttsEnabled}
+                onPress={() => begin(mode)}
+              />
+            ))}
           </View>
         </View>
 
@@ -272,11 +241,74 @@ export default function PracticeScreen() {
           </View>
         ) : null}
 
-        <AppText variant="caption" tone="tertiary">
-          Practice answers never change when a word comes back. Only lessons and scheduled
-          reviews do, and every exercise comes from the words already on this device.
-        </AppText>
       </View>
     </V4Screen>
+  );
+}
+
+/**
+ * One practice mode: a glyph, a title and one line of instruction.
+ *
+ * The card answers a tap through the shared press layer, so it settles like
+ * every other control; it used to drop straight to 80% opacity. Its box is the
+ * same at every label length — the blurb wraps inside a fixed minimum height
+ * instead of making one card taller than its neighbour.
+ */
+function ModeCard({
+  mode,
+  wide,
+  needsSpeech,
+  onPress,
+}: {
+  mode: PracticeMode;
+  wide: boolean;
+  needsSpeech: boolean;
+  onPress: () => void;
+}) {
+  const meta = PRACTICE_LABELS[mode];
+  const press = usePressFeedback({ scale: 0.99 });
+  return (
+    <Animated.View
+      style={[
+        press.style,
+        {
+          flexGrow: 1,
+          flexBasis: 250,
+          flexShrink: 0,
+          maxWidth: wide ? '48%' : '100%',
+          minWidth: 0,
+        },
+      ]}
+    >
+      <HapticPressable
+        intent="none"
+        onPress={onPress}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        accessibilityRole="button"
+        aria-disabled={needsSpeech || undefined}
+        /* The title, the blurb and the warning are its name. */
+        style={({ pressed }) => ({ minHeight: 44, opacity: pressed ? 0.9 : 1 })}
+      >
+        <Pane style={{ gap: 6, minHeight: 116 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Icon
+              name={MODE_ICONS[mode]}
+              size={iconSize.lg}
+              color={mode === 'difficult' ? colors.warning : colors.primary}
+            />
+            <AppText variant="bodyLg" weight="semibold" style={{ flex: 1, minWidth: 0 }}>
+              {meta.title}
+            </AppText>
+            {needsSpeech ? <Tag tone="warning">Needs Speech</Tag> : null}
+          </View>
+          {/* The blurb is the description; the old caption under it opened the
+              instruction list with the same sentence. */}
+          <AppText variant="bodySm" tone="muted">
+            {meta.blurb}
+          </AppText>
+        </Pane>
+      </HapticPressable>
+    </Animated.View>
   );
 }

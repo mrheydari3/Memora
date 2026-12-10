@@ -22,6 +22,7 @@ import { colors, fills, iconSize, radii, spacing } from '../../theme/tokens';
 import { usePressFeedback, useReducedMotion, useSharedShimmer } from '../../motion';
 import { v3 } from '../../theme/v3';
 import { useTextScale } from '../../hooks/useTextScale';
+import { useResponsive } from '../../hooks/useResponsive';
 import { primeSpeech, speak, speakCard, stopSpeaking } from '../../services/tts';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import type { LevelCode, Memory, VocabWord } from '../../services/engines/types';
@@ -374,18 +375,31 @@ export function StatStrip({ items }: { items: { value: string | number; label: s
   const { width } = useWindowDimensions();
   const { largeText } = useTextScale();
   const fourAcross = items.length >= 4 && width >= 700 && !largeText;
+  // Three figures are one row, not two and an orphan. At 320 the old auto
+  // basis wrapped the third figure onto a line of its own and left it stranded
+  // under two neighbours; an equal third keeps the strip reading as a row. The
+  // phone-only rule leaves tablet and desktop exactly as they were.
+  const threeAcross = items.length === 3 && !largeText && width < 768;
   return (
     <View style={{ flexDirection: 'row', gap: 20, flexWrap: 'wrap' }}>
       {items.map((item) => (
         <View
           key={item.label}
           style={{
-            minWidth: 72,
+            minWidth: threeAcross ? 56 : 72,
             gap: 1,
-            flexGrow: items.length >= 4 ? 1 : 0,
+            flexGrow: items.length >= 4 || threeAcross ? 1 : 0,
             // A two-across label has no room for words like “Scheduled” at
             // 200%; one full-width row per statistic keeps every word whole.
-            flexBasis: largeText ? '100%' : fourAcross ? '20%' : items.length >= 4 ? '40%' : 'auto',
+            flexBasis: largeText
+              ? '100%'
+              : fourAcross
+                ? '20%'
+                : items.length >= 4
+                  ? '40%'
+                  : threeAcross
+                    ? 0
+                    : 'auto',
           }}
         >
           <AppText variant="title" weight="bold" style={{ ...v3.type.stat }}>
@@ -856,6 +870,18 @@ export function TwoColumn({ children }: { children: [React.ReactNode, React.Reac
       <View style={styles.twoColumnSide}>{children[1]}</View>
     </View>
   );
+}
+
+/**
+ * The section gap a stack page uses.
+ *
+ * Mobile settled on one 28px rhythm in 4.4.2. Tablet and desktop keep the gap
+ * they shipped with, because this release does not redesign the wide layout:
+ * the value is read here, once, instead of being copied into seven screens.
+ */
+export function useSectionGap(wideGap = 18): number {
+  const { mobile } = useResponsive();
+  return mobile ? spacing.section : wideGap;
 }
 
 export function useWide() {

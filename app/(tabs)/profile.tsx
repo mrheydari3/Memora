@@ -29,6 +29,7 @@ import {
   fills,
   iconSize,
   radii,
+  spacing,
 } from '../../components/v4';
 import type { LevelCode } from '../../services/engines/types';
 
@@ -89,7 +90,7 @@ export default function ProfileScreen() {
         />
       }
     >
-      <View style={{ paddingTop: 8, gap: 18 }}>
+      <View style={{ paddingTop: 8, gap: spacing.section }}>
         <Pane tone="scene" style={{ gap: 14 }}>
           <View
             style={{
@@ -162,7 +163,7 @@ export default function ProfileScreen() {
         </Pane>
 
         <Pane style={{ gap: 10 }}>
-          <SectionTitle meta="Open any level">Your level</SectionTitle>
+          <SectionTitle>Your level</SectionTitle>
           <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
             {LEVELS.map((entry) => (
               <Chip
