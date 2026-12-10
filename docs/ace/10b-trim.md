@@ -1,8 +1,9 @@
 # Phase 10b — the trim, step by step
 
-**Status:** in progress. Steps (c) and (b) are done and measured. The hard gate
-is **not met yet** and will not be until (a) lands: the entry chunk still
-carries all 5,746 cards, and a warm start is still about 1.1 s.
+**Status:** (c) and (b) are merged. (a) is implemented, measured and **not
+merged**: it meets the size and state parts of the gate and **fails the warm
+start**. §Step (a) gives the evidence. (d) was not started, and §Step (d)
+explains why it would make the failing part worse rather than better.
 
 The gate, unchanged: **0 cards in the JS bundle, warm start under 1 s, learning
 state byte-identical, 0 lost learning records, every spec green, `tsc` clean,
@@ -137,7 +138,172 @@ skipped** · generator audit 0 rows.
 
 ---
 
-## Next steps
+## Step (a) — one chunk per level
 
-- (a) the lazy chunk per level, the only step that moves the warm start.
-- (d) compute the spans at load, only if the build-time span check keeps running.
+**What changed.** The entry chunk carries no card text at all. Each CEFR level
+is its own chunk, fetched by one async boot step.
+
+- `data/englishVocab/levels/{a1,a2,b1,b2,c1}.ts` (new): one module per level,
+  assembling that level from its own base, its own example slices and its own
+  gloss slices. A chunk that imported the aggregates would carry the whole pack,
+  which is why they exist.
+- `data/englishVocab/glosses/apply.ts`, `spelling/apply.ts` (new): the pure
+  appliers, so a level module can apply its slice without importing a file that
+  holds every slice. `glosses/index.ts` and `spelling/index.ts` keep their
+  signatures and re-export them.
+- `data/englishVocab/examples/index.ts`: the whole pack now comes from the five
+  level modules, so Node, the tests, the scripts and the resource build see one
+  assembly and not two. Nothing on the web boot path imports it.
+- `data/englishVocab/levelData.ts` / `levelData.web.ts` (new): the platform
+  split. Node and native get the pack synchronously, exactly as before; web gets
+  `import()` per level, started when the entry evaluates so the requests overlap
+  its parse.
+- `services/content/vocabulary.ts`: `LEVEL_ENTRIES` and `ALL_ENTRIES` are filled
+  by `buildVocabulary()` and never replaced, so an importer keeps the same array;
+  `initVocabulary()` is the one await.
+- `services/engines/curriculum.ts`: `LEVELS`, `ALL_WORDS`, `ALL_LESSONS` and the
+  totals are built by `buildCurriculum()`, idempotent and a no-op until the pack
+  is in memory.
+- `services/content/initContent.ts` (new): the single `initContent()` — vocabulary,
+  then curriculum, with a loud error if the second does not happen.
+- `app/_layout.tsx`: settings load alongside the content, **the learning store
+  loads after it**. That order is the point: a resumed session names word ids,
+  and hydrating it first read every step as a missing card and dropped the
+  session (11 export specs failed until the order was fixed).
+- `scripts/service-worker-build.mjs`: the five level chunks join the shell
+  precache. They are boot scripts, not route decoration: a warm start must read
+  them from the worker, and a cold offline start needs them before a card can
+  show. The critical set is unchanged.
+
+**The numbers** (same tool, same protocol, `465c8c3` content):
+
+| Metric | After (b) | After (a) |
+|---|---:|---:|
+| Entry chunk, gzip | 916,867 B | **543,671 B** |
+| Entry chunk, raw | 3,412,545 B | 2,014,822 B |
+| **Cards in the entry chunk** | 5,746 | **0** |
+| Level chunks, gzip | — | a1 48,733 · a2 52,433 · b1 53,255 · b2 104,163 · c1 115,083 |
+| All JS, gzip | 961,782 B | 969,312 B |
+| Cold requests, local | 19 / 20 | 24 / 25 |
+| Cold bytes, local | ~5,149,000 B | 5,151,345 / 5,152,214 B |
+| Cold app ready | 1,144 / 1,218 ms | 1,228 / 1,223 ms |
+| Warm requests (network) | 13 / 12 (0) | 17 / 18 (**0**) |
+| **Warm app ready** | 1,089 / 1,097 ms | **1,192 / 1,109 ms** |
+| `localStorage` after the seed | 1,785,113 B | **1,785,113 B** |
+| Shell cache | 20 / 5,035,128 B | 25 / 5,037,906 B |
+| Content pack hash | c46a69e2… | **c46a69e2…** |
+
+All 5,746 cards still ship — in five chunks instead of the entry. The id count
+over the whole build is 12,736 literals, because a level's base, example and
+gloss files each name their own ids; `ALL_WORDS` is still 5,746 and the resource
+pack hash is unchanged, so every delivered card is byte-identical.
+
+**Gates for this step.**
+
+| Gate | Result |
+|---|---|
+| `npm test` | **824 + 5 pass, 0 fail** (freeze test unchanged) |
+| `tsc --noEmit` | clean |
+| `check:design` | clean (79 files) |
+| `test:boot` (export) | **37 pass** |
+| export suite, 266 tests | **256 pass / 0 fail / 10 skipped** |
+| entry chunk in the 540–570 KB gzip band | **yes: 543,671 B** |
+| 0 cards in the entry chunk | **yes** |
+| learning state byte-identical, 0 records lost | **yes: 1,785,113 B, 100 cards in the store** |
+| warm start under 1 s | **NO: 1,109–1,192 ms** |
+
+**Why the gate still fails, and where the 1.1 s actually goes.** Warm start does
+not follow bundle size. Three measurements of the same protocol:
+
+| Build | Entry gzip | Warm app ready |
+|---|---:|---:|
+| P0 (`998b615`) | 743,282 B | 1,082 / 1,136 ms |
+| 10a (`fa53ab9`) | 940,190 B | 1,080 / 1,115 ms |
+| after (a) | **543,671 B** | 1,192 / 1,109 ms |
+
+A CPU profile of the warm load says why: **70 % of it is the main thread idle**
+(834 ms of 1,196 ms sampled). The work is not the cost. Temporary
+`performance.mark` calls in `_layout.tsx`, `AppSplash.tsx` and
+`levelData.web.ts` on the same build, warm, `/review`, two runs, give the
+breakdown to the millisecond:
+
+| Phase | t (run 2 / run 3) | Cost |
+|---|---:|---:|
+| navigation → boot effect | 68 / 67 ms | 68 ms |
+| boot effect → five chunks fetched **and evaluated**, pack built | 174 / 173 ms | **107 ms** |
+| pack built → `shellReady` (settings + learning store) | 209 / 209 ms | 35 ms |
+| `shellReady` → learning store hydrated | 259 / 259 ms | 50 ms |
+| learning store → route body has real text | 309 / 311 ms | 50 ms |
+| body has text → **paint grace ends** | 725 / 722 ms | **416 ms** |
+| paint grace → **splash is gone (`memoraReady`)** | 1,174 / 1,168 ms | **449 ms** |
+
+The whole content path — five cache reads, five chunk evaluations, the
+vocabulary, the curriculum, both stores, the route's first text — is **309 ms**.
+The other **865 ms is the launch layer's own choreography**: `PAINT_GRACE_MS`
+(400, held after the body text has settled so a late reflow cannot be exposed)
+and the `motion.slow` dissolve that follows it. That is the blocker. It is a
+deliberate design law from 10a, and no amount of trimming moves it.
+
+**What (a) added, and what could still be recovered.** Against (b) the same
+protocol reads +30 to +70 ms, and the table localises it: the five chunk
+requests plus their evaluation are the 107 ms between the boot effect and a
+built pack (each chunk is 3–5 ms in the worker, so the rest is script compile).
+That cost is intrinsic to shipping the cards as files. It cannot be removed by
+reordering: the learning store needs the pack (that is why it loads second, and
+why parallelising it dropped resumed sessions), the route needs the store, and
+the splash needs the route's text.
+
+**So the gate is reachable only by changing the launch layer**, e.g. a 250 ms
+paint grace and a 220 ms dissolve, which the same marks would put at about
+900 ms. That is a UX decision (the grace exists to stop a blink), not a trim, so
+it is not made here.
+
+**Two false alarms to remember.** `offline-cards.spec.ts:126` and
+`practice.spec.ts:446` failed on a build that was not mine: the export server sat
+on port 3107, which an old session still owned, so every request went to a stale
+`dist` (pack `c3f70df8…`). Later, my export server sat on 3113, which is the port
+`phase11-offline.spec.ts` starts its own server on, so that spec could never see
+its rewritten worker. A red result is only a result when the port is free and the
+server answers with the pack hash you built.
+
+---
+
+## Step (d) — not done: it would break the band
+
+(d) is "compute the spans at load". Measured on this build, it has two
+properties that make it the wrong step here.
+
+1. **Its saving is the thing the band requires.** `data/englishVocab/grammar.ts`
+is 77,331 B raw / **26,203 B gzip**, and it sits **in the entry chunk** (the
+`n46,49` marker appears once, in `entry`). Drop the stored spans and the entry
+goes from 543,671 to about **517,000 B gzip — under the 540 KB floor** the audit
+set. The band and (d) cannot both hold.
+2. **The spans are already shipped twice.** The delivered card JSON carries
+`spans` (`/content/v2/a1/0001-0024-….json`), and the pack hash the freeze test
+pins is computed over exactly those cards. Computing them at load removes only
+the JS copy, not the one on the wire, so the content hash would have to stay
+identical and `deliveredCard` would still need the analyser at build time. The
+win is 26 KB of bundle, in exchange for per-card analysis at runtime and a
+second, computed source for a value the device already holds.
+
+So (d) stays undone. The build-time span check does still run every build
+(`scripts/enrich-vocab.mjs` refuses a bad span, the freeze test recomputes the
+whole pack), which was (d)'s stated precondition; the band is what rules it out.
+
+---
+
+## The open decision
+
+The hard gate splits cleanly on this build, and the split is the decision:
+
+| Reading of "warm start under 1 s" | Number | Verdict |
+|---|---:|---|
+| the app is usable — pack, curriculum, both stores, route's first text | **309 ms** | passes |
+| what the learner sees — `memoraReady`, i.e. the splash has left | **1,168–1,192 ms** | fails by 170–190 ms |
+
+The 865 ms gap is `PAINT_GRACE_MS` (400) plus the `motion.slow` dissolve: a
+deliberate launch-layer design, not work. Everything the trim can touch is
+inside the 309 ms, and it is already 107 ms of it. To reach 1 s the launch layer
+has to change; to keep the launch layer, the gate has to be read the first way.
+That is a design decision for 4.x, so nothing here is retuned to make the number
+look right.

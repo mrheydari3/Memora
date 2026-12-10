@@ -10,6 +10,7 @@ import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_7
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useLearningStore } from '../store/useLearningStore';
 import { flushLearningWrites } from '../services/storage/learning';
+import { initContent } from '../services/content/initContent';
 import { initInstallPromptListener } from '../services/install';
 import { initOfflineLifecycle } from '../services/offline';
 import { useContentBudget } from '../services/content/useContentBudget';
@@ -119,6 +120,10 @@ export default function RootLayout() {
 
   const [startupAttempt, setStartupAttempt] = useState(0);
   const [startupTimedOut, setStartupTimedOut] = useState(false);
+  // The web build ships no card text in the entry chunk: the level chunks and
+  // the course over them are part of opening the app, not of a screen.
+  const [contentLoaded, setContentLoaded] = useState(false);
+  const [contentError, setContentError] = useState<string | null>(null);
 
   // Best-effort durability for the chunked path when the page is hidden or
   // unloaded. The common monolith answer save is already synchronous.
@@ -158,13 +163,27 @@ export default function RootLayout() {
     }
 
     let active = true;
+    setContentLoaded(false);
+    setContentError(null);
     const timeout = setTimeout(() => {
       if (active) setStartupTimedOut(true);
     }, STARTUP_TIMEOUT_MS);
-    void Promise.all([
-      useSettingsStore.getState().load(),
-      useLearningStore.getState().load(),
-    ])
+    // The vocabulary and the course first, then the learning store: a resumed
+    // session names word ids, and hydrating it before the pack is in memory
+    // would read every step as a missing card and drop the session. Settings do
+    // not need the pack, so they load alongside it. Both steps are no-ops on
+    // Node and native, where the pack was built at import time.
+    const settings = useSettingsStore.getState().load();
+    const learning = initContent().then(
+      () => {
+        if (active) setContentLoaded(true);
+        return useLearningStore.getState().load();
+      },
+      () => {
+        if (active) setContentError('Memora could not open its word list.');
+      }
+    );
+    void Promise.all([settings, learning])
       .catch(() => {
         // Both loaders surface their own error state; this only prevents an
         // unhandled rejection if a store implementation throws unexpectedly.
@@ -181,17 +200,19 @@ export default function RootLayout() {
   const startupError =
     settingsError ??
     learningError ??
+    contentError ??
     (startupTimedOut ? 'Memora took too long to open its local library.' : null);
   const storesReady = settingsLoaded && learningLoaded;
-  // The app may only mount once every store has hydrated. A timeout must never
-  // hand over an empty store: the first write would replace real data.
-  const shellReady = storesReady && !startupError;
+  // The app may only mount once every store has hydrated and the word list is in
+  // memory. A timeout must never hand over an empty store: the first write would
+  // replace real data, and a screen must never render a card id it cannot read.
+  const shellReady = storesReady && contentLoaded && !startupError;
   // On web the splash hands off to real body text, not to the shell: the route
   // chunk starts loading as soon as the stores are ready and is laid out behind
   // the splash (see the opacity wrapper below). The splash stays until that body
   // has painted text, so no blank frame opens between its exit and the route.
   // Native keeps waiting for its bundled fonts.
-  const splashReady = storesReady && (Platform.OS === 'web' || fontsReady);
+  const splashReady = storesReady && contentLoaded && (Platform.OS === 'web' || fontsReady);
 
   const [splashDone, setSplashDone] = useState(false);
   // The route body is laid out, but hidden until this flips. Revealing it under

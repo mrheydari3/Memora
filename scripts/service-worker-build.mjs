@@ -72,6 +72,24 @@ function localAssetUrls(indexHtml, dist) {
   return Array.from(urls).sort();
 }
 
+/**
+ * The per-level vocabulary chunks the app loads through `import()`.
+ *
+ * They are scripts the app needs at boot, not route decoration, so the shell
+ * cache must hold them: a warm start reads them from the worker, and a cold
+ * offline start needs them before it can show a card. They are not in the
+ * critical set — registration does not fail without them — but they are shell.
+ */
+function levelChunkUrls(dist) {
+  const directory = join(dist, '_expo/static/js/web');
+  if (!existsSync(directory)) return [];
+  const pattern = /^(a1|a2|b1|b2|c1)-[0-9a-f]+\.js$/;
+  return readdirSync(directory)
+    .filter((name) => pattern.test(name))
+    .map((name) => `/_expo/static/js/web/${name}`)
+    .sort();
+}
+
 function manifestIconUrls(dist) {
   const file = join(dist, 'manifest.json');
   if (!existsSync(file)) return [];
@@ -179,7 +197,9 @@ export function stampServiceWorker({
   const critical = criticalAssetUrls(indexHtml, dist);
   // The shell list is the app itself. Content is warmed from the manifest into
   // its own generation cache, so it is never listed as a shell asset.
-  const precache = Array.from(new Set([...localAssetUrls(indexHtml, dist), ...critical])).sort();
+  const precache = Array.from(
+    new Set([...localAssetUrls(indexHtml, dist), ...critical, ...levelChunkUrls(dist)])
+  ).sort();
   const content = contentPrecacheUrls(dist);
   const worker = template
     .replace("'__MEMORA_BUILD__'", JSON.stringify(version))

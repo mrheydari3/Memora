@@ -11,22 +11,12 @@
  * build. Nothing here renumbers a card, so a saved word keeps its record.
  */
 import type { EnglishLevelCode } from '../index';
+import { applySpelling as applyWith } from './apply';
+import type { AssembledEntry, SpellingEntry } from './apply';
 import { SPELLING_PATCHES } from './patch';
 import type { SpellingPatch } from './rules';
 
-export type SpellingEntry = {
-  id: string;
-  front: string;
-  back: string;
-  example?: string;
-  examples?: string[];
-};
-
-export type AssembledEntry<T extends SpellingEntry> = T & {
-  level: EnglishLevelCode;
-  /** The American form this card used, kept as a record and never shown. */
-  variants?: string[];
-};
+export type { AssembledEntry, SpellingEntry } from './apply';
 
 /**
  * One entry, in European spelling and with its level.
@@ -40,19 +30,5 @@ export function applySpelling<T extends SpellingEntry>(
   level: EnglishLevelCode,
   patches: Record<string, SpellingPatch> = SPELLING_PATCHES
 ): AssembledEntry<T> {
-  const patch = patches[entry.id];
-  if (!patch) return { ...entry, level };
-  const sentences = patch.examples ?? [
-    ...(entry.example ? [entry.example] : []),
-    ...(entry.examples ?? []),
-  ];
-  const [primary, ...rest] = sentences;
-  return {
-    ...entry,
-    front: patch.headword ?? entry.front,
-    level,
-    ...(patch.variants && patch.variants.length > 0 ? { variants: [...patch.variants] } : {}),
-    ...(primary ? { example: primary } : {}),
-    ...(rest.length > 0 ? { examples: rest } : {}),
-  };
+  return applyWith(entry, level, patches);
 }
