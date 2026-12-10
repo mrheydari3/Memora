@@ -144,3 +144,38 @@ test('every mobile route carries one h1', async ({ page }) => {
     expect(levels, `${path} has one h1`).toHaveLength(1);
   }
 });
+
+test('a unit lesson row keeps its count on one line at 320', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedV4(page);
+  await openV4(page, '/unit/u-a1-1');
+  await settle(page);
+
+  // The row used to put a wide labelled button beside the name, so the count
+  // wrapped and four rows read as one block. Each row is now its own control:
+  // 56px tall, its meta in one run, and a name that says what the press does.
+  const rows = await page.evaluate(() => {
+    // The rows name themselves from their text, like Learn's rows.
+    const buttons = [...document.querySelectorAll<HTMLElement>('[role="button"]')].filter((node) =>
+      /^✓?\s*Lesson \d/.test((node.textContent ?? '').trim())
+    );
+    return buttons.map((row) => {
+      const meta = [...row.querySelectorAll('*')].find((node) =>
+        /^Words \d+–\d+ · \d+\/\d+ started$/.test((node.textContent ?? '').trim())
+      ) as HTMLElement | undefined;
+      return {
+        label: (row.textContent ?? '').trim(),
+        height: Math.round(row.getBoundingClientRect().height),
+        metaLines: meta ? Math.round(meta.getBoundingClientRect().height / 17) : 0,
+        metaClipped: meta ? meta.scrollWidth > meta.clientWidth + 1 : true,
+      };
+    });
+  });
+
+  expect(rows.length).toBeGreaterThanOrEqual(4);
+  for (const row of rows) {
+    expect(row.height, row.label).toBeGreaterThanOrEqual(56);
+    expect(row.metaLines, row.label).toBe(1);
+    expect(row.metaClipped, row.label).toBe(false);
+  }
+});

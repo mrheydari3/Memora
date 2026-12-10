@@ -41,7 +41,7 @@ are in `docs/audit/mobile-visual-harmony.md`.
 | Lesson | The internal note about the dataset is replaced by the lesson’s own word count. |
 | Word | On a phone the saved state is stated once (the filled bookmark), and “Practise difficult words” is a secondary action. |
 | Results | On a phone the score is stated once; the corner chip that repeated the accuracy is gone. |
-| Unit | On a phone, one pane of lesson rows, the same row as Learn and the level page, instead of one card per lesson. |
+| Unit | On a phone, one pane of lesson rows, the same row as Learn and the level page, instead of one card per lesson. The row is the control: pill, name, one-line count, chevron, 56px minimum, and the press still starts the lesson. |
 | Today | The offline notice no longer carries an inert 44px button. |
 | Learn, Practice, Review | Level rows, lesson rows, unit headers, mode cards and the Statistics link settle on the shared press spring instead of a hand-written opacity. |
 | All stack pages | One 28px section gap, matching the four destinations, skeletons included. |
@@ -62,10 +62,11 @@ are in `docs/audit/mobile-visual-harmony.md`.
 
 ### Resolved
 
-All sixteen entries in the table above are fixed and guarded. The five new guards
+All eighteen entries in the table above are fixed and guarded. The six new guards
 live in `tests/e2e/mobile-visual-harmony.spec.ts`: the settings ledger at 320, the
 settings chapter heading, three figures on one row, the answer tiles filling their
-column, and one `h1` per route.
+column, one `h1` per route, and a unit lesson row that keeps its count on one line
+at 320.
 
 ### Unresolved, and why
 
@@ -79,6 +80,12 @@ column, and one `h1` per route.
   emulated faithfully in Chromium or WebKit, so no viewport metadata and no
   safe-area handling was changed, on purpose.
 - **Landscape.** The manifest is portrait-locked; landscape was not audited.
+- **The storage notice at 320.** A long “cannot be rebuilt” message is a floating
+  row above the dock in the shell, and at 320 it covers the Results hero. It takes
+  no pointer events, so the action behind it still works, and 4.4.1 behaves the
+  same way. Moving it into the page flow is a shell change, not a phone-only one.
+- **The dictionary filter chips at 320.** They wrap to four rows. Compact, but a
+  horizontal chip rail is a design decision for the owner.
 - **The five WebKit dock-gesture specs.** They fail on unmodified `main` too and
   are recorded in `docs/e2e-known-red.md`; the dock gesture layer was not touched
   by this release.

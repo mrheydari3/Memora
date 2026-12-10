@@ -189,3 +189,49 @@ trimmed version in every case.
   audited beyond the existing responsive rules.
 - **Transient states that need a live network** (offline transition, a failed
   chunk fetch). They are covered by the existing specs, not by this archive.
+
+## 8. Second pass, after the owner read the build
+
+The owner read 4.4.2 on a phone and named 360×640 as a width the brief covers.
+This pass added it, added a typed-search state, and fixed what the wider set
+showed.
+
+**Coverage added.** A sixth viewport, 360×640, for every route; a
+`dictionary-search` state (the query “hel” typed into the field) at 320, 360, 390
+and 430. The archive now holds 360 × 2 files per side (300 phone shots at five
+widths plus the 360 pass, plus 60 desktop).
+
+**Fixed.**
+
+| # | Route | Defect at 320–390 | Correction |
+| --- | --- | --- | --- |
+| 17 | `/unit/[id]` | On a phone each lesson row put a wide labelled button beside the name. The button took two fifths of the width, so “Words 1–12 · 12/12 started” wrapped and four rows read as one block. | The row is the control: pill, name, one-line count, trailing chevron, 56px minimum. The press still starts the lesson directly, and the accessible name keeps the verb (“Practise Lesson 1, words 1–12, 12 of 12 started”). |
+| 18 | `/unit/[id]` | The four phone rows had no vertical gap, so their edges touched. | 2px between rows inside the pane. |
+
+**One regression, caught by the gate.** The first version of the row carried a
+written label ("Practise Lesson 1, words 1–12, 12 of 12 started"). `a11y.spec.ts`
+and `phase8` failed it under WCAG 2.5.3 (label in name), because the name no longer
+contained the visible runs verbatim. The row now names itself from what it draws,
+exactly as Learn's rows do, and both specs pass.
+
+**Checked and left alone.**
+
+- The 320 session. The four answer tiles do not all fit in 568px of height, but
+  the answer column is a scroll container (`screen-scroll`, `overflow-y: auto`),
+  and the fourth tile scrolls fully into view. Nothing is clipped or hidden. No
+  change was needed.
+- Settings at 360. The ledger labels wrap to two lines and the three figures keep
+  one baseline, which is the fix from §2 working at a width it was not measured at
+  in the first pass.
+
+**Still open, recorded rather than fixed.**
+
+- The storage notice (“N of M words cannot be rebuilt…”) is a floating row above
+  the dock in the shell (`components/StorageNotice.tsx`). With a long message at
+  320 it covers the Results hero and the bottom of the screen. It takes no
+  pointer events, so the action behind it still works, and the same notice behaves
+  the same way in 4.4.1. Moving it into the page flow is a shell change, not a
+  phone-only fix, so it is left for the shell owner.
+- The dictionary filter chips wrap to four rows at 320 (three domain chips, then
+  “Saved (9)”, then five level chips). Usable, but not compact. A horizontal chip
+  rail is a design decision for the owner, not a defect to fix silently.

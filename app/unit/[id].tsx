@@ -225,7 +225,9 @@ function LessonRow({
         onPressIn={press.onPressIn}
         onPressOut={press.onPressOut}
         accessibilityRole="button"
-        accessibilityLabel={`${done ? 'Practise' : seen > 0 ? 'Resume' : 'Start'} ${name}, words ${range}, ${seen} of ${total} started`}
+        /* The row names itself from what it draws, like Learn's rows do: a
+           hand-written label that repeats a verb failed WCAG 2.5.3 because its
+           name no longer matched the visible runs. */
         style={({ pressed }) => ({
           minHeight: 56,
           flexDirection: 'row',
