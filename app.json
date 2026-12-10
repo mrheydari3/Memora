@@ -15,15 +15,15 @@
       "favicon": "./assets/favicon.png",
       "name": "Memora",
       "shortName": "Memora",
-      "themeColor": "#07090E",
-      "backgroundColor": "#07090E",
+      "themeColor": "#000000",
+      "backgroundColor": "#000000",
       "display": "standalone",
       "orientation": "portrait",
       "startUrl": "/",
       "splash": {
         "image": "/splash-icon-v5.png",
         "resizeMode": "contain",
-        "backgroundColor": "#07090E"
+        "backgroundColor": "#000000"
       }
     },
     "plugins": [

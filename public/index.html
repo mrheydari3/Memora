@@ -17,7 +17,7 @@
     <link rel="icon" href="/favicon-v5.ico" sizes="48x48" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192-v5.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-v5.png" />
-    <meta name="theme-color" content="#07090E" />
+    <meta name="theme-color" content="#000000" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <!--
       An opaque status bar, not `black-translucent`.
@@ -60,8 +60,8 @@
     <style>
       :root {
         color-scheme: dark;
-        background-color: #07090e;
-        --boot-bg: #07090e;
+        background-color: #000000;
+        --boot-bg: #000000;
         --boot-surface: #141a24;
         --boot-text: #dce2eb;
         --boot-muted: #a2acbc;
@@ -110,26 +110,13 @@
         overflow: hidden;
         padding: max(22px, env(safe-area-inset-top)) 20px
           max(22px, env(safe-area-inset-bottom));
-        background:
-          radial-gradient(110% 60% at 50% -10%, rgba(52, 126, 236, 0.22), transparent 62%),
-          radial-gradient(80% 48% at 50% 108%, rgba(124, 187, 255, 0.09), transparent 70%),
-          linear-gradient(180deg, #080d15 0%, #07090e 56%, #05070b 100%);
+        /*
+         * A flat black ground, edge to edge. The mark, the copy and the timing
+         * are unchanged; only the colour under them is black.
+         */
+        background: #000000;
         opacity: 1;
         transition: opacity 220ms cubic-bezier(0.4, 0, 0.2, 1);
-      }
-
-      #boot-splash::before {
-        position: fixed;
-        inset: 0;
-        pointer-events: none;
-        content: '';
-        background-image:
-          linear-gradient(rgba(151, 182, 224, 0.045) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(151, 182, 224, 0.045) 1px, transparent 1px);
-        background-size: 72px 72px;
-        -webkit-mask-image: radial-gradient(ellipse 72% 62% at 50% 32%, #000 0%, transparent 84%);
-        mask-image: radial-gradient(ellipse 72% 62% at 50% 32%, #000 0%, transparent 84%);
-        opacity: 0.48;
       }
 
       #boot-splash.is-leaving {
