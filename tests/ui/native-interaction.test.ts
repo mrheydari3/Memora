@@ -1,11 +1,9 @@
 /**
  * UI shell contracts for the polish pass, read as source.
  *
- * The web's native feel and the held press are both behaviour that a browser
- * would otherwise perform for us (selection, the native menu, a long tap), so
- * they are asserted where they are defined: the injected rules in
- * `components/NativeInteraction.tsx` and the three handlers in
- * `components/haptics/useLongPress.ts`.
+ * The web's native feel is behaviour that a browser would otherwise perform
+ * for us (selection, the native menu, a drag), so it is asserted where it is
+ * defined: the injected rules in `components/NativeInteraction.tsx`.
  *
  * The browser-level proof lives in `tests/e2e/native-interaction.spec.ts`; this
  * file keeps the shape of the rules from drifting silently.
@@ -61,13 +59,4 @@ test('the mount is one component in the root layout', () => {
   assert.ok(/import \{ NativeInteraction \} from '\.\.\/components\/NativeInteraction';/.test(layout));
   assert.ok(/<NativeInteraction \/>/.test(layout), 'it must actually be mounted');
   assert.ok(/return null;/.test(feel), 'it draws nothing');
-});
-
-test('a row offers the held action only when it has one', () => {
-  const row = source('components/v4/index.tsx');
-  assert.ok(/onLongPress=\{canHold \? openActions : undefined\}/.test(row), 'no job, no hold');
-  assert.ok(
-    /intent: 'chooser\.open', target: 'row:actions', modality: 'gesture'/.test(row),
-    'the hold states one intent, on the shared layer'
-  );
 });

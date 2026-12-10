@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Animated,
   Platform,
-  Pressable,
   StyleSheet,
   View,
   useWindowDimensions,
@@ -17,14 +16,10 @@ import { Screen } from '../Screen';
 import { Icon } from '../Icon';
 import { PageHeader } from '../v3/PageHeader';
 import { HapticPressable } from '../haptics/HapticPressable';
-import { Menu } from '../menu';
-import type { AnchorRect, MenuAction } from '../menu';
 import { Surface } from '../v3/Surface';
 import { HeaderIcon } from '../v3/HeaderIcon';
 import { colors, fills, iconSize, radii, spacing } from '../../theme/tokens';
 import { usePressFeedback, useReducedMotion, useSharedShimmer } from '../../motion';
-import { useLongPress } from '../haptics/useLongPress';
-import { deliverInteraction } from '../../services/interaction-runtime';
 import { v3 } from '../../theme/v3';
 import { useTextScale } from '../../hooks/useTextScale';
 import { primeSpeech, speak, speakCard, stopSpeaking } from '../../services/tts';
@@ -410,36 +405,24 @@ export function Row({
   subtitle,
   right,
   onPress,
-  onLongPress,
   icon,
   rtl = false,
   subtitleLanguage,
-  accessibilityLabel,
   testID,
 }: {
   title: string;
   subtitle?: React.ReactNode;
   right?: React.ReactNode;
   onPress?: () => void;
-  /** An optional held action; a quick tap never reaches it. */
-  onLongPress?: () => void;
   icon?: React.ComponentProps<typeof Icon>['name'];
   rtl?: boolean;
   subtitleLanguage?: string;
-  /** Overrides the row's own content as the control's name. */
-  accessibilityLabel?: string;
   testID?: string;
 }) {
   // A pressed row settles a fraction and dims a touch, on the same damped
   // spring as every other control. Lists used to jump straight to 70% opacity,
   // which read as a flicker rather than a press.
   const press = usePressFeedback({ scale: 0.99 });
-  // The optional held action. Its settle is drawn here, on an animated node, so
-  // it can never be applied to a static style that would never repaint.
-  const longPress = useLongPress({
-    onLongPress: onLongPress ?? NO_SECOND_ACTION,
-    enabled: Boolean(onLongPress),
-  });
   const body = (
     <View
       style={{
@@ -491,53 +474,30 @@ export function Row({
     </View>
   );
   if (!onPress) return body;
-  const row = (
-    <HapticPressable
-      testID={testID}
-      // A row is deliberately silent on a tap: the screens it lives on never
-      // asked for a cue on navigation, and `none` says that instead of guessing.
-      intent="none"
-      onPress={onPress}
-      pressGuard={onLongPress ? longPress.consume : undefined}
-      onPressIn={(event) => {
-        press.onPressIn();
-        longPress.onPressIn(event);
-      }}
-      onPressOut={() => {
-        press.onPressOut();
-        longPress.onPressOut();
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      /*
-       * The row's name is its visible content. A synthesized `${title}. ${subtitle}`
-       * label left out the status tag beside it, so axe saw a name that contradicted
-       * the pixels ("hi. سلام" over a row that also read "New"). Letting the row name
-       * itself keeps title, translation and state in the same accessible name.
-       */
-      style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1 })}
-    >
-      {body}
-    </HapticPressable>
-  );
-
   return (
     <Animated.View style={press.style}>
-      {/* The hold's settle is a second animated node, and only a row that has a
-          held action carries it. */}
-      {onLongPress ? <Animated.View style={longPress.style}>{row}</Animated.View> : row}
+      <HapticPressable
+        testID={testID}
+        // A row is deliberately silent on a tap: the screens it lives on never
+        // asked for a cue on navigation, and `none` says that instead of guessing.
+        intent="none"
+        onPress={onPress}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        accessibilityRole="button"
+        /*
+         * The row's name is its visible content. A synthesized `${title}. ${subtitle}`
+         * label left out the status tag beside it, so axe saw a name that contradicted
+         * the pixels ("hi. سلام" over a row that also read "New"). Letting the row name
+         * itself keeps title, translation and state in the same accessible name.
+         */
+        style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1 })}
+      >
+        {body}
+      </HapticPressable>
     </Animated.View>
   );
 }
-
-const NO_SECOND_ACTION = () => {};
-
-type MeasurableRow = {
-  measureInWindow?: (
-    callback: (x: number, y: number, width: number, height: number) => void
-  ) => void;
-  getBoundingClientRect?: () => { left: number; top: number; width: number; height: number };
-};
 
 export function WordRow({
   word,
@@ -545,7 +505,6 @@ export function WordRow({
   saved,
   master,
   onPress,
-  onToggleSaved,
 }: {
   word: VocabWord;
   memory?: Memory;
@@ -559,68 +518,7 @@ export function WordRow({
    */
   master?: boolean;
   onPress: () => void;
-  /**
-   * The quick action a held row offers: save or unsave the word. The menu it
-   * opens is the app's own sheet/panel, not a browser one, so a phone and a
-   * desktop get the same list. A quick tap still opens the word.
-   */
-  onToggleSaved?: () => void;
 }) {
-  const settings = useSettingsStore((store) => store.settings);
-  const rowRef = useRef<React.ComponentRef<typeof View>>(null);
-  const [actionsOpen, setActionsOpen] = useState(false);
-  // The menu is mounted on first use, not on every row of a 60-row list.
-  const [actionsReady, setActionsReady] = useState(false);
-  const [anchor, setAnchor] = useState<AnchorRect | null>(null);
-
-  const actions = useMemo<MenuAction[]>(() => {
-    const list: MenuAction[] = [];
-    if (onToggleSaved) {
-      list.push({
-        key: 'saved',
-        label: saved ? 'Remove from saved' : 'Save word',
-        // Fill is the pack's one state weight: a saved word reads solid.
-        icon: 'bookmark-simple',
-        onPress: onToggleSaved,
-      });
-    }
-    if (settings.ttsEnabled) {
-      list.push({
-        key: 'speak',
-        label: 'Play pronunciation',
-        icon: 'speaker-high',
-        onPress: () => {
-          void speak({ text: word.en, language: settings.ttsFrontVoiceLang });
-        },
-      });
-    }
-    return list;
-  }, [onToggleSaved, saved, settings.ttsEnabled, settings.ttsFrontVoiceLang, word.en]);
-
-  const canHold = actions.length > 0;
-
-  const openActions = () => {
-    // The hold is a real gesture: one cue for it, on the same layer as a tap.
-    deliverInteraction({ intent: 'chooser.open', target: 'row:actions', modality: 'gesture' });
-    setActionsReady(true);
-    const node = rowRef.current as unknown as MeasurableRow | null;
-    if (node?.getBoundingClientRect) {
-      const box = node.getBoundingClientRect();
-      setAnchor({ x: box.left, y: box.top, width: box.width, height: box.height });
-      setActionsOpen(true);
-      return;
-    }
-    if (node?.measureInWindow) {
-      node.measureInWindow((x, y, width, height) => {
-        setAnchor({ x, y, width, height });
-        setActionsOpen(true);
-      });
-      return;
-    }
-    setAnchor({ x: 0, y: 0, width: 0, height: 0 });
-    setActionsOpen(true);
-  };
-
   const status = !memory?.introducedAt
     ? 'New'
     : (master ?? isMastered(memory))
@@ -629,44 +527,23 @@ export function WordRow({
         ? 'Due'
         : memory.state;
   return (
-    <View ref={rowRef} collapsable={false}>
-      <Row
-        testID="word-row"
-        title={word.en}
-        subtitle={word.fa}
-        subtitleLanguage="fa"
-        onPress={onPress}
-        onLongPress={canHold ? openActions : undefined}
-        right={
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            {saved ? (
-              <Icon
-                name="bookmark-simple"
-                size={iconSize.sm}
-                color={colors.primary}
-                weight="fill"
-              />
-            ) : null}
-            <Tag tone={status === 'Due' ? 'accent' : status === 'Mastered' ? 'success' : 'quiet'}>
-              {status}
-            </Tag>
-          </View>
-        }
-      />
-      {actionsReady ? (
-        <Menu
-          open={actionsOpen}
-          onClose={() => setActionsOpen(false)}
-          anchorRect={anchor}
-          // The word is the menu's subject, so its name says what these actions
-          // belong to without repeating the row's status.
-          label={`Actions for ${word.en}`}
-          title={word.en}
-          subtitle={word.fa}
-          actions={actions}
-        />
-      ) : null}
-    </View>
+    <Row
+      testID="word-row"
+      title={word.en}
+      subtitle={word.fa}
+      subtitleLanguage="fa"
+      onPress={onPress}
+      right={
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {saved ? (
+            <Icon name="bookmark-simple" size={iconSize.sm} color={colors.primary} weight="fill" />
+          ) : null}
+          <Tag tone={status === 'Due' ? 'accent' : status === 'Mastered' ? 'success' : 'quiet'}>
+            {status}
+          </Tag>
+        </View>
+      }
+    />
   );
 }
 

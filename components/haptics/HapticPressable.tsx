@@ -45,7 +45,7 @@ import {
   type SwitchLayerDecision,
 } from '../../services/haptics-web';
 
-export type InteractionPressableProps = Omit<PressableProps, 'onPress' | 'onLongPress' | 'children'> & {
+export type InteractionPressableProps = Omit<PressableProps, 'onPress' | 'children'> & {
   /** The one thing this control does. `none` is a real, silent choice. */
   intent?: InteractionIntent;
   /**
@@ -55,15 +55,6 @@ export type InteractionPressableProps = Omit<PressableProps, 'onPress' | 'onLong
    */
   target?: string;
   onPress?: PressableProps['onPress'];
-  /**
-   * The control's own held second action, asked first on release.
-   *
-   * A hold that fired, or one a scroll abandoned, calls this and the press is
-   * swallowed: the control never runs its tap behaviour as well. The gesture
-   * itself belongs to the caller (`useLongPress`), because only the caller owns
-   * the animated node its settle can be drawn on.
-   */
-  pressGuard?: () => boolean;
   /** Always content, never Pressable's render-prop form: the overlay is a child. */
   children?: React.ReactNode;
   /** Forwarded to the `Pressable`, so focus management keeps working. */
@@ -104,7 +95,6 @@ export function HapticPressable({
   target,
   onPress,
   onPressIn,
-  pressGuard,
   disabled = false,
   children,
   ref,
@@ -145,9 +135,6 @@ export function HapticPressable({
   const handlePress = useCallback<NonNullable<PressableProps['onPress']>>(
     (event) => {
       if (disabled) return;
-      // A hold that fired already did this control's job, and one abandoned by
-      // a scroll must not act as a tap on the row the person was scrolling past.
-      if (pressGuard?.()) return;
       const pointer = readPointer(event);
       deliverInteraction({
         intent,
@@ -160,7 +147,7 @@ export function HapticPressable({
       pressedId.current = null;
       onPress?.(event);
     },
-    [disabled, intent, localTarget, onPress, pressGuard]
+    [disabled, intent, localTarget, onPress]
   );
 
   // The one thing the old component got wrong: the overlay is a consequence of
@@ -176,13 +163,7 @@ export function HapticPressable({
   );
 
   return (
-    <Pressable
-      {...rest}
-      ref={ref}
-      disabled={disabled}
-      onPressIn={handlePressIn}
-      onPress={handlePress}
-    >
+    <Pressable {...rest} ref={ref} disabled={disabled} onPressIn={handlePressIn} onPress={handlePress}>
       {children}
       {mountOverlay ? <NativeSwitchOverlay /> : null}
     </Pressable>

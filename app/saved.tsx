@@ -14,7 +14,6 @@ export default function SavedScreen() {
   const state = useLearningStore((store) => store.state);
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
-  const toggleBookmark = useLearningStore((store) => store.toggleBookmark);
 
   useEffect(() => {
     if (!loaded) void load();
@@ -58,7 +57,6 @@ export default function SavedScreen() {
                   master={masteryOf(state, word.id).mastered}
                   saved
                   onPress={() => pushOnce(router, `/word/${word.id}`)}
-                  onToggleSaved={() => toggleBookmark(word.id)}
                 />
               ))}
             </View>
