@@ -33,7 +33,7 @@ curriculum and the session rules are untouched.
 | `npm run build:web` | exported, service worker stamped |
 | `npm run test:boot` | 37 passed, 0 failed |
 | `npm run test:e2e` | 262 passed; 1 known red (`phase7.spec.ts:11`, documented in `docs/e2e-known-red.md`); 4 `stage-c-sweep` failures from a Playwright artefact-directory clash, all green on rerun (33/33 in `phase6` + `stage-c-sweep`) |
-| `npx playwright test --config playwright.cross-browser.config.ts` | see §3 |
+| `npx playwright test --config playwright.cross-browser.config.ts` | 532 passed, 20 skipped, 8 failed — every failure a documented known red (Chromium + WebKit; see §3) |
 | `tests/e2e/mobile-visual-harmony.spec.ts` (new) | 5 passed |
 
 The four documented export failures (`phase6:89`, `phase7:11`, `startup:11`,
@@ -41,13 +41,29 @@ The four documented export failures (`phase6:89`, `phase7:11`, `startup:11`,
 
 ## 3. Cross-browser
 
-Chromium and WebKit against the 4.4.2 production export. Numbers are in the
-section below once the run finished; the log is `/tmp/mvh-cross2.log` on the
-build machine and the same command reproduces it:
+Chromium and WebKit against the 4.4.2 production export.
+
+`playwright.cross-browser.config.ts` points at the whole `tests/e2e` directory and
+runs it on both engines. Result against the 4.4.2 export: **532 passed, 20
+skipped, 8 failed** in 26.9 minutes, and every failure is one of the documented
+known reds below. (The known-red note that the config runs three specs is stale:
+it runs what the directory holds. CI still passes those three as positional
+arguments.)
+
+| Failure | Engine | Status |
+| --- | --- | --- |
+| `phase7.spec.ts:11` | both | known red, documented, dev-only server-worker check |
+| `startup.spec.ts:27` | Chromium | known red, documented |
+| `tab-bar-gestures.spec.ts` 70, 90, 111, 129, 160 | WebKit | known red, documented; they fail on unmodified `main` `99d26e5` too |
+
+The 20 skips are the `haptics-lab` “iOS web” block, which needs a WebKit build
+with the iOS user agent; they skip the same way on `main`.
+
+Reproduce:
 
 ```bash
-node scripts/serve-dist.mjs --port=3192 --root=dist &
-BASE_URL=http://127.0.0.1:3192 npx playwright test --config playwright.cross-browser.config.ts
+node scripts/serve-dist.mjs --port=3194 --root=dist &
+BASE_URL=http://127.0.0.1:3194 npx playwright test --config playwright.cross-browser.config.ts
 ```
 
 ## 4. Bundle size
@@ -89,3 +105,16 @@ Statistics and the session are pixel-identical at 1280×900.
    answering.
 4. **A physical device pass** for the on-screen keyboard and the installed PWA,
    which this run could not measure (see §6 of the audit).
+
+## 7. Pull request and preview
+
+- Pull request: **#55** — https://github.com/mrheydari3/Memora/pull/55
+- Preview: https://memora-au92p4yni-whosthehadi-3484.vercel.app (branch alias
+  https://memora-git-fix-4-4-2-mobile-visual-harmony-whosthehadi-3484.vercel.app)
+- Both answers `302` to `vercel.com/sso-api`, so the preview needs a Vercel login.
+  That is the team's deployment protection, not a broken build. Turning previews
+  public is a one-switch change in the project's Deployment Protection settings;
+  it was **not** changed here, because it is the owner's security decision.
+
+Nothing is merged and nothing is promoted: `main` is still `f6be218` (4.4.1) and
+production still serves 4.4.1.

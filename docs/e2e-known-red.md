@@ -117,11 +117,13 @@ history, not as a known failure.
 `tests/e2e/tab-bar-gestures.spec.ts` — lines 70, 90, 111, 129 and 160. They pass
 in Chromium and fail in WebKit on a production export built from unmodified
 `main` at `99d26e5` (`5 failed`, 2.4–3.1 s each), and the same five fail on the
-same tree with only presentation changes. So they predate this branch and they
-are **not** in the cross-browser gate: `playwright.cross-browser.config.ts` runs
-only `phase6-deploy`, `phase7-budget` and `phase9-offline-settings`, in the job
-the CI calls `cross-browser`. A full-directory cross run drags them in and turns
-red for a reason that a UI change did not cause.
+same tree with only presentation changes. So they predate this branch.
+`playwright.cross-browser.config.ts` points at the whole `tests/e2e` directory,
+so a cross-browser run does drag them in and turns red for a reason a UI change
+did not cause; the CI job that passes `phase6-deploy`, `phase7-budget` and
+`phase9-offline-settings` as positional arguments is the narrower one. **Re-checked
+2026-12-10 on the 4.4.2 tree:** the same five fail in WebKit, the same five pass
+in Chromium, and 532 other tests pass on both engines.
 
 The five cover touch-cancel and drag-from-an-inactive-tab. Recording it here so
 the next reader does not treat a red full-directory WebKit run as a regression.
