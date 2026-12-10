@@ -1,5 +1,7 @@
 # Memora
 
+[English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
+
 ![Version 4.2.0](https://img.shields.io/badge/version-4.2.0-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
