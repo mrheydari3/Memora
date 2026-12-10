@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 4.4.0](https://img.shields.io/badge/version-4.4.0-blue)
+![Version 4.4.1](https://img.shields.io/badge/version-4.4.1-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -15,7 +15,7 @@ are files and code on the device.
 
 | Part | Version | What it does |
 | --- | --- | --- |
-| App | **4.4.0** | The four screens: Today, Learn, Practice, You |
+| App | **4.4.1** | The four screens: Today, Learn, Practice, You |
 | Memory 7 engine | **7.0.0** | Schedules each card with FSRS-7 |
 | Interaction Engine | **1.1.0** | Motion, colour and the touch feedback rules |
 
@@ -30,6 +30,23 @@ difficult words, and Settings.
 The interface is **Nocturne Focus**: an ink canvas, one blue accent, and surfaces
 separated by tone rather than borders. The type is English; the cards are Persian
 and read right to left.
+
+## 4.4.1 — Clear Path polish
+
+4.4.1 is a small pass on top of 4.4.0, from the first hands-on use of it. Wording
+and spacing only: no engine, no storage, no scoring and no schedule change, and
+no new colour, radius or type token.
+
+- The Review card lost both helper lines, under the card and under the rating
+  buttons. The four buttons keep their intervals and their order.
+- In a typed exercise the letter hint is semibold, so it reads as a hint and not
+  as part of the Persian prompt.
+- Quick Recall lost its "Answer recorded." line and gained a small timer beside
+  the header title: the time on the current card, restarted per card.
+- Settings lost the footer line about the version and JSON backups.
+- The four rating buttons carry one quiet tint each — Again red, Hard amber,
+  Good green, Easy violet — at the wash the palette already uses for a state
+  fill. Labels, icons, intervals and the 56 px tile are unchanged.
 
 ## 4.4.0 — Clear Path
 

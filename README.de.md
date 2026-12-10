@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 4.4.0](https://img.shields.io/badge/version-4.4.0-blue)
+![Version 4.4.1](https://img.shields.io/badge/version-4.4.1-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -16,7 +16,7 @@ sind Dateien und Code auf dem Gerät.
 
 | Teil | Version | Was er leistet |
 | --- | --- | --- |
-| App | **4.4.0** | Die vier Bildschirme: Today, Learn, Practice, You |
+| App | **4.4.1** | Die vier Bildschirme: Today, Learn, Practice, You |
 | Memory 7 engine | **7.0.0** | Plant jede Karte mit FSRS-7 |
 | Interaction Engine | **1.1.0** | Bewegung, Farbe und die Regeln für die Berührungsrückmeldung |
 
@@ -32,6 +32,23 @@ Einstellungen.
 Die Oberfläche folgt **Nocturne Focus**: eine Tintenfläche, ein blauer Akzent und
 Flächen, die sich durch Ton statt durch Rahmen trennen. Die Bedienoberfläche ist
 englisch; die Karten sind persisch und werden von rechts nach links gelesen.
+
+## 4.4.1 — Clear Path poliert
+
+4.4.1 ist ein kleiner Durchgang auf 4.4.0, aus dem ersten Gebrauch. Nur Wortlaut
+und Abstand: keine Engine, kein Speicher, keine Bewertung und kein Lernplan
+geändert, und kein neues Farb-, Radius- oder Schrift-Token.
+
+- Die Review-Karte hat beide Hilfszeilen verloren, unter der Karte und unter den
+  Bewertungsknöpfen. Die vier Knöpfe behalten ihre Abstände und ihre Reihenfolge.
+- In einer Tipp-Übung ist der Buchstaben-Hinweis halbfett, damit er als Hinweis
+  liest und nicht als Teil der persischen Aufgabe.
+- Quick Recall hat „Answer recorded.“ verloren und einen kleinen Timer neben dem
+  Titel bekommen: die Zeit auf der aktuellen Karte, pro Karte neu gestartet.
+- Die Einstellungen haben die Fußzeile zu Version und JSON-Backups verloren.
+- Die vier Bewertungsknöpfe tragen je eine leise Tönung — Again rot, Hard
+  bernstein, Good grün, Easy violett — in der Wäsche, die die Palette schon für
+  Zustandsflächen nutzt. Beschriftung, Icon, Abstand und die 56-px-Kachel bleiben.
 
 ## 4.4.0 — Clear Path
 
