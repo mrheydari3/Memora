@@ -30,6 +30,12 @@ type ChipProps = {
    * to the menu it opens, not to the button.
    */
   menu?: boolean;
+  /**
+   * A one- or two-character label (a CEFR level, a single letter) keeps the
+   * 44px target but not the 72px readable-pill width: a row of six such chips
+   * has to fit one phone line. Labelled chips keep the wider floor.
+   */
+  compact?: boolean;
 };
 
 /**
@@ -48,6 +54,7 @@ export function Chip({
   onPress,
   variant = 'filter',
   menu = false,
+  compact = false,
 }: ChipProps) {
   const press = usePressFeedback({ scale: 0.94 });
   const filled = variant === 'filter' && active;
@@ -74,7 +81,7 @@ export function Chip({
           // A short label such as "All" would otherwise collapse into a
           // circle beside the wider "Due" and the sort trigger. Keep every
           // labelled chip a readable pill in the same control family.
-          minWidth: label ? 72 : heights.hit,
+          minWidth: compact || !label ? heights.hit : 72,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',

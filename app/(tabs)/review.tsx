@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { useToday } from '../../hooks/useToday';
 import { pushOnce } from '../../services/navigation';
-import { overview } from '../../services/engines/stats';
 import { findEntry } from '../../services/content/vocabulary';
 import { reviewPlan } from '../../services/engines/session';
+import { overview } from '../../services/engines/stats';
 import { masteryOf } from '../../services/memory-engin/projections';
 import { count, percent } from '../../services/engines/format';
 import {
@@ -14,19 +14,30 @@ import {
   Button,
   EmptyPanel,
   Eyebrow,
+  Icon,
   Meter,
   Pane,
   SectionTitle,
-  StatStrip,
   Tag,
   V4Screen,
   WordRow,
   colors,
-  radii,
+  iconSize,
+  spacing,
 } from '../../components/v4';
 import { typography } from '../../theme/tokens';
 import { SessionConflict, type SessionConflictAction } from '../../components/SessionConflict';
 
+/**
+ * Review — the number, the action, then the queue.
+ *
+ * The page used to carry four status chips under the figure, a second CTA in
+ * the queue, a full statistics strip and a forecast — the same record the
+ * Statistics page owns. Now the hero says how many words are ready and why,
+ * the queue is a plain list, and the record is one quiet line with a link to
+ * the page that keeps it. Overdue, offline and conflict warnings are unchanged,
+ * and no scheduling number is computed here that FSRS did not produce.
+ */
 export default function ReviewScreen() {
   const router = useRouter();
   const nowValue = useToday();
@@ -109,21 +120,17 @@ export default function ReviewScreen() {
       tabClearance
       actions={<Tag tone={overdue > 0 ? 'warning' : 'quiet'}>{overdue > 0 ? `${overdue} overdue` : 'On schedule'}</Tag>}
     >
-      <View style={{ paddingTop: 8, gap: 18 }}>
+      <View style={{ paddingTop: 8, gap: spacing.section }}>
         {conflict && state.session ? (
           <SessionConflict session={state.session} onAction={resolveConflict} startLabel="Start review" />
         ) : null}
-        <Pane tone="scene" style={{ gap: 14 }}>
+        <Pane tone="scene" style={{ gap: spacing.tight }}>
           <Eyebrow>Scheduled by FSRS</Eyebrow>
           {ready > 0 ? (
             <>
               <View style={{ gap: 4 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
-                  <AppText
-                    variant="display"
-                    headingLevel={1}
-                    style={typography.metric}
-                  >
+                  <AppText variant="display" headingLevel={1} style={typography.metric}>
                     {count(ready)}
                   </AppText>
                   <AppText variant="headline" tone="muted" style={{ paddingBottom: 7 }}>
@@ -140,12 +147,6 @@ export default function ReviewScreen() {
                 value={Math.min(1, plan.used / Math.max(1, plan.limit))}
                 label="Scheduled reviews today"
               />
-              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                <Tag>{plan.allowance} left today</Tag>
-                <Tag>{plan.limit} daily limit</Tag>
-                <Tag>{view.totalReviews > 0 ? `${percent(view.reviewAccuracy)} review recall` : 'No review recall yet'}</Tag>
-                <Tag>{view.streak} day streak</Tag>
-              </View>
               <Button
                 label={`Review ${count(ready)} ${ready === 1 ? 'word' : 'words'}`}
                 icon="play"
@@ -175,64 +176,37 @@ export default function ReviewScreen() {
         </Pane>
 
         {preview.length > 0 ? (
-          <Pane style={{ gap: 2 }}>
-            <SectionTitle meta={`${ready} ready · ${due} waiting`}>Due queue</SectionTitle>
+          <View style={{ gap: 2 }}>
+            <SectionTitle meta={due > ready ? `${due} waiting` : undefined}>Due queue</SectionTitle>
             {preview.map((word) => (
               <WordRow
                 key={word.id}
                 word={word}
                 memory={state.memory[word.id]}
                 master={masteryOf(state, word.id).mastered}
+                showStatus={false}
                 onPress={() => pushOnce(router, `/word/${word.id}`)}
               />
             ))}
-            {ready > 0 ? (
-              <Button
-                label="Review all ready"
-                icon="play"
-                variant="secondary"
-                size="md"
-                onPress={begin}
-              />
-            ) : null}
-          </Pane>
+          </View>
         ) : null}
 
-        <Pane style={{ gap: 12 }}>
-          <SectionTitle>Scheduled review record</SectionTitle>
-          <StatStrip
-            items={[
-              { value: count(view.totalReviews), label: 'Scheduled reviews' },
-              {
-                value: view.totalReviews > 0 ? percent(view.reviewAccuracy) : '—',
-                label: 'Review accuracy',
-              },
-              { value: count(view.mastered), label: 'Mastered' },
-            ]}
-          />
-          <Eyebrow>Forecast</Eyebrow>
-          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-            {view.forecast.map((day) => (
-              <View
-                key={day.key}
-                style={{
-                  minWidth: 54,
-                  borderRadius: radii.control,
-                  backgroundColor: colors.surfaceInset,
-                  paddingVertical: 8,
-                  alignItems: 'center',
-                  gap: 2,
-                }}
-              >
-                <AppText variant="body" weight="semibold">
-                  {day.count}
-                </AppText>
-                <AppText variant="caption" tone="tertiary">
-                  {day.label}
-                </AppText>
-              </View>
-            ))}
-          </View>
+        <Pane style={{ gap: spacing.tight }}>
+          <SectionTitle>Record</SectionTitle>
+          <AppText variant="bodySm" tone="muted">
+            All time · {count(view.totalReviews)} scheduled reviews ·{' '}
+            {view.totalReviews > 0 ? `${percent(view.reviewAccuracy)} review recall` : 'no recall yet'}
+          </AppText>
+          <Pressable
+            onPress={() => pushOnce(router, '/statistics')}
+            accessibilityRole="button"
+            style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}
+          >
+            <AppText variant="bodySm" tone="accent" weight="semibold" style={{ flex: 1 }}>
+              Statistics and forecast
+            </AppText>
+            <Icon name="caret-right" size={iconSize.md} color={colors.primary} />
+          </Pressable>
         </Pane>
       </View>
     </V4Screen>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Animated, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../store/useLearningStore';
 import { pushOnce } from '../services/navigation';
@@ -12,17 +12,14 @@ import type { LevelCode } from '../services/engines/types';
 import {
   AppText,
   EmptyPanel,
-  Eyebrow,
   SkeletonBlock,
   SkeletonGroup,
   V4Screen,
   WordRow,
-  colors,
-  fills,
-  radii,
+  spacing,
 } from '../components/v4';
 import { SearchBar } from '../components/SearchBar';
-import { usePressFeedback } from '../motion';
+import { Chip } from '../components/Chip';
 
 type Filter = 'all' | 'learning' | 'mastered' | 'saved';
 const MAX_RESULTS = 60;
@@ -73,16 +70,18 @@ export default function DictionaryScreen() {
 
   return (
     <V4Screen title="Dictionary" back maxWidth={760}>
-      <View style={{ paddingTop: 8, gap: 12 }}>
+      <View style={{ paddingTop: 8, gap: spacing.tight }}>
         <SearchBar
           value={query}
           onChangeText={setQuery}
           placeholder="Search English or Persian"
           accessibilityLabel="Search the dictionary"
         />
-        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+        {/* One pill, shared with every other filter row in the app, instead of
+            this screen's private copy of one. */}
+        <View style={{ flexDirection: 'row', gap: spacing.chip, flexWrap: 'wrap' }}>
           {FILTERS.map((entry) => (
-            <FilterChip
+            <Chip
               key={entry.key}
               label={
                 entry.key === 'saved'
@@ -94,10 +93,21 @@ export default function DictionaryScreen() {
             />
           ))}
         </View>
-        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-          <FilterChip label="All levels" active={level === 'ALL'} onPress={() => setLevel('ALL')} />
+        <View style={{ flexDirection: 'row', gap: spacing.chip, flexWrap: 'wrap' }}>
+          <Chip
+            label="All"
+            accessibilityLabel="All levels"
+            active={level === 'ALL'}
+            onPress={() => setLevel('ALL')}
+          />
           {(['A1', 'A2', 'B1', 'B2', 'C1'] as LevelCode[]).map((code) => (
-            <FilterChip key={code} label={code} active={level === code} onPress={() => setLevel(code)} />
+            <Chip
+              key={code}
+              label={code}
+              compact
+              active={level === code}
+              onPress={() => setLevel(code)}
+            />
           ))}
         </View>
 
@@ -143,63 +153,19 @@ export default function DictionaryScreen() {
                 memory={state.memory[word.id]}
                 master={masteryOf(state, word.id).mastered}
                 saved={state.bookmarks.includes(word.id)}
+                /* The list is not the place to stamp a state on every word:
+                   the filters above already say what this list holds. */
+                showStatus={false}
                 onPress={() => pushOnce(router, `/word/${word.id}`)}
               />
             ))}
           </View>
         )}
-
-        {results.length > 0 && query.trim() === '' && filter === 'all' && level === 'ALL' ? (
-          <View style={{ alignItems: 'center', paddingVertical: 14, gap: 3 }}>
-            <Eyebrow>Showing the first {MAX_RESULTS}</Eyebrow>
-            <AppText variant="caption" tone="tertiary" align="center">
-              Type to search all {count(ALL_ENTRIES.length)} words, or narrow by level and state.
-            </AppText>
-          </View>
-        ) : null}
       </View>
     </V4Screen>
   );
 }
 
-function FilterChip({
-  label,
-  active,
-  onPress,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-}) {
-  // The same dip the shared Chip uses, so the dictionary's pills and the
-  // library's filters answer a finger in one voice.
-  const press = usePressFeedback({ scale: 0.94 });
-  return (
-    <Animated.View style={press.style}>
-      <Pressable
-        onPress={onPress}
-        onPressIn={press.onPressIn}
-        onPressOut={press.onPressOut}
-        accessibilityRole="button"
-        accessibilityState={{ selected: active }}
-        aria-pressed={active}
-        style={({ pressed }) => ({
-          minHeight: 44,
-          minWidth: 44,
-          paddingHorizontal: 13,
-          borderRadius: radii.pill,
-          justifyContent: 'center',
-          backgroundColor: active ? colors.primary : fills.tile,
-          opacity: pressed ? 0.9 : 1,
-        })}
-      >
-        <AppText variant="bodySm" weight="semibold" tone={active ? 'onAccent' : 'muted'}>
-          {label}
-        </AppText>
-      </Pressable>
-    </Animated.View>
-  );
-}
 
 function DictionarySkeleton() {
   return (

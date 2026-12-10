@@ -18,8 +18,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { AppText } from '../AppText';
 import { IconButton } from '../IconButton';
-import { Icon } from '../Icon';
-import { Pane, Eyebrow, LevelBadge, SavedButton, Tag } from '../v4';
+import { Pane, Eyebrow, LevelBadge, SavedButton } from '../v4';
 import { GrammarText } from './GrammarText';
 import { useSpeechPlayback } from '../../hooks/useSpeechPlayback';
 import {
@@ -30,6 +29,7 @@ import {
   iconSize,
   radii,
   spacing,
+  typography,
 } from '../../theme/tokens';
 import { GRAMMAR_LABELS, type GrammarRole } from '../../services/engines/grammar';
 import { examplesOf, grammarRoleOf } from '../../services/engines/vocabCard';
@@ -155,16 +155,16 @@ export function VocabCard({
               {word.fa}
             </AppText>
           ) : (
-            <View style={{ gap: 8 }} testID="vocab-meaning-hidden">
+            // The hidden state keeps the meaning's line box: one quiet bar at
+            // the title's own height, and a caption that no longer repeats the
+            // instruction twice.
+            <View
+              style={{ minHeight: typography.title.lineHeight, justifyContent: 'center', gap: 6 }}
+              testID="vocab-meaning-hidden"
+            >
               <View
-                style={{ height: 10, width: '70%', borderRadius: radii.pill, backgroundColor: fills.tile }}
+                style={{ height: 12, width: '58%', borderRadius: radii.pill, backgroundColor: fills.tile }}
               />
-              <View
-                style={{ height: 10, width: '44%', borderRadius: radii.pill, backgroundColor: fills.tile }}
-              />
-              <AppText variant="bodySm" tone="tertiary" style={{ marginTop: 4 }}>
-                Meaning hidden — read the word, then reveal.
-              </AppText>
             </View>
           )}
 
@@ -233,22 +233,19 @@ export function VocabCard({
             </View>
           ) : null}
 
-          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 'auto' }}>
-            {memory ? (
-              <>
-                <Tag>{memory.state}</Tag>
-                <Tag>{memory.reps} reviews</Tag>
-                {memory.lapses > 0 ? <Tag tone="warning">{memory.lapses} lapses</Tag> : null}
-              </>
-            ) : (
-              <Tag>Introduced now</Tag>
-            )}
-            <View
-              aria-hidden
-              style={{ flex: 1, minWidth: 0, flexDirection: 'row', justifyContent: 'flex-end' }}
-            >
-              <Icon name="brain" size={iconSize.sm} color={colors.outlineSoft} />
-            </View>
+          {/*
+           * Three state pills and a decorative brain used to sit under the
+           * card. The same facts read as one quiet line, so the word keeps the
+           * visual weight and the card stops carrying a second label row.
+           */}
+          <View style={{ marginTop: 'auto' }}>
+            <AppText variant="caption" tone="tertiary">
+              {memory
+                ? `${memory.state} · ${memory.reps} ${memory.reps === 1 ? 'review' : 'reviews'}${
+                    memory.lapses > 0 ? ` · ${memory.lapses} lapses` : ''
+                  }`
+                : 'Introduced now'}
+            </AppText>
           </View>
         </ScrollView>
       </Pane>

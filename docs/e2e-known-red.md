@@ -76,6 +76,26 @@ both Chromium and WebKit, so it is a missing asset reference, not a broken page.
 Axe (0 nodes), small targets (0), overflow (none), focus rings (0 misses) and
 200 % zoom all pass on the same run.
 
+**Re-checked 2026-12-10 on the 4.3.0 tree:** the audit exits 0. Both engines
+report `routes=48 axeNodes=0 tinyTargets=0 overflow=none focusMiss=0 errors=0
+zoom=true failures=0`, so the 404 did not recur on this run. The entry stays as
+history, not as a known failure.
+
+## First recorded: WebKit cancels the dock's touch drag, 5 specs
+
+`tests/e2e/tab-bar-gestures.spec.ts` — lines 70, 90, 111, 129 and 160. They pass
+in Chromium and fail in WebKit on a production export built from unmodified
+`main` at `99d26e5` (`5 failed`, 2.4–3.1 s each), and the same five fail on the
+same tree with only presentation changes. So they predate this branch and they
+are **not** in the cross-browser gate: `playwright.cross-browser.config.ts` runs
+only `phase6-deploy`, `phase7-budget` and `phase9-offline-settings`, in the job
+the CI calls `cross-browser`. A full-directory cross run drags them in and turns
+red for a reason that a UI change did not cause.
+
+The five cover touch-cancel and drag-from-an-inactive-tab. Recording it here so
+the next reader does not treat a red full-directory WebKit run as a regression.
+Whoever owns the dock gesture layer can take it.
+
 ## What *is* the vocabulary gate
 
 `npm test` covers the content contract in `data/englishVocab/grammar.test.ts`:

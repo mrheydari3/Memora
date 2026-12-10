@@ -112,8 +112,9 @@ export default function ProfileScreen() {
             <AppText variant="headline" headingLevel={2} style={{ letterSpacing: -0.3 }}>
               {level.code} · {level.name}
             </AppText>
+            {/* The introduced count is in the strip below; this line keeps the
+                lesson count, which nothing else on the page states. */}
             <AppText variant="bodySm" tone="muted">
-              {count(progress.introduced)} of {count(progress.total)} words introduced ·{' '}
               {count(progress.completedLessons)} of {count(progress.lessons)} lessons complete
             </AppText>
           </View>
@@ -133,15 +134,17 @@ export default function ProfileScreen() {
               },
             ]}
           />
+          {/*
+           * Profile owns personal progress, not the analysis. The four-figure
+           * strip here (with scheduled reviews and review recall) was the same
+           * set Statistics prints in full; three local numbers stay, and the
+           * Statistics row below is the one door to the measured record.
+           */}
           <StatStrip
             items={[
               { value: count(view.introduced), label: 'Introduced' },
               { value: count(view.mastered), label: 'Mastered' },
-              { value: count(view.totalReviews), label: 'Scheduled reviews' },
-              {
-                value: view.totalReviews > 0 ? percent(view.reviewAccuracy) : '—',
-                label: 'Review recall',
-              },
+              { value: count(view.due), label: 'Due now' },
             ]}
           />
           {isNew ? (
@@ -172,8 +175,8 @@ export default function ProfileScreen() {
             ))}
           </View>
           <AppText variant="caption" tone="tertiary">
-            Changing level changes the Home recommendation and Practice default. It never locks a
-            level or moves your progress.
+            Changes the Home recommendation and the Practice default. It never locks a level or
+            moves your progress.
           </AppText>
         </Pane>
 
@@ -284,10 +287,6 @@ export default function ProfileScreen() {
           )}
         </Pane>
 
-        <AppText variant="caption" tone="tertiary">
-          Every number here is derived from reviews and lesson answers stored on this device. There
-          is no XP or score that can rise without studying.
-        </AppText>
       </View>
     </V4Screen>
   );

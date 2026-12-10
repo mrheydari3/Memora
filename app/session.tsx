@@ -482,6 +482,9 @@ export default function SessionScreen() {
                   ? 'Scheduled review'
                   : 'Practice session'}
             </AppText>
+            {/* Restoration is a real state, so it says so once — beside the
+                progress it describes, not in a row of chips over the card. */}
+            {resumed ? <Tag>Resumed</Tag> : null}
             <AppText variant="caption" tone="tertiary">
               {session.done} of {session.total}
             </AppText>
@@ -496,15 +499,17 @@ export default function SessionScreen() {
         ) : null}
 
         <View style={{ flex: 1, minHeight: 0, gap: 12 }}>
-          <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-            {/* The vocabulary card carries its own CEFR badge; the compact row
-                keeps it for every other exercise, and always carries the
-                session's own state tags. */}
-            {!isVocabStep ? <LevelBadge code={word.level} /> : null}
-            {session.kind === 'practice' ? <Tag tone="accent">Practice</Tag> : null}
-            {session.kind === 'review' ? <Tag tone="accent">Scheduled</Tag> : null}
-            {resumed ? <Tag>Resumed</Tag> : null}
-          </View>
+          {/*
+           * The kind of session is already in the progress line above, and the
+           * card names its own word. This row used to repeat both as up to three
+           * chips on every step; only the word's level stays, for the exercises
+           * whose prompt is a sentence rather than a card.
+           */}
+          {!isVocabStep ? (
+            <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+              <LevelBadge code={word.level} />
+            </View>
+          ) : null}
 
           {isVocabStep ? (
             <StepView

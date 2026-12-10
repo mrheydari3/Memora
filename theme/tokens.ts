@@ -151,8 +151,10 @@ type Palette = {
     | 'screen'
     | 'gutter'
     | 'row'
+    | 'tight'
     | 'section'
     | 'tabClearance'
+    | 'chip'
     | 'screenBottom'
     | 'legendIndent'
     | 'cardPad',
