@@ -844,21 +844,8 @@ export default function SettingsScreen() {
             </View>
           ) : null}
 
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 8,
-              paddingHorizontal: 4,
-            }}
-          >
-            <Icon name="lock-simple" size={iconSize.sm} color={colors.outline} />
-            <AppText variant="caption" tone="tertiary" style={{ flexShrink: 1 }}>
-              {APP_VERSION
-                ? `Memora ${APP_VERSION} · Backups are plain JSON. Keep a copy somewhere safe.`
-                : 'Backups are plain JSON. Keep a copy somewhere safe.'}
-            </AppText>
-          </View>
+          {/* 4.4.1 removed the lock footer. The version is in the app manifest,
+              and the backup rows above already say what a backup is. */}
         </View>
       </View>
     </Screen>

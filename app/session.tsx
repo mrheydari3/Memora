@@ -110,6 +110,19 @@ export default function SessionScreen() {
   const playAnswerSound = useAnswerSounds(soundEnabled);
   const lastFeedback = useRef(feedback);
   const [typed, setTyped] = useState('');
+  // Quick Recall shows the time spent on the current card, beside the title. It
+  // is a readout, not a control: hidden from assistive tech so a ticking number
+  // never interrupts the card, and the header's own row carries its box, so it
+  // adds no touch target. It restarts for each card.
+  const [cardSeconds, setCardSeconds] = useState(0);
+  const cardTimer = session?.kind === 'practice' && session.mode === 'quick';
+  const cardKey = session ? `${session.id}:${session.index}` : '';
+  useEffect(() => {
+    setCardSeconds(0);
+    if (!cardTimer) return;
+    const tick = setInterval(() => setCardSeconds((value) => value + 1), 1000);
+    return () => clearInterval(tick);
+  }, [cardKey, cardTimer]);
   // The store hydrates after the first render, so read the starting index when
   // the loaded session arrives; otherwise a reload always looks like index 0
   // and the “Resumed” marker never appears.
@@ -284,13 +297,28 @@ export default function SessionScreen() {
   const resumed = (startIndex ?? 0) > 0 || (startDone ?? 0) > 0;
   const title = session.kind === 'review' ? 'Review' : session.label;
   const isVocabStep = step.kind === 'intro' || step.kind === 'rate';
+  const cardClock = `${String(Math.floor(cardSeconds / 60)).padStart(2, '0')}:${String(
+    cardSeconds % 60
+  ).padStart(2, '0')}`;
 
   const header = (
     <PageHeader
       title={title}
       leading={<HeaderIcon icon="x" label="Close session" onPress={closeSession} />}
       actions={
-        session.kind === 'review' && session.undo.length > 0 ? (
+        cardTimer ? (
+          <View
+            testID="session-timer"
+            aria-hidden
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <AppText variant="caption" tone="tertiary" style={{ fontVariant: ['tabular-nums'] }}>
+              {cardClock}
+            </AppText>
+          </View>
+        ) : session.kind === 'review' && session.undo.length > 0 ? (
           <HapticPressable
             intent="review.undo"
             onPress={undo}
@@ -332,7 +360,9 @@ export default function SessionScreen() {
       // exercise is spelling. Neither case restates a cloze answer: that one is
       // now drawn inside the sentence itself.
       if (step.kind === 'choice') {
-        return <NoteLine label="Answer recorded." />;
+        // The verdict is written in its own row, so there is nothing left to
+        // say above Continue. 4.4.1 removed the confirmation line here.
+        return undefined;
       }
       return (
         <VerdictLine
@@ -361,9 +391,7 @@ export default function SessionScreen() {
           ? 'Read both examples, then continue.'
           : 'Read the word, then reveal the meaning.';
       case 'rate':
-        return session.revealed
-          ? 'Rate your recall honestly. Reading alone never counts.'
-          : 'Say the meaning to yourself, then reveal.';
+        return session.revealed ? undefined : 'Say the meaning to yourself, then reveal.';
       default:
         return undefined;
     }
@@ -412,16 +440,14 @@ export default function SessionScreen() {
     return <Button label="Continue" icon="arrow-right" onPress={() => undefined} disabled />;
   })();
 
-  // The session's standing promise, unchanged copy, kept in the dock where it
-  // has always been — now in reserved space, so it can never push the action.
-  // A lesson carries none: its caption was struck from the design and no longer
-  // renders, while the dock still reserves the line's space for every kind.
+  // The session's standing promise, kept in the dock where it has always been
+  // — now in reserved space, so it can never push the action. A lesson and a
+  // scheduled review carry none: 4.4.1 removed the review line, and the
+  // rating buttons already show the next interval for each answer.
   const promise =
-    session.kind === 'lesson'
+    session.kind === 'lesson' || session.kind === 'review'
       ? undefined
-      : session.kind === 'review'
-        ? 'Your rating sets when this word comes back. Undo restores it exactly.'
-        : 'Practice never changes your review schedule.';
+      : 'Practice never changes your review schedule.';
 
   const dock = (
     <SessionDock
@@ -618,15 +644,6 @@ function VerdictLine({
   );
 }
 
-/** A neutral one-line note, for a card whose verdict is drawn somewhere else. */
-function NoteLine({ label }: { label: string }) {
-  return (
-    <AppText variant="caption" tone="tertiary" align="center">
-      {label}
-    </AppText>
-  );
-}
-
 function StepView({
   step,
   word,
@@ -747,7 +764,9 @@ function StepView({
               <AppText variant="title" language="fa" style={{ textAlign: 'left' }}>
                 {step.prompt}
               </AppText>
-              <AppText variant="bodySm" tone="tertiary" style={{ textAlign: 'left' }}>
+              {/* The letter hint is a hint: bold, so it never reads as part of
+                  the Persian prompt above it. */}
+              <AppText variant="bodySm" weight="bold" tone="tertiary" style={{ textAlign: 'left' }}>
                 {step.hint}
               </AppText>
             </>

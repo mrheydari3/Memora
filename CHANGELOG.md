@@ -6,6 +6,24 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 4.4.1 — 10 December 2026
+
+4.4.1 is a polish release for "Clear Path", from Hadi's first pass on the live
+build. Six wording and spacing fixes, no engine, storage, scoring or schedule
+change. The logo, Nocturne Focus, the four destinations, the tap counts and every
+colour, radius and type token are untouched; no token was added.
+
+| Where | What changed |
+| --- | --- |
+| Review card | Removed the helper line under the card: "Rate your recall honestly. Reading alone never counts." The card ends with its examples and `Learning · N reviews`. |
+| Review card | Removed the helper line under the rating buttons: "Your rating sets when this word comes back. Undo restores it exactly." The four buttons, their intervals and their ordering are unchanged. |
+| Mixed Practice, Spelling, Reverse | The letter hint under the Persian prompt is semibold, so it reads as a hint and not as part of the prompt. The hint text itself is unchanged. |
+| Quick Recall | Removed "Answer recorded." above Continue. The Correct and Not quite verdict stays in its own row. |
+| Quick Recall | A small timer now sits at the right of the header title. It counts the time on the current card, restarts on each card, uses the caption size and the tertiary tone, and is hidden from assistive technology. Its box is 44 px inside the header row, so it adds no separate touch target. |
+| Settings | Removed the footer line "Memora 4.4.0 · Backups are plain JSON. Keep a copy somewhere safe." The version is in the app manifest; the backup rows above still describe what a backup is. |
+
+Version 4.4.1 in `package.json`, `package-lock.json` and `app.json`.
+
 ## 4.4.0 — 10 December 2026
 
 Memora 4.4, **"Clear Path"**, is an ease-of-use release. It changes the shape of
