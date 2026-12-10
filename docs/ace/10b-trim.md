@@ -1,9 +1,13 @@
 # Phase 10b — the trim, step by step
 
-**Status:** (c) and (b) are merged. (a) is implemented, measured and **not
-merged**: it meets the size and state parts of the gate and **fails the warm
-start**. §Step (a) gives the evidence. (d) was not started, and §Step (d)
-explains why it would make the failing part worse rather than better.
+**Status:** (c), (b) and (a) are merged — (a) as PR #47, squash-merged to `main`
+at `410146b` with 14/14 checks green. The size band (543,671 B gzip), the empty
+entry chunk, the byte-identical learning state and the whole spec suite are met.
+The warm-start number is **309 ms of work plus 865 ms of launch design**, and on
+2026-12-10 the owner read the gate as "the app is usable": the launch screen
+stays exactly as it is, and both numbers are recorded instead of one. §The
+decision has that reading. (d) is not done and stays undone: §Step (d) explains
+why it would break the band.
 
 The gate, unchanged: **0 cards in the JS bundle, warm start under 1 s, learning
 state byte-identical, 0 lost learning records, every spec green, `tsc` clean,
@@ -210,9 +214,10 @@ pack hash is unchanged, so every delivered card is byte-identical.
 | entry chunk in the 540–570 KB gzip band | **yes: 543,671 B** |
 | 0 cards in the entry chunk | **yes** |
 | learning state byte-identical, 0 records lost | **yes: 1,785,113 B, 100 cards in the store** |
-| warm start under 1 s | **NO: 1,109–1,192 ms** |
+| warm start under 1 s | **no by the splash, yes by the app:** 309 ms of work, 1,168–1,192 ms to the splash leaving — see §The decision |
 
-**Why the gate still fails, and where the 1.1 s actually goes.** Warm start does
+**Why the gate needed a reading, and where the 1.1 s actually goes.** Warm start
+does
 not follow bundle size. Three measurements of the same protocol:
 
 | Build | Entry gzip | Warm app ready |
@@ -253,10 +258,10 @@ reordering: the learning store needs the pack (that is why it loads second, and
 why parallelising it dropped resumed sessions), the route needs the store, and
 the splash needs the route's text.
 
-**So the gate is reachable only by changing the launch layer**, e.g. a 250 ms
-paint grace and a 220 ms dissolve, which the same marks would put at about
-900 ms. That is a UX decision (the grace exists to stop a blink), not a trim, so
-it is not made here.
+**The 865 ms is the launch layer, and it stays.** A 250 ms paint grace and a
+220 ms dissolve would put the same marks at about 900 ms, but that is a UX
+decision, not a trim. On 2026-12-10 the owner decided to keep the launch screen
+exactly as it is. Nothing in this phase retunes it.
 
 **Two false alarms to remember.** `offline-cards.spec.ts:126` and
 `practice.spec.ts:446` failed on a build that was not mine: the export server sat
@@ -292,18 +297,32 @@ whole pack), which was (d)'s stated precondition; the band is what rules it out.
 
 ---
 
-## The open decision
+## The decision
 
-The hard gate splits cleanly on this build, and the split is the decision:
+**Made 2026-12-10 by the owner (Hadi):** the gate is read as *the app is
+usable*, and the launch screen stays exactly as it is. Both numbers are recorded
+here and in the README, and nothing in the launch layer is retuned to move the
+second one.
+
+The hard gate splits on this build, and the split is what was decided:
 
 | Reading of "warm start under 1 s" | Number | Verdict |
 |---|---:|---|
 | the app is usable — pack, curriculum, both stores, route's first text | **309 ms** | passes |
-| what the learner sees — `memoraReady`, i.e. the splash has left | **1,168–1,192 ms** | fails by 170–190 ms |
+| what the learner sees — `memoraReady`, i.e. the splash has left | **1,168–1,192 ms** | not met; kept by design |
 
-The 865 ms gap is `PAINT_GRACE_MS` (400) plus the `motion.slow` dissolve: a
-deliberate launch-layer design, not work. Everything the trim can touch is
-inside the 309 ms, and it is already 107 ms of it. To reach 1 s the launch layer
-has to change; to keep the launch layer, the gate has to be read the first way.
-That is a design decision for 4.x, so nothing here is retuned to make the number
-look right.
+What this changes, and what it does not:
+
+- **Changed:** none of the numbers. The gate text, the tests, `AppSplash.tsx`,
+  `PAINT_GRACE_MS` and the dissolve are untouched.
+- **Changed:** the reading. A 1.2 s launch on this design is the launch the
+  owner wants, so the release states **309 ms of work** and names the **416 ms**
+  paint grace and **449 ms** dissolve as design beside it. It is not reported as
+  a 1.2 s boot and it is not reported as a pass on the splash clock either.
+- **Unchanged:** (d) stays undone, for the band reason in §Step (d). Its saving
+  lives in the entry chunk, and removing it lands the entry below the 540 KB
+  floor.
+
+Everything the trim can touch is inside the 309 ms, and 107 ms of that is the
+five chunk fetches and their compile. The other 865 ms is the launch layer's own
+choreography, held so a late reflow cannot be exposed.

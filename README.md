@@ -1,8 +1,8 @@
-<h1 align="center">Memora 4.0.0</h1>
+<h1 align="center">Memora 4.2.0</h1>
 
 <p align="center">
   <strong>A local-first flashcard and spaced-repetition app for learning Persian.</strong><br />
-  English UI, Persian RTL cards, a 6,080-word CEFR curriculum and FSRS-7 review.
+  English UI, Persian RTL cards, a 5,746-card CEFR curriculum and FSRS-7 review.
 </p>
 
 <p align="center">
@@ -12,40 +12,84 @@
   &nbsp;·&nbsp; <a href="#documentation">Documentation</a>
 </p>
 
-Memora 4.0.0 is a web/PWA vocabulary course for English speakers learning
+Memora 4.2.0 is a web/PWA vocabulary course for English speakers learning
 Persian. It runs entirely in the browser: there is no account, no server and no
 cloud database. Your learning state lives in browser storage; clearing site data
 removes it. The scheduler is **Memory Engin 7.0.0** (FSRS-7); the app and the
 engine have separate versions.
+
+4.2.0 is a stabilisation release. It has no new screens, no new modes and no
+design changes. It makes the app smaller and the launch cheaper, and it writes
+down what it measured.
 
 ## What is in the app
 
 | Area | What it does |
 | --- | --- |
 | **Home** | Recommends the next useful action: review due words, continue a lesson, resume a session or practise. |
-| **Learn** | The A1–C1 path: 5 levels → 130 units → 508 lessons → 6,080 words, plus an offline dictionary. |
+| **Learn** | The A1–C1 path: 5 levels → 122 units → 481 lessons → 5,746 cards, plus an offline dictionary. |
 | **Review** | A scheduled FSRS-7 queue with reveal, Again/Hard/Good/Easy ratings and Results. |
 | **Practice** | Nine unscored exercise modes. Practice never changes a review date. |
 | **Profile** | Level progress, streak, statistics, achievements, saved words, difficult words and Settings. |
 
 ## Curriculum
 
-The course is **English → Persian**. The bundled curriculum has **6,080 words**
-across **A1–C1** and **508 lessons** in **130 units**:
+The course is **English → Persian**. The shipped pack has **5,746 cards** across
+**A1–C1**, arranged in **481 lessons** inside **122 units**:
 
-| Level | Words | Lessons | Units |
-| --- | ---: | ---: | ---: |
-| A1 | 586 | 49 | 13 |
-| A2 | 884 | 74 | 19 |
-| B1 | 1,452 | 121 | 31 |
-| B2 | 1,903 | 159 | 40 |
-| C1 | 1,255 | 105 | 27 |
-| **Total** | **6,080** | **508** | **130** |
+| Level | Cards | Lessons | Units | Word ids |
+| --- | ---: | ---: | ---: | --- |
+| A1 | 929 | 78 | 20 | `en-a1-0001` … `en-a1-0929` |
+| A2 | 884 | 74 | 19 | `en-a2-0001` … `en-a2-0884` |
+| B1 | 856 | 72 | 18 | `en-b1-0001` … `en-b1-0856` |
+| B2 | 1,536 | 128 | 32 | `en-b2-0001` … `en-b2-1536` |
+| C1 | 1,541 | 129 | 33 | `en-c1-0001` … `en-c1-1541` |
+| **Total** | **5,746** | **481** | **122** |  |
 
-Word ids are stable and level-scoped (`en-a1-0001` … `en-c1-1255`). Lessons are
-sequential; a final lesson or unit may be shorter than 12 words or four lessons.
-See [Curriculum](docs/curriculum.md) for the id scheme, word shape and search
-normalisation.
+Lessons are sequential; a final lesson or unit may be shorter than 12 cards or
+four lessons. See [Curriculum](docs/curriculum.md) for the id scheme, card shape
+and search normalisation.
+
+### The ids never change
+
+A card id stays with its card for ever: never renumbered, never reused, never
+moved to another level label. `en-a1-0001` is the same word today as it was at
+the 4.0 content cut, so a saved card, its FSRS state, its review log and a
+bookmark keep pointing at the same word after any upgrade. A retired number is
+never given to another card; a gap in the range is allowed, a collision is not.
+
+Three tests make that a fact and not a promise:
+
+- `data/englishVocab/freeze.test.ts` pins the id fingerprint
+  (`7b64c35e…`), the per-level counts above, 481 lessons and 122 units;
+- the same test pins the **pack hash** (`c46a69e2…`), the SHA-256 the resource
+  build writes into `/content/v2/manifest.json`, so the cards the app composes
+  are byte-for-byte the cards it ships;
+- `data/englishVocab/grammar.test.ts` re-derives every example sentence and
+  every word span from the card's own text, so a card that drifts from its
+  content fails the build.
+
+A failing freeze or grammar test means the change is wrong. The constants are
+updated only with a deliberate content release.
+
+### The content format is lossless
+
+The shipped vocabulary is packed, and unpacking gives back exactly what was
+packed:
+
+| Layer | Form | Where |
+| --- | --- | --- |
+| Card data | one module per CEFR level, assembled from that level's own base, example and gloss slices | `data/englishVocab/levels/` |
+| Stored word spans | one string per level, cards in curriculum order, each card `<role letter><start>,<end>` per example (`n46,49 v0,3`) | `data/englishVocab/grammar.ts` |
+| Stored row in memory | `{ spans }` and nothing else; the badge reads `spans[0]`, so there is no second copy to disagree with | `data/englishVocab/grammarPack.ts` |
+| Delivered card | `/content/v2/<level>/<range>.json`, the exact JSON the pack hash covers | `scripts/ace-content.mjs` |
+
+`grammarPack.ts` is the only place that knows the role letters, and it throws on
+a letter or a range it does not accept instead of falling back to a colour.
+`grammarPack.test.ts` proves that every role survives pack → unpack → pack, and
+that all 5,746 shipped entries round-trip; `grammar.test.ts` proves the unpacked
+spans still match each sentence. Nothing is lost, and no id, gloss or example
+changes when the format does.
 
 ## Scheduling
 
@@ -80,11 +124,8 @@ again clears it.
 - Short-term scheduling and fuzz: **on**; the model overriding the steps: **off**
 - Ratings: **Again / Hard / Good / Easy**
 
-`ts-fsrs` 5.4.1 is installed beside 6.0.1 under the npm alias `ts-fsrs-v5` for
-the labelled FSRS-6 records above and for the v3 migration path. Practice
-records exposure and mistakes but never calls the scheduler. See
-[Learning engine](docs/learning-engine.md) and
-[Memory Engin 7.0](docs/memory-engin/README.md).
+Practice records exposure and mistakes but never calls the scheduler. See
+[Learning engine](docs/learning-engine.md).
 
 ## Practice modes
 
@@ -111,21 +152,41 @@ Memora is local-first.
 
 See [Storage and v4 migration](docs/storage-v4-migration.md).
 
-## Settings
+## Offline content, and what the device holds
 
-Configuration is a Profile drill-down; Settings has no tab of its own.
+The app shell is one export. The cards are separate files:
+`/content/v2/manifest.json` names the current pack, and each level is a set of
+`/content/v2/<level>/<range>.json` ranges.
 
-| Chapter | What ships |
+- The device keeps **100 cards** in its IndexedDB card store — the cards the
+  open lesson is teaching from, filled from the idle queue when the app is
+  online. The store is a working set, not a copy of the course.
+- Turning the offline cache on precaches the app shell **and** the five level
+  chunks, because a level chunk is a boot script: a cold offline start needs it
+  before a card can show.
+- The manifest, the shell and the runtime cache are separate, and the learning
+  state is never in any of them.
+
+### The Offline & install chapter in Settings
+
+Settings → **Data → Offline & install** is one chapter inside the existing page.
+It has no new screen and no new route.
+
+| Row | What it says |
 | --- | --- |
-| **Study** | **Text-to-Speech** — off by default; English front voice, Persian back voice, read the front, the back or the whole card, and optionally auto-play. |
-| **Interaction** | **Haptic feedback** — on by default; tactile cues for navigation, actions and learning interactions where the browser exposes them. `HAPTICS_REPAIR_MODE` is `false` in the shipped state. |
-| **Review** | **Sound effects** — off by default; one switch for the correct/wrong answer cues. |
-| **Memory engine** | Reports the scheduler the library is on — FSRS-7, how many words carry the new state, **On** or **Partly** — and offers the way back or the way forward. |
-| **Data** | **Offline & install**, export backup, recover previous progress and restore backup. |
+| Words ready offline | the card store's own count — `100` · "27 KB in the card store on this device" |
+| Space used | measured bytes, and the room left — `5.6 MB` · "Room left: 10 GB" |
+| Persistent storage | `On`, `Off` or `Unknown`, asked once per page life, never retried in the background |
+| Reclaimed | one quiet line, only when something was reclaimed — "Reclaimed 339 KB so far: 1 sweep, 98 words and 1 content pack removed." |
+| Free space now | the one control |
 
-Nothing speaks or makes a sound until the learner turns it on. The saved
-preference is read when the cue would play, so a toggle applies on the next
-interaction. See [iOS PWA button haptics](docs/ios-pwa-button-haptics.md).
+**Free space now** asks once before it acts, then removes only what it can
+download again: the runtime cache, content generations no current manifest
+names, and card records the open session is not teaching from. It never removes
+the app shell, the manifest cache, the current content generation, a card the
+open session uses, or any learning record. A partial failure reports what it did
+free and never claims more. The full state table and the wording are in
+[Phase 9 — the offline section in Settings](docs/ace/09-offline-settings.md).
 
 ## Platform and offline
 
@@ -152,6 +213,43 @@ network:
 The same screen installs the PWA. On iPhone, Safari's Share → **Add to Home
 Screen** opens the standalone app, and the installed window honours the
 safe-area insets. Clearing site data removes the progress.
+
+## Performance
+
+Measured on the production export with `scripts/perf-baseline.mjs`, Chromium,
+warm start (service worker on, one run to warm), two runs:
+
+| Metric | 4.0.0 (`main` before the trim) | **4.2.0** |
+| --- | ---: | ---: |
+| Entry chunk, gzip | 916,867 B | **543,671 B** |
+| Entry chunk, raw | 3,412,545 B | **2,014,822 B** |
+| **Cards in the entry chunk** | 5,746 | **0** |
+| All JS, gzip | 961,782 B | **969,312 B** |
+| Level chunks, gzip | — | a1 48,733 · a2 52,433 · b1 53,255 · b2 104,163 · c1 115,083 |
+| Warm requests, network | 0 of 13 | **0 of 17–18** |
+| Shell cache | 20 / 5,035,128 B | **25 / 5,037,906 B** |
+| Learning state after the seed | 1,785,113 B | **1,785,113 B** (byte-identical) |
+
+The entry chunk carried every card, so each launch parsed the whole vocabulary
+before it could paint. It now carries none: each CEFR level is its own chunk,
+loaded by one boot step, and all JS together is 7.5 KB gzip heavier than before
+because five files repeat some ids.
+
+**The launch, split honestly.** The whole content path — five cache reads, five
+chunk evaluations, the vocabulary, the curriculum, both stores, and the route's
+first real text — is **309 ms** of work. The screen shows the app at 1,168–1,192
+ms, because the launch layer then holds **416 ms** of paint grace and runs a
+**449 ms** dissolve before it hands over. That hold is the launch design from
+4.0, not work: the grace exists so a late reflow cannot be exposed. Warm start
+does not follow bundle size (743 KB gzip measured 1.08 s, 940 KB measured 1.09
+s), so 4.2.0 reports the split instead of claiming a single number. The
+measurement and the phase-by-phase marks are in
+[Phase 10b — the trim](docs/ace/10b-trim.md).
+
+The one part of the trim that was **not** done is computing the word spans at
+load: it would take the entry to about 517,000 B gzip, under the 540 KB floor the
+size band sets, and the spans already ship in the card JSON the pack hash covers.
+The reason is recorded with the numbers.
 
 ## Screenshots
 
@@ -189,23 +287,41 @@ there is no separate expected table.
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Unit / domain | `npm test` | **604 / 604 passing** (+ 3 / 3 service-worker build) |
-| Surfaces | `npm run test:surfaces` | **56 surfaces / 24/24 routes mapped**; 11/11 assertions |
+| Types | `npx tsc --noEmit` | clean |
+| Unit / domain | `npm test` | **824 / 824 passing** (+ 5 / 5 service-worker build) |
+| Surfaces | `npm run test:surfaces` | **11 / 11 passing** |
 | Fixtures | `npm run test:fixtures` | **13 / 13 passing** |
 | Engine suite | `npm run test:engine` | **169 / 169 passing** |
-| Browser | `npm run test:e2e` | **194 / 194** on Chromium (dev server) |
-| Browser (export) | `npm run test:e2e` with `BASE_URL` on `dist/` | **178 passed, 10 skipped** (haptic lab is production-only) |
-| Production boot | `npm run test:boot` | **34 / 34 passing** against the production export, production flow included |
-| Cross-browser smoke | `playwright test --config playwright.cross-browser.config.ts tests/e2e/shell.spec.ts tests/e2e/statistics.spec.ts` | **26 / 26** (Chromium 13 / WebKit 13, shell + statistics) |
-| Cross-browser audit | `node scripts/cross-browser.mjs`; CI runs it against the export | **Chromium + WebKit, 24 route-widths each**: 0 axe nodes, 0 tiny targets, 0 overflow, 0 focus misses, 0 console errors |
-| Design tokens | `npm run check:design` | **clean (72 files checked)** |
-| Accessibility | axe in the route sweep | **0 violations in the axe route sweep** |
+| Design tokens | `npm run check:design` | **clean (79 files checked)** |
+| Production boot | `npm run test:boot` | **37 / 37 passing** against the production export |
+| Browser (export) | `npm run test:e2e` with `BASE_URL` on `dist/` | **256 passed, 0 failed, 10 skipped** (the haptic lab is production-only) |
+| Cross-browser smoke | `playwright test --config playwright.cross-browser.config.ts` | Chromium + WebKit |
+| Content freeze | `npm test` (`freeze.test.ts`) | id fingerprint `7b64c35e…` and pack hash `c46a69e2…` unchanged |
 
-Chromium carries the full browser suite; the Chromium + WebKit smoke covers
-navigation and statistics against the export. Firefox is out of scope for this
-project. No native device, real screen-reader or throttled-network run is
-claimed: physical iPhone 15 Pro / iOS Safari / installed-PWA checks are pending,
-and they are tracked in `docs/stability/`.
+CI runs the same set on every pull request: typecheck, unit, engine integrity,
+memory engine, storage and concurrency, design tokens, surfaces and fixtures,
+production build, the browser suite on the dev server and on the export, boot and
+offline, and a cross-browser smoke — 12 required checks.
+
+**Known red, recorded honestly.** Three items are written down in
+[`docs/e2e-known-red.md`](docs/e2e-known-red.md) and none of them is hidden by a
+skip or a weaker assertion:
+
+- the **practice choice layout spec** (`practice.spec.ts:446`) can fail when a
+  long gloss is drawn into the four answer tiles: the tiles must be equal height,
+  and a gloss that wraps while the others do not breaks that law by
+  construction. It passed 5/5 alone on the R5 content and in three full export
+  runs, and the entry stays because the cause is a draw, not a fixed case;
+- the **four scheduler-activation specs** (`phase9-activation.spec.ts`) were red
+  on `main` when they were recorded; the export suite is now 256/0 with them in
+  it, and the entry is kept until the surface that broke them has its own test;
+- a **`/session` asset 404** appears as one console error per engine in the
+  cross-browser run. `pageErrors` and `failedRequests` are empty and axe passes,
+  so it is a missing asset reference, not a broken page.
+
+No native device, real screen-reader or throttled-network run is claimed:
+physical iPhone 15 Pro / iOS Safari / installed-PWA checks are pending, and they
+are tracked in `docs/stability/`.
 
 ## Getting started
 
@@ -248,6 +364,17 @@ npm run test:boot
 npm run test:e2e
 ```
 
+The boot and export suites start their own servers, so the ports they use
+(3111, 3113 and 3107) must be free. A run that answers with a stale `dist` shows
+a content pack hash you did not build: check the hash before you read a red
+result as a defect.
+
+Measure the launch:
+
+```bash
+node --import ./scripts/ts-resolve.mjs scripts/perf-baseline.mjs
+```
+
 Prepare the upload bundle:
 
 ```bash
@@ -262,12 +389,13 @@ npm run deploy:prepare
 - [Memory Engin 7.0](docs/memory-engin/README.md)
 - [Testing](docs/testing.md)
 - [Deployment](docs/deployment.md)
+- [Release gate](docs/release-gate.md)
 - [Design system — Nocturne Focus](docs/design-system.md)
 - [Storage and v4 migration](docs/storage-v4-migration.md)
 - [Navigation](docs/navigation-v4.md)
 - [iOS PWA button haptics](docs/ios-pwa-button-haptics.md)
-- [Final report](docs/audit/final-report.md)
-- [Release gate](docs/release-gate.md)
+- [Phase 10b — the trim](docs/ace/10b-trim.md)
+- [e2e specs that are red or flaky](docs/e2e-known-red.md)
 
 ### Audit and repair
 
@@ -288,7 +416,9 @@ conditional-open:
 **Nocturne Focus** is the visual language: an ink canvas, one blue accent,
 surfaces separated by fill and depth rather than decorative borders, and a
 single palette source. The centred, full-height choice layout is part of the
-session design. See [Design system](docs/design-system.md).
+session design. The launch layer — the paint grace and the dissolve — is part of
+that design too, and 4.2.0 did not change it. See
+[Design system](docs/design-system.md).
 
 ## License and content
 

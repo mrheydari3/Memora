@@ -5,12 +5,16 @@ vocabulary content (PR #29). **None of these are caused by content changes.**
 Before you assume a vocabulary or curriculum edit broke one of them, check this
 list and reproduce it on unmodified `main`.
 
-## Always red: the four scheduler-activation specs
+## Was red: the four scheduler-activation specs — now green
 
-`tests/e2e/phase9-activation.spec.ts` — all four tests at lines 42, 65, 84 and 108.
+`tests/e2e/phase9-activation.spec.ts` — the four tests at lines 42, 65, 84 and
+108. **Re-checked 2026-12-10 on `main` at `410146b`:** all four pass (5.1–14.6 s)
+in a full dev-server run and in the production export. The entry is kept so the
+history is readable, not because it is still red. What was recorded on
+2026-12-08 at `e9b0a0e`:
 
-They fail on unmodified `main` with the same locators and the same errors as on a
-feature branch:
+They failed on unmodified `main` with the same locators and the same errors as on
+a feature branch:
 
 ```
 Error: expect(locator).toBeVisible() failed
@@ -46,6 +50,18 @@ re-run in isolation at `--workers=2`.
 **Rule:** reproduce a suspected e2e failure at `--workers=1` before you touch
 source. If it passes alone and fails only in the full parallel run, it is
 contention, not a regression.
+
+## Local dev-server only: one preview-cleanup spec under load
+
+`tests/e2e/phase7.spec.ts:11` — "a development preview removes a stale worker and
+never registers one".
+
+In a full `npm run test:e2e` at 4 workers it failed the 45 s wait for
+`document.documentElement.dataset.memoraOffline === 'cleaned'`: the cleanup
+arrived late. Alone at `--workers=1` on the same tree it passes in 3.9 s, and the
+`e2e (dev server)` CI job is green on the same sha. Same class as the practice
+and review timeouts above — contention while the Metro server compiles, not a
+defect. Re-run the spec alone before you read it as one.
 
 ## Expected console noise: a `/session` asset 404
 
