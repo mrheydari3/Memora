@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { Animated, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { pushOnce } from '../../services/navigation';
@@ -12,6 +12,7 @@ import {
   Button,
   EmptyPanel,
   Eyebrow,
+  Icon,
   LevelBadge,
   Meter,
   Pane,
@@ -20,11 +21,14 @@ import {
   V4Screen,
   colors,
   fills,
+  iconSize,
   radii,
   spacing,
   useSectionGap,
 } from '../../components/v4';
 import { useResponsive } from '../../hooks/useResponsive';
+import { usePressFeedback } from '../../motion';
+import { HapticPressable } from '../../components/haptics/HapticPressable';
 
 export default function UnitScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -117,48 +121,23 @@ export default function UnitScreen() {
         <View style={{ gap: 6 }}>
           <SectionTitle meta={`${unit.lessons.length} lessons`}>Lessons</SectionTitle>
           {mobile ? (
-            <Pane style={{ paddingVertical: 4 }}>
+            <Pane style={{ paddingVertical: 4, gap: 2 }}>
               {unit.lessons.map((lesson) => {
                 const seen = lesson.wordIds.filter(
                   (wordId) => state.memory[wordId]?.introducedAt
                 ).length;
                 const done = Boolean(state.lessons[lesson.id]?.completedAt);
                 return (
-                  <View
+                  <LessonRow
                     key={lesson.id}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}
-                  >
-                    <View
-                      aria-hidden
-                      style={{
-                        width: 28,
-                        height: 28,
-                        borderRadius: radii.pill,
-                        backgroundColor: done ? colors.successSoft : fills.tile,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                      }}
-                    >
-                      <AppText variant="caption" weight="semibold" tone={done ? 'success' : 'muted'}>
-                        {done ? '✓' : lesson.index}
-                      </AppText>
-                    </View>
-                    <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-                      <AppText variant="body" weight="semibold">
-                        {lesson.name}
-                      </AppText>
-                      <AppText variant="caption" tone="tertiary">
-                        Words {lesson.range} · {seen}/{lesson.wordIds.length} started
-                      </AppText>
-                    </View>
-                    <Button
-                      label={done ? 'Practise' : seen > 0 ? 'Resume' : 'Start'}
-                      variant={done ? 'outline' : 'secondary'}
-                      size="md"
-                      onPress={() => beginLesson(lesson.id)}
-                    />
-                  </View>
+                    index={lesson.index}
+                    name={lesson.name}
+                    range={lesson.range}
+                    seen={seen}
+                    total={lesson.wordIds.length}
+                    done={done}
+                    onPress={() => beginLesson(lesson.id)}
+                  />
                 );
               })}
             </Pane>
@@ -208,5 +187,80 @@ export default function UnitScreen() {
         </View>
       </View>
     </V4Screen>
+  );
+}
+
+/**
+ * One lesson on the unit page, at phone width.
+ *
+ * It used to be a row with a wide labelled button beside it. At 320 and 390 the
+ * button took two fifths of the width, so the meta line wrapped and the rows ran
+ * together. The row itself is now the control — the same shape Learn draws — and
+ * the trailing chevron says it opens something. The press still starts the
+ * lesson directly, which is what the button did.
+ */
+function LessonRow({
+  index,
+  name,
+  range,
+  seen,
+  total,
+  done,
+  onPress,
+}: {
+  index: number;
+  name: string;
+  range: string;
+  seen: number;
+  total: number;
+  done: boolean;
+  onPress: () => void;
+}) {
+  const press = usePressFeedback({ scale: 0.99 });
+  return (
+    <Animated.View style={press.style}>
+      <HapticPressable
+        intent="none"
+        onPress={onPress}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        accessibilityRole="button"
+        accessibilityLabel={`${done ? 'Practise' : seen > 0 ? 'Resume' : 'Start'} ${name}, words ${range}, ${seen} of ${total} started`}
+        style={({ pressed }) => ({
+          minHeight: 56,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          paddingVertical: 8,
+          opacity: pressed ? 0.9 : 1,
+        })}
+      >
+        <View
+          aria-hidden
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: radii.pill,
+            backgroundColor: done ? colors.successSoft : fills.tile,
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <AppText variant="caption" weight="semibold" tone={done ? 'success' : 'muted'}>
+            {done ? '✓' : index}
+          </AppText>
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+          <AppText variant="body" weight="semibold">
+            {name}
+          </AppText>
+          <AppText variant="caption" tone="tertiary">
+            Words {range} · {seen}/{total} started
+          </AppText>
+        </View>
+        <Icon name="caret-right" size={iconSize.md} color={colors.outline} />
+      </HapticPressable>
+    </Animated.View>
   );
 }

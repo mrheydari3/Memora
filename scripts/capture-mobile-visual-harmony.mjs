@@ -32,6 +32,8 @@ const ENGINES = { chromium, webkit };
 
 const VIEWPORTS = [
   { width: 320, height: 568 },
+  // 360×640 is the common Android width and the breakpoint the brief names.
+  { width: 360, height: 640 },
   { width: 375, height: 667 },
   { width: 390, height: 844 },
   { width: 393, height: 852 },
@@ -60,6 +62,16 @@ const ROUTES = [
   { name: 'you', path: '/profile', seed: 'full' },
   { name: 'review', path: '/review', seed: 'full' },
   { name: 'dictionary', path: '/dictionary', seed: 'full' },
+  {
+    name: 'dictionary-search',
+    path: '/dictionary',
+    seed: 'full',
+    after: async (page) => {
+      const field = page.getByPlaceholder('Search English or Persian');
+      await field.fill('hel');
+      await page.waitForTimeout(500);
+    },
+  },
   { name: 'library', path: '/library', seed: 'full' },
   { name: 'level', path: `/level/${a1.code}`, seed: 'full' },
   { name: 'unit', path: `/unit/${firstUnit.id}`, seed: 'full' },
