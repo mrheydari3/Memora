@@ -1,8 +1,8 @@
 # Phase 10b — the trim, step by step
 
-**Status:** in progress. Step (c) is done and measured. The hard gate is **not
-met yet** and will not be until (a) lands: the entry chunk still carries all
-5,746 cards, and a warm start is still about 1.1 s.
+**Status:** in progress. Steps (c) and (b) are done and measured. The hard gate
+is **not met yet** and will not be until (a) lands: the entry chunk still
+carries all 5,746 cards, and a warm start is still about 1.1 s.
 
 The gate, unchanged: **0 cards in the JS bundle, warm start under 1 s, learning
 state byte-identical, 0 lost learning records, every spec green, `tsc` clean,
@@ -103,9 +103,41 @@ with before reading a red run as a defect.
 
 ---
 
+## Step (b) — the mirror is gone
+
+**What changed.** A stored row no longer carries `pos`/`start`/`end`. It is
+`{ spans }` and nothing else: the badge reads `spans[0]` (`vocabCard.ts`), and
+`grammarPack.ts` decodes only the list. The old mirror was a second copy of
+`spans[0]` that a reader could disagree with; there is no second copy now.
+`grammar.test.ts` keeps every span check it had and adds one that a row is only
+its spans, so a field cannot come back unnoticed.
+
+**The bytes.** This step is worth **23 B** of entry gzip: 916,890 → 916,867 B.
+The ~20 KB the plan expected was already banked by (c), because the packed form
+never repeated the mirror — it was rebuilt at decode time instead. Step (b) is a
+correctness and memory change, not a size change, and this record says so rather
+than claiming the old estimate.
+
+| Metric | After (c) | After (b) |
+|---|---:|---:|
+| Entry chunk, gzip | 916,890 B | **916,867 B** |
+| All JS, gzip | 961,805 B | **961,782 B** |
+| Cards in the bundle | 5,746 | **5,746** |
+| Warm app ready | 1,092 / 1,102 ms | **1,097 / 1,089 ms** |
+| Warm requests (network) | 13 / 12 (0) | 13 / 12 (**0**) |
+| `localStorage` after the seed | 1,785,113 B | **1,785,113 B** |
+
+The content pack hash after this step is still `c46a69e2…`: 5,746 rows lose three
+fields each — 17,238 properties that are never allocated — and the delivered
+cards do not change by a byte.
+
+**Gates run for this step.** `npm test` 811 + 5 pass · `tsc` clean · design clean
+(79 files) · `test:boot` **37 pass** · export suite **256 pass / 0 fail / 10
+skipped** · generator audit 0 rows.
+
+---
+
 ## Next steps
 
-- (b) drop the `StoredGrammar` mirror: `pos`/`start`/`end` duplicate `spans[0]`,
-  so the badge can read `spans[0]` and the mirror field can go.
 - (a) the lazy chunk per level, the only step that moves the warm start.
 - (d) compute the spans at load, only if the build-time span check keeps running.

@@ -100,13 +100,7 @@ for (const level of levels) {
       spans.push({ pos: analysis.role, start: analysis.start, end: analysis.end });
     }
     rows.push([entry.id, spans]);
-    const single = spans[0];
-    levelRows.push({
-      pos: single?.pos ?? 'other',
-      start: single?.start ?? 0,
-      end: single?.end ?? 0,
-      spans,
-    });
+    levelRows.push({ spans });
   });
   packedLevels.push({ code: level.code, packed: encodeLevel(levelRows) });
 }
@@ -151,9 +145,10 @@ if (write) {
 // the id of a card is its position in its level, which is why the generator
 // refuses to write an order the ids do not follow.
 //
-// \`pos\`/\`start\`/\`end\` mirror \`spans[0]\` so the card's badge can read one role
-// without indexing. There is one colour path: the role here is looked up in
-// \`grammarColors\`, and no renderer ever guesses a span with a substring search.
+// A row is only its spans: example \`i\` reads \`spans[i]\`, and the badge reads
+// the first role from \`spans[0]\`. Nothing is mirrored, so no copy can disagree.
+// There is one colour path: the role here is looked up in \`grammarColors\`, and
+// no renderer ever guesses a span with a substring search.
 
 import { decodeGrammar } from './grammarPack';
 import type { StoredGrammar } from './grammarPack';

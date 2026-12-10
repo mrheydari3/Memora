@@ -13,6 +13,11 @@
  * changes: `spans[i]` is example `i`, and `pos`/`start`/`end` mirror `spans[0]`
  * for the badge.
  *
+ * A row holds only its spans. It used to mirror `spans[0]` as `pos`/`start`/`end`
+ * so the badge could read one role without indexing; that copy could disagree
+ * with the span it mirrored, and every reader can index the array instead. One
+ * span per example is now the whole row.
+ *
  * The letters are a table, not a guess: `ROLE_CODES` is checked against
  * `GRAMMAR_ROLES` by the codec test, so a role cannot be added without a code,
  * and `decodeGrammar` throws on a letter it does not know rather than shipping a
@@ -26,8 +31,8 @@ import type { GrammarRole } from '../../services/engines/grammar';
 
 export type StoredSpan = { pos: GrammarRole; start: number; end: number };
 
-/** The stored row: one span per example, plus the first one mirrored for the badge. */
-export type StoredGrammar = StoredSpan & { spans: StoredSpan[] };
+/** The stored row: one span per example, in order. Nothing is mirrored. */
+export type StoredGrammar = { spans: StoredSpan[] };
 
 /** One letter per role. The first letter is not unique, so some are mnemonic. */
 export const ROLE_CODES: Readonly<Record<GrammarRole, string>> = {
@@ -49,15 +54,13 @@ const ROLE_BY_CODE = new Map<string, GrammarRole>(
 );
 
 /** The row for a card no example could be found for: no span, no colour. */
-const NO_SPAN: StoredGrammar = { pos: 'other', start: 0, end: 0, spans: [] };
+const NO_SPAN: StoredGrammar = { spans: [] };
 
 /** Unpack one card's string, e.g. `n46,49 v0,3`, into the row the card reads. */
 export function decodeGrammar(packed: string): StoredGrammar {
   const text = packed.trim();
   if (text.length === 0) return { ...NO_SPAN, spans: [] };
-  const spans = text.split(' ').map(decodeSpan);
-  const [first] = spans;
-  return { pos: first.pos, start: first.start, end: first.end, spans };
+  return { spans: text.split(' ').map(decodeSpan) };
 }
 
 function decodeSpan(token: string): StoredSpan {

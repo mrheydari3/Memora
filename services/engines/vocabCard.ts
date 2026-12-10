@@ -24,9 +24,12 @@ export type VocabExample = {
   span: GrammarSpan | null;
 };
 
-/** The badge's role for a headword: stored, or derived from its form. */
+/**
+ * The badge's role for a headword: the first example's stored role, or the role
+ * derived from the word's form when the pack has no span for it.
+ */
 export function grammarRoleOf(word: VocabWord): GrammarRole {
-  return grammarFor(word.id)?.pos ?? headwordRole(word.en);
+  return grammarFor(word.id)?.spans[0]?.pos ?? headwordRole(word.en);
 }
 
 /**

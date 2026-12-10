@@ -209,8 +209,10 @@ test('every sentence has a stored span that re-derives exactly', () => {
         broken.push(`${level} ${entry.id} example ${index + 1}: stored role ${span.pos}, derived ${derived.role}`);
       }
     });
-    if (stored.pos !== stored.spans[0]?.pos || stored.start !== stored.spans[0]?.start || stored.end !== stored.spans[0]?.end) {
-      broken.push(`${level} ${entry.id}: the mirrored badge span disagrees with spans[0]`);
+    // The row holds one span per sentence and nothing else, so there is no
+    // second copy of `spans[0]` that could disagree with it.
+    if (Object.keys(stored).join(',') !== 'spans') {
+      broken.push(`${level} ${entry.id}: the row carries more than its spans`);
     }
   }
   assert.deepEqual(broken, []);
