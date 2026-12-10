@@ -116,3 +116,11 @@ decision, not a stabilisation one).
 **Rule:** this spec must not be deleted, skipped or given a longer timeout.
 Re-run the `e2e (production export)` job when it trips; if it fails twice in a
 row on the same sha, the content that drew that session is the suspect.
+
+**Re-checked 2026-12-10 on R5 content (`465c8c3`), and it did not appear.** Five
+runs of this spec alone on the R5 build passed, and it passed inside three full
+export runs: after (c) (`dfa5784`), after (b) (`dd54def`) and after (a)
+(`1db83f0`) — 256 pass / 0 fail each time. The entry is kept because the cause is
+a draw, not a fixed case: one long gloss in the four options is still enough to
+trip the equal-height law, and R5 only reduced how often a long gloss is drawn.
+The spec stays as it is.
