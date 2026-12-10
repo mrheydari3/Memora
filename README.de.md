@@ -46,6 +46,9 @@ geändert, und kein neues Farb-, Radius- oder Schrift-Token.
 - Quick Recall hat „Answer recorded.“ verloren und einen kleinen Timer neben dem
   Titel bekommen: die Zeit auf der aktuellen Karte, pro Karte neu gestartet.
 - Die Einstellungen haben die Fußzeile zu Version und JSON-Backups verloren.
+- Die vier Bewertungsknöpfe tragen je eine leise Tönung — Again rot, Hard
+  bernstein, Good grün, Easy violett — in der Wäsche, die die Palette schon für
+  Zustandsflächen nutzt. Beschriftung, Icon, Abstand und die 56-px-Kachel bleiben.
 
 ## 4.4.0 — Clear Path
 

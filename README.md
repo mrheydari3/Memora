@@ -44,6 +44,9 @@ no new colour, radius or type token.
 - Quick Recall lost its "Answer recorded." line and gained a small timer beside
   the header title: the time on the current card, restarted per card.
 - Settings lost the footer line about the version and JSON backups.
+- The four rating buttons carry one quiet tint each — Again red, Hard amber,
+  Good green, Easy violet — at the wash the palette already uses for a state
+  fill. Labels, icons, intervals and the 56 px tile are unchanged.
 
 ## 4.4.0 — Clear Path
 

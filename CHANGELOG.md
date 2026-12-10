@@ -21,6 +21,7 @@ colour, radius and type token are untouched; no token was added.
 | Quick Recall | Removed "Answer recorded." above Continue. The Correct and Not quite verdict stays in its own row. |
 | Quick Recall | A small timer now sits at the right of the header title. It counts the time on the current card, restarts on each card, uses the caption size and the tertiary tone, and is hidden from assistive technology. Its box is 44 px inside the header row, so it adds no separate touch target. |
 | Settings | Removed the footer line "Memora 4.4.0 · Backups are plain JSON. Keep a copy somewhere safe." The version is in the app manifest; the backup rows above still describe what a backup is. |
+| Review card, rating row | Each of the four rating buttons carries its own quiet tint: Again red, Hard amber, Good green, Easy violet. Each is the palette's own hue at the 0.12 wash step the app already uses for a state fill, and the existing 0.14 step while held. The label, the icon, the interval, the order and the 56 px tile with its 44 px minimum are unchanged, no token was added and no border was drawn. Measured contrast on the tint, worst case over the card face: label 9.10:1, interval 6.24:1 (both above 4.5:1). |
 
 Version 4.4.1 in `package.json`, `package-lock.json` and `app.json`.
 

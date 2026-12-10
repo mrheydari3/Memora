@@ -3,7 +3,7 @@ import { AppText } from './AppText';
 import { Icon } from './Icon';
 import { HapticPressable } from './haptics/HapticPressable';
 import type { Rating } from '../services/engines/types';
-import { colors, fills, iconSize, radii } from '../theme/tokens';
+import { alpha, colors, grammarColors, iconSize, radii } from '../theme/tokens';
 
 /**
  * The four rating buttons — Again, Hard, Good, Easy.
@@ -42,6 +42,34 @@ export const RATING_ICONS: Record<Rating, React.ComponentProps<typeof Icon>['nam
 
 export type RatingPreview = { rating: Rating; label: string };
 
+/**
+ * One quiet tint per rating: Again red, Hard amber, Good green, Easy violet.
+ *
+ * Each is the palette's own hue at the wash step the app already uses for a
+ * state fill (0.12), and one existing step stronger while held (0.14, the
+ * "active" step of the accent washes). Nothing here invents a colour: three of
+ * the four are the palette's named soft fills, and the violet is the grammar
+ * violet at the same wash. Held at 12 % the row still reads as the Nocturne
+ * surface — a tint in the ink, not four lit buttons — and the label, the icon
+ * and the interval keep their existing tones on top of it.
+ */
+const RATING_WASH = 0.12;
+const RATING_WASH_HELD = 0.14;
+
+const RATING_TINTS: Record<Rating, string> = {
+  1: colors.errorSoft,
+  2: colors.warningSoft,
+  3: colors.successSoft,
+  4: alpha(grammarColors.noun, RATING_WASH),
+};
+
+const RATING_TINTS_HELD: Record<Rating, string> = {
+  1: alpha(colors.error, RATING_WASH_HELD),
+  2: alpha(colors.warning, RATING_WASH_HELD),
+  3: alpha(colors.success, RATING_WASH_HELD),
+  4: alpha(grammarColors.noun, RATING_WASH_HELD),
+};
+
 export function RatingButtons({
   previews = [],
   onRate,
@@ -75,7 +103,7 @@ export function RatingButtons({
               flex: 1,
               minHeight: 56,
               borderRadius: radii.control,
-              backgroundColor: pressed ? colors.accentActive : fills.tile,
+              backgroundColor: pressed ? RATING_TINTS_HELD[value] : RATING_TINTS[value],
               alignItems: 'center',
               justifyContent: 'center',
               gap: 2,
