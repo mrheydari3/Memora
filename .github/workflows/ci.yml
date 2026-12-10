@@ -11,10 +11,9 @@ on:
     # the repair is gated on its own head. Drop it when the branch is retired.
     # fix/standalone-insets carries the safe-area insets repair and its geometry
     # guard, for the same reason. feat/stage-c-hardening is listed so the stage
-    # closes on a gated head. fix/4-4-1-clear-path-polish carries the release
-    # polish so the branch is gated on its own head; drop it when it is retired.
+    # closes on a gated head.
     branches:
-      [main, repair/v4-production-hardening, phase11/release-review, fix/ios-app-bar, fix/standalone-insets, feat/stage-c-hardening, fix/4-4-1-clear-path-polish]
+      [main, repair/v4-production-hardening, phase11/release-review, fix/ios-app-bar, fix/standalone-insets, feat/stage-c-hardening]
   pull_request:
     branches: [main, repair/v4-production-hardening, fix/ios-app-bar, fix/standalone-insets]
 
