@@ -50,9 +50,9 @@ test('review: rate, resume after reload with the same denominator, then Results'
   await expect(page).toHaveURL(/\/results$/);
   await expect(page.getByText('Review complete', { exact: true })).toBeVisible();
   await expect(page.getByText('of 4', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Back to Home' }).click();
+  await page.getByRole('button', { name: 'Back to Today' }).click();
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole('tab', { name: 'Home', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('tab', { name: 'Today', exact: true })).toHaveAttribute(
     'aria-selected',
     'true'
   );
@@ -147,11 +147,10 @@ test('navigation: v4 tabs, deep links and the legacy /library redirect', async (
 
   await expect(page.getByRole('heading', { name: 'Learn', exact: true })).toBeVisible();
   for (const [path, label] of [
-    ['/home', 'Home'],
+    ['/home', 'Today'],
     ['/learn', 'Learn'],
-    ['/review', 'Review'],
     ['/practice', 'Practice'],
-    ['/profile', 'Profile'],
+    ['/profile', 'You'],
   ]) {
     await page.getByRole('tab', { name: label, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
@@ -172,7 +171,7 @@ test('navigation: v4 tabs, deep links and the legacy /library redirect', async (
 
   await openV4(page, '/library');
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole('tab', { name: 'Home', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('tab', { name: 'Today', exact: true })).toHaveAttribute(
     'aria-selected',
     'true'
   );

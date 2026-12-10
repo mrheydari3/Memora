@@ -130,6 +130,9 @@ surfaces keep their wash and lose only the refraction.
   decorative invented values.
 - **`EmptyPanel`**, **`HeaderIcon`**, **`SearchEntry`**, **`AudioButton`**,
   **`WordRow`** — the shared empty/search/word experiences.
+- **`QuietLinks`** — one wrapped row of 44px text links, the only place a screen
+  puts its secondary doors. Added in 4.4 so Today can offer "Words to review",
+  "Practice" and "Difficult words" without a second row of buttons.
 - **`SkeletonBlock`**, **`SkeletonGroup`**, **`SkeletonText`** — loading grammar
   described below.
 

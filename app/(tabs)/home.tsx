@@ -4,13 +4,11 @@ import { useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { useToday } from '../../hooks/useToday';
 import { pushOnce } from '../../services/navigation';
-import { CURRICULUM_TOTALS, LEVELS, getLesson, levelIndex } from '../../services/engines/curriculum';
-import { entriesByIds, findEntry } from '../../services/content/vocabulary';
+import { LEVELS, getLesson, levelIndex } from '../../services/engines/curriculum';
 import { useContentPrefetch } from '../../services/content/useContentPrefetch';
 import { count, greeting } from '../../services/engines/format';
 import { recommend } from '../../services/engines/recommendation';
-import { masteryOf } from '../../services/memory-engin/projections';
-import { nextLessonId, pickNextLesson, reviewQueue, weakWordIds } from '../../services/engines/session';
+import { nextLessonId, pickNextLesson, weakWordIds } from '../../services/engines/session';
 import { goalCopy, levelProgress, overview } from '../../services/engines/stats';
 import {
   AppText,
@@ -18,24 +16,20 @@ import {
   Button,
   Eyebrow,
   HeaderIcon,
-  Icon,
   Meter,
   Pane,
   ProgressRail,
+  QuietLinks,
   Row,
   SavedButton,
-  SearchEntry,
   SectionTitle,
   SkeletonBlock,
   SkeletonGroup,
-  SkeletonText,
   Tag,
   TwoColumn,
   V4Screen,
-  WordRow,
   colors,
   fills,
-  iconSize,
   radii,
   spacing,
   useWide,
@@ -43,18 +37,21 @@ import {
 import { MiniBarChart } from '../../components/MiniBarChart';
 
 /**
- * Home — one starting point, not a dashboard.
+ * Today — one action, then the rest of the app in one quiet row.
  *
- * The recommendation owns the top of the page: one figure or one title, one
- * sentence that says why, one action. The memory rail stays as a quiet picture
- * of the level; its numbers are no longer repeated as a legend underneath,
- * because the same three counts were printed twice in one card.
+ * The recommendation still owns the top of the page and its rules are
+ * unchanged: one figure or one title, one sentence that says why, one action.
+ * What changed in 4.4 is the shape below it. The page used to print the same
+ * lesson twice — once as the hero eyebrow ("Continue your path") and again as a
+ * section with the same heading — and the same goal number three times ("20 new
+ * words today", "20 to the goal", "0 of 20 new words"). It also carried a due
+ * list that /review already owns and a search field that the app bar already
+ * opens. Now: hero, goal, next lesson, one quiet row, then the week and the
+ * word of the day.
  *
- * Everything below is grouped by what a learner does next: today's goal as one
- * block of text and one meter, the next lesson as a row, then the secondary
- * material (word of the day, the week, the queue) under its own headings. The
- * curriculum totals left this screen: they belong to Learn, and the desktop rail
- * already states them.
+ * Tap cost of the daily loop is unchanged (the hero starts the review or the
+ * lesson in one press), and the path to the next lesson when the hero is a
+ * review is one press instead of three.
  */
 export default function HomeScreen() {
   const router = useRouter();
@@ -102,22 +99,13 @@ export default function HomeScreen() {
   const currentLevelIndex = levelIndex(level.code);
   const nextLevel = LEVELS[currentLevelIndex + 1] ?? null;
   const levelDone = progress.lessons > 0 && progress.completedLessons === progress.lessons;
+  const weakCount = useMemo(() => weakWordIds(state, 60).length, [state]);
 
   const wordOfDay = useMemo(() => {
     const day = Math.floor(now.getTime() / 86_400_000);
     const pool = level.words;
     return pool.length > 0 ? pool[day % pool.length] : undefined;
   }, [level, now]);
-
-  const duePreview = useMemo(
-    () =>
-      reviewQueue(state, now)
-        .slice(0, 3)
-        .map((id) => findEntry(id))
-        .filter((word): word is NonNullable<typeof word> => Boolean(word)),
-    [state, now]
-  );
-  const weak = useMemo(() => entriesByIds(weakWordIds(state, 60)), [state]);
 
   const begin = () => {
     switch (rec.action) {
@@ -132,6 +120,7 @@ export default function HomeScreen() {
         return;
       case 'lesson':
         if (rec.lessonId && startLesson(rec.lessonId)) pushOnce(router, '/session');
+        else if (rec.lessonId) pushOnce(router, `/lesson/${rec.lessonId}`);
         return;
       case 'practice':
         if (startPractice('difficult', state.prefs.level)) pushOnce(router, '/session');
@@ -142,15 +131,34 @@ export default function HomeScreen() {
     }
   };
 
+  /**
+   * The next lesson, in one press.
+   *
+   * 4.4 makes this row start the lesson session, the way the hero does. The row
+   * used to open the lesson page, which then asked "Start lesson" again: two
+   * presses and two identical labels for one intention. A learner who wants the
+   * lesson's word list and step count opens Learn instead, and the lesson page
+   * keeps that detail.
+   */
+  const openNextLesson = () => {
+    if (state.session) {
+      pushOnce(router, '/session');
+      return;
+    }
+    if (lesson && startLesson(lesson.id)) pushOnce(router, '/session');
+    else if (lesson) pushOnce(router, `/lesson/${lesson.id}`);
+    else pushOnce(router, nextLevel ? `/level/${nextLevel.code}` : '/practice');
+  };
+
   if (!loaded) {
     return (
       <V4Screen
         brand={!wide}
-        title={wide ? 'Home' : undefined}
+        title={wide ? 'Today' : undefined}
         maxWidth={980}
         tabClearance
         actions={
-          <SkeletonGroup label="Loading Home actions">
+          <SkeletonGroup label="Loading Today actions">
             <View style={{ flexDirection: 'row', gap: 2 }}>
               <SkeletonBlock width={44} height={44} radius={22} />
               <SkeletonBlock width={44} height={44} radius={22} />
@@ -175,14 +183,14 @@ export default function HomeScreen() {
 
   const reviewFigure =
     rec.kind === 'review' || rec.kind === 'overdue' || rec.kind === 'offline-review';
-  const lessonIntroduced = lesson
-    ? lesson.wordIds.filter((id) => state.memory[id]?.introducedAt).length
-    : 0;
+  // The hero already says the lesson when it recommends one; the row below is
+  // for the times it recommends a review instead.
+  const heroIsLesson = rec.action === 'lesson';
 
   return (
     <V4Screen
       brand={!wide}
-      title={wide ? 'Home' : undefined}
+      title={wide ? 'Today' : undefined}
       maxWidth={980}
       tabClearance
       actions={
@@ -237,9 +245,10 @@ export default function HomeScreen() {
                 }}
               >
                 <Eyebrow>{rec.eyebrow}</Eyebrow>
-                {/* One status for the hero: overdue work, in the warning tone.
-                    The streak lives once, in Today. */}
-                {view.overdue > 0 ? (
+                {/* Overdue work is stated once, in the reason line, when the hero
+                    is already a review. When it is not, the tag is the only place
+                    it appears and it stays. */}
+                {view.overdue > 0 && !reviewFigure ? (
                   <Tag tone="warning" icon="calendar-check">
                     {view.overdue} overdue
                   </Tag>
@@ -315,96 +324,74 @@ export default function HomeScreen() {
             </Pane>
 
             <Pane style={{ gap: spacing.tight }}>
-              <SectionTitle>Today</SectionTitle>
-              {/* The badge sits on its own line under the heading: beside it, at
-                  200% text on a 320px phone, it ran past the page edge. */}
+              {/* Not "Today": on a wide screen the app bar already says Today as
+                  the page's h1, and two headings with one word read as a repeat. */}
+              <SectionTitle>Daily goal</SectionTitle>
+              {/* The goal states its own count once. A second "20 to the goal"
+                  tag said the same number in other words, and the completion
+                  tick is the only thing the tag still carries. */}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-                <Tag tone={view.goalComplete ? 'success' : 'quiet'} icon={view.goalComplete ? 'check' : 'flame'}>
-                  {goal.badge}
-                </Tag>
-                <AppText variant="caption" tone="tertiary">
-                  {view.streak} day streak · longest {view.longestStreak}
+                {view.goalComplete ? (
+                  <Tag tone="success" icon="check">
+                    Goal met
+                  </Tag>
+                ) : null}
+                <AppText variant="bodySm" tone="muted">
+                  {goal.headline}
+                  {' · '}
+                  {view.reviewsToday}{' '}
+                  {view.reviewsToday === 1 ? 'review today' : 'reviews today'}
                 </AppText>
               </View>
-              <AppText variant="bodySm" tone="muted">
-                {goal.headline}
-                {' · '}
-                {view.reviewsToday}{' '}
-                {view.reviewsToday === 1 ? 'scheduled review' : 'scheduled reviews'}
-              </AppText>
               <Meter value={view.newToday / Math.max(1, view.dailyNewGoal)} label="Daily new-word goal" />
-              {view.goalComplete ? (
-                <AppText variant="caption" tone="tertiary">
-                  {goal.hint}
-                </AppText>
-              ) : null}
+              <AppText variant="caption" tone="tertiary">
+                {view.goalComplete ? goal.hint : `${view.streak} day streak · longest ${view.longestStreak}`}
+              </AppText>
             </Pane>
 
-            <View style={{ gap: spacing.tight }}>
-              <Eyebrow>{levelDone ? 'Level complete' : 'Continue your path'}</Eyebrow>
-              {lesson ? (
-                <Pane style={{ gap: 10, paddingVertical: 12 }}>
-                  <Row
-                    title={lesson.name}
-                    subtitle={`Words ${lesson.range} · ${lessonIntroduced} of ${lesson.wordIds.length} introduced`}
-                    onPress={() => pushOnce(router, `/lesson/${lesson.id}`)}
-                  />
-                  <Meter value={lessonIntroduced / Math.max(1, lesson.wordIds.length)} label="Lesson progress" />
-                </Pane>
-              ) : (
-                <>
-                  <AppText variant="body" tone="muted">
-                    You have completed every {level.code} lesson. Keep the level warm with practice,
-                    or move on to the next level.
-                  </AppText>
-                  <Button
-                    label={nextLevel ? `Open ${nextLevel.code}` : 'Practise for fun'}
-                    variant="outline"
-                    size="md"
-                    onPress={() =>
-                      pushOnce(router, nextLevel ? `/level/${nextLevel.code}` : '/practice')
-                    }
-                  />
-                </>
-              )}
-            </View>
-
-            {weak.length > 0 ? (
-              <Pressable
-                onPress={() => pushOnce(router, '/difficult' as never)}
-                accessibilityRole="button"
-                style={{
-                  minHeight: 48,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 12,
-                }}
-              >
-                <View
-                  style={{
-                    width: 34,
-                    height: 34,
-                    borderRadius: radii.control,
-                    backgroundColor: colors.warningSoft,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Icon name="warning-circle" size={iconSize.lg} color={colors.warning} />
-                </View>
-                <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-                  <AppText variant="body" weight="semibold">
-                    {weak.length} {weak.length === 1 ? 'word needs' : 'words need'} attention
-                  </AppText>
-                  <AppText variant="caption" tone="tertiary" numberOfLines={1}>
-                    {weak.slice(0, 3).map((word) => word.en).join(' · ')}
-                  </AppText>
-                </View>
-                <AppText variant="bodySm" tone="accent">
-                  Review
-                </AppText>
-              </Pressable>
+            {lesson && !heroIsLesson ? (
+              <Row
+                icon="book-open-text"
+                title={`Next lesson · ${lesson.name}`}
+                subtitle={`${lesson.level} · start it now`}
+                onPress={openNextLesson}
+              />
             ) : null}
+            {!lesson ? (
+              <Row
+                icon="map-trifold"
+                title={nextLevel ? `Level complete · open ${nextLevel.code}` : 'Practise for fun'}
+                subtitle={
+                  nextLevel
+                    ? `Every ${level.code} lesson is done. ${nextLevel.code} ${nextLevel.name} is next.`
+                    : 'Every lesson in the course is done.'
+                }
+                onPress={() => pushOnce(router, nextLevel ? `/level/${nextLevel.code}` : '/practice')}
+              />
+            ) : null}
+
+            {/* One quiet row: every door that is not the day's action, in text,
+                at a 44px target. The dictionary and statistics stay in the app
+                bar above, so they are not repeated here. */}
+            <QuietLinks
+              links={[
+                {
+                  label:
+                    view.due > 0 ? `Words to review (${count(view.due)})` : 'Words to review',
+                  onPress: () => pushOnce(router, '/review'),
+                  testID: 'today-review-link',
+                },
+                { label: 'Practice', onPress: () => pushOnce(router, '/practice') },
+                ...(weakCount > 0
+                  ? [
+                      {
+                        label: `Difficult words (${count(weakCount)})`,
+                        onPress: () => pushOnce(router, '/difficult' as never),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
           </View>
 
           <View style={{ gap: spacing.section }}>
@@ -438,10 +425,10 @@ export default function HomeScreen() {
                 ) : null}
                 <Pressable
                   onPress={() => pushOnce(router, `/word/${wordOfDay.id}`)}
-                  accessibilityRole="button"
-                  // Let the word, translation and example name the control: a
+                  // The word, translation and example name the control: a
                   // synthesized label could not contain every visible run, so
                   // axe saw a label/content mismatch. The hint states the action.
+                  accessibilityRole="button"
                   accessibilityHint="Opens this word's entry in the dictionary."
                   style={{ minHeight: 44, justifyContent: 'center', gap: 4 }}
                 >
@@ -478,30 +465,6 @@ export default function HomeScreen() {
                 emptyLabel="No reviews yet — your first session starts the chart."
               />
             </Pane>
-
-            {/* The dictionary is one tap from the app bar and one from here:
-                search is the second thing a learner reaches for after the
-                recommendation, so it keeps a row of its own. */}
-            <SearchEntry
-              onPress={() => pushOnce(router, '/dictionary')}
-              label={`Search ${count(CURRICULUM_TOTALS.full)} words`}
-            />
-
-            {duePreview.length > 0 ? (
-              <View style={{ gap: 2 }}>
-                <SectionTitle meta={count(view.due)}>Due now</SectionTitle>
-                {duePreview.map((word) => (
-                  <WordRow
-                    key={word.id}
-                    word={word}
-                    memory={state.memory[word.id]}
-                    master={masteryOf(state, word.id).mastered}
-                    showStatus={false}
-                    onPress={() => pushOnce(router, `/word/${word.id}`)}
-                  />
-                ))}
-              </View>
-            ) : null}
           </View>
         </TwoColumn>
       </View>
@@ -514,7 +477,7 @@ function HomeSkeleton() {
   const stack = width < 360;
   return (
     <View style={{ paddingTop: 8, gap: spacing.section }}>
-      <SkeletonGroup label="Loading Home" gap={spacing.section}>
+      <SkeletonGroup label="Loading Today" gap={spacing.section}>
         <SkeletonBlock width={168} height={20} radius={6} />
 
         <TwoColumn>
@@ -531,24 +494,23 @@ function HomeSkeleton() {
             </Pane>
 
             <Pane style={{ gap: spacing.tight }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-                <SkeletonBlock width={72} height={22} radius={7} />
-                <SkeletonBlock width={64} height={26} radius={999} />
-              </View>
+              <SkeletonBlock width={72} height={22} radius={7} />
               <SkeletonBlock width="58%" height={14} radius={6} />
               <SkeletonBlock height={8} radius={999} />
               <SkeletonBlock width="46%" height={12} radius={5} />
             </Pane>
 
-            <View style={{ gap: spacing.tight }}>
-              <SkeletonBlock width={128} height={12} radius={5} />
-              <Pane style={{ gap: 10, paddingVertical: 12 }}>
-                <View style={{ minHeight: 48, justifyContent: 'center', gap: 6 }}>
-                  <SkeletonBlock width="44%" height={16} radius={6} />
-                  <SkeletonBlock width="62%" height={12} radius={5} />
-                </View>
-                <SkeletonBlock height={8} radius={999} />
-              </Pane>
+            <View style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <SkeletonBlock width={34} height={34} radius={10} />
+              <View style={{ flex: 1, gap: 5 }}>
+                <SkeletonBlock width="44%" height={16} radius={6} />
+                <SkeletonBlock width="32%" height={12} radius={5} />
+              </View>
+            </View>
+
+            <View style={{ flexDirection: 'row', gap: 20 }}>
+              <SkeletonBlock width={112} height={14} radius={6} />
+              <SkeletonBlock width={72} height={14} radius={6} />
             </View>
           </View>
 
@@ -577,18 +539,6 @@ function HomeSkeleton() {
                 ))}
               </View>
             </Pane>
-
-            <View style={{ gap: 2 }}>
-              <SkeletonBlock width={64} height={22} radius={7} style={{ marginBottom: 8 }} />
-              {[0, 1, 2].map((row) => (
-                <View key={row} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <View style={{ flex: 1, gap: 5 }}>
-                    <SkeletonBlock width="42%" height={14} radius={6} />
-                    <SkeletonBlock width="24%" height={10} radius={4} />
-                  </View>
-                </View>
-              ))}
-            </View>
           </View>
         </TwoColumn>
       </SkeletonGroup>

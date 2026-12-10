@@ -5,6 +5,37 @@ vocabulary content (PR #29). **None of these are caused by content changes.**
 Before you assume a vocabulary or curriculum edit broke one of them, check this
 list and reproduce it on unmodified `main`.
 
+## Measured baseline for 4.4.0, on `main` at `f48da7c`
+
+Before 4.4.0 touched anything, the full gate set ran on an untouched worktree at
+`f48da7c` (4.3.0). This is the number the release was compared with:
+
+| Gate | 4.3.0 baseline |
+| --- | --- |
+| `npx tsc --noEmit` | 0 errors |
+| `npm run check:design` | clean, 80 files |
+| `npm test` · `test:surfaces` · `test:fixtures` · `test:engine` | exit 0 |
+| `npm run build:web` | exported |
+| `npm run test:boot` (export) | **37 passed** |
+| export e2e (`BASE_URL=… playwright test`) | **260 passed, 4 failed, 10 skipped** |
+| cross-browser (`chromium` + `webkit`, 24 routes × 320/1440) | **0 violations, 0 failures** on both |
+| dev-server e2e (`npm run test:e2e`) | **261 passed, 1 failed** |
+
+The four export-only failures, all pre-existing and none on a screen 4.4.0
+changed in behaviour:
+
+- `tests/e2e/phase6.spec.ts:89` — sound, speech, card-reading and autoplay
+  switches survive a reload.
+- `tests/e2e/phase7.spec.ts:11` — a development preview removes a stale worker.
+  This one also fails on the dev-server run, and it is the same contention case
+  recorded below.
+- `tests/e2e/startup.spec.ts:11` and `:27` — the hydration-delay specs. They
+  depend on the development hydrate hook, so they do not hold against the
+  production export.
+
+Reproduce any of them on `f48da7c` before reading a red run as a 4.4.0
+regression.
+
 ## Was red: the four scheduler-activation specs — now green
 
 `tests/e2e/phase9-activation.spec.ts` — the four tests at lines 42, 65, 84 and

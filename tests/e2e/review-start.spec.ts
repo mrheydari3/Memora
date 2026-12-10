@@ -131,6 +131,6 @@ test('with nothing due the Review screen says so instead of offering a dead butt
   await seedV4(page, { introduced: 40, due: 0 });
   await openV4(page, '/review');
 
-  await expect(page.getByText('Nothing is due right now', { exact: true })).toBeVisible();
+  await expect(page.getByText('Nothing is ready right now', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Review \d+ word/ })).toHaveCount(0);
 });

@@ -66,9 +66,9 @@ test('Settings reports the v4 course and the live haptics preference', async ({ 
   await seedV4(page, { introduced: 40, due: 4, overdue: 0, reviews: 28 });
   await openV4(page, '/settings');
 
-  await expect(page.getByText('Words', { exact: true }).locator('..')).toContainText('40');
-  await expect(page.getByText('Lessons', { exact: true }).locator('..')).toContainText('8');
-  await expect(page.getByText('Due', { exact: true }).locator('..')).toContainText('4');
+  await expect(page.getByText('Words started', { exact: true }).locator('..')).toContainText('40');
+  await expect(page.getByText('Lessons done', { exact: true }).locator('..')).toContainText('8');
+  await expect(page.getByText('Ready to review', { exact: true }).locator('..')).toContainText('4');
   await expect(page.getByText('Cards', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Decks', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Scheduler', { exact: true })).toHaveCount(0);

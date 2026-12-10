@@ -86,7 +86,7 @@ export default function NotFoundScreen() {
 
           <View style={{ width: '100%', marginTop: 2 }}>
             <ActionButton
-              label="Back to Home"
+              label="Back to Today"
               onPress={() => router.replace('/(tabs)/home')}
             />
           </View>

@@ -13,23 +13,26 @@ type TabDefinition = {
 };
 
 /**
- * The approved five-destination shell: Home, Learn, Review, Practice, Profile.
+ * The four destinations: Today, Learn, Practice, You.
  *
- * Settings is a route (`/settings`), not a destination: it is reached from the
- * Profile hub, so configuration stops competing with learning for a tab. The
- * old `/library` path stays a standalone redirect to Home (app/library.tsx) so
- * existing deep links keep working.
+ * 4.4 cut the old five-destination shell down to the places a learner actually
+ * goes. Review was not a place: Today's hero already prints the review count and
+ * starts it with the same action, so the Review tab showed the same number twice
+ * and offered the same button twice. `/review` is still a route ("Words to
+ * review"), reached from Today's quiet row and by deep link, so nothing is lost.
+ *
+ * Settings is a route (`/settings`), reached from You. `/library` stays a
+ * standalone redirect to Today (app/library.tsx), so old deep links keep working.
  */
 const TABS: TabDefinition[] = [
-  { name: 'home', title: 'Home', icon: 'home' },
+  { name: 'home', title: 'Today', icon: 'home' },
   { name: 'learn', title: 'Learn', icon: 'learn' },
-  { name: 'review', title: 'Review', icon: 'review' },
   { name: 'practice', title: 'Practice', icon: 'practice' },
-  { name: 'profile', title: 'Profile', icon: 'profile' },
+  { name: 'profile', title: 'You', icon: 'profile' },
 ];
 
 /**
- * Root tabs. A floating dock on phones and tablets; at 900px the same five
+ * Root tabs. A floating dock on phones and tablets; at 900px the same four
  * destinations move into a leading rail, as the approved prototype does.
  */
 export default function TabLayout() {

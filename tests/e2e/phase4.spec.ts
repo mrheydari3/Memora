@@ -17,7 +17,7 @@ test('review offers only the remaining daily allowance, then explains zero', asy
   await openV4(page, '/review');
 
   await expect(page.getByRole('heading', { name: '8', exact: true })).toBeVisible();
-  await expect(page.getByText(/12 of 20 scheduled reviews done today/)).toBeVisible();
+  await expect(page.getByText(/12 of 20 reviews done today/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Review 8 words', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Review 8 words', exact: true }).click();
@@ -32,8 +32,8 @@ test('review offers only the remaining daily allowance, then explains zero', asy
 
   await openV4(page, '/review');
   await expect(page.getByText("Today's review limit is reached", { exact: true })).toBeVisible();
-  await expect(page.getByText(/20 of 20 scheduled reviews done today/)).toBeVisible();
-  await expect(page.getByText(/16 words are still due/)).toBeVisible();
+  await expect(page.getByText(/20 of 20 reviews done today/)).toBeVisible();
+  await expect(page.getByText(/16 words are still waiting/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Practise instead', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Review \d+ words?$/ })).toHaveCount(0);
 });

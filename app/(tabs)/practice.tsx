@@ -145,7 +145,7 @@ export default function PracticeScreen() {
     <V4Screen
       title="Practice"
       tabClearance
-      actions={<Tag>{count(weakTotal)} weak words</Tag>}
+      actions={<Tag>{count(weakTotal)} to work on</Tag>}
     >
       <View style={{ paddingTop: 8, gap: spacing.section }}>
         <Pane tone="scene" style={{ gap: spacing.tight }}>
@@ -153,20 +153,24 @@ export default function PracticeScreen() {
           <AppText variant="title" headingLevel={2}>
             Choose an exercise
           </AppText>
+          {/* One line, not four. The paragraph explained the scope of practice and
+              the sentence under it repeated the same promise, which pushed the
+              first exercise below the fold on a phone. The promise itself stays
+              on the session screen, where a learner is about to answer; this line
+              says where the words come from. */}
           <AppText variant="bodySm" tone="muted">
-            Practice never changes your review schedule. It builds fluency and surfaces the words
-            worth reviewing next.
+            Every exercise comes from the words already on this device.
           </AppText>
           <AppText variant="caption" tone="tertiary">
-            {count(state.practice.length)} sessions recorded ·{' '}
+            {count(state.practice.length)} sessions done ·{' '}
             {view.practiceAccuracy > 0
-              ? `${percent(view.practiceAccuracy)} practice accuracy`
-              : 'no practice data yet'}
+              ? `${percent(view.practiceAccuracy)} answers correct`
+              : 'no answers yet'}
           </AppText>
         </Pane>
 
         <View style={{ gap: spacing.tight }}>
-          <SectionTitle meta="Applies to the mode you choose">Scope</SectionTitle>
+          <SectionTitle meta="Every mode uses these">Which words</SectionTitle>
           <View style={{ flexDirection: 'row', gap: spacing.chip, flexWrap: 'wrap' }}>
             <Chip
               label="All"
@@ -269,9 +273,8 @@ export default function PracticeScreen() {
         ) : null}
 
         <AppText variant="caption" tone="tertiary">
-          Practice answers are recorded as practice, never as reviews. FSRS is only updated by
-          lessons and scheduled reviews, and every exercise is generated from the bundled
-          curriculum.
+          Practice answers never change when a word comes back. Only lessons and scheduled
+          reviews do, and every exercise comes from the words already on this device.
         </AppText>
       </View>
     </V4Screen>

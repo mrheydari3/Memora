@@ -34,7 +34,7 @@ test.describe('iOS web dock', () => {
 
     const tabs = page.getByRole('tab');
     const count = await tabs.count();
-    expect(count).toBeGreaterThanOrEqual(5);
+    expect(count).toBe(4);
 
     let selected = 0;
     for (let index = 0; index < count; index += 1) {
@@ -73,7 +73,7 @@ test.describe('iOS web dock', () => {
     expect(await nowSelected.locator(ISLAND).count()).toBe(0);
 
     // And the tab we came from has become an ordinary tactile target again.
-    const previous = page.getByRole('tab', { name: 'Home' });
+    const previous = page.getByRole('tab', { name: 'Today' });
     expect(await previous.locator(ISLAND).count()).toBeGreaterThan(0);
   });
 });

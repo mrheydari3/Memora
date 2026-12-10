@@ -57,14 +57,14 @@ async function newPage(browser: Browser, width: number, height: number): Promise
   return context.newPage();
 }
 
-test('fresh install opens Home, starts a lesson and survives a reload', async ({ page, browser }) => {
+test('fresh install opens Today, starts a lesson and survives a reload', async ({ page, browser }) => {
   await page.goto(`${base}/home`, { waitUntil: 'domcontentloaded' });
   await waitForLaunch(page);
 
   // There is no separate onboarding wizard in v4. A fresh profile lands on the
   // Home plan with the first lesson as its single recommended action.
   await expect(page.getByRole('heading', { name: 'Memora', exact: true })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Home', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('tab', { name: 'Today', exact: true })).toHaveAttribute(
     'aria-selected',
     'true'
   );
@@ -96,7 +96,7 @@ test('fresh install opens Home, starts a lesson and survives a reload', async ({
   const desktop = await newPage(browser, 1440, 900);
   await desktop.goto(`${base}/home`, { waitUntil: 'domcontentloaded' });
   await waitForLaunch(desktop);
-  await expect(desktop.getByRole('heading', { name: 'Home', exact: true }).first()).toBeVisible();
+  await expect(desktop.getByRole('heading', { name: 'Today', exact: true }).first()).toBeVisible();
   await shot(desktop, '04-onboarding-home-1440');
   await desktop.context().close();
 });
@@ -134,7 +134,7 @@ test('review, Statistics, Settings and a cold deep link render from the export',
   await page.goto(`${base}/statistics`, { waitUntil: 'domcontentloaded' });
   await waitForLaunch(page);
   await expect(page.getByRole('heading', { name: 'Your record' })).toBeVisible();
-  await expect(page.getByText('Scheduled reviews', { exact: true }).locator('..')).toContainText('32');
+  await expect(page.getByText('Reviews done', { exact: true }).locator('..')).toContainText('32');
   await shot(page, '08-statistics-390');
 
   await page.goto(`${base}/settings`, { waitUntil: 'domcontentloaded' });

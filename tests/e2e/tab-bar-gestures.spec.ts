@@ -41,7 +41,7 @@ async function expectLensParked(page: Page, index: number) {
   expect(Math.abs((await lensX(page)) - (await lensTargetX(page, index)))).toBeLessThanOrEqual(1);
 }
 
-async function startTabDrag(page: Page, startIndex = 0, targetIndex = 4) {
+async function startTabDrag(page: Page, startIndex = 0, targetIndex = 3) {
   const tabs = page.getByRole('tab');
   const start = await tabs.nth(startIndex).boundingBox();
   const target = await tabs.nth(targetIndex).boundingBox();
@@ -73,7 +73,7 @@ test('touch cancel restores the selected tab and lens offset', async ({ page }) 
   const before = await lensX(page);
   const drag = await startTabDrag(page);
 
-  await expect(tabs.nth(4)).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.nth(3)).toHaveAttribute('aria-selected', 'true');
   expect(await lensX(page)).toBeGreaterThan(before + 40);
 
   await drag.cdp.send('Input.dispatchTouchEvent', {
@@ -92,7 +92,7 @@ test('release outside the dock commits the tab and parks the lens there', async 
   const tabs = page.getByRole('tab');
   const drag = await startTabDrag(page);
 
-  await expect(tabs.nth(4)).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.nth(3)).toHaveAttribute('aria-selected', 'true');
   await drag.cdp.send('Input.dispatchTouchEvent', {
     type: 'touchMove',
     touchPoints: [{ x: drag.x, y: 300 }],
@@ -103,18 +103,18 @@ test('release outside the dock commits the tab and parks the lens there', async 
   });
 
   await expect(page).toHaveURL(/\/profile$/);
-  await expect(tabs.nth(4)).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.nth(3)).toHaveAttribute('aria-selected', 'true');
 
-  await expectLensParked(page, 4);
+  await expectLensParked(page, 3);
 });
 
 test('canceling a drag from an inactive tab restores the selected tab', async ({ page }) => {
   await openHome(page);
   const tabs = page.getByRole('tab');
   const before = await lensX(page);
-  const drag = await startTabDrag(page, 1, 4);
+  const drag = await startTabDrag(page, 1, 3);
 
-  await expect(tabs.nth(4)).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.nth(3)).toHaveAttribute('aria-selected', 'true');
   await drag.cdp.send('Input.dispatchTouchEvent', {
     type: 'touchCancel',
     touchPoints: [],
@@ -138,23 +138,23 @@ test('drag beginning on an inactive tab uses that tab as its origin in RTL', asy
   );
   const tabs = page.getByRole('tab');
   const home = await tabs.nth(0).boundingBox();
-  // Five destinations: Profile is the trailing tab, and the RTL order mirrors.
-  const profile = await tabs.nth(4).boundingBox();
+  // Four destinations: You is the trailing tab, and the RTL order mirrors.
+  const you = await tabs.nth(3).boundingBox();
   expect(home).not.toBeNull();
-  expect(profile).not.toBeNull();
-  expect(home!.x).toBeGreaterThan(profile!.x);
+  expect(you).not.toBeNull();
+  expect(home!.x).toBeGreaterThan(you!.x);
 
   await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true');
-  const drag = await startTabDrag(page, 1, 4);
-  await expect(tabs.nth(4)).toHaveAttribute('aria-selected', 'true');
+  const drag = await startTabDrag(page, 1, 3);
+  await expect(tabs.nth(3)).toHaveAttribute('aria-selected', 'true');
   await drag.cdp.send('Input.dispatchTouchEvent', {
     type: 'touchEnd',
     touchPoints: [],
   });
 
   await expect(page).toHaveURL(/\/profile$/);
-  await expect(tabs.nth(4)).toHaveAttribute('aria-selected', 'true');
-  await expectLensParked(page, 4);
+  await expect(tabs.nth(3)).toHaveAttribute('aria-selected', 'true');
+  await expectLensParked(page, 3);
 });
 
 test('drag beginning on an inactive tab uses that tab as its origin', async ({ page }) => {
@@ -162,15 +162,15 @@ test('drag beginning on an inactive tab uses that tab as its origin', async ({ p
   const tabs = page.getByRole('tab');
   await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true');
 
-  const drag = await startTabDrag(page, 1, 4);
-  await expect(tabs.nth(4)).toHaveAttribute('aria-selected', 'true');
+  const drag = await startTabDrag(page, 1, 3);
+  await expect(tabs.nth(3)).toHaveAttribute('aria-selected', 'true');
   await drag.cdp.send('Input.dispatchTouchEvent', {
     type: 'touchEnd',
     touchPoints: [],
   });
 
   await expect(page).toHaveURL(/\/profile$/);
-  await expect(tabs.nth(4)).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.nth(3)).toHaveAttribute('aria-selected', 'true');
 
-  await expectLensParked(page, 4);
+  await expectLensParked(page, 3);
 });

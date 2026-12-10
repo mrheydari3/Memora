@@ -32,8 +32,8 @@ test('every progress route waits for learning hydration before painting', async 
 
   for (const [path, title, body] of [
     ['/practice', 'Practice', 'Choose an exercise'],
-    ['/review', 'Review', 'Scheduled by FSRS'],
-    ['/profile', 'Profile', 'Your level'],
+    ['/review', 'Words to review', 'Ready today'],
+    ['/profile', 'You', 'Your level'],
     ['/saved', 'Saved words', 'saved for later'],
     ['/achievements', 'Achievements', 'Measured milestones'],
   ] as const) {

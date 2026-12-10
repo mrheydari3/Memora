@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 4.3.0](https://img.shields.io/badge/version-4.3.0-blue)
+![Version 4.4.0](https://img.shields.io/badge/version-4.4.0-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -15,20 +15,43 @@ are files and code on the device.
 
 | Part | Version | What it does |
 | --- | --- | --- |
-| App | **4.3.0** | The five screens: Home, Learn, Review, Practice, Profile |
+| App | **4.4.0** | The four screens: Today, Learn, Practice, You |
 | Memory 7 engine | **7.0.0** | Schedules each card with FSRS-7 |
 | Interaction Engine | **1.1.0** | Motion, colour and the touch feedback rules |
 
 ## What the app does
 
-Home recommends one action: review what is due, continue the next lesson, resume
-a session, or practise. Learn holds the A1–C1 path and an offline dictionary.
-Review runs the scheduled queue. Practice has nine unscored modes. Profile holds
-progress, statistics, achievements, saved and difficult words, and Settings.
+Today recommends one action: review what is ready, continue the next lesson,
+resume a session, or practise. Learn holds the A1–C1 path and an offline
+dictionary. Words to review runs the queue, one press from Today. Practice has
+nine unscored modes. You holds progress, statistics, achievements, saved and
+difficult words, and Settings.
 
 The interface is **Nocturne Focus**: an ink canvas, one blue accent, and surfaces
 separated by tone rather than borders. The type is English; the cards are Persian
 and read right to left.
+
+## 4.4.0 — Clear Path
+
+4.4.0 is a usability release. Same app, same identity: the logo, Nocturne Focus,
+the dark palette, the accent, the type, the Liquid Glass surfaces and the Phosphor
+duotone icons are untouched. No engine, content, storage key, schedule or
+session rule changed.
+
+- **Four places, not five.** Today, Learn, Practice, You. Review was never a
+  place: Today's hero already showed the count and started the same review, so
+  the tab is gone and `/review` is the "Words to review" page, one press from
+  Today.
+- **One action per screen.** Today is the day's action, then the goal, then one
+  quiet row. The second "Continue your path" block, the repeated goal number,
+  the due list that `/review` owns and the search field that the app bar opens
+  are gone.
+- **A Start button starts.** The level and unit lesson buttons opened the lesson
+  page, which asked "Start lesson" again. They now start the session: three
+  presses to today's lesson became two, and four to a named lesson became three.
+- **Plainer words.** Coverage, scope, introduced, scheduled-by-FSRS, weakness and
+  lapses are replaced with short concrete wording. The Persian glosses are
+  untouched.
 
 ## 4.3.0 — Quiet Focus
 

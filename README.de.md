@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 4.3.0](https://img.shields.io/badge/version-4.3.0-blue)
+![Version 4.4.0](https://img.shields.io/badge/version-4.4.0-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -16,21 +16,45 @@ sind Dateien und Code auf dem Gerät.
 
 | Teil | Version | Was er leistet |
 | --- | --- | --- |
-| App | **4.3.0** | Die fünf Bildschirme: Home, Learn, Review, Practice, Profile |
+| App | **4.4.0** | Die vier Bildschirme: Today, Learn, Practice, You |
 | Memory 7 engine | **7.0.0** | Plant jede Karte mit FSRS-7 |
 | Interaction Engine | **1.1.0** | Bewegung, Farbe und die Regeln für die Berührungsrückmeldung |
 
 ## Was die App leistet
 
-Home schlägt eine Aktion vor: fällige Wörter wiederholen, die nächste Lektion
+Today schlägt eine Aktion vor: bereite Wörter wiederholen, die nächste Lektion
 fortsetzen, eine Sitzung fortsetzen oder üben. Learn enthält den Pfad A1–C1 und
-ein Offline-Wörterbuch. Review führt die geplante Warteschlange aus. Practice
-bietet neun Modi ohne Bewertung. Profile enthält Fortschritt, Statistik,
-Erfolge, gespeicherte und schwierige Wörter sowie die Einstellungen.
+ein Offline-Wörterbuch. Words to review führt die Warteschlange aus, einen Tipp
+von Today entfernt. Practice bietet neun Modi ohne Bewertung. You enthält
+Fortschritt, Statistik, Erfolge, gespeicherte und schwierige Wörter sowie die
+Einstellungen.
 
 Die Oberfläche folgt **Nocturne Focus**: eine Tintenfläche, ein blauer Akzent und
 Flächen, die sich durch Ton statt durch Rahmen trennen. Die Bedienoberfläche ist
 englisch; die Karten sind persisch und werden von rechts nach links gelesen.
+
+## 4.4.0 — Clear Path
+
+4.4.0 ist eine Release für die Bedienbarkeit. Dieselbe App, dieselbe Identität:
+Logo, Nocturne Focus, dunkle Palette, Akzent, Schrift, Liquid-Glass-Flächen und
+die Phosphor-Duotone-Icons bleiben unverändert. Keine Engine, kein Inhalt, kein
+Speicherschlüssel, kein Lernplan und keine Sitzungsregel wurde geändert.
+
+- **Vier Orte statt fünf.** Today, Learn, Practice, You. Review war nie ein Ort:
+  Die Empfehlung auf Today zeigte die Zahl und startete dieselbe Wiederholung.
+  Der Tab ist weg, `/review` ist jetzt die Seite „Words to review“, einen Tipp
+  von Today entfernt.
+- **Eine Aktion pro Bildschirm.** Today ist die Aktion des Tages, dann das Ziel,
+  dann eine leise Zeile. Der zweite Block „Continue your path“, die doppelte
+  Zielzahl, die fällige Liste (die zu `/review` gehört) und das Suchfeld (das die
+  Leiste öffnet) sind weg.
+- **Ein Start-Knopf startet.** Die Lektionsknöpfe in Stufe und Einheit öffneten
+  die Lektionsseite, die erneut „Start lesson“ fragte. Sie starten jetzt die
+  Sitzung: drei Tipps zur heutigen Lektion wurden zwei, vier zu einer benannten
+  Lektion wurden drei.
+- **Einfachere Wörter.** Coverage, scope, introduced, scheduled by FSRS, weakness
+  und lapses werden durch kurze, konkrete Wörter ersetzt. Die persischen
+  Übersetzungen bleiben unberührt.
 
 ## 4.3.0 — Quiet Focus
 

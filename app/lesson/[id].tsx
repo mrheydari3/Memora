@@ -113,7 +113,7 @@ export default function LessonScreen() {
           </AppText>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Tag>
-              {introduced}/{words.length} introduced
+              {introduced}/{words.length} started
             </Tag>
             <Tag>{words.length * 2} steps</Tag>
             <Tag>~{Math.max(3, Math.round((words.length * 2 * 9) / 60))} min</Tag>

@@ -12,7 +12,7 @@ import { openV4, seedV4 } from './v4';
 
 test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 
-test('320px keeps the wordmark, five tabs and the hero inside the viewport', async ({ page }) => {
+test('320px keeps the wordmark, four tabs and the hero inside the viewport', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 });
   await seedV4(page);
   await openV4(page, '/home');
@@ -25,7 +25,7 @@ test('320px keeps the wordmark, five tabs and the hero inside the viewport', asy
   }));
   expect(width.scroll).toBeLessThanOrEqual(width.client + 1);
 
-  await expect(page.getByRole('tab')).toHaveCount(5);
+  await expect(page.getByRole('tab')).toHaveCount(4);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth
@@ -112,15 +112,15 @@ test('a met goal stays honest and still offers more learning', async ({ page }) 
   await expect(page.getByText('Done for today', { exact: true })).toHaveCount(0);
 });
 
-test('returning to Home from another tab keeps the ready recommendation mounted', async ({
+test('returning to Today from the review page keeps the ready recommendation mounted', async ({
   page,
 }) => {
   await seedV4(page, { due: 4, overdue: 4 });
   await openV4(page, '/home');
 
-  await page.getByRole('tab', { name: 'Review', exact: true }).click();
+  await page.getByTestId('today-review-link').click();
   await expect(page).toHaveURL(/\/review$/);
-  await page.getByRole('tab', { name: 'Home', exact: true }).click();
+  await page.getByRole('button', { name: 'Go back' }).click();
   await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByRole('heading', { name: '4' })).toBeVisible();
   await expect(page.getByText(/Reading your learning state/)).toHaveCount(0);
@@ -132,7 +132,7 @@ test('at 1280 Home uses the wide header, rail and available actions', async ({ p
   await openV4(page, '/home');
 
   await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open dictionary' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open statistics' })).toBeVisible();
   await expect(page.getByRole('tab')).toHaveCount(0);

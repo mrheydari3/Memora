@@ -29,6 +29,7 @@ export default function UnitScreen() {
   const state = useLearningStore((store) => store.state);
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
+  const startLesson = useLearningStore((store) => store.startLesson);
 
   useEffect(() => {
     if (!loaded) void load();
@@ -66,6 +67,17 @@ export default function UnitScreen() {
   const next = nextId ? unit.lessons.find((lesson) => lesson.id === nextId) : null;
   const completed = unit.lessons.filter((lesson) => state.lessons[lesson.id]?.completedAt).length;
 
+  // Same contract as the level page: a button that says "Start lesson" starts
+  // one, and an open session is resumed instead of blocking the press.
+  const beginLesson = (lessonId: string) => {
+    if (state.session) {
+      pushOnce(router, '/session');
+      return;
+    }
+    if (startLesson(lessonId)) pushOnce(router, '/session');
+    else pushOnce(router, `/lesson/${lessonId}`);
+  };
+
   return (
     <V4Screen title={`${level.code} · ${unit.name}`} back>
       <View style={{ paddingTop: 8, gap: 18 }}>
@@ -79,7 +91,7 @@ export default function UnitScreen() {
           </AppText>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Tag>{count(words.length)} words</Tag>
-            <Tag>{count(introduced)} introduced</Tag>
+            <Tag>{count(introduced)} started</Tag>
             <Tag tone={completed === unit.lessons.length ? 'success' : 'quiet'}>
               {completed}/{unit.lessons.length} lessons
             </Tag>
@@ -103,7 +115,7 @@ export default function UnitScreen() {
                       {lesson.name}
                     </AppText>
                     <AppText variant="caption" tone="tertiary">
-                      Words {lesson.range} · {seen}/{lesson.wordIds.length} introduced
+                      Words {lesson.range} · {seen}/{lesson.wordIds.length} started
                     </AppText>
                   </View>
                   <View
@@ -125,7 +137,7 @@ export default function UnitScreen() {
                   label={done ? 'Practise this lesson' : seen > 0 ? 'Resume lesson' : 'Start lesson'}
                   variant={done ? 'outline' : 'primary'}
                   size="md"
-                  onPress={() => pushOnce(router, `/lesson/${lesson.id}`)}
+                  onPress={() => beginLesson(lesson.id)}
                 />
               </Pane>
             );

@@ -135,9 +135,9 @@ function TabItem({
         style={{
           minWidth: 44,
           // A minimum, like the tab itself: at 200% text size the glyph and its
-          // caption need more room, and the four tabs share the dock's 300px
-          // ceiling instead of pushing it past the page gutter. The inset is
-          // tight so the captions keep that shared row.
+          // caption need more room, and the four tabs share the dock's width
+          // instead of pushing it past the page gutter. The inset is tight so
+          // the captions keep that shared row.
           minHeight: tabBar.pill,
           alignItems: 'center',
           justifyContent: 'center',
@@ -190,12 +190,16 @@ export function LiquidTabBar({ state, descriptors, navigateToTab }: LiquidTabBar
   const { largeText } = useTextScale();
   // The dock is sized by the phone, not by a fixed width: it keeps a 28px
   // gutter either side and a 340px ceiling, so it floats instead of reaching
-  // the edges and stops growing past a wide phone. Tablet and desktop keep the
-  // fixed five-cell dock so their frozen layout does not move. A 200% text
+  // the edges and stops growing past a wide phone. Four destinations make each
+  // phone cell wider than five did, which keeps the caption and the 44px target
+  // comfortable at 320px. Tablet keeps the fixed four-cell dock. A 200% text
   // reader still gets the icon-only form and its accessible name.
   const dockWidth = phone
     ? Math.min(PHONE_DOCK_MAX_WIDTH, viewportWidth - PHONE_DOCK_INSET * 2)
     : tabBar.cell * count + tabBar.padding * 2;
+  // The dock is sized from the number of destinations, never from a fixed
+  // count: 4.4 cut the shell from five places to four, and a hard-coded five
+  // would have left a fifth empty cell in the pill.
   const iconOnly = largeText;
 
   /** Each tab's box, measured from the row. Empty until the first layout pass. */
@@ -655,11 +659,12 @@ const styles = StyleSheet.create({
     zIndex: 50,
   },
   bar: {
-    // Five-cell width: the dock is sized by its tabs, not by the viewport, so
+    // Four-cell width: the dock is sized by its tabs, not by the viewport, so
     // it keeps the page gutter at 200% text and the selection lens always sits
-    // exactly on a tab.
+    // exactly on a tab. The rendered width is `dockWidth` (count × cell), which
+    // is applied inline; this is the fallback before the first measure.
     alignSelf: 'center',
-    width: tabBar.cell * 5 + tabBar.padding * 2,
+    width: tabBar.cell * 4 + tabBar.padding * 2,
     maxWidth: tabBar.maxWidth,
     minHeight: tabBar.height,
     padding: tabBar.padding,
@@ -698,7 +703,7 @@ const styles = StyleSheet.create({
   },
   tab: {
     // A 44px target minimum; the fixed four-cell dock gives the tabs their
-    // normal 72px cell and lets a longer label take slack at 200% text size.
+    // normal 64px cell and lets a longer label take slack at 200% text size.
     minWidth: 44,
     flexGrow: 1,
     flexShrink: 1,

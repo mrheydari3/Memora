@@ -289,7 +289,9 @@ test.describe('a standalone app window', () => {
   });
 
   test('every tab ends above the floating dock', async () => {
-    for (const path of ['/home', '/learn', '/review', '/practice', '/profile']) {
+    // The four destinations (4.4). `/review` is a stack page now, so it has no
+    // dock and is checked by its own clearance contract in the e2e suite.
+    for (const path of ['/home', '/learn', '/practice', '/profile']) {
       await openAndScrollToEnd(app.page, base, path);
       const measured = await app.page.evaluate(() => {
         const scroller = document.querySelector('[data-testid="screen-scroll"]');

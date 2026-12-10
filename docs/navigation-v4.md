@@ -1,111 +1,66 @@
-# Navigation v4: five destinations, Settings inside Profile
+# Navigation: four destinations (4.4), Settings inside You
 
-Current navigation spec, approved in Stage Two Phase 3 and shipped in 4.0. This
-is a **deliberate navigation change**, not a compatibility regression. The old
-shell had four tabs (Home, Review, Profile, Settings); that made configuration a
-peer of learning.
+Current navigation spec. 4.0 shipped a five-destination shell (Home, Learn,
+Review, Practice, Profile); 4.4 cut it to four, because Review was never a place
+of its own: Today's hero already printed the review count and started the same
+review with the same button, so the Review tab showed one number twice.
 
 ## The approved shell
 
-| Order | Destination | Route |
-| --- | --- | --- |
-| 1 | Home | `/home` |
-| 2 | Learn | `/learn` |
-| 3 | Review | `/review` |
-| 4 | Practice | `/practice` |
-| 5 | Profile | `/profile` |
+| Order | Destination | Route | What a learner gets there |
+| --- | --- | --- | --- |
+| 1 | Today | `/home` | the one thing to do now |
+| 2 | Learn | `/learn` | new lessons, level by level |
+| 3 | Practice | `/practice` | nine exercises |
+| 4 | You | `/profile` | the record and the settings |
 
-Settings is a **Profile drill-down**: `/settings` still exists as its own
-addressable route (deep links and bookmarks keep working) but has no tab. The
-Profile hub carries an "Open Settings" row. Statistics, Saved words, Difficult
-words and Achievements are Profile drill-downs.
+- **Review is a page, not a destination.** `/review` is titled "Words to review"
+  and holds the ready count, one action, the queue and one record line. It is
+  reached from Today's quiet row (test id `today-review-link`) and by deep link.
+- **Settings** is a You drill-down: `/settings` stays addressable, with no tab.
+- Statistics, Saved words, Difficult words and Achievements are You drill-downs.
+- Dictionary and Statistics also sit in Today's app bar as quiet icon actions.
+- `/library` stays a redirect to `/home`.
 
-At **900px and wider** the floating dock is replaced by a leading 248px rail
-with the same five destinations in the same order; the wordmark lives in the
-rail and is not repeated in the app bar. Below 900px the dock shows five cells
-inside a 28px side inset, capped at 340px wide (334px at 390, 264px at 320), and
-falls back to icon-only captions at 200% text. Both forms draw the same five
-stroked SVG icons, not an icon font.
+At **900px and wider** the dock is replaced by a leading 248px rail with the same
+four destinations in the same order; the wordmark lives in the rail and is not
+repeated in the app bar. Below 900px the dock shows four cells inside a 28px side
+inset, capped at 340px, and falls back to icon-only captions at 200% text. Four
+cells are wider than five were, so the 44px target and its caption are no longer
+at the edge of their budget at 320px.
 
 ## Reachability and deep links
 
-- Dictionary: `/dictionary`, opened from Home's app bar and from Learn.
+Every route the five-destination shell had still exists:
+
+- Today: `/home` (and `/` redirects to it).
+- Words to review: `/review`.
 - Levels: `/level/A1` … `/level/C1`, opened from Learn.
-- Lessons: `/lesson/l-a1-01`, opened from a level.
-- Words: `/word/en-a1-0001`, opened from the dictionary, a lesson or a level.
-- Session: `/session`, the one runner for review, lesson and practice. Home
-  resumes an unfinished session after a reload; closing it pauses rather than
-  discarding it.
-- Results: `/results`, written when a session finishes and readable on a direct
-  visit from `lastResult`.
+- Lessons: `/lesson/l-a1-01`, opened from Learn, a level or a unit.
+- Words: `/word/en-a1-0001`.
+- Session: `/session`, the one runner for review, lesson and practice.
+- Results: `/results`.
 - Statistics: `/statistics`; Saved: `/saved`; Difficult: `/difficult`;
   Achievements: `/achievements`.
-- Settings: `/settings`, opened from Profile.
-- `/library` remains a redirect to **`/home`** for one release, so pre-v4 deep
-  links do not 404. It is not a destination and has no shelf content.
+- Dictionary: `/dictionary`; Settings: `/settings`, `/settings/tts`,
+  `/settings/offline`.
+- `/library` redirects to `/home`.
 
-Back from a refreshed `/settings` falls back to `/profile`, not Home, because
-Profile owns it. The root `/` redirects to `/home`.
+Back from a refreshed `/settings` falls back to `/profile`, not `/home`, because
+You owns it. Back from `/review` returns to Today.
 
 ## Test policy
 
 The specs address tabs and links **by role and name, and pages by route** — no
 tab-index assertions. A tab reorder must fail these tests rather than silently
-select a neighbour.
+select a neighbour. The 4.4 spec change is the count (5 → 4) and the names
+(Today, Learn, Practice, You); the assertions themselves did not get weaker:
+every destination is still checked for its role, exact name, URL and
+`aria-selected`, and the dock still holds four targets of at least 44×44.
 
-Current navigation evidence on the Expo web build:
-
-| Spec | Result |
-| --- | --- |
-| `tests/e2e/shell.spec.ts` | 9/9 — five tabs, Settings drill-down, dictionary from Home/Learn, level/lesson/word deep links, refresh, browser back, 1440 rail, drawn SVG tab icons, dock width and height contract |
-| `tests/e2e/flows.spec.ts` | 6/6 — Home → review → Results, reload resume, lesson denominator, practice, dictionary, quota failure |
-| `tests/e2e/tab-bar-gestures.spec.ts` | 5/5 — drag, cancel, release outside, RTL origin |
-| `tests/e2e/a11y.spec.ts` | 24/24 — tab names/selected state, no Settings tab, axe on 18 routes, route keyboard pass, 44px targets, 200% text |
-
-`npx tsc --noEmit`: 0 errors. Unit suite: **377/377**. Full Playwright suite:
-**121/121**. The standalone keyboard spec was folded into `a11y.spec.ts`; its
-keyboard assertion covers Home → review → Results → Home with a visible focus
-stop at every action.
-
-## Phase 4 screens
-
-All Phase 4 destinations now read the v4 root and write through
-`store/useLearningStore.ts`:
-
-- Home recommendation rules and every documented state, including resume,
-  offline, due/overdue, goal complete and inactive.
-- Learn → level → unit → lesson, with the progress rail and next-lesson CTA.
-- The unified session runner: 12 lesson introductions and 12 recalls, corrective
-  feedback, a denominator fixed when the session is created, and resume after a
-  reload. Review rates FSRS and practice modes build their own sessions.
-- Results, all nine Practice modes, Dictionary filters and word details, Saved,
-  Difficult, Profile, Statistics and Achievements.
-
-Verified on the Expo web build with `node scripts/phase4-flow.mjs`: a review
-(reveal → rate → reload/resume → finish → Results), a lesson (intro → recall
-feedback at 1 of 12), all nine Practice modes starting a session, dictionary
-search/filter/bookmark persistence after reload, and Profile/Statistics/
-Achievements/Saved/Difficult rendering. `npx tsc --noEmit` is clean. Screenshots
-for 14 routes plus session states at 390/768/1440 are in
-`screenshots/phase4/` (ignored by git).
-
-## E2E coverage
-
-The four legacy specs were rewritten against the shipping screens and pass on
-the web build:
-
-| Spec | Result |
-| --- | --- |
-| `tests/e2e/flows.spec.ts` | 6/6 — Home → review → Results, reload resume, lesson denominator, practice, dictionary, quota failure |
-| `tests/e2e/home-experience.spec.ts` | 10/10 — recommendation states and 320/1280 layout |
-| `tests/e2e/quiz-result.spec.ts` | 3/3 — Results route, direct reload, empty state |
-| `tests/e2e/statistics.spec.ts` | 4/4 — stored totals, post-session update, empty, responsive |
-
-They share `tests/e2e/v4.ts`, which seeds only bundled curriculum ids.
-
-## Release boundary
-
-Chromium web is verified. There are no public-release blockers; see
-[release-gate.md](release-gate.md). Firefox/WebKit passed a navigation smoke;
-real iOS Safari remains unverified, not failed.
-Memora 4.0 ships as web/PWA, so no native-device rendering is required.
+Evidence for the shell lives in `tests/e2e/shell.spec.ts` (four destinations,
+drawn icons, dock geometry at 390/430/320, the review link from Today, Settings
+from You, dictionary from Today and Learn, deep links, refresh, 1440 rail),
+`tests/e2e/a11y.spec.ts` (tab names and selected state, axe, 44px targets,
+200% text), `tests/e2e/tab-bar-gestures.spec.ts` (drag, cancel, release outside,
+RTL origin) and `tests/boot/*` for the exported build.
