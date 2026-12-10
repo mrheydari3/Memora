@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { pushOnce } from '../../services/navigation';
 import { findEntry } from '../../services/content/vocabulary';
-import { count, dayLabel, percent } from '../../services/engines/format';
+import { count, percent } from '../../services/engines/format';
 import { formatDueIn, isDue } from '../../services/engines/memory';
 import { masteryOf } from '../../services/memory-engin/projections';
 import { retrievabilityFor } from '../../services/memory-engin/live';
@@ -36,7 +36,6 @@ export default function WordScreen() {
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
   const toggleBookmark = useLearningStore((store) => store.toggleBookmark);
-  const saveWord = useLearningStore((store) => store.toggleBookmark);
   const [speechError, setSpeechError] = useState<string | null>(null);
   const word = findEntry(params.id ?? '');
   const memory = word ? state.memory[word.id] : undefined;
@@ -146,6 +145,9 @@ export default function WordScreen() {
               </AppText>
             </View>
           ) : null}
+          {/* The identifier line stays: a word is addressable, and this is the
+              id a learner can quote. The bookmark in the app bar owns saving,
+              so the second Save button here is gone: one action, one door. */}
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Tag>{`${word.level} · ${word.id}`}</Tag>
             {saved ? <Tag tone="accent" icon="bookmark-simple">Saved</Tag> : null}
@@ -156,12 +158,6 @@ export default function WordScreen() {
               variant="primary"
               size="md"
               onPress={() => pushOnce(router, '/difficult' as never)}
-            />
-            <Button
-              label={saved ? 'Remove from saved' : 'Save for later'}
-              variant="text"
-              size="md"
-              onPress={() => saveWord(word.id)}
             />
           </View>
         </Pane>
@@ -181,7 +177,6 @@ export default function WordScreen() {
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 <Tag>{memory.state}</Tag>
                 <Tag>Last rating {memory.lastRating ?? '—'}/4</Tag>
-                <Tag>Due {dayLabel(memory.due)}</Tag>
               </View>
               <AppText variant="bodySm" tone="muted">
                 Mastery means a Review-state word with at least 21 days of stability after three

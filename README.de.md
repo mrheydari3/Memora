@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 4.2.0](https://img.shields.io/badge/version-4.2.0-blue)
+![Version 4.3.0](https://img.shields.io/badge/version-4.3.0-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -16,7 +16,7 @@ sind Dateien und Code auf dem Gerät.
 
 | Teil | Version | Was er leistet |
 | --- | --- | --- |
-| App | **4.2.0** | Die fünf Bildschirme: Home, Learn, Review, Practice, Profile |
+| App | **4.3.0** | Die fünf Bildschirme: Home, Learn, Review, Practice, Profile |
 | Memory 7 engine | **7.0.0** | Plant jede Karte mit FSRS-7 |
 | Interaction Engine | **1.1.0** | Bewegung, Farbe und die Regeln für die Berührungsrückmeldung |
 
@@ -31,6 +31,26 @@ Erfolge, gespeicherte und schwierige Wörter sowie die Einstellungen.
 Die Oberfläche folgt **Nocturne Focus**: eine Tintenfläche, ein blauer Akzent und
 Flächen, die sich durch Ton statt durch Rahmen trennen. Die Bedienoberfläche ist
 englisch; die Karten sind persisch und werden von rechts nach links gelesen.
+
+## 4.3.0 — Quiet Focus
+
+4.3.0 ist eine Release für die Darstellung. Sie ändert, wie die Bildschirme
+aussehen, nicht was die App tut: keine Engine, kein Inhalt, kein Speicherschlüssel
+und kein Lernplan wurde geändert.
+
+Marke, Palette, Schrift und die Liquid-Glass-Leiste bleiben. Was wegfällt, ist das
+Beiwerk um das Lernen: **Home** ist eine Empfehlung mit einer Aktion statt eines
+Armaturenbretts aus neun Flächen; **Review** nennt die Zahl einmal und lässt den
+Rekord auf der Statistikseite; **Practice** verliert den Pfeil auf jeder
+Moduskarte; **Learn** zeigt eine Stufe als eine Zeile mit einer Kennzahl;
+**Profile** behält den persönlichen Fortschritt und überlässt die Analyse der
+Statistik; eine Wortzeile trägt kein Statusabzeichen mehr in einer Liste, die
+genau diesen Status zeigt; und die Sitzungskarte hat eine leise Statuszeile
+statt drei Plaketten.
+
+Alles, was bleiben musste, bleibt: 5.746 Karten, feste ids, FSRS-7, Offline-Start,
+Startzeit, Tastaturbewertung, Rückgängig, Sitzungswiederherstellung, TTS, Lücken-
+und Tippübungen und jedes Ziel.
 
 ## Die Engine Memory 7 (7.0.0)
 

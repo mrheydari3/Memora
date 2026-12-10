@@ -504,11 +504,18 @@ export function WordRow({
   memory,
   saved,
   master,
+  showStatus = true,
   onPress,
 }: {
   word: VocabWord;
   memory?: Memory;
   saved?: boolean;
+  /**
+   * Whether the row ends with its memory-state tag. A list that is already
+   * about one state (a due queue, a saved list) leaves it off: the same word
+   * was carrying a badge that repeated the page's own condition on every row.
+   */
+  showStatus?: boolean;
   /**
    * The Phase 9 verdict, computed by the screen from the word's evidence. It is
    * passed in rather than recomputed here: mastery is one definition in one
@@ -534,14 +541,18 @@ export function WordRow({
       subtitleLanguage="fa"
       onPress={onPress}
       right={
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {saved ? (
-            <Icon name="bookmark-simple" size={iconSize.sm} color={colors.primary} weight="fill" />
-          ) : null}
-          <Tag tone={status === 'Due' ? 'accent' : status === 'Mastered' ? 'success' : 'quiet'}>
-            {status}
-          </Tag>
-        </View>
+        showStatus || saved ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {saved ? (
+              <Icon name="bookmark-simple" size={iconSize.sm} color={colors.primary} weight="fill" />
+            ) : null}
+            {showStatus ? (
+              <Tag tone={status === 'Due' ? 'accent' : status === 'Mastered' ? 'success' : 'quiet'}>
+                {status}
+              </Tag>
+            ) : null}
+          </View>
+        ) : undefined
       }
     />
   );

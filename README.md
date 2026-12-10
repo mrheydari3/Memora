@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 4.2.0](https://img.shields.io/badge/version-4.2.0-blue)
+![Version 4.3.0](https://img.shields.io/badge/version-4.3.0-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -15,7 +15,7 @@ are files and code on the device.
 
 | Part | Version | What it does |
 | --- | --- | --- |
-| App | **4.2.0** | The five screens: Home, Learn, Review, Practice, Profile |
+| App | **4.3.0** | The five screens: Home, Learn, Review, Practice, Profile |
 | Memory 7 engine | **7.0.0** | Schedules each card with FSRS-7 |
 | Interaction Engine | **1.1.0** | Motion, colour and the touch feedback rules |
 
@@ -29,6 +29,24 @@ progress, statistics, achievements, saved and difficult words, and Settings.
 The interface is **Nocturne Focus**: an ink canvas, one blue accent, and surfaces
 separated by tone rather than borders. The type is English; the cards are Persian
 and read right to left.
+
+## 4.3.0 — Quiet Focus
+
+4.3.0 is a presentation release. It changes how the screens look, not what the
+app does: no engine, no content, no storage key and no schedule changed.
+
+The same brand, palette, type and Liquid Glass chrome stay. What left is the
+furniture around the learning: **Home** is one recommendation with one action
+instead of a dashboard of nine panes; **Review** states the number once and keeps
+its record on the Statistics page; **Practice** drops the decorative arrow on
+every mode card; **Learn** draws a level as one row with one coverage figure;
+**Profile** keeps personal progress and leaves the analysis to Statistics; a word
+row no longer wears a state badge in a list that is already about that state; and
+the session card carries one quiet state line instead of three pills.
+
+Everything the owner asked to keep still works: 5,746 cards, frozen ids, FSRS-7,
+offline start, launch timing, keyboard ratings, undo, session restoration, TTS,
+fill-in-the-blank and typing, and every destination.
 
 ## The Memory 7 engine (7.0.0)
 
@@ -257,9 +275,9 @@ npm run serve:dist   # http://127.0.0.1:3107
 | Browser, export | `BASE_URL=… npm run test:e2e` | Chromium against `dist/` |
 | Cross-browser | `npx playwright test --config playwright.cross-browser.config.ts` | Chromium and WebKit; Firefox is out of scope |
 
-Last measured on the 4.2.0 tree: unit **824 + 5 passing**, engine **169**,
-surfaces **11**, fixtures **13**, design **clean (79 files)**, boot **37**, export
-browser suite **256 passed / 0 failed / 10 skipped**. CI runs the same set on
+Last measured on the 4.3.0 tree: unit **828 + 5 passing**, engine **169**,
+surfaces **11**, fixtures **13**, design **clean (80 files)**, boot **37**, export
+browser suite **258 passed / 0 failed / 10 skipped**. CI runs the same set on
 every pull request, with the production build, the boot job and the cross-browser
 smoke included.
 

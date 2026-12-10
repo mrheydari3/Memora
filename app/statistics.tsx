@@ -74,15 +74,13 @@ export default function StatisticsScreen() {
               { value: durationLabel(view.studyMs), label: 'Study time' },
             ]}
           />
-          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-            <Tag tone="accent">{view.streak} day streak</Tag>
-            <Tag>Longest {view.longestStreak}</Tag>
-            {view.totalReviews > 0 ? (
-              <Tag>{percent(view.estimatedRetention)} estimated retention</Tag>
-            ) : (
-              <Tag>No recall data yet</Tag>
-            )}
-          </View>
+          {/* One line where three chips used to restate the figures above. */}
+          <AppText variant="caption" tone="tertiary">
+            {view.streak} day streak · longest {view.longestStreak} ·{' '}
+            {view.totalReviews > 0
+              ? `${percent(view.estimatedRetention)} estimated retention`
+              : 'no recall data yet'}
+          </AppText>
         </Pane>
 
         {!hasActivity ? (
@@ -115,9 +113,6 @@ export default function StatisticsScreen() {
             staticBars
             emptyLabel="No reviews in the last seven days."
           />
-          <AppText variant="caption" tone="tertiary">
-            Scheduled reviews recorded per day. The accent bar is today.
-          </AppText>
         </Pane>
 
         <Pane style={{ gap: 10 }}>
@@ -146,10 +141,6 @@ export default function StatisticsScreen() {
               </View>
             ))}
           </View>
-          <AppText variant="caption" tone="tertiary">
-            Today includes every word due now, including overdue work. Later days are scheduled
-            reviews; the forecast changes only when a review is rated.
-          </AppText>
         </Pane>
 
         <Pane style={{ gap: 12 }}>
@@ -213,9 +204,14 @@ export default function StatisticsScreen() {
           ) : null}
         </Pane>
 
+        {/*
+         * One note for the whole page. Each chart used to carry its own caption,
+         * and two of them repeated the reading rule the labels already show.
+         */}
         <AppText variant="caption" tone="tertiary">
-          All-time totals. Practice is counted as activity but never as a review or a change to the
-          schedule.
+          All-time totals. Charts count scheduled reviews recorded per day; the accent bar is
+          today. The forecast counts every word due now, including overdue work. Practice is
+          activity, never a review or a schedule change.
         </AppText>
       </View>
     </V4Screen>

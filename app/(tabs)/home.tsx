@@ -4,25 +4,13 @@ import { useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { useToday } from '../../hooks/useToday';
 import { pushOnce } from '../../services/navigation';
-import {
-  CURRICULUM_TOTALS,
-  LEVELS,
-  getLesson,
-  levelIndex,
-  toneForLevel,
-} from '../../services/engines/curriculum';
+import { CURRICULUM_TOTALS, LEVELS, getLesson, levelIndex } from '../../services/engines/curriculum';
 import { entriesByIds, findEntry } from '../../services/content/vocabulary';
 import { useContentPrefetch } from '../../services/content/useContentPrefetch';
-import { count, greeting, percent } from '../../services/engines/format';
-import { isDue } from '../../services/engines/memory';
+import { count, greeting } from '../../services/engines/format';
 import { recommend } from '../../services/engines/recommendation';
 import { masteryOf } from '../../services/memory-engin/projections';
-import {
-  nextLessonId,
-  pickNextLesson,
-  reviewQueue,
-  weakWordIds,
-} from '../../services/engines/session';
+import { nextLessonId, pickNextLesson, reviewQueue, weakWordIds } from '../../services/engines/session';
 import { goalCopy, levelProgress, overview } from '../../services/engines/stats';
 import {
   AppText,
@@ -30,11 +18,11 @@ import {
   Button,
   Eyebrow,
   HeaderIcon,
-  LevelBadge,
   Icon,
   Meter,
   Pane,
   ProgressRail,
+  Row,
   SavedButton,
   SearchEntry,
   SectionTitle,
@@ -49,11 +37,25 @@ import {
   fills,
   iconSize,
   radii,
+  spacing,
   useWide,
 } from '../../components/v4';
 import { MiniBarChart } from '../../components/MiniBarChart';
-import { colors as tokenColors } from '../../theme/tokens';
 
+/**
+ * Home — one starting point, not a dashboard.
+ *
+ * The recommendation owns the top of the page: one figure or one title, one
+ * sentence that says why, one action. The memory rail stays as a quiet picture
+ * of the level; its numbers are no longer repeated as a legend underneath,
+ * because the same three counts were printed twice in one card.
+ *
+ * Everything below is grouped by what a learner does next: today's goal as one
+ * block of text and one meter, the next lesson as a row, then the secondary
+ * material (word of the day, the week, the queue) under its own headings. The
+ * curriculum totals left this screen: they belong to Learn, and the desktop rail
+ * already states them.
+ */
 export default function HomeScreen() {
   const router = useRouter();
   const wide = useWide();
@@ -93,8 +95,7 @@ export default function HomeScreen() {
       .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())[0];
     return (latest ? getLesson(latest.lessonId)?.level : undefined) ?? state.prefs.level;
   })();
-  const positionLevel =
-    LEVELS.find((entry) => entry.code === positionLevelCode) ?? level;
+  const positionLevel = LEVELS.find((entry) => entry.code === positionLevelCode) ?? level;
   const progress = levelProgress(state, level.code);
   const lessonId = nextLessonId(state) ?? pickNextLesson(state, state.prefs.level);
   const lesson = lessonId ? getLesson(lessonId) : null;
@@ -174,6 +175,9 @@ export default function HomeScreen() {
 
   const reviewFigure =
     rec.kind === 'review' || rec.kind === 'overdue' || rec.kind === 'offline-review';
+  const lessonIntroduced = lesson
+    ? lesson.wordIds.filter((id) => state.memory[id]?.introducedAt).length
+    : 0;
 
   return (
     <V4Screen
@@ -196,7 +200,7 @@ export default function HomeScreen() {
         </>
       }
     >
-      <View style={{ paddingTop: 8, gap: 20 }}>
+      <View style={{ paddingTop: 8, gap: spacing.section }}>
         {state.simulatedOffline ? (
           <View
             accessibilityRole="alert"
@@ -221,8 +225,8 @@ export default function HomeScreen() {
         </AppText>
 
         <TwoColumn>
-          <View style={{ gap: 16 }}>
-            <Pane tone="scene" style={{ gap: 14 }}>
+          <View style={{ gap: spacing.section }}>
+            <Pane tone="scene" style={{ gap: spacing.tight }}>
               <View
                 style={{
                   flexDirection: 'row',
@@ -233,13 +237,11 @@ export default function HomeScreen() {
                 }}
               >
                 <Eyebrow>{rec.eyebrow}</Eyebrow>
+                {/* One status for the hero: overdue work, in the warning tone.
+                    The streak lives once, in Today. */}
                 {view.overdue > 0 ? (
                   <Tag tone="warning" icon="calendar-check">
                     {view.overdue} overdue
-                  </Tag>
-                ) : view.streak > 0 ? (
-                  <Tag tone="quiet" icon="flame">
-                    {view.streak} day streak
                   </Tag>
                 ) : null}
               </View>
@@ -284,8 +286,11 @@ export default function HomeScreen() {
                 </View>
               )}
 
+              {/* One picture of the level's memory. The three counts under it
+                  used to repeat the same numbers in words; the rail and its
+                  accessible label already state them. */}
               <ProgressRail
-                label="Words by memory state"
+                label={`Words by memory state: ${count(Math.max(0, view.introduced - view.learning))} in review, ${count(view.learning)} learning, ${count(Math.max(0, level.words.length - view.introduced))} not started`}
                 segments={[
                   {
                     value: Math.max(0, view.introduced - view.learning),
@@ -300,85 +305,52 @@ export default function HomeScreen() {
                   },
                 ]}
               />
-              <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }}>
-                {[
-                  [colors.success, `${count(Math.max(0, view.introduced - view.learning))} review`],
-                  [colors.warning, `${count(view.learning)} learning`],
-                  [tokenColors.outlineSoft, `${count(Math.max(0, level.words.length - view.introduced))} not started`],
-                ].map(([color, label]) => (
-                  <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <View style={{ width: 8, height: 8, borderRadius: radii.pill, backgroundColor: color }} />
-                    <AppText variant="caption" tone="tertiary">
-                      {label}
-                    </AppText>
-                  </View>
-                ))}
-              </View>
 
               <Button label={rec.cta} onPress={begin} />
+              {/* The recommendation's reason: one line, and the only place it
+                  is said. It is why the button says Resume. */}
               <AppText variant="caption" tone="tertiary">
                 {rec.reason}
               </AppText>
             </Pane>
 
-            <Pane style={{ gap: 14 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <SectionTitle>Today</SectionTitle>
-                  <AppText variant="caption" tone="tertiary">
-                    {goal.headline}
-                    {' · '}
-                    {view.reviewsToday}{' '}
-                    {view.reviewsToday === 1 ? 'scheduled review' : 'scheduled reviews'}
-                  </AppText>
-                </View>
+            <Pane style={{ gap: spacing.tight }}>
+              <SectionTitle>Today</SectionTitle>
+              {/* The badge sits on its own line under the heading: beside it, at
+                  200% text on a 320px phone, it ran past the page edge. */}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
                 <Tag tone={view.goalComplete ? 'success' : 'quiet'} icon={view.goalComplete ? 'check' : 'flame'}>
                   {goal.badge}
                 </Tag>
+                <AppText variant="caption" tone="tertiary">
+                  {view.streak} day streak · longest {view.longestStreak}
+                </AppText>
               </View>
-              <Meter
-                value={view.newToday / Math.max(1, view.dailyNewGoal)}
-                label="Daily new-word goal"
-              />
+              <AppText variant="bodySm" tone="muted">
+                {goal.headline}
+                {' · '}
+                {view.reviewsToday}{' '}
+                {view.reviewsToday === 1 ? 'scheduled review' : 'scheduled reviews'}
+              </AppText>
+              <Meter value={view.newToday / Math.max(1, view.dailyNewGoal)} label="Daily new-word goal" />
               {view.goalComplete ? (
                 <AppText variant="caption" tone="tertiary">
                   {goal.hint}
                 </AppText>
               ) : null}
-              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                <Tag>{view.streak} day streak</Tag>
-                <Tag>Longest {view.longestStreak}</Tag>
-                <Tag>{view.totalReviews > 0 ? `Review recall ${percent(view.reviewAccuracy)}` : 'No review recall yet'}</Tag>
-              </View>
             </Pane>
 
-            <Pane style={{ gap: 12 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                <Eyebrow>{levelDone ? 'Level complete' : 'Continue your path'}</Eyebrow>
-                <LevelBadge code={level.code} />
-              </View>
+            <View style={{ gap: spacing.tight }}>
+              <Eyebrow>{levelDone ? 'Level complete' : 'Continue your path'}</Eyebrow>
               {lesson ? (
-                <>
-                  <View style={{ gap: 3 }}>
-                    <SectionTitle level={3}>{lesson.name}</SectionTitle>
-                    <AppText variant="bodySm" tone="muted">
-                      Words {lesson.range} of {count(level.words.length)} in this level
-                    </AppText>
-                  </View>
-                  <Meter
-                    value={
-                      lesson.wordIds.filter((id) => state.memory[id]?.introducedAt).length /
-                      lesson.wordIds.length
-                    }
-                    label="Lesson progress"
-                  />
-                  <Button
-                    label="Lesson overview"
-                    variant="outline"
-                    size="md"
+                <Pane style={{ gap: 10, paddingVertical: 12 }}>
+                  <Row
+                    title={lesson.name}
+                    subtitle={`Words ${lesson.range} · ${lessonIntroduced} of ${lesson.wordIds.length} introduced`}
                     onPress={() => pushOnce(router, `/lesson/${lesson.id}`)}
                   />
-                </>
+                  <Meter value={lessonIntroduced / Math.max(1, lesson.wordIds.length)} label="Lesson progress" />
+                </Pane>
               ) : (
                 <>
                   <AppText variant="body" tone="muted">
@@ -395,58 +367,53 @@ export default function HomeScreen() {
                   />
                 </>
               )}
-            </Pane>
+            </View>
 
             {weak.length > 0 ? (
-              <Pane style={{ gap: 2 }}>
-                <Eyebrow>Difficult words</Eyebrow>
-                <Pressable
-                  onPress={() => pushOnce(router, '/difficult' as never)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${weak.length} difficult words need attention`}
-                  style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+              <Pressable
+                onPress={() => pushOnce(router, '/difficult' as never)}
+                accessibilityRole="button"
+                style={{
+                  minHeight: 48,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 12,
+                }}
+              >
+                <View
+                  style={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: radii.control,
+                    backgroundColor: colors.warningSoft,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
                 >
-                  <View
-                    style={{
-                      width: 38,
-                      height: 38,
-                      borderRadius: radii.control,
-                      backgroundColor: colors.warningSoft,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Icon name="warning-circle" size={iconSize.lg} color={colors.warning} />
-                  </View>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <AppText variant="body" weight="semibold">
-                      {weak.length}{' '}
-                      {weak.length === 1 ? 'word needs' : 'words need'} attention
-                    </AppText>
-                    <AppText variant="bodySm" tone="muted" numberOfLines={2}>
-                      {weak.slice(0, 3).map((word) => word.en).join(' · ')}
-                    </AppText>
-                  </View>
-                  <AppText variant="bodySm" tone="accent">
-                    Review
+                  <Icon name="warning-circle" size={iconSize.lg} color={colors.warning} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                  <AppText variant="body" weight="semibold">
+                    {weak.length} {weak.length === 1 ? 'word needs' : 'words need'} attention
                   </AppText>
-                </Pressable>
-              </Pane>
+                  <AppText variant="caption" tone="tertiary" numberOfLines={1}>
+                    {weak.slice(0, 3).map((word) => word.en).join(' · ')}
+                  </AppText>
+                </View>
+                <AppText variant="bodySm" tone="accent">
+                  Review
+                </AppText>
+              </Pressable>
             ) : null}
           </View>
 
-          <View style={{ gap: 16 }}>
+          <View style={{ gap: spacing.section }}>
             {wordOfDay ? (
               <Pane style={{ gap: 10 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Eyebrow>Word of the day</Eyebrow>
                   <View style={{ flexDirection: 'row', gap: 2 }}>
-                    <AudioButton
-                      text={wordOfDay.en}
-                      backText={wordOfDay.fa}
-                      small
-                      onError={setSpeechError}
-                    />
+                    <AudioButton text={wordOfDay.en} backText={wordOfDay.fa} small onError={setSpeechError} />
                     <SavedButton
                       saved={state.bookmarks.includes(wordOfDay.id)}
                       onPress={() => toggleBookmark(wordOfDay.id)}
@@ -493,16 +460,14 @@ export default function HomeScreen() {
               </Pane>
             ) : null}
 
-            <Pane style={{ gap: 12 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <AppText variant="body" weight="semibold">
-                  This week
-                </AppText>
-                <AppText variant="caption" tone="tertiary">
-                  {view.activity.reduce((sum, day) => sum + day.count, 0)}{' '}
-                  {view.activity.reduce((sum, day) => sum + day.count, 0) === 1 ? 'review' : 'reviews'}
-                </AppText>
-              </View>
+            <Pane style={{ gap: spacing.tight }}>
+              <SectionTitle
+                meta={`${view.activity.reduce((sum, day) => sum + day.count, 0)} ${
+                  view.activity.reduce((sum, day) => sum + day.count, 0) === 1 ? 'review' : 'reviews'
+                }`}
+              >
+                This week
+              </SectionTitle>
               <MiniBarChart
                 data={view.activity.map((day, index) => ({
                   value: day.count,
@@ -512,51 +477,31 @@ export default function HomeScreen() {
                 height={76}
                 emptyLabel="No reviews yet — your first session starts the chart."
               />
-              <AppText variant="caption" tone="tertiary">
-                Measured activity — scheduled reviews recorded on each day.
-              </AppText>
             </Pane>
 
+            {/* The dictionary is one tap from the app bar and one from here:
+                search is the second thing a learner reaches for after the
+                recommendation, so it keeps a row of its own. */}
             <SearchEntry
               onPress={() => pushOnce(router, '/dictionary')}
               label={`Search ${count(CURRICULUM_TOTALS.full)} words`}
             />
 
             {duePreview.length > 0 ? (
-              <Pane style={{ gap: 2 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Eyebrow>Due now</Eyebrow>
-                  <AppText variant="caption" tone="tertiary">
-                    {view.due}
-                  </AppText>
-                </View>
+              <View style={{ gap: 2 }}>
+                <SectionTitle meta={count(view.due)}>Due now</SectionTitle>
                 {duePreview.map((word) => (
                   <WordRow
                     key={word.id}
                     word={word}
                     memory={state.memory[word.id]}
                     master={masteryOf(state, word.id).mastered}
+                    showStatus={false}
                     onPress={() => pushOnce(router, `/word/${word.id}`)}
                   />
                 ))}
-                <Button
-                  label="Open review"
-                  variant="secondary"
-                  size="md"
-                  onPress={() => pushOnce(router, '/review')}
-                />
-              </Pane>
+              </View>
             ) : null}
-
-            <Pane style={{ gap: 4 }}>
-              <Eyebrow>Curriculum</Eyebrow>
-              <AppText variant="body" weight="semibold">
-                {count(CURRICULUM_TOTALS.full)} words · {count(CURRICULUM_TOTALS.lessons)} lessons
-              </AppText>
-              <AppText variant="caption" tone="tertiary">
-                A1–C1, stored offline. Five levels, {count(CURRICULUM_TOTALS.units)} units.
-              </AppText>
-            </Pane>
           </View>
         </TwoColumn>
       </View>
@@ -566,90 +511,51 @@ export default function HomeScreen() {
 
 function HomeSkeleton() {
   const { width } = useWindowDimensions();
-  const stackLegend = width < 360;
-  const stackToday = width < 360;
+  const stack = width < 360;
   return (
-    <View style={{ paddingTop: 8, gap: 20 }}>
-      <SkeletonGroup label="Loading Home" gap={20}>
+    <View style={{ paddingTop: 8, gap: spacing.section }}>
+      <SkeletonGroup label="Loading Home" gap={spacing.section}>
         <SkeletonBlock width={168} height={20} radius={6} />
 
         <TwoColumn>
-          <View style={{ gap: 16 }}>
-            <Pane tone="scene" style={{ gap: 14, minHeight: stackLegend ? 356 : 331 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-                <SkeletonBlock width={96} height={14} radius={5} />
-                <SkeletonBlock width={78} height={30} radius={999} />
-              </View>
+          <View style={{ gap: spacing.section }}>
+            <Pane tone="scene" style={{ gap: spacing.tight, minHeight: stack ? 286 : 262 }}>
+              <SkeletonBlock width={96} height={14} radius={5} />
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
                 <SkeletonBlock width={42} height={48} radius={12} />
                 <SkeletonBlock width={112} height={18} radius={7} style={{ marginBottom: 6 }} />
               </View>
               <SkeletonBlock width="62%" height={18} radius={6} />
               <SkeletonBlock height={10} radius={999} />
-              {stackLegend ? (
-                <View style={{ gap: 8 }}>
-                  <View style={{ flexDirection: 'row', gap: 14 }}>
-                    <SkeletonBlock width={64} height={14} radius={5} />
-                    <SkeletonBlock width={58} height={14} radius={5} />
-                  </View>
-                  <SkeletonBlock width={82} height={14} radius={5} />
-                </View>
-              ) : (
-                <View style={{ flexDirection: 'row', gap: 14 }}>
-                  <SkeletonBlock width={64} height={14} radius={5} />
-                  <SkeletonBlock width={58} height={14} radius={5} />
-                  <SkeletonBlock width={82} height={14} radius={5} />
-                </View>
-              )}
               <SkeletonBlock height={52} radius={14} />
-              <SkeletonText
-                lines={width >= 700 ? 1 : stackLegend ? 3 : 2}
-                lineHeight={12}
-                gap={6}
-              />
             </Pane>
 
-            <Pane style={{ gap: 12 }}>
+            <Pane style={{ gap: spacing.tight }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-                <SkeletonBlock width={72} height={20} radius={7} />
+                <SkeletonBlock width={72} height={22} radius={7} />
                 <SkeletonBlock width={64} height={26} radius={999} />
               </View>
               <SkeletonBlock width="58%" height={14} radius={6} />
               <SkeletonBlock height={8} radius={999} />
-              {stackToday ? (
-                <View style={{ gap: 8 }}>
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <SkeletonBlock width={72} height={26} radius={999} />
-                    <SkeletonBlock width={76} height={26} radius={999} />
-                  </View>
-                  <SkeletonBlock width={82} height={26} radius={999} />
-                </View>
-              ) : (
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <SkeletonBlock width={72} height={26} radius={999} />
-                  <SkeletonBlock width={76} height={26} radius={999} />
-                  <SkeletonBlock width={82} height={26} radius={999} />
-                </View>
-              )}
+              <SkeletonBlock width="46%" height={12} radius={5} />
             </Pane>
 
-            <Pane style={{ gap: 12 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <SkeletonBlock width={108} height={10} radius={5} />
-                <SkeletonBlock width={40} height={22} radius={8} />
-              </View>
-              <SkeletonBlock width={92} height={28} radius={7} />
-              <SkeletonBlock width="52%" height={18} radius={6} />
-              <SkeletonBlock height={8} radius={999} />
-              <SkeletonBlock height={44} radius={14} />
-            </Pane>
-
+            <View style={{ gap: spacing.tight }}>
+              <SkeletonBlock width={128} height={12} radius={5} />
+              <Pane style={{ gap: 10, paddingVertical: 12 }}>
+                <View style={{ minHeight: 48, justifyContent: 'center', gap: 6 }}>
+                  <SkeletonBlock width="44%" height={16} radius={6} />
+                  <SkeletonBlock width="62%" height={12} radius={5} />
+                </View>
+                <SkeletonBlock height={8} radius={999} />
+              </Pane>
+            </View>
           </View>
 
-          <View style={{ gap: 16 }}>
+          <View style={{ gap: spacing.section }}>
             <Pane style={{ gap: 10 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <SkeletonBlock width={98} height={10} radius={5} />
+                <SkeletonBlock width={98} height={12} radius={5} />
                 <View style={{ flexDirection: 'row', gap: 6 }}>
                   <SkeletonBlock width={32} height={32} radius={999} />
                   <SkeletonBlock width={32} height={32} radius={999} />
@@ -660,40 +566,29 @@ function HomeSkeleton() {
               <SkeletonBlock width="92%" height={20} radius={5} />
             </Pane>
 
-            <Pane style={{ gap: 12 }}>
+            <Pane style={{ gap: spacing.tight }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <SkeletonBlock width={72} height={14} radius={6} />
-                <SkeletonBlock width={56} height={10} radius={5} />
+                <SkeletonBlock width={88} height={22} radius={7} />
+                <SkeletonBlock width={56} height={12} radius={5} />
               </View>
-              <View style={{ height: 126, flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+              <View style={{ height: 76, flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
                 {[52, 68, 58, 82, 64, 74, 54].map((height, index) => (
                   <SkeletonBlock key={index} height={height} radius={4} style={{ flex: 1 }} />
                 ))}
               </View>
-              <SkeletonBlock width="76%" height={16} radius={5} />
             </Pane>
 
-            <SkeletonBlock height={46} radius={14} />
-
-            <Pane style={{ gap: 2 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <SkeletonBlock width={64} height={10} radius={5} />
-                <SkeletonBlock width={18} height={10} radius={5} />
-              </View>
+            <View style={{ gap: 2 }}>
+              <SkeletonBlock width={64} height={22} radius={7} style={{ marginBottom: 8 }} />
               {[0, 1, 2].map((row) => (
-                <View
-                  key={row}
-                  style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}
-                >
-                  <View style={{ flex: 1, gap: 4 }}>
+                <View key={row} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <View style={{ flex: 1, gap: 5 }}>
                     <SkeletonBlock width="42%" height={14} radius={6} />
                     <SkeletonBlock width="24%" height={10} radius={4} />
                   </View>
-                  <SkeletonBlock width={54} height={26} radius={999} />
                 </View>
               ))}
-              <SkeletonBlock height={44} radius={14} style={{ marginTop: 6 }} />
-            </Pane>
+            </View>
           </View>
         </TwoColumn>
       </SkeletonGroup>

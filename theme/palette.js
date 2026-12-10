@@ -328,6 +328,8 @@ const spacing = {
   screen: 20,
   gutter: 16,
   row: 16,
+  /** Inner rhythm of one pane: its title, its figures and its rows. */
+  tight: 12,
   section: 28,
   /** Legend text aligns under its dot (10px dot + 8px gap). */
   legendIndent: 18,
@@ -335,6 +337,8 @@ const spacing = {
   cardPad: 24,
   /** Clears the floating tab capsule (64 + 16 inset + 32 gap). */
   tabClearance: 112,
+  /** Air between two chips in one filter row. */
+  chip: 6,
   /** Bottom padding of a screen that has no tab bar. */
   screenBottom: 40,
 };

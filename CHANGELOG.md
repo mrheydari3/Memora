@@ -6,6 +6,101 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 4.3.0 — 10 December 2026
+
+Memora 4.3, **"Quiet Focus"**, is a presentation release. It changes how the
+screens read, not what the app does. Same brand, same logo, same dark palette,
+same accent, same type, same Liquid Glass chrome, and the same five
+destinations. No engine, content, storage key, scheduler or session rule was
+touched.
+
+The work was non-destructive by rule: presentation only. The Memory Engine
+(FSRS-7), the Adaptive Cache Engine, the 100-card offline strategy, the service
+worker, the vocabulary pack format, the frozen ids, the 5,746 cards, the storage
+keys and schemas, hydration, review history, the recommendation and scheduling
+logic, TTS and the launch timing are all as 4.2.0 left them.
+
+### What got quieter, screen by screen
+
+| Screen | Before | 4.3.0 |
+| --- | --- | --- |
+| Home | 9 panes for 5 purposes; streak twice; the memory rail's three counts printed again as a legend; curriculum totals a third time; two CTAs to the same queue | 5 panes; one streak line; rail unlabelled but named for assistive tech; totals live in Learn and the rail; one review CTA. The recommendation engine is unchanged and every destination is still reachable. |
+| Review | four status chips, a second CTA, a full statistics strip and a forecast | the figure, one sentence, one action; the due queue is a plain list; one record line links to Statistics |
+| Practice | a decorative arrow on 8 of 9 cards, the scope printed on every card, three chips in the hero | no arrows, one scope chip row shared with the dictionary, one instruction line per mode, one caption for the hero |
+| Learn | five level cards printing coverage three times each (meter, count, percent); every lesson row printing its fraction twice; a second "Open level" link | level rows with one coverage figure; one fraction per lesson; the level row is the door |
+| Profile | the same four-figure record as Statistics | three local numbers (introduced, mastered, due) and one door to the measured record |
+| Statistics | three chart captions and three chips | one page note, one line of streak and retention; it is now the only owner of the detailed set |
+| Dictionary, saved, difficult | a state badge on every row; a private chip component; a footer block repeating the 60-row cap | the shared `Chip`; state shown only where it means something (Due, Saved, New); one count line |
+| Session | a chip row over the card, three state pills and a decorative glyph under it, a two-bar hidden-meaning block with a sentence | one level badge over the card, one quiet state line, one bar in the title's line box. "Resumed" stays in the progress row. |
+| Word | a second Save action beside the app-bar bookmark | one save control; a single action row |
+
+### The shared layer
+
+- `theme/palette.js` gained two spacing steps that the screens already used by
+  hand: `tight` (12, the inner rhythm of one pane) and `chip` (6, one filter
+  row). No colour, radius or type step changed.
+- `Chip` gained `compact` for a one- or two-character label (a CEFR level), and
+  the dictionary's private pill was deleted. One pill now serves every filter
+  row.
+- `WordRow` gained `showStatus`, so a list that is *about* a state stops
+  stamping that state on every row.
+- `Pane` geometry, `Button`, `IconButton`, `AppText`, `Screen`, the header, the
+dock, the rail, the menus and the sheets keep their measurements. Liquid Glass
+is still only on the app bar and the dock.
+
+### Motion and touch
+
+Nothing was added. The existing reveal, the shared springs, `HapticPressable`,
+the interaction runtime and the web `NativeInteraction` rules are unchanged. No
+long-press returns, no new haptic fires, reduced motion is still honoured.
+
+### Measured
+
+Same machine, same script (`scripts/perf-baseline.mjs`), Chromium and WebKit,
+production export:
+
+| Measure | 4.2.0 (`99d26e5`) | 4.3.0 |
+| --- | ---: | ---: |
+| Entry chunk, gzip | 544,179 B | **542,800 B** |
+| Entry chunk, raw | 2,016,833 B | **2,007,856 B** |
+| All JS, gzip | 969,823 B | **968,444 B** |
+| Cards in the entry chunk | 0 | **0** |
+| Warm start, app ready (Chromium) | 1,174 ms | **1,189 ms** |
+| Warm start, app ready (WebKit) | 1,110 ms | **1,126 ms** |
+| Warm requests from the worker | 17 of 17 | **17 of 17, 0 network** |
+
+The launch split from 4.2.0 is unchanged: the content work is about 309 ms and
+the rest is the deliberate paint grace and dissolve. Two runs differing by 15 ms
+is noise, not a regression, and no launch number was retuned. The entry chunk is
+1,379 B gzip smaller because the cleaner screens ship slightly less markup.
+
+### Verification
+
+| Gate | Result |
+| --- | --- |
+| `npx tsc --noEmit` | 0 errors |
+| `npm run check:design` | clean (80 files) |
+| `npm test` | 828 / 828 (+ 5 / 5 service-worker build) |
+| `npm run test:surfaces` | 11 / 11 |
+| `npm run test:fixtures` | 13 / 13 |
+| `npm run test:engine` | 169 / 169 |
+| `npm run test:boot` | 37 / 37 |
+| Browser suite on the export | 258 passed, 0 failed, 10 skipped |
+| Cross-browser gate (Chromium + WebKit) | 20 / 20 |
+| `node scripts/cross-browser.mjs` | 48 routes × 2 engines: 0 axe nodes, 0 small targets, no overflow, 0 focus misses, 0 console errors, 200 % zoom, 0 failures |
+
+The three entries in [`docs/e2e-known-red.md`](docs/e2e-known-red.md) are still
+there and still not hidden. No test was weakened, skipped or deleted. Two specs
+found real losses during the work and the design was corrected instead: the boot
+suite uses Home's search row as its "route body mounted" marker, so that row
+stays, and the session's "Resumed" marker moved into the progress line rather
+than disappearing.
+
+### The English README's test count
+
+The English README said **824** unit tests; the tree measures **828**. The number
+is corrected here and in all three front pages.
+
 ## 4.2.0 — 10 December 2026
 
 Memora 4.2 is a **stabilisation release**. It has no new screen, no new mode and

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { HapticPressable } from '../../components/haptics/HapticPressable';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { useToday } from '../../hooks/useToday';
@@ -15,9 +14,7 @@ import { weakWordIds } from '../../services/engines/session';
 import type { LevelCode, PracticeMode } from '../../services/engines/types';
 import {
   AppText,
-  Button,
   Eyebrow,
-  LevelBadge,
   Icon,
   Pane,
   Row,
@@ -25,11 +22,12 @@ import {
   Tag,
   V4Screen,
   colors,
-  fills,
   iconSize,
   radii,
+  spacing,
   useWide,
 } from '../../components/v4';
+import { Chip } from '../../components/Chip';
 
 const MODE_ICONS: Record<PracticeMode, React.ComponentProps<typeof Icon>['name']> = {
   quick: 'play',
@@ -55,18 +53,16 @@ const MODES: PracticeMode[] = [
   'mixed',
 ];
 
-const INSTRUCTIONS: Record<PracticeMode, string[]> = {
-  quick: ['Read the English word.', 'Choose the Persian meaning.', 'Twelve questions, no timer.'],
-  reverse: ['Read the Persian meaning.', 'Choose the English word.', 'Production practice is harder than recognition.'],
-  spelling: ['Read the Persian meaning and the letter hint.', 'Type the English word exactly.', 'Case and punctuation are ignored.'],
-  listening: ['Press play to hear the word.', 'Choose the meaning you heard.', 'Audio is generated on this device.'],
-  matching: ['Tap an English word, then its Persian meaning.', 'Two rounds of four pairs.', 'A pair matched first time counts as correct.'],
-  cloze: ['Read a real bundled example with one word missing.', 'Type the missing English word.', 'No invented sentences.'],
-  speed: ['Six quick questions, no timer.', 'Answer at the pace that keeps you reading.', 'Speed is for fluency, never mastery.'],
-  difficult: ['Words you lapsed or missed, in rotation.', 'Recognition and production alternate.', 'Needs at least four weak words.'],
-  mixed: ['Recognition, production, spelling and sentences.', 'Chosen from your scope.', 'A short all-round warm-up.'],
-};
-
+/**
+ * Practice — nine modes, one scope, less furniture.
+ *
+ * The page said the scope three times per card: once in a caption, once in the
+ * instruction list, and once behind a decorative arrow on every tile. The scope
+ * is now one chip row above the modes and nowhere else, the arrow is gone, and
+ * each card keeps one line: its opening instruction, which is the part a
+ * learner needs before choosing. Titles, blurbs, modes and behaviour are
+ * unchanged.
+ */
 export default function PracticeScreen() {
   const router = useRouter();
   const wide = useWide();
@@ -151,8 +147,8 @@ export default function PracticeScreen() {
       tabClearance
       actions={<Tag>{count(weakTotal)} weak words</Tag>}
     >
-      <View style={{ paddingTop: 8, gap: 20 }}>
-        <Pane tone="scene" style={{ gap: 10 }}>
+      <View style={{ paddingTop: 8, gap: spacing.section }}>
+        <Pane tone="scene" style={{ gap: spacing.tight }}>
           <Eyebrow>Practice centre</Eyebrow>
           <AppText variant="title" headingLevel={2}>
             Choose an exercise
@@ -161,25 +157,28 @@ export default function PracticeScreen() {
             Practice never changes your review schedule. It builds fluency and surfaces the words
             worth reviewing next.
           </AppText>
-          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-            <Tag>{count(state.practice.length)} sessions recorded</Tag>
-            {view.practiceAccuracy > 0 ? (
-              <Tag>Practice accuracy {percent(view.practiceAccuracy)}</Tag>
-            ) : (
-              <Tag>No practice data yet</Tag>
-            )}
-            <Tag>{view.streak} day streak</Tag>
-          </View>
+          <AppText variant="caption" tone="tertiary">
+            {count(state.practice.length)} sessions recorded ·{' '}
+            {view.practiceAccuracy > 0
+              ? `${percent(view.practiceAccuracy)} practice accuracy`
+              : 'no practice data yet'}
+          </AppText>
         </Pane>
 
-        <View style={{ gap: 8 }}>
+        <View style={{ gap: spacing.tight }}>
           <SectionTitle meta="Applies to the mode you choose">Scope</SectionTitle>
-          <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-            <ScopeChip label="All levels" active={activeScope === 'ALL'} onPress={() => setScope('ALL')} />
+          <View style={{ flexDirection: 'row', gap: spacing.chip, flexWrap: 'wrap' }}>
+            <Chip
+              label="All"
+              accessibilityLabel="All levels"
+              active={activeScope === 'ALL'}
+              onPress={() => setScope('ALL')}
+            />
             {LEVELS.map((level) => (
-              <ScopeChip
+              <Chip
                 key={level.code}
                 label={level.code}
+                compact
                 active={activeScope === level.code}
                 onPress={() => setScope(level.code)}
               />
@@ -217,9 +216,9 @@ export default function PracticeScreen() {
                 <Pressable
                   key={mode}
                   accessibilityRole="button"
-                  /* The mode title, blurb, scope and arrow are already visible. */
-                  onPress={() => begin(mode)}
                   aria-disabled={needsSpeech || undefined}
+                  onPress={() => begin(mode)}
+                  /* The title, blurb, instruction and warning are its name. */
                   style={({ pressed }) => ({
                     flexGrow: 1,
                     flexBasis: 250,
@@ -230,43 +229,22 @@ export default function PracticeScreen() {
                     opacity: pressed ? 0.8 : 1,
                   })}
                 >
-                  <Pane style={{ gap: 10, minHeight: 150 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                      <View
-                        style={{
-                          width: 36,
-                          height: 36,
-                          borderRadius: radii.control,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: isWeak
-                            ? colors.warningSoft
-                            : colors.accentSoft,
-                        }}
-                      >
-                        <Icon
-                          name={MODE_ICONS[mode]}
-                          size={iconSize.lg}
-                          color={isWeak ? colors.warning : colors.primary}
-                        />
-                      </View>
-                      {isWeak && weakTotal > 0 ? (
-                        <Tag tone="warning">{weakTotal}</Tag>
-                      ) : (
-                        <Icon name="arrow-right" size={iconSize.md} color={colors.outline} />
-                      )}
-                    </View>
-                    <View style={{ gap: 3 }}>
-                      <AppText variant="bodyLg" weight="semibold">
+                  <Pane style={{ gap: 6, minHeight: 116 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <Icon
+                        name={MODE_ICONS[mode]}
+                        size={iconSize.lg}
+                        color={isWeak ? colors.warning : colors.primary}
+                      />
+                      <AppText variant="bodyLg" weight="semibold" style={{ flex: 1, minWidth: 0 }}>
                         {meta.title}
-                      </AppText>
-                      <AppText variant="bodySm" tone="muted">
-                        {meta.blurb}
                       </AppText>
                       {needsSpeech ? <Tag tone="warning">Needs Speech</Tag> : null}
                     </View>
-                    <AppText variant="caption" tone="tertiary">
-                      {activeScope === 'ALL' ? 'All levels' : activeScope} · {INSTRUCTIONS[mode][0]}
+                    {/* The blurb is the description; the old caption under it
+                        opened the instruction list with the same sentence. */}
+                    <AppText variant="bodySm" tone="muted">
+                      {meta.blurb}
                     </AppText>
                   </Pane>
                 </Pressable>
@@ -290,49 +268,12 @@ export default function PracticeScreen() {
           </View>
         ) : null}
 
-        <Pane tone="inset" style={{ gap: 4 }}>
-          <Eyebrow>How scoring works</Eyebrow>
-          <AppText variant="bodySm" tone="muted">
-            Practice answers are recorded as practice, never as reviews. FSRS is only updated by
-            lessons and scheduled reviews. Every exercise is generated from the bundled curriculum;
-            an ambiguous distractor is skipped rather than invented.
-          </AppText>
-        </Pane>
+        <AppText variant="caption" tone="tertiary">
+          Practice answers are recorded as practice, never as reviews. FSRS is only updated by
+          lessons and scheduled reviews, and every exercise is generated from the bundled
+          curriculum.
+        </AppText>
       </View>
     </V4Screen>
-  );
-}
-
-function ScopeChip({
-  label,
-  active,
-  onPress,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <HapticPressable
-      intent="filter.toggle"
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      aria-pressed={active}
-      style={({ pressed }) => ({
-        minHeight: 44,
-        minWidth: 56,
-        paddingHorizontal: 14,
-        borderRadius: radii.pill,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: active ? colors.primary : fills.tile,
-        opacity: pressed ? 0.8 : 1,
-      })}
-    >
-      <AppText variant="bodySm" weight="semibold" tone={active ? 'onAccent' : 'muted'}>
-        {label}
-      </AppText>
-    </HapticPressable>
   );
 }

@@ -56,6 +56,9 @@ export default function SavedScreen() {
                   memory={state.memory[word.id]}
                   master={masteryOf(state, word.id).mastered}
                   saved
+                  /* Everything here is saved; a state badge on every row was
+                     noise over the one fact this list is about. */
+                  showStatus={false}
                   onPress={() => pushOnce(router, `/word/${word.id}`)}
                 />
               ))}
