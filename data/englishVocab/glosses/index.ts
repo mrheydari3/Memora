@@ -12,6 +12,8 @@
  * applies. A card the layer does not name cannot change, and an id the pack does
  * not hold cannot be added.
  */
+import { applyGloss as applyWith } from './apply';
+import type { GlossEntry } from './apply';
 import { A1_GLOSSES } from './a1';
 import { A2_GLOSSES } from './a2';
 import { B1_GLOSSES } from './b1';
@@ -35,16 +37,18 @@ export const GLOSS_PATCHES: Record<string, string> = {
   ...C1_GLOSSES_4,
 };
 
-export type GlossEntry = {
-  id: string;
-  back: string;
-};
+export type { GlossEntry } from './apply';
 
-/** One entry with its rewritten gloss, or the same entry when none is written. */
+/**
+ * One entry with its rewritten gloss, or the same entry when none is written.
+ *
+ * The whole layer by default, which is what every consumer outside a lazy level
+ * chunk wants; the chunk modules call `applyGloss` from `./apply` with their own
+ * slice, so one level never pulls the other four in.
+ */
 export function applyGloss<T extends GlossEntry>(
   entry: T,
   patches: Record<string, string> = GLOSS_PATCHES
 ): T {
-  const gloss = patches[entry.id];
-  return gloss ? { ...entry, back: gloss } : entry;
+  return applyWith(entry, patches);
 }

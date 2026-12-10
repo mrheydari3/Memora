@@ -16,9 +16,10 @@
  * is checked for shape, never for presence in the pack.
  */
 
-import { a1Words, a2Words, b1Words, b2Words, c1Words } from '../../data/englishVocab/examples/index';
 import { ENGLISH_GRAMMAR } from '../../data/englishVocab/grammar';
 import type { StoredGrammar } from '../../data/englishVocab/grammar';
+import { SYNC_LEVEL_DATA, loadLevelData } from '../../data/englishVocab/levelData';
+import type { LevelWords } from '../../data/englishVocab/levels/types';
 import type { LevelCode, Memory, VocabWord } from '../engines/types';
 import { contentDelivery, type ContentDelivery, type DeliveredCard } from './delivery';
 import { contentRepository, type ContentRepository } from './repository';
@@ -51,8 +52,6 @@ export type VocabularyLevel = {
   words: VocabWord[];
 };
 
-const RAW: RawWord[] = [...a1Words, ...a2Words, ...b1Words, ...b2Words, ...c1Words];
-
 function toWord(entry: RawWord): VocabWord {
   return {
     id: entry.id,
@@ -64,8 +63,6 @@ function toWord(entry: RawWord): VocabWord {
   };
 }
 
-const WORDS: VocabWord[] = RAW.map(toWord);
-
 /**
  * The pack, level by level, as `VocabWord` objects.
  *
@@ -76,17 +73,65 @@ const WORDS: VocabWord[] = RAW.map(toWord);
  *
  * These objects are shared: the curriculum builds its lessons from this array
  * rather than copying it, so one device holds one copy of each entry.
+ *
+ * The array is filled by `buildVocabulary()` and never replaced, so a module
+ * that imported it keeps the same list when the pack arrives. On Node and native
+ * that happens at import time, as it always did; on the web build it happens in
+ * `initVocabulary()`, after the level chunks are in memory and before a route
+ * mounts.
  */
-export const LEVEL_ENTRIES: VocabularyLevel[] = LEVEL_CODES.map((code) => ({
-  code,
-  words: WORDS.filter((word) => word.level === code),
-}));
+export const LEVEL_ENTRIES: VocabularyLevel[] = [];
 
 /** Every entry in curriculum order: A1, A2, B1, B2, C1, ids ascending. */
-export const ALL_ENTRIES: VocabWord[] = LEVEL_ENTRIES.flatMap((level) => level.words);
+export const ALL_ENTRIES: VocabWord[] = [];
 
 const ENTRY_INDEX = new Map<string, VocabWord>();
-for (const entry of ALL_ENTRIES) ENTRY_INDEX.set(entry.id, entry);
+
+let built = false;
+
+/** True once the pack is in memory and every id resolves. */
+export function vocabularyIsBuilt(): boolean {
+  return built;
+}
+
+/**
+ * Fill the pack from the data the platform module supplied.
+ *
+ * Idempotent: the second call is a no-op, so a retry after a failed boot cannot
+ * double the arrays or leave a stale index behind.
+ */
+export function buildVocabulary(data: readonly LevelWords[]): void {
+  if (built) return;
+  LEVEL_ENTRIES.length = 0;
+  ALL_ENTRIES.length = 0;
+  ENTRY_INDEX.clear();
+  for (const code of LEVEL_CODES) {
+    const source = data.find((level) => level.code.toUpperCase() === code);
+    if (!source) throw new Error(`Vocabulary pack is missing level ${code}`);
+    const words = source.words.map((entry) => toWord(entry as RawWord));
+    LEVEL_ENTRIES.push({ code, words });
+    ALL_ENTRIES.push(...words);
+    for (const word of words) ENTRY_INDEX.set(word.id, word);
+  }
+  built = true;
+}
+
+/**
+ * The one asynchronous boot step for the vocabulary.
+ *
+ * On Node and native the pack was already built at import time; on the web build
+ * this awaits the five level chunks and then fills the same arrays. It runs
+ * before the routes mount (see `./initContent.ts`), so every synchronous reader
+ * of `ALL_ENTRIES` — the curriculum, Search, the selection, the card — sees a
+ * complete pack.
+ */
+export async function initVocabulary(): Promise<void> {
+  if (built) return;
+  buildVocabulary(SYNC_LEVEL_DATA ?? (await loadLevelData()));
+}
+
+// Node and native ship the pack in the same bundle, so nothing has to wait.
+if (SYNC_LEVEL_DATA) buildVocabulary(SYNC_LEVEL_DATA);
 
 /** One entry, or `undefined` when the pack does not hold that id. */
 export function findEntry(id: string): VocabWord | undefined {

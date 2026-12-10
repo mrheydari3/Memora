@@ -20,7 +20,7 @@
  * vocabulary source; new code resolves ids there instead.
  */
 
-import { LEVEL_ENTRIES, entriesByIds, findEntry } from '../content/vocabulary';
+import { LEVEL_ENTRIES, entriesByIds, findEntry, vocabularyIsBuilt } from '../content/vocabulary';
 import type { LevelCode, VocabWord } from './types';
 
 export const WORDS_PER_LESSON = 12;
@@ -133,30 +133,70 @@ function rawToLevels(): Level[] {
   });
 }
 
-export const LEVELS: Level[] = rawToLevels();
+/**
+ * The course, level by level. Empty until the pack is in memory.
+ *
+ * The arrays are filled by `buildCurriculum()` and never replaced, so a screen
+ * that captured `LEVELS` at import time still reads the finished structure. On
+ * Node and native the build runs at import, as before; on the web build it runs
+ * after the vocabulary chunks arrive, inside `services/content/initContent.ts`,
+ * before any route mounts.
+ */
+export const LEVELS: Level[] = [];
 
-export const ALL_WORDS: VocabWord[] = LEVELS.flatMap((level) => level.words);
-export const ALL_LESSONS: Lesson[] = LEVELS.flatMap((level) => level.lessons);
+export const ALL_WORDS: VocabWord[] = [];
+export const ALL_LESSONS: Lesson[] = [];
 
 export const CURRICULUM_TOTALS = {
-  fixture: ALL_WORDS.length,
-  full: ALL_WORDS.length,
-  levels: LEVELS.length,
-  lessons: ALL_LESSONS.length,
-  units: LEVELS.reduce((sum, level) => sum + level.units.length, 0),
+  fixture: 0,
+  full: 0,
+  levels: 0,
+  lessons: 0,
+  units: 0,
 };
 
 // The content module already indexes every entry; these two maps only answer
 // structural questions (which level, which lesson), never "does the word exist".
 const WORD_LEVEL = new Map<string, LevelCode>();
-for (const level of LEVELS) {
-  for (const word of level.words) {
-    WORD_LEVEL.set(word.id, level.code);
-  }
+const LESSON_INDEX = new Map<string, Lesson>();
+
+let built = false;
+
+/** True once the course structure exists for a loaded pack. */
+export function curriculumIsBuilt(): boolean {
+  return built;
 }
 
-const LESSON_INDEX = new Map<string, Lesson>();
-for (const lesson of ALL_LESSONS) LESSON_INDEX.set(lesson.id, lesson);
+/**
+ * Build the structure from the loaded pack. Idempotent, and a no-op while the
+ * pack is still empty — `initContent()` calls it again after the chunks land.
+ */
+export function buildCurriculum(): void {
+  if (built || !vocabularyIsBuilt()) return;
+  LEVELS.length = 0;
+  ALL_WORDS.length = 0;
+  ALL_LESSONS.length = 0;
+  WORD_LEVEL.clear();
+  LESSON_INDEX.clear();
+
+  LEVELS.push(...rawToLevels());
+  for (const level of LEVELS) {
+    ALL_WORDS.push(...level.words);
+    ALL_LESSONS.push(...level.lessons);
+    for (const word of level.words) WORD_LEVEL.set(word.id, level.code);
+  }
+  for (const lesson of ALL_LESSONS) LESSON_INDEX.set(lesson.id, lesson);
+
+  CURRICULUM_TOTALS.fixture = ALL_WORDS.length;
+  CURRICULUM_TOTALS.full = ALL_WORDS.length;
+  CURRICULUM_TOTALS.levels = LEVELS.length;
+  CURRICULUM_TOTALS.lessons = ALL_LESSONS.length;
+  CURRICULUM_TOTALS.units = LEVELS.reduce((sum, level) => sum + level.units.length, 0);
+  built = true;
+}
+
+// Node and native: the pack is already in memory, so the structure is too.
+if (vocabularyIsBuilt()) buildCurriculum();
 
 /** Structure-era alias: the entry comes from the vocabulary source. */
 export function getWord(id: string): VocabWord | undefined {

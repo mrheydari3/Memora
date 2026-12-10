@@ -1,8 +1,9 @@
 # Phase 10b — the trim, step by step
 
-**Status:** in progress. Steps (c) and (b) are done and measured. The hard gate
-is **not met yet** and will not be until (a) lands: the entry chunk still
-carries all 5,746 cards, and a warm start is still about 1.1 s.
+**Status:** (c) and (b) are merged. (a) is implemented, measured and **not
+merged**: it meets the size and state parts of the gate and **fails the warm
+start**. §Step (a) gives the evidence. (d) was not started, and §Step (d)
+explains why it would make the failing part worse rather than better.
 
 The gate, unchanged: **0 cards in the JS bundle, warm start under 1 s, learning
 state byte-identical, 0 lost learning records, every spec green, `tsc` clean,
@@ -137,7 +138,120 @@ skipped** · generator audit 0 rows.
 
 ---
 
+## Step (a) — one chunk per level
+
+**What changed.** The entry chunk carries no card text at all. Each CEFR level
+is its own chunk, fetched by one async boot step.
+
+- `data/englishVocab/levels/{a1,a2,b1,b2,c1}.ts` (new): one module per level,
+  assembling that level from its own base, its own example slices and its own
+  gloss slices. A chunk that imported the aggregates would carry the whole pack,
+  which is why they exist.
+- `data/englishVocab/glosses/apply.ts`, `spelling/apply.ts` (new): the pure
+  appliers, so a level module can apply its slice without importing a file that
+  holds every slice. `glosses/index.ts` and `spelling/index.ts` keep their
+  signatures and re-export them.
+- `data/englishVocab/examples/index.ts`: the whole pack now comes from the five
+  level modules, so Node, the tests, the scripts and the resource build see one
+  assembly and not two. Nothing on the web boot path imports it.
+- `data/englishVocab/levelData.ts` / `levelData.web.ts` (new): the platform
+  split. Node and native get the pack synchronously, exactly as before; web gets
+  `import()` per level, started when the entry evaluates so the requests overlap
+  its parse.
+- `services/content/vocabulary.ts`: `LEVEL_ENTRIES` and `ALL_ENTRIES` are filled
+  by `buildVocabulary()` and never replaced, so an importer keeps the same array;
+  `initVocabulary()` is the one await.
+- `services/engines/curriculum.ts`: `LEVELS`, `ALL_WORDS`, `ALL_LESSONS` and the
+  totals are built by `buildCurriculum()`, idempotent and a no-op until the pack
+  is in memory.
+- `services/content/initContent.ts` (new): the single `initContent()` — vocabulary,
+  then curriculum, with a loud error if the second does not happen.
+- `app/_layout.tsx`: settings load alongside the content, **the learning store
+  loads after it**. That order is the point: a resumed session names word ids,
+  and hydrating it first read every step as a missing card and dropped the
+  session (11 export specs failed until the order was fixed).
+- `scripts/service-worker-build.mjs`: the five level chunks join the shell
+  precache. They are boot scripts, not route decoration: a warm start must read
+  them from the worker, and a cold offline start needs them before a card can
+  show. The critical set is unchanged.
+
+**The numbers** (same tool, same protocol, `465c8c3` content):
+
+| Metric | After (b) | After (a) |
+|---|---:|---:|
+| Entry chunk, gzip | 916,867 B | **543,671 B** |
+| Entry chunk, raw | 3,412,545 B | 2,014,822 B |
+| **Cards in the entry chunk** | 5,746 | **0** |
+| Level chunks, gzip | — | a1 48,733 · a2 52,433 · b1 53,255 · b2 104,163 · c1 115,083 |
+| All JS, gzip | 961,782 B | 969,312 B |
+| Cold requests, local | 19 / 20 | 24 / 25 |
+| Cold bytes, local | ~5,149,000 B | 5,151,345 / 5,152,214 B |
+| Cold app ready | 1,144 / 1,218 ms | 1,228 / 1,223 ms |
+| Warm requests (network) | 13 / 12 (0) | 17 / 18 (**0**) |
+| **Warm app ready** | 1,089 / 1,097 ms | **1,192 / 1,109 ms** |
+| `localStorage` after the seed | 1,785,113 B | **1,785,113 B** |
+| Shell cache | 20 / 5,035,128 B | 25 / 5,037,906 B |
+| Content pack hash | c46a69e2… | **c46a69e2…** |
+
+All 5,746 cards still ship — in five chunks instead of the entry. The id count
+over the whole build is 12,736 literals, because a level's base, example and
+gloss files each name their own ids; `ALL_WORDS` is still 5,746 and the resource
+pack hash is unchanged, so every delivered card is byte-identical.
+
+**Gates for this step.**
+
+| Gate | Result |
+|---|---|
+| `npm test` | **824 + 5 pass, 0 fail** (freeze test unchanged) |
+| `tsc --noEmit` | clean |
+| `check:design` | clean (79 files) |
+| `test:boot` (export) | **37 pass** |
+| export suite, 266 tests | **256 pass / 0 fail / 10 skipped** |
+| entry chunk in the 540–570 KB gzip band | **yes: 543,671 B** |
+| 0 cards in the entry chunk | **yes** |
+| learning state byte-identical, 0 records lost | **yes: 1,785,113 B, 100 cards in the store** |
+| warm start under 1 s | **NO: 1,109–1,192 ms** |
+
+**Why the gate still fails, and why this step cannot fix it.** Warm start does
+not follow bundle size. Three measurements of the same protocol:
+
+| Build | Entry gzip | Warm app ready |
+|---|---:|---:|
+| P0 (`998b615`) | 743,282 B | 1,082 / 1,136 ms |
+| 10a (`fa53ab9`) | 940,190 B | 1,080 / 1,115 ms |
+| after (a) | **543,671 B** | 1,192 / 1,109 ms |
+
+Removing 373 KB of gzip from the entry did not move the number, and adding five
+cache-served chunk requests cost about 20–90 ms. The work is the same either
+way: the same 3.5 MB of JS is parsed and the same 5,746 entries are built
+(`import` of the data plus the build is about 245 ms in Node). What remains is
+fixed app boot. Reaching 1 s needs less work at boot, not a different file
+layout — and the only way to have less is to not load four levels before the
+first paint, which would make a card whose level has not arrived render as
+missing. That is a behaviour change, so it is not in this step.
+
+**Two false alarms to remember.** `offline-cards.spec.ts:126` and
+`practice.spec.ts:446` failed on a build that was not mine: the export server sat
+on port 3107, which an old session still owned, so every request went to a stale
+`dist` (pack `c3f70df8…`). Later, my export server sat on 3113, which is the port
+`phase11-offline.spec.ts` starts its own server on, so that spec could never see
+its rewritten worker. A red result is only a result when the port is free and the
+server answers with the pack hash you built.
+
+---
+
+## Step (d) — not started, on purpose
+
+(d) would compute the spans at load instead of storing them. On this build that
+means running the grammar analyser over 11,492 sentences during boot, to save
+about 24 KB of gzip. The gate that fails is boot time. A step that adds boot work
+to fix boot time is the wrong step, so it stays undone until the time gate is
+answered.
+
+---
+
 ## Next steps
 
-- (a) the lazy chunk per level, the only step that moves the warm start.
-- (d) compute the spans at load, only if the build-time span check keeps running.
+- Decide the warm-start gate: keep it and make the app faster (a different work
+  stream), or accept that boot is fixed and record that decision deliberately.
+- (d) only when boot work is not the failing gate.
