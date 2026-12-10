@@ -24,11 +24,13 @@ import {
   spacing,
   useSectionGap,
 } from '../../components/v4';
+import { useResponsive } from '../../hooks/useResponsive';
 
 export default function UnitScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const sectionGap = useSectionGap(18);
+  const { mobile } = useResponsive();
   const state = useLearningStore((store) => store.state);
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
@@ -106,58 +108,103 @@ export default function UnitScreen() {
         </Pane>
 
         {/*
-         * One pane of lesson rows, the same shape Learn and the level page draw:
-         * a number pill, the name and its count, and a small action. A lesson
-         * used to be its own card with a full-width button, so one unit looked
-         * like four pages stacked instead of one list.
+         * A phone gets one pane of lesson rows, the same shape Learn and the
+         * level page draw: a number pill, the name and its count, and a small
+         * action. A lesson used to be its own card with a full-width button, so
+         * one unit looked like four pages stacked instead of one list. The wide
+         * layout keeps those cards, which this release does not redesign.
          */}
         <View style={{ gap: 6 }}>
           <SectionTitle meta={`${unit.lessons.length} lessons`}>Lessons</SectionTitle>
-          <Pane style={{ paddingVertical: 4 }}>
-            {unit.lessons.map((lesson) => {
+          {mobile ? (
+            <Pane style={{ paddingVertical: 4 }}>
+              {unit.lessons.map((lesson) => {
+                const seen = lesson.wordIds.filter(
+                  (wordId) => state.memory[wordId]?.introducedAt
+                ).length;
+                const done = Boolean(state.lessons[lesson.id]?.completedAt);
+                return (
+                  <View
+                    key={lesson.id}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}
+                  >
+                    <View
+                      aria-hidden
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: radii.pill,
+                        backgroundColor: done ? colors.successSoft : fills.tile,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <AppText variant="caption" weight="semibold" tone={done ? 'success' : 'muted'}>
+                        {done ? '✓' : lesson.index}
+                      </AppText>
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                      <AppText variant="body" weight="semibold">
+                        {lesson.name}
+                      </AppText>
+                      <AppText variant="caption" tone="tertiary">
+                        Words {lesson.range} · {seen}/{lesson.wordIds.length} started
+                      </AppText>
+                    </View>
+                    <Button
+                      label={done ? 'Practise' : seen > 0 ? 'Resume' : 'Start'}
+                      variant={done ? 'outline' : 'secondary'}
+                      size="md"
+                      onPress={() => beginLesson(lesson.id)}
+                    />
+                  </View>
+                );
+              })}
+            </Pane>
+          ) : (
+            unit.lessons.map((lesson) => {
               const seen = lesson.wordIds.filter(
                 (wordId) => state.memory[wordId]?.introducedAt
               ).length;
               const done = Boolean(state.lessons[lesson.id]?.completedAt);
               return (
-                <View
-                  key={lesson.id}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}
-                >
-                  <View
-                    aria-hidden
-                    style={{
-                      width: 28,
-                      height: 28,
-                      borderRadius: radii.pill,
-                      backgroundColor: done ? colors.successSoft : fills.tile,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <AppText variant="caption" weight="semibold" tone={done ? 'success' : 'muted'}>
-                      {done ? '✓' : lesson.index}
-                    </AppText>
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-                    <AppText variant="body" weight="semibold">
-                      {lesson.name}
-                    </AppText>
-                    <AppText variant="caption" tone="tertiary">
-                      Words {lesson.range} · {seen}/{lesson.wordIds.length} started
-                    </AppText>
+                <Pane key={lesson.id} style={{ gap: 8 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <AppText variant="body" weight="semibold">
+                        {lesson.name}
+                      </AppText>
+                      <AppText variant="caption" tone="tertiary">
+                        Words {lesson.range} · {seen}/{lesson.wordIds.length} started
+                      </AppText>
+                    </View>
+                    <View
+                      aria-hidden
+                      style={{
+                        width: 30,
+                        height: 30,
+                        borderRadius: radii.pill,
+                        backgroundColor: done ? colors.successSoft : fills.tile,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <AppText variant="caption" tone={done ? 'success' : 'muted'}>
+                        {done ? '✓' : lesson.index}
+                      </AppText>
+                    </View>
                   </View>
                   <Button
-                    label={done ? 'Practise' : seen > 0 ? 'Resume' : 'Start'}
-                    variant={done ? 'outline' : 'secondary'}
+                    label={done ? 'Practise this lesson' : seen > 0 ? 'Resume lesson' : 'Start lesson'}
+                    variant={done ? 'outline' : 'primary'}
                     size="md"
                     onPress={() => beginLesson(lesson.id)}
                   />
-                </View>
+                </Pane>
               );
-            })}
-          </Pane>
+            })
+          )}
         </View>
       </View>
     </V4Screen>

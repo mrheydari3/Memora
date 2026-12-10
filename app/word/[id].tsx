@@ -30,11 +30,13 @@ import {
   spacing,
   useSectionGap,
 } from '../../components/v4';
+import { useResponsive } from '../../hooks/useResponsive';
 
 export default function WordScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
   const sectionGap = useSectionGap(18);
+  const { mobile } = useResponsive();
   const state = useLearningStore((store) => store.state);
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
@@ -153,13 +155,16 @@ export default function WordScreen() {
               so the second Save button here is gone: one action, one door. */}
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Tag>{`${word.level} · ${word.id}`}</Tag>
+            {/* The bookmark in the app bar already says the word is saved; the
+                phone drops the second tag, the wide layout keeps it. */}
+            {!mobile && saved ? <Tag tone="accent" icon="bookmark-simple">Saved</Tag> : null}
           </View>
           {/* A secondary action: the entry is the page, and the bookmark in the
               app bar already says the word is saved. */}
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Button
               label="Practise difficult words"
-              variant="secondary"
+              variant={mobile ? 'secondary' : 'primary'}
               size="md"
               onPress={() => pushOnce(router, '/difficult' as never)}
             />

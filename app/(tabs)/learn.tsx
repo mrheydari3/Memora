@@ -370,6 +370,7 @@ function LevelRow({
   current: boolean;
   onPress: () => void;
 }) {
+  const { mobile } = useResponsive();
   const press = usePressFeedback({ scale: 0.99 });
   return (
     <Animated.View style={press.style}>
@@ -379,9 +380,10 @@ function LevelRow({
         onPressIn={press.onPressIn}
         onPressOut={press.onPressOut}
         accessibilityRole="button"
-        /* The row's code, name and coverage are its name. */
+        /* The row's code, name and coverage are its name. The phone tightens the
+           row; the wide layout keeps the 64px it shipped with. */
         style={({ pressed }) => ({
-          minHeight: 56,
+          minHeight: mobile ? 56 : 64,
           paddingVertical: 10,
           gap: 8,
           opacity: pressed ? 0.9 : 1,

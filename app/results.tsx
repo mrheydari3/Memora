@@ -24,12 +24,14 @@ import {
   spacing,
   useSectionGap,
 } from '../components/v4';
+import { useResponsive } from '../hooks/useResponsive';
 import { typography } from '../theme/tokens';
 import { deliverInteraction } from '../services/interaction-runtime';
 
 export default function ResultsScreen() {
   const router = useRouter();
   const sectionGap = useSectionGap(18);
+  const { mobile } = useResponsive();
   const state = useLearningStore((store) => store.state);
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
@@ -85,9 +87,21 @@ export default function ResultsScreen() {
     <V4Screen title="Results" back maxWidth={760}>
       <View style={{ paddingTop: 8, gap: sectionGap }}>
         <Pane tone="scene" style={{ gap: 14 }}>
-          {/* The percentage is in the strip below; the chip that repeated it in
-              the corner was the same number in a second voice. */}
-          <Eyebrow>{kindLabel}</Eyebrow>
+          {/* On a phone the percentage is in the strip below, so the chip that
+              repeated it in the corner was the same number in a second voice.
+              The wide layout keeps the chip it shipped with. */}
+          {mobile ? (
+            <Eyebrow>{kindLabel}</Eyebrow>
+          ) : (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+              <Eyebrow>{kindLabel}</Eyebrow>
+              <Tag
+                tone={percentCorrect >= 0.8 ? 'success' : percentCorrect >= 0.5 ? 'warning' : 'error'}
+              >
+                {percent(percentCorrect)}
+              </Tag>
+            </View>
+          )}
           <AppText variant="headline" headingLevel={2}>
             {result.label}
           </AppText>

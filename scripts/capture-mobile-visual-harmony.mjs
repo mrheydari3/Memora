@@ -258,7 +258,8 @@ const BOTTOM_ROUTES = new Set([
 const BOTTOM = process.env.BOTTOM === '1';
 
 const engines = (ENGINE_ONLY ?? ['chromium', 'webkit']).filter((name) => ENGINES[name]);
-const WIDE_ROUTES = new Set(['today', 'learn', 'practice', 'you', 'settings', 'statistics', 'session-choice']);
+// The wide pass covers every route: the release promises the desktop look did
+// not move, and a promise is only worth the routes it was checked on.
 const viewports = (process.env.WIDE === '1' ? [{ width: 1280, height: 900 }] : viewportsBase()).filter(
   (viewport) => !VIEW_ONLY || VIEW_ONLY.includes(viewport.width)
 );
@@ -269,7 +270,7 @@ function viewportsBase() {
 const routes = (ONLY ? ROUTES.filter((route) => ONLY.includes(route.name)) : ROUTES).filter(
   (route) => !BOTTOM || BOTTOM_ROUTES.has(route.name)
 );
-const wideRoutes = routes.filter((route) => WIDE_ROUTES.has(route.name));
+
 
 /** Every file this run wrote, relative to the labelled folder. */
 const manifest = [];
@@ -280,7 +281,7 @@ for (const engineName of engines) {
     for (const viewport of viewports) {
       const dir = join(outRoot, engineName, `${viewport.width}x${viewport.height}`);
       mkdirSync(dir, { recursive: true });
-      for (const route of process.env.WIDE === '1' ? wideRoutes : routes) {
+      for (const route of routes) {
         const context = await browser.newContext({
           viewport,
           deviceScaleFactor: 2,
