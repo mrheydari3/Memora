@@ -61,24 +61,24 @@ export default function StatisticsScreen() {
     <V4Screen title="Statistics" back>
       <View style={{ paddingTop: 8, gap: 18 }}>
         <Pane tone="scene" style={{ gap: 12 }}>
-          <Eyebrow>All time · measured on this device</Eyebrow>
+          <Eyebrow>All time · on this device</Eyebrow>
           <SectionTitle level={2}>Your record</SectionTitle>
           <StatStrip
             items={[
-              { value: count(view.totalReviews), label: 'Scheduled reviews' },
+              { value: count(view.totalReviews), label: 'Reviews done' },
               {
                 value: view.totalReviews > 0 ? percent(view.reviewAccuracy) : '—',
-                label: 'Review recall',
+                label: 'Recalled',
               },
-              { value: count(activeDays), label: 'Active days' },
-              { value: durationLabel(view.studyMs), label: 'Study time' },
+              { value: count(activeDays), label: 'Days studied' },
+              { value: durationLabel(view.studyMs), label: 'Time studied' },
             ]}
           />
           {/* One line where three chips used to restate the figures above. */}
           <AppText variant="caption" tone="tertiary">
             {view.streak} day streak · longest {view.longestStreak} ·{' '}
             {view.totalReviews > 0
-              ? `${percent(view.estimatedRetention)} estimated retention`
+              ? `${percent(view.estimatedRetention)} expected recall`
               : 'no recall data yet'}
           </AppText>
         </Pane>
@@ -88,16 +88,14 @@ export default function StatisticsScreen() {
             icon="chart-bar"
             title="No activity in this range yet"
             body="Statistics fill from real reviews, lessons and practice. Finish one session and this page starts measuring."
-            action={{ label: 'Go to Home', onPress: () => pushOnce(router, '/home') }}
+            action={{ label: 'Go to Today', onPress: () => pushOnce(router, '/home') }}
           />
         ) : null}
 
         <Pane style={{ gap: 12 }}>
           <SectionTitle
             meta={`${count(view.activity.reduce((sum, day) => sum + day.count, 0))} ${
-              view.activity.reduce((sum, day) => sum + day.count, 0) === 1
-                ? 'scheduled review'
-                : 'scheduled reviews'
+              view.activity.reduce((sum, day) => sum + day.count, 0) === 1 ? 'review' : 'reviews'
             }`}
           >
             This week
@@ -144,7 +142,7 @@ export default function StatisticsScreen() {
         </Pane>
 
         <Pane style={{ gap: 12 }}>
-          <SectionTitle meta={`${count(view.introduced)} introduced`}>Level coverage</SectionTitle>
+          <SectionTitle meta={`${count(view.introduced)} started`}>Your words by level</SectionTitle>
           {view.levels.map((level) => (
             <View key={level.code} style={{ gap: 5 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
@@ -174,7 +172,7 @@ export default function StatisticsScreen() {
         </Pane>
 
         <Pane style={{ gap: 2 }}>
-          <SectionTitle meta={`${view.weakness.length} identified`}>Weakness</SectionTitle>
+          <SectionTitle meta={`${view.weakness.length} found`}>Words to work on</SectionTitle>
           {view.weakness.length > 0 ? (
             view.weakness.map((entry) => {
               const word = findEntry(entry.word.id) ?? entry.word;
@@ -190,8 +188,8 @@ export default function StatisticsScreen() {
             })
           ) : (
             <AppText variant="bodySm" tone="tertiary" style={{ paddingVertical: 10 }}>
-              No weakness is recorded. Lapses and missed answers appear here with the evidence that
-              put them there.
+              No word needs work right now. Words you forget appear here, with the reason they
+              were added.
             </AppText>
           )}
           {view.weakness.length > 0 ? (
@@ -209,9 +207,9 @@ export default function StatisticsScreen() {
          * and two of them repeated the reading rule the labels already show.
          */}
         <AppText variant="caption" tone="tertiary">
-          All-time totals. Charts count scheduled reviews recorded per day; the accent bar is
-          today. The forecast counts every word due now, including overdue work. Practice is
-          activity, never a review or a schedule change.
+          All-time totals. The charts count the reviews you finished each day; the accent bar is
+          today. The forecast counts every word ready now, including words that waited. Practice
+          is activity, never a review or a schedule change.
         </AppText>
       </View>
     </V4Screen>

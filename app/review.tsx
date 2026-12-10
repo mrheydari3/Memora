@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useLearningStore } from '../../store/useLearningStore';
-import { useToday } from '../../hooks/useToday';
-import { pushOnce } from '../../services/navigation';
-import { findEntry } from '../../services/content/vocabulary';
-import { reviewPlan } from '../../services/engines/session';
-import { overview } from '../../services/engines/stats';
-import { masteryOf } from '../../services/memory-engin/projections';
-import { count, percent } from '../../services/engines/format';
+import { useLearningStore } from '../store/useLearningStore';
+import { useToday } from '../hooks/useToday';
+import { pushOnce } from '../services/navigation';
+import { findEntry } from '../services/content/vocabulary';
+import { reviewPlan } from '../services/engines/session';
+import { overview } from '../services/engines/stats';
+import { masteryOf } from '../services/memory-engin/projections';
+import { count, percent } from '../services/engines/format';
 import {
   AppText,
   Button,
@@ -24,19 +24,19 @@ import {
   colors,
   iconSize,
   spacing,
-} from '../../components/v4';
-import { typography } from '../../theme/tokens';
-import { SessionConflict, type SessionConflictAction } from '../../components/SessionConflict';
+} from '../components/v4';
+import { typography } from '../theme/tokens';
+import { SessionConflict, type SessionConflictAction } from '../components/SessionConflict';
 
 /**
- * Review — the number, the action, then the queue.
+ * Words to review — the number, the action, then the queue.
  *
- * The page used to carry four status chips under the figure, a second CTA in
- * the queue, a full statistics strip and a forecast — the same record the
- * Statistics page owns. Now the hero says how many words are ready and why,
- * the queue is a plain list, and the record is one quiet line with a link to
- * the page that keeps it. Overdue, offline and conflict warnings are unchanged,
- * and no scheduling number is computed here that FSRS did not produce.
+ * 4.4 made this a page instead of a destination. Today owns the daily action
+ * (its hero prints the same count and starts the same review), so a Review tab
+ * showed one number and one button twice. The page keeps everything the tab
+ * had: the count, one action, the queue, one record line, and the overdue and
+ * conflict warnings. "Scheduled by FSRS" became "Ready today", because a
+ * learner does not need the scheduler's name to start a review.
  */
 export default function ReviewScreen() {
   const router = useRouter();
@@ -78,7 +78,7 @@ export default function ReviewScreen() {
       pushOnce(router, '/session');
       return;
     }
-    setNotice('Nothing is due right now, so there is no review to start.');
+    setNotice('Nothing is ready right now, so there is no review to start.');
   };
 
   const begin = () => {
@@ -106,7 +106,7 @@ export default function ReviewScreen() {
 
   if (!loaded) {
     return (
-      <V4Screen title="Review" tabClearance>
+      <V4Screen title="Words to review" back>
         <AppText variant="body" tone="muted">
           Reading your review queue…
         </AppText>
@@ -116,8 +116,8 @@ export default function ReviewScreen() {
 
   return (
     <V4Screen
-      title="Review"
-      tabClearance
+      title="Words to review"
+      back
       actions={<Tag tone={overdue > 0 ? 'warning' : 'quiet'}>{overdue > 0 ? `${overdue} overdue` : 'On schedule'}</Tag>}
     >
       <View style={{ paddingTop: 8, gap: spacing.section }}>
@@ -125,7 +125,7 @@ export default function ReviewScreen() {
           <SessionConflict session={state.session} onAction={resolveConflict} startLabel="Start review" />
         ) : null}
         <Pane tone="scene" style={{ gap: spacing.tight }}>
-          <Eyebrow>Scheduled by FSRS</Eyebrow>
+          <Eyebrow>Ready today</Eyebrow>
           {ready > 0 ? (
             <>
               <View style={{ gap: 4 }}>
@@ -139,13 +139,13 @@ export default function ReviewScreen() {
                 </View>
                 <AppText variant="body" tone="muted">
                   {overdue > 0
-                    ? `${overdue} overdue · ${plan.used} of ${plan.limit} scheduled reviews done today.`
-                    : `${plan.used} of ${plan.limit} scheduled reviews done today · recall first, then rate.`}
+                    ? `${overdue} overdue · ${plan.used} of ${plan.limit} reviews done today.`
+                    : `${plan.used} of ${plan.limit} reviews done today · recall first, then rate.`}
                 </AppText>
               </View>
               <Meter
                 value={Math.min(1, plan.used / Math.max(1, plan.limit))}
-                label="Scheduled reviews today"
+                label="Reviews done today"
               />
               <Button
                 label={`Review ${count(ready)} ${ready === 1 ? 'word' : 'words'}`}
@@ -162,14 +162,14 @@ export default function ReviewScreen() {
             <EmptyPanel
               icon="calendar-check"
               title="Today's review limit is reached"
-              body={`${plan.used} of ${plan.limit} scheduled reviews done today. ${count(due)} ${due === 1 ? 'word is' : 'words are'} still due and will be available tomorrow.`}
+              body={`${plan.used} of ${plan.limit} reviews done today. ${count(due)} ${due === 1 ? 'word is' : 'words are'} still waiting and will be ready tomorrow.`}
               action={{ label: 'Practise instead', onPress: () => pushOnce(router, '/practice') }}
             />
           ) : (
             <EmptyPanel
               icon="check-circle"
-              title="Nothing is due right now"
-              body="Reviews appear here when FSRS schedules them. Learning a new lesson adds words to this queue for tomorrow."
+              title="Nothing is ready right now"
+              body="Words come back here when it is time to review them. Learning a new lesson adds words to this queue for tomorrow."
               action={{ label: 'Continue learning', onPress: () => pushOnce(router, '/learn') }}
             />
           )}
@@ -177,7 +177,7 @@ export default function ReviewScreen() {
 
         {preview.length > 0 ? (
           <View style={{ gap: 2 }}>
-            <SectionTitle meta={due > ready ? `${due} waiting` : undefined}>Due queue</SectionTitle>
+            <SectionTitle meta={due > ready ? `${due} waiting` : undefined}>Next in the queue</SectionTitle>
             {preview.map((word) => (
               <WordRow
                 key={word.id}
@@ -192,10 +192,10 @@ export default function ReviewScreen() {
         ) : null}
 
         <Pane style={{ gap: spacing.tight }}>
-          <SectionTitle>Record</SectionTitle>
+          <SectionTitle>Your record</SectionTitle>
           <AppText variant="bodySm" tone="muted">
-            All time · {count(view.totalReviews)} scheduled reviews ·{' '}
-            {view.totalReviews > 0 ? `${percent(view.reviewAccuracy)} review recall` : 'no recall yet'}
+            All time · {count(view.totalReviews)} reviews ·{' '}
+            {view.totalReviews > 0 ? `${percent(view.reviewAccuracy)} recalled` : 'no recall yet'}
           </AppText>
           <Pressable
             onPress={() => pushOnce(router, '/statistics')}
@@ -203,7 +203,7 @@ export default function ReviewScreen() {
             style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}
           >
             <AppText variant="bodySm" tone="accent" weight="semibold" style={{ flex: 1 }}>
-              Statistics and forecast
+              Statistics
             </AppText>
             <Icon name="caret-right" size={iconSize.md} color={colors.primary} />
           </Pressable>

@@ -64,7 +64,7 @@ async function openRoute(page: Page, route: Phase8Route) {
   await waitForLaunch(page);
 }
 
-test('320px at 200% text keeps the Today goal badge inside the viewport', async ({ page }) => {
+test('320px at 200% text keeps the Today goal line inside the viewport', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await seed(page);
   await openV4(page, '/home');
@@ -75,16 +75,17 @@ test('320px at 200% text keeps the Today goal badge inside the viewport', async 
   await page.waitForTimeout(400);
 
   const audit = await page.evaluate(() => {
-    const goal = [...document.querySelectorAll<HTMLElement>('div')].find(
+    // 4.4 keeps one goal line and one completion state on Today. The separate
+    // "N to the goal" badge and the overdue chip were the duplicate this release
+    // removed — the count is in the line, and overdue is in the hero's reason.
+    // So this measures the goal line itself at 200% text, and the document
+    // overflow still covers the rest of the screen.
+    const goal = [...document.querySelectorAll<HTMLElement>('div, span')].find(
       (element) =>
         element.children.length === 0 &&
-        /^\d+ to the goal$|^Goal met$/.test((element.textContent ?? '').trim())
+        /^\d+ of \d+ new words( ·|$)/.test((element.textContent ?? '').trim())
     );
     const rect = goal?.getBoundingClientRect();
-    const overdue = [...document.querySelectorAll<HTMLElement>('div')].find(
-      (element) => element.children.length === 0 && /^\d+ overdue$/.test((element.textContent ?? '').trim())
-    );
-    const overdueRect = overdue?.getBoundingClientRect();
     const header = document.querySelector<HTMLElement>('[data-testid="page-header-bar"]');
     return {
       width: window.innerWidth,
@@ -92,7 +93,6 @@ test('320px at 200% text keeps the Today goal badge inside the viewport', async 
       overflow:
         Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth,
       goal: rect ? { left: rect.left, right: rect.right, height: rect.height } : null,
-      overdue: overdueRect ? { left: overdueRect.left, right: overdueRect.right } : null,
       header: header ? { client: header.clientHeight, scroll: header.scrollHeight } : null,
     };
   });
@@ -103,9 +103,6 @@ test('320px at 200% text keeps the Today goal badge inside the viewport', async 
   expect(audit.goal!.left).toBeGreaterThanOrEqual(0);
   expect(audit.goal!.right).toBeLessThanOrEqual(audit.width + 1);
   expect(audit.goal!.height).toBeGreaterThanOrEqual(16);
-  expect(audit.overdue).not.toBeNull();
-  expect(audit.overdue!.left).toBeGreaterThanOrEqual(0);
-  expect(audit.overdue!.right).toBeLessThanOrEqual(audit.width + 1);
   expect(audit.header).not.toBeNull();
   expect(audit.header!.scroll).toBeLessThanOrEqual(audit.header!.client + 2);
 });
@@ -113,7 +110,7 @@ test('320px at 200% text keeps the Today goal badge inside the viewport', async 
 test('browser back and forward preserve the selected tab, and reload keeps it', async ({ page }) => {
   await seed(page);
   await openV4(page, '/home');
-  const homeTab = page.getByRole('tab', { name: 'Home', exact: true });
+  const homeTab = page.getByRole('tab', { name: 'Today', exact: true });
   const learnTab = page.getByRole('tab', { name: 'Learn', exact: true });
 
   await learnTab.click();
@@ -322,7 +319,7 @@ test('empty and invalid states always offer a way out', async ({ page }) => {
   await page.goto('/results');
   await waitForLaunch(page);
   await expect(page.getByText('No result to show', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Go to Home' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Go to Today' })).toBeVisible();
 
   for (const entry of [
     { path: '/word/not-a-word', text: 'That word is not in the curriculum', action: 'Open dictionary' },

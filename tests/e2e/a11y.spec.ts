@@ -89,12 +89,13 @@ test('five-destination navigation and Profile drill-down are named', async ({ pa
   await settle(page);
 
   const tabs = page.getByRole('tab');
-  // Deliberate navigation spec change: Settings is no longer a destination.
-  await expect(tabs).toHaveCount(5);
-  for (const name of ['Home', 'Learn', 'Review', 'Practice', 'Profile']) {
+  // Deliberate navigation spec change for 4.4: four destinations (Today, Learn,
+  // Practice, You), and Settings is a You drill-down, not a destination.
+  await expect(tabs).toHaveCount(4);
+  for (const name of ['Today', 'Learn', 'Practice', 'You']) {
     await expect(page.getByRole('tab', { name, exact: true })).toBeVisible();
   }
-  await expect(page.getByRole('tab', { name: 'Profile', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('tab', { name: 'You', exact: true })).toHaveAttribute(
     'aria-selected',
     'true'
   );
@@ -102,7 +103,7 @@ test('five-destination navigation and Profile drill-down are named', async ({ pa
   await expect(page.getByRole('button', { name: /Open Settings/ })).toBeVisible();
 
   const statistics = page.getByRole('button', { name: /^Statistics/ });
-  await expect(statistics).toHaveAccessibleName(/Statistics.*Scheduled reviews, recall/);
+  await expect(statistics).toHaveAccessibleName(/Statistics.*Reviews, recall/);
   await expect(page.getByText('First word', { exact: true })).toBeVisible();
   await expect(page.getByText('Locked', { exact: true }).first()).toBeVisible();
 

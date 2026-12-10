@@ -66,7 +66,7 @@ export default function ResultsScreen() {
           icon="clipboard-text"
           title="No result to show"
           body="Finish a lesson, review or practice session and its summary appears here."
-          action={{ label: 'Go to Home', onPress: () => pushOnce(router, '/home') }}
+          action={{ label: 'Go to Today', onPress: () => pushOnce(router, '/home') }}
         />
       </V4Screen>
     );
@@ -111,13 +111,13 @@ export default function ResultsScreen() {
             {result.kind === 'lesson'
               ? `${count(result.newWords)} words introduced. A lesson counts a word when recall is answered, not when it is displayed.`
               : result.kind === 'review'
-                ? `${count(result.correct)} of ${count(result.total)} scheduled reviews recorded. Your ratings set the next due dates.`
+                ? `${count(result.correct)} of ${count(result.total)} reviews recorded. Your ratings set when each word comes back.`
                 : 'Practice is recorded in your activity but never changes the review schedule.'}
           </AppText>
         </Pane>
 
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-          <Button label="Back to Home" onPress={() => router.replace('/home')} />
+          <Button label="Back to Today" onPress={() => router.replace('/home')} />
           {result.kind === 'lesson' && nextId ? (
             <Button
               label="Next lesson"

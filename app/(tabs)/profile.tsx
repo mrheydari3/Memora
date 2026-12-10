@@ -69,7 +69,7 @@ export default function ProfileScreen() {
 
   if (!loaded) {
     return (
-      <V4Screen title="Profile" tabClearance>
+      <V4Screen title="You" tabClearance>
         <AppText variant="body" tone="muted">
           Reading your profile…
         </AppText>
@@ -79,7 +79,7 @@ export default function ProfileScreen() {
 
   return (
     <V4Screen
-      title="Profile"
+      title="You"
       tabClearance
       actions={
         <HeaderIcon
@@ -115,7 +115,7 @@ export default function ProfileScreen() {
             {/* The introduced count is in the strip below; this line keeps the
                 lesson count, which nothing else on the page states. */}
             <AppText variant="bodySm" tone="muted">
-              {count(progress.completedLessons)} of {count(progress.lessons)} lessons complete
+              {count(progress.completedLessons)} of {count(progress.lessons)} lessons done
             </AppText>
           </View>
           <ProgressRail
@@ -142,9 +142,9 @@ export default function ProfileScreen() {
            */}
           <StatStrip
             items={[
-              { value: count(view.introduced), label: 'Introduced' },
+              { value: count(view.introduced), label: 'Words started' },
               { value: count(view.mastered), label: 'Mastered' },
-              { value: count(view.due), label: 'Due now' },
+              { value: count(view.due), label: 'Ready to review' },
             ]}
           />
           {isNew ? (
@@ -175,8 +175,8 @@ export default function ProfileScreen() {
             ))}
           </View>
           <AppText variant="caption" tone="tertiary">
-            Changes the Home recommendation and the Practice default. It never locks a level or
-            moves your progress.
+            Changes the Today recommendation and the Practice default. It never locks a level
+            or moves your progress.
           </AppText>
         </Pane>
 
@@ -185,7 +185,7 @@ export default function ProfileScreen() {
           <Pane tone="inset" style={{ paddingVertical: 2 }}>
             <Row
               title="Statistics"
-              subtitle="Scheduled reviews, recall, activity, forecast and coverage"
+              subtitle="Reviews, recall, activity, forecast and your levels"
               icon="chart-bar"
               onPress={() => pushOnce(router, '/statistics')}
             />
@@ -205,7 +205,7 @@ export default function ProfileScreen() {
               title="Difficult words"
               subtitle={
                 difficult > 0
-                  ? `${difficult} ${difficult === 1 ? 'word' : 'words'} with a lapse or a miss`
+                  ? `${difficult} ${difficult === 1 ? 'word' : 'words'} you have missed`
                   : 'No difficult words recorded yet'
               }
               icon="lightning"

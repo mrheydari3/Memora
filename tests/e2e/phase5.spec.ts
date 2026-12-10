@@ -42,10 +42,10 @@ test('lesson answers do not become scheduled review figures', async ({ page }) =
   });
   await openV4(page, '/statistics');
 
-  await expect(page.getByText('Scheduled reviews', { exact: true }).locator('..')).toContainText('0');
-  await expect(page.getByText('Review recall', { exact: true }).locator('..')).toContainText('—');
-  await expect(page.getByText('0 scheduled reviews', { exact: true })).toBeVisible();
+  await expect(page.getByText('Reviews done', { exact: true }).locator('..')).toContainText('0');
+  await expect(page.getByText('Recalled', { exact: true }).locator('..')).toContainText('—');
+  await expect(page.getByText('0 reviews', { exact: true })).toBeVisible();
 
   await openV4(page, '/achievements');
-  await expect(page.getByText('Scheduled reviews', { exact: true }).locator('..')).toContainText('0');
+  await expect(page.getByText('Reviews done', { exact: true }).locator('..')).toContainText('0');
 });

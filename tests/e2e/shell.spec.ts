@@ -4,10 +4,12 @@ import { waitForLaunch } from './v4';
 /**
  * Phase 3 shell contract.
  *
- * Deliberate navigation spec change: the app has five destinations (Home,
- * Learn, Review, Practice, Profile) and Settings lives inside Profile at
- * `/settings`. These tests address navigation by role/name and by route, so a
- * future reorder cannot make them pass against the wrong tab.
+ * Deliberate navigation spec change for 4.4: the app has four destinations
+ * (Today, Learn, Practice, You) and Settings lives inside You at `/settings`.
+ * Review is no longer a destination — it is the "Words to review" page, reached
+ * from Today's quiet row — so the count and the names changed, and the strict
+ * per-destination assertions did not get weaker: role, exact name, URL and
+ * `aria-selected` are still checked for every one.
  */
 
 test.use({ viewport: { width: 390, height: 844 } });
@@ -17,21 +19,20 @@ async function open(page: import('@playwright/test').Page, path: string) {
   await waitForLaunch(page);
 }
 
-test('five destinations, in order, with Settings absent', async ({ page }) => {
+test('four destinations, in order, with Settings absent', async ({ page }) => {
   await open(page, '/home');
 
   const tabs = page.getByRole('tab');
-  await expect(tabs).toHaveCount(5);
+  await expect(tabs).toHaveCount(4);
   expect(
     await tabs.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label')))
-  ).toEqual(['Home', 'Learn', 'Review', 'Practice', 'Profile']);
+  ).toEqual(['Today', 'Learn', 'Practice', 'You']);
 
   for (const [path, name] of [
-    ['/home', 'Home'],
+    ['/home', 'Today'],
     ['/learn', 'Learn'],
-    ['/review', 'Review'],
     ['/practice', 'Practice'],
-    ['/profile', 'Profile'],
+    ['/profile', 'You'],
   ]) {
     await page.getByRole('tab', { name, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
@@ -42,17 +43,17 @@ test('five destinations, in order, with Settings absent', async ({ page }) => {
   }
 });
 
-test('the drawn tab icons keep the five destinations, roles and accessible names', async ({
+test('the drawn tab icons keep the four destinations, roles and accessible names', async ({
   page,
 }) => {
   await open(page, '/home');
 
   const tabs = page.getByRole('tab');
-  await expect(tabs).toHaveCount(5);
+  await expect(tabs).toHaveCount(4);
 
   // The swap itself: each destination draws one stroked 24-unit icon rather
   // than an icon-font glyph, and the tint arrives through currentColor.
-  for (const [index, name] of ['Home', 'Learn', 'Review', 'Practice', 'Profile'].entries()) {
+  for (const [index, name] of ['Today', 'Learn', 'Practice', 'You'].entries()) {
     const tab = page.getByRole('tab', { name, exact: true });
     await expect(tab).toHaveAttribute('aria-selected', index === 0 ? 'true' : 'false');
     const icon = tab.locator('svg');
@@ -91,9 +92,10 @@ test('the phone dock floats inside its gutter, keeps a width ceiling and its hei
   // The width change must not move the approved height (68 token + 2px rim).
   expect(Math.round(box!.height)).toBe(70);
 
-  // The five destinations still hold five targets of at least 44x44.
+  // Four destinations still hold four targets of at least 44x44 — wider than
+  // they were at five, which is the point of the cut.
   const tabs = page.getByRole('tab');
-  await expect(tabs).toHaveCount(5);
+  await expect(tabs).toHaveCount(4);
   for (const tab of await tabs.all()) {
     const target = await tab.boundingBox();
     expect(target!.width).toBeGreaterThanOrEqual(44);
@@ -121,10 +123,10 @@ test('the phone dock floats inside its gutter, keeps a width ceiling and its hei
       )
     )
   );
-  expect(clipped).toEqual([false, false, false, false, false]);
+  expect(clipped).toEqual([false, false, false, false]);
 });
 
-test('Settings is reached from Profile and survives back and refresh', async ({ page }) => {
+test('Settings is reached from You and survives back and refresh', async ({ page }) => {
   await open(page, '/profile');
   await expect(page.getByRole('tab', { name: 'Settings', exact: true })).toHaveCount(0);
 
@@ -138,13 +140,32 @@ test('Settings is reached from Profile and survives back and refresh', async ({ 
 
   await page.getByRole('button', { name: 'Go back' }).click();
   await expect(page).toHaveURL(/\/profile$/);
-  await expect(page.getByRole('tab', { name: 'Profile', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('tab', { name: 'You', exact: true })).toHaveAttribute(
     'aria-selected',
     'true'
   );
 });
 
-test('dictionary is reachable from Home and Learn', async ({ page }) => {
+/**
+ * Review lost its tab, not its page. The drop must leave the page one press
+ * from Today, with the count in the link's name, and it must not appear as a
+ * fifth destination.
+ */
+test('words to review is one press from Today and is not a destination', async ({ page }) => {
+  await open(page, '/home');
+  await expect(page.getByRole('tab', { name: 'Review', exact: true })).toHaveCount(0);
+
+  const link = page.getByTestId('today-review-link');
+  await expect(link).toBeVisible();
+  await link.click();
+  await expect(page).toHaveURL(/\/review$/);
+  await expect(page.getByRole('heading', { name: 'Words to review' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Go back' }).click();
+  await expect(page).toHaveURL(/\/home$/);
+});
+
+test('dictionary is reachable from Today and Learn', async ({ page }) => {
   await open(page, '/home');
   await page.getByRole('button', { name: 'Open dictionary' }).first().click();
   await expect(page).toHaveURL(/\/dictionary$/);
@@ -188,17 +209,18 @@ test('browser back returns from a deep link to the hub', async ({ page }) => {
   await expect(page).toHaveURL(/\/learn$/);
 });
 
-test('at 1440 the dock becomes the rail with the same five destinations', async ({ page }) => {
+test('at 1440 the dock becomes the rail with the same four destinations', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, '/home');
 
   const rail = page.getByRole('navigation', { name: 'Primary' });
   await expect(rail).toBeVisible();
   await expect(page.getByRole('tab')).toHaveCount(0);
-  for (const name of ['Home', 'Learn', 'Review', 'Practice', 'Profile']) {
+  for (const name of ['Today', 'Learn', 'Practice', 'You']) {
     await expect(rail.getByRole('link', { name, exact: true })).toBeVisible();
   }
+  await expect(rail.getByRole('link', { name: 'Review', exact: true })).toHaveCount(0);
 
-  await rail.getByRole('link', { name: 'Profile', exact: true }).click();
+  await rail.getByRole('link', { name: 'You', exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
 });

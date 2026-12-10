@@ -67,8 +67,8 @@ export default function AchievementsScreen() {
           <StatStrip
             items={[
               { value: `${earned}/${all.length}`, label: 'Earned' },
-              { value: count(view.introduced), label: 'Words introduced' },
-              { value: count(view.totalReviews), label: 'Scheduled reviews' },
+              { value: count(view.introduced), label: 'Words started' },
+              { value: count(view.totalReviews), label: 'Reviews done' },
               { value: view.streak, label: 'Current streak' },
             ]}
           />

@@ -33,6 +33,7 @@ export default function LevelScreen() {
   const level = getLevel(code ?? '');
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
+  const startLesson = useLearningStore((store) => store.startLesson);
 
   useEffect(() => {
     if (!loaded) void load();
@@ -64,6 +65,22 @@ export default function LevelScreen() {
   const stats = levelProgress(state, level.code);
   const nextId = pickNextLesson(state, level.code);
   const next = nextId ? getLesson(nextId) : null;
+  /**
+   * A lesson button that starts the lesson.
+   *
+   * These buttons said "Start" and "Open" but only opened the lesson page,
+   * which then asked "Start lesson" again: the same label twice for one
+   * intention, and one extra press. They now start the session; the lesson page
+   * keeps the detail view for a learner who wants to read the words first.
+   */
+  const beginLesson = (lessonId: string) => {
+    if (state.session) {
+      pushOnce(router, '/session');
+      return;
+    }
+    if (startLesson(lessonId)) pushOnce(router, '/session');
+    else pushOnce(router, `/lesson/${lessonId}`);
+  };
   const index = LEVELS.findIndex((entry) => entry.code === level.code);
   const previous = index > 0 ? LEVELS[index - 1] : null;
   const following = index < LEVELS.length - 1 ? LEVELS[index + 1] : null;
@@ -74,22 +91,22 @@ export default function LevelScreen() {
         <Pane tone="scene" style={{ gap: 14 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <LevelBadge code={level.code} />
-            {stats.due > 0 ? <Tag tone="accent">{stats.due} due</Tag> : null}
+            {stats.due > 0 ? <Tag tone="accent">{stats.due} to review</Tag> : null}
           </View>
           <AppText variant="body" tone="muted">
             {level.blurb}
           </AppText>
           <StatStrip
             items={[
-              { value: count(stats.introduced), label: 'Introduced' },
-              { value: count(stats.learning), label: 'Learning' },
+              { value: count(stats.introduced), label: 'Words started' },
+              { value: count(stats.learning), label: 'Still learning' },
               { value: count(stats.mastered), label: 'Mastered' },
             ]}
           />
           <View style={{ gap: 6 }}>
-            <Meter value={stats.coverage} label="Level coverage" />
+            <Meter value={stats.coverage} label="Level progress" />
             <AppText variant="caption" tone="tertiary">
-              {percent(stats.coverage)} of {count(stats.total)} words ·{' '}
+              {percent(stats.coverage)} of {count(stats.total)} words started ·{' '}
               {count(stats.lessons - stats.completedLessons)} lessons left
             </AppText>
           </View>
@@ -156,14 +173,14 @@ export default function LevelScreen() {
                             {lesson.name}
                           </AppText>
                           <AppText variant="caption" tone="tertiary">
-                            Words {lesson.range} · {introduced}/{lesson.wordIds.length}
+                            Words {lesson.range} · {introduced}/{lesson.wordIds.length} started
                           </AppText>
                         </View>
                         <Button
-                          label={completed ? 'Open' : 'Start'}
+                          label={completed ? 'Practise' : 'Start'}
                           size="md"
                           variant={completed ? 'outline' : 'secondary'}
-                          onPress={() => pushOnce(router, `/lesson/${lesson.id}`)}
+                          onPress={() => beginLesson(lesson.id)}
                         />
                       </View>
                     );

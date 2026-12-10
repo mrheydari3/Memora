@@ -34,7 +34,7 @@ test('a direct Results visit reads the stored summary and survives reload', asyn
   await expect(page.getByText('of 4', { exact: true })).toBeVisible();
 });
 
-test('finishing a review lands on Results and Back to Home leaves the route', async ({
+test('finishing a review lands on Results and Back to Today leaves the route', async ({
   page,
 }) => {
   await seedV4(page);
@@ -45,11 +45,11 @@ test('finishing a review lands on Results and Back to Home leaves the route', as
 
   await expect(page.getByText('Review complete', { exact: true })).toBeVisible();
   await expect(page.getByText('of 4', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Back to Home' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Back to Today' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Back to Home' }).click();
+  await page.getByRole('button', { name: 'Back to Today' }).click();
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole('tab', { name: 'Home', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('tab', { name: 'Today', exact: true })).toHaveAttribute(
     'aria-selected',
     'true'
   );
@@ -65,6 +65,6 @@ test('with no stored result Results explains how to get one', async ({ page }) =
       'Finish a lesson, review or practice session and its summary appears here.'
     )
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Go to Home' }).click();
+  await page.getByRole('button', { name: 'Go to Today' }).click();
   await expect(page).toHaveURL(/\/home$/);
 });

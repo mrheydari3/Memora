@@ -420,7 +420,7 @@ export default function SessionScreen() {
     session.kind === 'lesson'
       ? undefined
       : session.kind === 'review'
-        ? 'Your rating updates FSRS. Undo restores the previous schedule exactly.'
+        ? 'Your rating sets when this word comes back. Undo restores it exactly.'
         : 'Practice never changes your review schedule.';
 
   const dock = (

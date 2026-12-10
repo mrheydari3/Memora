@@ -467,9 +467,9 @@ export default function SettingsScreen() {
         : 'App shell and recent pages, when available';
 
   const ledger = [
-    { label: 'Words', value: formatCount(view.introduced) },
-    { label: 'Lessons', value: formatCount(lessonsCompleted) },
-    { label: 'Due', value: formatCount(view.due) },
+    { label: 'Words started', value: formatCount(view.introduced) },
+    { label: 'Lessons done', value: formatCount(lessonsCompleted) },
+    { label: 'Ready to review', value: formatCount(view.due) },
   ];
 
   return (

@@ -175,15 +175,17 @@ test('the cached shell reloads every in-app route with no network', async ({ pag
   await page.reload({ waitUntil: 'domcontentloaded' });
   await waitForLaunch(page);
 
-  // Visit the routes the way a learner does: Home is where the app moves
-  // itself, Review is a tab tap and Settings is reached from Profile. None of
-  // these is a document fetch, so none is cached as a page by URL.
+  // Visit the routes the way a learner does: Today is where the app moves
+  // itself, words to review is Today's quiet link and Settings is reached from
+  // You. None of these is a document fetch, so none is cached as a page by URL.
   await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
   await waitForLaunch(page);
   await expect(page).toHaveURL(/\/home$/);
-  await page.getByRole('tab', { name: 'Review', exact: true }).click();
+  await page.getByTestId('today-review-link').click();
   await expect(page).toHaveURL(/\/review$/);
-  await page.getByRole('tab', { name: 'Profile', exact: true }).click();
+  await page.getByRole('button', { name: 'Go back' }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await page.getByRole('tab', { name: 'You', exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
   await page.getByRole('button', { name: /Open Settings/ }).click();
   await expect(page).toHaveURL(/\/settings$/);

@@ -64,15 +64,15 @@ export default function DifficultScreen() {
           <EmptyPanel
             icon="lightning"
             title="No difficult words yet"
-            body="Words you lapse or miss in recall are collected here with the reason, so practice can target them."
+            body="Words you forget or miss are collected here, with the reason, so you can practise them."
             action={{ label: 'Open Practice', onPress: () => pushOnce(router, '/practice') }}
           />
         ) : (
           <>
             <SectionTitle meta={`${words.length} words`}>Needs attention</SectionTitle>
             <AppText variant="bodySm" tone="muted">
-              Chosen from lapses, wrong recall answers and recorded practice mistakes. Practice
-              here never changes the review schedule.
+              Chosen from words you forgot, answers you missed and practice mistakes. Practice
+              here never changes when a word comes back.
             </AppText>
             <Button
               label={`Practise ${Math.min(12, words.length)} difficult words`}

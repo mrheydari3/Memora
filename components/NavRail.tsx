@@ -10,17 +10,16 @@ import { count } from '../services/engines/format';
 import { HapticPressable } from './haptics/HapticPressable';
 
 const ITEMS: Array<{ href: Href; label: string; icon: DestinationIconName }> = [
-  { href: '/home', label: 'Home', icon: 'home' },
+  { href: '/home', label: 'Today', icon: 'home' },
   { href: '/learn', label: 'Learn', icon: 'learn' },
-  { href: '/review', label: 'Review', icon: 'review' },
   { href: '/practice', label: 'Practice', icon: 'practice' },
-  { href: '/profile', label: 'Profile', icon: 'profile' },
+  { href: '/profile', label: 'You', icon: 'profile' },
 ];
 
 /**
  * The desktop rail, shown at 900px and above.
  *
- * It carries the same five destinations in the same order as the dock, so a
+ * It carries the same four destinations in the same order as the dock, so a
  * learner who rotates a tablet or widens a window keeps the navigation they
  * just learned. The wordmark lives here on wide layouts and is hidden from the
  * app bar, matching the approved prototype instead of repeating it twice.
@@ -91,7 +90,7 @@ export function NavRail() {
               backgroundColor: active ? fills.control : pressed ? fills.inset : 'transparent',
             })}
           >
-            {/* The wide layout's form of the same five destinations, drawn by the
+            {/* The wide layout's form of the same four destinations, drawn by the
                 same component the dock uses, so the two surfaces cannot drift. */}
             <DestinationIcon
               name={item.icon}

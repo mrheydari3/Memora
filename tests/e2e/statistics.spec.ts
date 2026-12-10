@@ -17,15 +17,15 @@ test('populated totals and the seven-day chart come from stored reviews', async 
   await seedV4(page, { reviews: 28, due: 4, overdue: 0 });
   await openV4(page, '/statistics');
 
-  await expect(page.getByText('All time · measured on this device', { exact: true })).toBeVisible();
+  await expect(page.getByText('All time · on this device', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Your record' })).toBeVisible();
-  await expect(page.getByText('Scheduled reviews', { exact: true }).locator('..')).toContainText('28');
+  await expect(page.getByText('Reviews done', { exact: true }).locator('..')).toContainText('28');
   await expect(page.getByText('This week', { exact: true })).toBeVisible();
-  await expect(page.getByText('28 scheduled reviews', { exact: true })).toBeVisible();
+  await expect(page.getByText('28 reviews', { exact: true })).toBeVisible();
   await expect(page.getByText('Forecast', { exact: true })).toBeVisible();
   await expect(page.getByText('Next 7 days', { exact: true })).toBeVisible();
-  await expect(page.getByText('Level coverage', { exact: true })).toBeVisible();
-  await expect(page.getByText('Weakness', { exact: true })).toBeVisible();
+  await expect(page.getByText('Your words by level', { exact: true })).toBeVisible();
+  await expect(page.getByText('Words to work on', { exact: true })).toBeVisible();
 
   // Today's forecast is the four words due, while activity is the review log.
   await expect(page.getByText('Today', { exact: true }).first().locator('..')).toContainText('4');
@@ -38,9 +38,9 @@ test('a finished review session raises the totals and activity', async ({ page }
   await finishReview(page);
 
   await openV4(page, '/statistics');
-  await expect(page.getByText('Scheduled reviews', { exact: true }).locator('..')).toContainText('32');
-  await expect(page.getByText('32 scheduled reviews', { exact: true })).toBeVisible();
-  await expect(page.getByText('Review recall', { exact: true }).locator('..')).toContainText('%');
+  await expect(page.getByText('Reviews done', { exact: true }).locator('..')).toContainText('32');
+  await expect(page.getByText('32 reviews', { exact: true })).toBeVisible();
+  await expect(page.getByText('Recalled', { exact: true }).locator('..')).toContainText('%');
 });
 
 test('an empty learning root explains what will fill Statistics', async ({ page }) => {
@@ -53,7 +53,7 @@ test('an empty learning root explains what will fill Statistics', async ({ page 
       'Statistics fill from real reviews, lessons and practice. Finish one session and this page starts measuring.'
     )
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Go to Home' }).click();
+  await page.getByRole('button', { name: 'Go to Today' }).click();
   await expect(page).toHaveURL(/\/home$/);
 });
 

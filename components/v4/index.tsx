@@ -590,6 +590,55 @@ export function SearchEntry({ onPress, label = 'Search English or Persian' }: { 
   );
 }
 
+/**
+ * One quiet row of secondary links.
+ *
+ * The owner's rule for 4.4 is one obvious action per screen: everything else
+ * sits below it, in a single quiet row, or behind it. A link here is text, not
+ * a button — no fill, no glyph, no lift — but it keeps a 44px target and wraps
+ * onto its own line at 200% text instead of running past the page edge.
+ */
+export function QuietLinks({
+  links,
+}: {
+  links: { label: string; onPress: () => void; testID?: string }[];
+}) {
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        columnGap: 20,
+        rowGap: 0,
+        alignItems: 'center',
+      }}
+    >
+      {links.map((link) => (
+        <HapticPressable
+          key={link.label}
+          testID={link.testID}
+          // A quiet link is deliberately silent on a tap, like a row. It states
+          // the same role as `Row`, the app's other navigation control: a button
+          // role is what makes it a keyboard stop and what the 44px target check
+          // measures, so a quiet row is never a mouse-only door.
+          intent="none"
+          onPress={link.onPress}
+          accessibilityRole="button"
+          style={({ pressed }) => ({
+            minHeight: 44,
+            justifyContent: 'center',
+            opacity: pressed ? 0.85 : 1,
+          })}
+        >
+          <AppText variant="bodySm" weight="semibold" tone="accent">
+            {link.label}
+          </AppText>
+        </HapticPressable>
+      ))}
+    </View>
+  );
+}
+
 export function AudioButton({
   text,
   backText,

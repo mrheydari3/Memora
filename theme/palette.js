@@ -458,20 +458,21 @@ const menu = {
 
 const tabBar = {
   /**
-   * The dock is sized by its content, not by the viewport: four fixed cells
-   * plus the dock's padding. A percentage width made the same dock look narrow
-   * on phones and stretched on tablets, and it forced the selection tile to
-   * float inside a slot wider than itself.
+   * The dock is sized by its content, not by the viewport: one fixed cell per
+   * destination plus the dock's padding. A percentage width made the same dock
+   * look narrow on phones and stretched on tablets, and it forced the selection
+   * tile to float inside a slot wider than itself.
    */
-  // Five destinations share the dock. The cell is narrower so all five captions
-  // fit at 390px while the whole cell stays a comfortable target; at 200% text
-  // the bar falls back to icon-only and the labels move to accessible names.
+  // Four destinations share the dock (Today, Learn, Practice, You). The cell is
+  // sized so all four captions fit at 320px while the whole cell stays a
+  // comfortable target; at 200% text the bar falls back to icon-only and the
+  // labels move to accessible names.
   cell: 64,
   height: 68,
   /**
    * The phone dock's ceiling. It is fluid up to this width on phones only: at
    * 390px the captions get the full width instead of a fixed 300px, and at
-   * 320px the dock still keeps a 12px gutter. Tablet keeps the fixed five-cell
+   * 320px the dock still keeps a 28px gutter. Tablet keeps the fixed four-cell
    * dock; desktop uses the rail. A 200% text reader gets the icon-only fallback
    * at every phone width.
    */

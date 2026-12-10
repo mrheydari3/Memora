@@ -168,10 +168,10 @@ export default function WordScreen() {
             <>
               <StatStrip
                 items={[
-                  { value: count(memory.reps), label: 'Recall reps' },
-                  { value: percent(retention ?? 0), label: 'Recall now' },
-                  { value: count(memory.lapses), label: 'Lapses' },
-                  { value: formatDueIn(memory.due), label: isDue(memory) ? 'Due now' : 'Next due' },
+                  { value: count(memory.reps), label: 'Reviews' },
+                  { value: percent(retention ?? 0), label: 'Chance you recall' },
+                  { value: count(memory.lapses), label: 'Times forgotten' },
+                  { value: formatDueIn(memory.due), label: isDue(memory) ? 'Ready now' : 'Next review' },
                 ]}
               />
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
@@ -179,15 +179,15 @@ export default function WordScreen() {
                 <Tag>Last rating {memory.lastRating ?? '—'}/4</Tag>
               </View>
               <AppText variant="bodySm" tone="muted">
-                Mastery means a Review-state word with at least 21 days of stability after three
-                successful reviews. It is a memory measure, not a CEFR certificate.
+                “Mastered” means you recalled this word three times and it should stay in memory
+                for at least 21 days. It measures memory, not your CEFR level.
               </AppText>
             </>
           ) : (
             <View style={{ gap: 6 }}>
               <AppText variant="body" tone="muted">
-                This word has not been introduced yet. A lesson introduces it, then asks you to
-                recall it; display alone never counts.
+                This word has not started yet. A lesson shows it, then asks you to recall it;
+                reading alone never counts.
               </AppText>
               <Button
                 label="Find its lesson"

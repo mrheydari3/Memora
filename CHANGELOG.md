@@ -6,6 +6,83 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 4.4.0 — 10 December 2026
+
+Memora 4.4, **"Clear Path"**, is an ease-of-use release. It changes the shape of
+the app, not what the app does. Same brand: the logo, Nocturne Focus, the dark
+palette, the accent, the typography, the Liquid Glass surfaces and the Phosphor
+Duotone icons through the one icon registry are untouched. No engine, content,
+storage key, scheduler or session rule was changed.
+
+Non-destructive by rule: Engine 7 / FSRS-7, ACE delivery, the 100-card offline
+strategy, `public/sw.js`, the vocabulary pack format, the frozen ids, the 5,746
+cards and 481 lessons, the storage keys and schemas, hydration, review history,
+recommendations, session scheduling, text-to-speech, launch timing and the deploy
+architecture are exactly as 4.3.0 left them. No dependency was added.
+
+### The map: four places
+
+| Before | 4.4.0 |
+| --- | --- |
+| Five destinations: Home, Learn, Review, Practice, Profile | Four: **Today, Learn, Practice, You** |
+| Review was a tab that repeated Home's figure and Home's button | `/review` is the **Words to review** page, one press from Today (test id `today-review-link`) and reachable by deep link |
+| Settings inside Profile | Settings inside **You**; every route unchanged |
+
+At 1440 the rail carries the same four in the same order. The dock is sized from
+the destination count (`dockWidth` = cells × count), so the hard-coded five-cell
+width is gone; four cells give each phone target about 63px at 320 and 80px at
+390, where five gave about 46px.
+
+### Screen by screen
+
+| Screen | What changed |
+| --- | --- |
+| Today (was Home) | Hero unchanged in rules: one figure or title, one reason, one action, one rail. The second "Continue your path" block, the repeated goal number ("20 to the goal"), the due-list preview that `/review` owns, the search field the app bar already opens, and the weak-words row are gone. Added: one Next lesson row and one quiet row (Words to review · Practice · Difficult words). |
+| Learn | Same path, plainer words: "N of M words started · N of M lessons done", "Your level", "N to review". The hero button now starts the session instead of opening the lesson page. |
+| Level, Unit | A button that said Start now starts: `startLesson` + `/session`, with an open session resumed instead of blocked. The lesson page keeps the detail view (words, steps, time). |
+| Words to review (was the Review tab) | Same count, same action, same queue, same record line. "Scheduled by FSRS" became "Ready today"; "N of M scheduled reviews done today" became "N of M reviews done today". It is a stack page now, so it has a back control and no dock. |
+| Practice | The four-line paragraph and the second promise line became one line. The scope chips stay, labelled "Which words", so changing scope is still one tap; the nine modes move up about 90 screen pixels. |
+| You (was Profile) | Heading and tab say You. "Introduced" became "Words started", "Due now" became "Ready to review"; the Statistics subtitle lost "coverage". |
+| Statistics | "Scheduled reviews" → "Reviews done", "Review recall" → "Recalled", "Active days" → "Days studied", "Study time" → "Time studied", "Level coverage" → "Your words by level", "Weakness" → "Words to work on". Every figure is unchanged. |
+| Word | "Recall reps" → "Reviews", "Recall now" → "Chance you recall", "Lapses" → "Times forgotten", "Due now" → "Ready now". The mastery note is written in plain English. |
+| Session | The review promise no longer names the scheduler: "Your rating sets when this word comes back. Undo restores it exactly." Behaviour, steps and ratings are unchanged. |
+| Results, not-found | "Back to Home" and "Go to Home" say Today. |
+| Settings | The ledger reads "Words started / Lessons done / Ready to review". |
+| Dictionary, Saved, Difficult | Copy only, where a term was decoded. Controls unchanged. |
+
+### Tap counts
+
+| Journey from a cold open | 4.3.0 | 4.4.0 |
+| --- | --- | --- |
+| Answer one card | 1 + 2 = 3 | 1 + 2 = 3 (already minimal) |
+| Start the lesson that fits today (Learn) | 3 | 2 |
+| Start today's lesson (Today's row) | 3 | 2 |
+| Open a named lesson inside a level | 4 | 3 |
+| Open the words-to-review list | 1 | 1 |
+| Start a practice mode | 2 | 2 |
+| Reach Settings / Saved | 2 / 2 | 2 / 2 |
+
+### The shared layer
+
+- `LiquidTabBar`: width derived from the destination count; stale five-cell
+  comments and the five-cell fallback corrected. Geometry, lens, drag and
+  keyboard behaviour are unchanged.
+- `NavRail`: four items, same 248px width.
+- `QuietLinks` (new, in `components/v4`): one wrapped row of 44px text links.
+  It is the only place a screen puts its secondary doors, and it uses the same
+  button role as `Row` so it is a keyboard stop.
+- `theme/palette.js`: comments only. No colour, radius, type, height or spacing
+  token changed.
+
+### Tests
+
+The navigation change is the only spec change. `shell`, `a11y`,
+`tab-bar-gestures`, `home-experience`, `flows`, `startup`, `phase4`, `phase5`,
+`phase8`, `phase13`, `quiz-result`, `interaction-navigation`, the two boot specs
+and the standalone clearance loop now assert four destinations and the new
+heading and copy. No test was deleted, skipped or loosened, and no snapshot was
+regenerated.
+
 ## 4.3.0 — 10 December 2026
 
 Memora 4.3, **"Quiet Focus"**, is a presentation release. It changes how the

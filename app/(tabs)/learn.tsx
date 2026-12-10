@@ -50,6 +50,7 @@ export default function LearnScreen() {
   const state = useLearningStore((store) => store.state);
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
+  const startLesson = useLearningStore((store) => store.startLesson);
 
   useEffect(() => {
     if (!loaded) void load();
@@ -61,6 +62,23 @@ export default function LearnScreen() {
   const next = nextId ? getLesson(nextId) : null;
   const due = useMemo(() => new Set(reviewQueue(state, now)), [state, now]);
   const levelComplete = progress.lessons > 0 && progress.completedLessons === progress.lessons;
+
+  /**
+   * Start the next lesson in one press.
+   *
+   * The hero used to open the lesson page, which then asked "Start lesson"
+   * again. It now starts the session, the way Today's hero does, and a session
+   * that is already open is resumed rather than silently declined.
+   */
+  const beginNext = () => {
+    if (!next) return;
+    if (state.session) {
+      pushOnce(router, '/session');
+      return;
+    }
+    if (startLesson(next.id)) pushOnce(router, '/session');
+    else pushOnce(router, `/lesson/${next.id}`);
+  };
 
   if (!loaded) {
     return (
@@ -122,22 +140,24 @@ export default function LearnScreen() {
           />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
             <AppText variant="bodySm" tone="muted">
-              {count(progress.introduced)} of {count(progress.total)} words ·{' '}
-              {progress.completedLessons} of {progress.lessons} lessons
+              {count(progress.introduced)} of {count(progress.total)} words started ·{' '}
+              {progress.completedLessons} of {progress.lessons} lessons done
             </AppText>
-            {progress.due > 0 ? <Tag tone="accent">{progress.due} due</Tag> : null}
+            {progress.due > 0 ? <Tag tone="accent">{progress.due} to review</Tag> : null}
             {levelComplete ? <Tag tone="success">Level complete</Tag> : null}
           </View>
           {next ? (
             <Button
               label={
-                levelComplete
-                  ? `Revisit · ${next.name}`
-                  : progress.completedLessons === 0
-                    ? `Start · ${next.name}`
-                    : `Continue · ${next.name}`
+                state.session
+                  ? 'Resume session'
+                  : levelComplete
+                    ? `Revisit · ${next.name}`
+                    : progress.completedLessons === 0
+                      ? `Start · ${next.name}`
+                      : `Continue · ${next.name}`
               }
-              onPress={() => pushOnce(router, `/lesson/${next.id}`)}
+              onPress={beginNext}
             />
           ) : (
             <Button
@@ -172,7 +192,7 @@ export default function LearnScreen() {
                     <AppText variant="body" weight="semibold" style={{ flex: 1, minWidth: 0 }}>
                       {level.name}
                     </AppText>
-                    {isCurrent ? <Tag tone="accent">Current</Tag> : null}
+                    {isCurrent ? <Tag tone="accent">Your level</Tag> : null}
                     <AppText variant="caption" tone="tertiary">
                       {percent(stats.coverage, stats.coverage > 0 && stats.coverage < 0.1 ? 1 : 0)}
                     </AppText>
@@ -216,10 +236,10 @@ export default function LearnScreen() {
                       {unit.name}
                     </AppText>
                     <AppText variant="caption" tone="tertiary">
-                      {unit.range} · {done}/{unit.lessons.length} complete
+                      {unit.range} · {done}/{unit.lessons.length} lessons done
                     </AppText>
                   </View>
-                  {unitDue > 0 ? <Tag tone="accent">{unitDue} due</Tag> : null}
+                  {unitDue > 0 ? <Tag tone="accent">{unitDue} to review</Tag> : null}
                 </Pressable>
                 <View style={{ gap: 2 }}>
                   {unit.lessons.map((lesson) => (
@@ -279,7 +299,7 @@ function LessonRow({ lessonId }: { lessonId: string }) {
           {lesson.name}
         </AppText>
         <AppText variant="caption" tone="tertiary">
-          Words {lesson.range} · {introduced} of {lesson.wordIds.length} introduced
+          Words {lesson.range} · {introduced} of {lesson.wordIds.length} started
         </AppText>
       </View>
     </Pressable>

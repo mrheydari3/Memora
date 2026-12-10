@@ -87,10 +87,10 @@ test('keyboard-only Home → review → Results → Home keeps a ring on every s
 
   await expect(page).toHaveURL(/\/results$/);
   await expect(page.getByText('Review complete', { exact: true })).toBeVisible();
-  await tabTo(page, /^Back to Home$/, seen);
+  await tabTo(page, /^Back to Today$/, seen);
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole('tab', { name: 'Home', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('tab', { name: 'Today', exact: true })).toHaveAttribute(
     'aria-selected',
     'true'
   );
