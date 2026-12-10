@@ -2,8 +2,10 @@
 
 Release: **Memora 4.4.2 “Mobile Visual Harmony”**. Branch
 `fix/4-4-2-mobile-visual-harmony`. Baseline: 4.4.1 (`main` `f6be218`), deployed
-at <https://memora-hazel-nine.vercel.app> (confirmed: the served entry bundle
-contains `4.4.1`).
+at <https://memora-hazel-nine.vercel.app>. Confirmed before the audit: the served
+entry bundle still carries `Open any level`, the Learn section label that 4.4.2
+removes, and it is absent from this branch's export. The served entry chunk is
+2,005,520 B.
 
 This was a refinement pass on the **mobile** experience only. No engine, storage
 key, schema, curriculum id, session rule or desktop layout was changed, and no

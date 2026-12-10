@@ -68,16 +68,19 @@ BASE_URL=http://127.0.0.1:3194 npx playwright test --config playwright.cross-bro
 
 ## 4. Bundle size
 
-Measured on the final export, uncompressed bytes in `dist/_expo/static/js/web/`:
+Entry chunk, uncompressed, measured on both builds:
 
-| Measure | 4.4.1 (documented baseline) | 4.4.2 (measured) |
+| Build | Entry chunk | All JS |
 | --- | --- | --- |
-| Entry chunk | ~1.96 MiB | **1.91 MiB** (2,005,473 B) |
-| All JS | ~3.51 MiB | **3.40 MiB** (3,563,336 B) |
+| 4.4.1, the live deployment | 2,005,520 B (1.913 MiB) | ~3.51 MiB (documented, not re-measured) |
+| 4.4.2, this branch's export | 2,006,865 B (1.914 MiB) | 3,564,728 B (3.40 MiB), 16 files |
 
-The small decrease is the removal of copy and of one component branch, not a
-performance claim: no bundling, loading or caching behaviour was changed, and no
-speed measurement was taken.
+The entry chunk grew by **1,345 bytes (+0.07 %)** — the few guards and the shared
+press hook — and stays inside the ±1 % the brief allows. The all-JS figure is
+0.11 MiB below the 3.51 MiB the 4.4.1 release recorded; the two figures came from
+different points in the release cycle, so read them as “unchanged in practice”,
+not as a saving. No bundling, loading, caching or splitting behaviour was changed
+and no speed measurement was taken.
 
 ## 5. Visual evidence
 
