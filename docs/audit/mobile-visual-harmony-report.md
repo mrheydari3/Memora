@@ -79,8 +79,14 @@ The entry chunk grew by **1,345 bytes (+0.07 %)** — the few guards and the sha
 press hook — and stays inside the ±1 % the brief allows. The all-JS figure is
 0.11 MiB below the 3.51 MiB the 4.4.1 release recorded; the two figures came from
 different points in the release cycle, so read them as “unchanged in practice”,
-not as a saving. No bundling, loading, caching or splitting behaviour was changed
-and no speed measurement was taken.
+not as a saving. No bundling, loading, caching or splitting behaviour was changed.
+
+**No timing comparison.** The repo's harness (`npm run perf`) cannot run against
+the current app, on this branch or on `main`: it waits for a `Home` tab and then
+a `Review` tab, and the four destinations have been Today · Learn · Practice ·
+You since 4.4.0. Rewriting the harness is a separate job, so this release claims
+no startup or session timing — only the byte counts above and a first-paint path
+that 4.4.2 did not touch.
 
 ## 5. Visual evidence
 
