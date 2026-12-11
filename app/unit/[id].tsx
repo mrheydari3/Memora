@@ -217,26 +217,14 @@ function LessonRow({
   onPress: () => void;
 }) {
   const press = usePressFeedback({ scale: 0.99 });
+  // A screen reader must hear the action, not only the two lines it sees. The
+  // label keeps both visible runs word for word, so WCAG 2.5.3 (label in name)
+  // still holds; the status pill therefore sits outside the pressable, where its
+  // glyph cannot break the match.
+  const action = done ? 'Practise this lesson' : seen > 0 ? 'Resume this lesson' : 'Start this lesson';
   return (
     <Animated.View style={press.style}>
-      <HapticPressable
-        intent="none"
-        onPress={onPress}
-        onPressIn={press.onPressIn}
-        onPressOut={press.onPressOut}
-        accessibilityRole="button"
-        /* The row names itself from what it draws, like Learn's rows do: a
-           hand-written label that repeats a verb failed WCAG 2.5.3 because its
-           name no longer matched the visible runs. */
-        style={({ pressed }) => ({
-          minHeight: 56,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-          paddingVertical: 8,
-          opacity: pressed ? 0.9 : 1,
-        })}
-      >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View
           aria-hidden
           style={{
@@ -253,16 +241,38 @@ function LessonRow({
             {done ? '✓' : index}
           </AppText>
         </View>
-        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-          <AppText variant="body" weight="semibold">
-            {name}
-          </AppText>
-          <AppText variant="caption" tone="tertiary">
-            Words {range} · {seen}/{total} started
-          </AppText>
-        </View>
-        <Icon name="caret-right" size={iconSize.md} color={colors.outline} />
-      </HapticPressable>
+        <HapticPressable
+          intent="none"
+          onPress={onPress}
+          onPressIn={press.onPressIn}
+          onPressOut={press.onPressOut}
+          accessibilityRole="button"
+          // The space the name line ends with keeps the two visible runs apart in
+          // the DOM, so the sentence here can hold them whole (WCAG 2.5.3).
+          accessibilityLabel={`${action} · ${name} Words ${range} · ${seen}/${total} started`}
+          style={({ pressed }) => ({
+            flex: 1,
+            minWidth: 0,
+            minHeight: 56,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            paddingVertical: 8,
+            opacity: pressed ? 0.9 : 1,
+          })}
+        >
+          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+            <AppText variant="body" weight="semibold">
+              {name}
+              {' '}
+            </AppText>
+            <AppText variant="caption" tone="tertiary">
+              Words {range} · {seen}/{total} started
+            </AppText>
+          </View>
+          <Icon name="caret-right" size={iconSize.md} color={colors.outline} />
+        </HapticPressable>
+      </View>
     </Animated.View>
   );
 }

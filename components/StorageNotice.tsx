@@ -2,9 +2,11 @@
  * A quiet, non-blocking storage notice.
  *
  * This is deliberately not an alert dialog: the session must keep working when
- * localStorage is full or blocked. It sits above the shell's bottom edge — never
- * over a page header — does not accept pointer events, and disappears on the
- * first successful save.
+ * localStorage is full or blocked. It never covers a page header and it never
+ * covers a page body — on a wide screen it floats above the dock, and on a phone
+ * it is drawn inside the page, as the first row of the scrolling body, so it
+ * takes its own space instead of sitting on top of the content. It disappears on
+ * the first successful save.
  *
  * The scheduler adds a second source of rows: the one-time move onto FSRS-7 says
  * what it is doing, and says why it could not finish. That row keeps its own
@@ -20,12 +22,17 @@ import { colors, iconSize, radii, spacing, tabBar } from '../theme/tokens';
 
 type Notice = { id: string; kind: string; message: string };
 
-export function StorageNotice() {
+/**
+ * The rows this shell has to say, in the order they are read.
+ *
+ * Exported as a hook so a page can ask whether a row exists before it gives the
+ * in-flow slot any space: an empty wrapper would still add its padding.
+ */
+function useNotices(): Notice[] {
   const saveNotice = useLearningStore((store) => store.saveNotice);
   const engineIssue = useLearningStore((store) => store.engineIssue);
   const engineNotice = useLearningStore((store) => store.engineNotice);
   const repairNotice = useLearningStore((store) => store.repairNotice);
-  const viewport = useViewportInsets();
 
   // A scheduler that could not load is louder than a save notice: it is why a
   // due date is not moving, so it takes the first row while it lasts.
@@ -40,6 +47,17 @@ export function StorageNotice() {
   if (repairNotice) {
     notices.push({ id: 'storage-repair-notice', kind: 'repaired', message: repairNotice });
   }
+  return notices;
+}
+
+/** How many rows the shell would draw. Lets a page skip an empty slot. */
+export function useStorageNoticeCount(): number {
+  return useNotices().length;
+}
+
+export function StorageNotice({ variant = 'overlay' }: { variant?: 'overlay' | 'page' }) {
+  const notices = useNotices();
+  const viewport = useViewportInsets();
   if (notices.length === 0) return null;
 
   /**
@@ -60,6 +78,44 @@ export function StorageNotice() {
               ? 'database'
               : 'cloud-slash';
 
+  const rows = notices.map((notice) => (
+    <View
+      key={notice.id}
+      testID={notice.id}
+      accessible
+      role="status"
+      aria-live="polite"
+      accessibilityLiveRegion="polite"
+      style={{
+        width: '100%',
+        maxWidth: 720,
+        minHeight: 44,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.row,
+        paddingHorizontal: spacing.row,
+        paddingVertical: spacing.row,
+        borderRadius: radii.menu,
+        backgroundColor: colors.surfaceContainerHighest,
+      }}
+    >
+      <Icon name={iconFor(notice)} size={iconSize.md} color={colors.warning} />
+      <AppText variant="caption" style={{ flex: 1 }}>
+        {notice.message}
+      </AppText>
+    </View>
+  ));
+
+  // Inside the page: the rows take their own room at the top of the scrolling
+  // body, so nothing is ever drawn over. The page supplies the gutter.
+  if (variant === 'page') {
+    return (
+      <View style={{ alignItems: 'center', gap: spacing.row, paddingBottom: spacing.tight }}>
+        {rows}
+      </View>
+    );
+  }
+
   return (
     <View
       pointerEvents="none"
@@ -76,33 +132,7 @@ export function StorageNotice() {
         gap: spacing.row,
       }}
     >
-      {notices.map((notice) => (
-        <View
-          key={notice.id}
-          testID={notice.id}
-          accessible
-          role="status"
-          aria-live="polite"
-          accessibilityLiveRegion="polite"
-          style={{
-            width: '100%',
-            maxWidth: 720,
-            minHeight: 44,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: spacing.row,
-            paddingHorizontal: spacing.row,
-            paddingVertical: spacing.row,
-            borderRadius: radii.menu,
-            backgroundColor: colors.surfaceContainerHighest,
-          }}
-        >
-          <Icon name={iconFor(notice)} size={iconSize.md} color={colors.warning} />
-          <AppText variant="caption" style={{ flex: 1 }}>
-            {notice.message}
-          </AppText>
-        </View>
-      ))}
+      {rows}
     </View>
   );
 }

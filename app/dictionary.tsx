@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../store/useLearningStore';
 import { pushOnce } from '../services/navigation';
@@ -20,8 +20,45 @@ import {
 } from '../components/v4';
 import { SearchBar } from '../components/SearchBar';
 import { Chip } from '../components/Chip';
+import { useResponsive } from '../hooks/useResponsive';
 
 type Filter = 'all' | 'learning' | 'mastered' | 'saved';
+
+/**
+ * One filter group, two shapes.
+ *
+ * Wide, the chips wrap: every filter is visible at once and the row costs one
+ * or two lines. On a phone that wrap became four stacked rows at 320 and pushed
+ * the results below the fold, so a phone gets one sideways rail per group — two
+ * rows in total, never more — with the same 44px chips and their pressed state.
+ * Nothing is hidden by this: a rail still scrolls every chip into reach.
+ */
+function ChipRow({ children, label }: { children: React.ReactNode; label: string }) {
+  const { mobile } = useResponsive();
+  if (!mobile) {
+    return (
+      <View style={{ flexDirection: 'row', gap: spacing.chip, flexWrap: 'wrap' }}>{children}</View>
+    );
+  }
+  return (
+    <ScrollView
+      horizontal
+      // `focusable`: a sideways region that scrolls must be reachable from the
+      // keyboard, the same rule the page body follows (axe: scrollable-region).
+      focusable
+      accessibilityLabel={label}
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{
+        flexDirection: 'row',
+        gap: spacing.chip,
+        paddingRight: spacing.chip,
+        alignItems: 'center',
+      }}
+    >
+      {children}
+    </ScrollView>
+  );
+}
 const MAX_RESULTS = 60;
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -79,7 +116,7 @@ export default function DictionaryScreen() {
         />
         {/* One pill, shared with every other filter row in the app, instead of
             this screen's private copy of one. */}
-        <View style={{ flexDirection: 'row', gap: spacing.chip, flexWrap: 'wrap' }}>
+        <ChipRow label="Filter words by state">
           {FILTERS.map((entry) => (
             <Chip
               key={entry.key}
@@ -92,8 +129,8 @@ export default function DictionaryScreen() {
               onPress={() => setFilter(entry.key)}
             />
           ))}
-        </View>
-        <View style={{ flexDirection: 'row', gap: spacing.chip, flexWrap: 'wrap' }}>
+        </ChipRow>
+        <ChipRow label="Filter words by level">
           <Chip
             label="All"
             accessibilityLabel="All levels"
@@ -109,7 +146,7 @@ export default function DictionaryScreen() {
               onPress={() => setLevel(code)}
             />
           ))}
-        </View>
+        </ChipRow>
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
           <AppText variant="caption" tone="tertiary">

@@ -21,6 +21,7 @@ import { colors, motion } from '../theme/tokens';
 import { AppSplash } from '../components/AppSplash';
 import { NativeInteraction } from '../components/NativeInteraction';
 import { StorageNotice } from '../components/StorageNotice';
+import { useResponsive } from '../hooks/useResponsive';
 import { AppText, PrimaryButton } from '../components';
 import { LaunchRevealContext } from '../motion/LaunchReveal';
 import { setReducedMotionPreference } from '../motion';
@@ -92,6 +93,10 @@ const WEB_FONTS: Record<string, never> = {};
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(Platform.OS === 'web' ? WEB_FONTS : NATIVE_FONTS);
+  // A phone draws the storage rows inside the page body (Screen mounts them), so
+  // the shell keeps its floating row for the wide layout only. Two mounts at
+  // once would read the same message twice.
+  const { mobile } = useResponsive();
 
   // A push is only collapsed while its destination is still the active route,
   // so returning to a screen you just left is never swallowed.
@@ -279,7 +284,7 @@ export default function RootLayout() {
               ></Stack>
             </View>
           )}
-          {!loadFailed && <StorageNotice />}
+          {!loadFailed && !mobile && <StorageNotice />}
           {loadFailed && (
             <View style={styles.loadError}>
               <AppText variant="title" headingLevel={1} align="center">
