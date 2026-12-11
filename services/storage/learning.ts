@@ -19,6 +19,7 @@ import {
   readStoredV4Root,
   rootRevision,
   rootToken,
+  sameToken,
   saveLearningStateToStorage,
   type LearningSaveResult,
   type LearningStorage,
@@ -105,13 +106,21 @@ export async function loadLearningSnapshot(): Promise<LearningSnapshot> {
   );
 }
 
-/** Read the current root without the process-level migration cache. */
+/**
+ * Read the current root without the process-level migration cache.
+ *
+ * `skipToken` is the adoption path's cheap pre-check: the root descriptor is
+ * read and compared before any chunk is hydrating, so a signal that names a
+ * root this tab already holds costs one small read instead of a full one.
+ */
 export async function readLatestLearningState(
-  storage: LearningStorage = currentLearningStorage()
+  storage: LearningStorage = currentLearningStorage(),
+  options: { skipToken?: RootToken } = {}
 ): Promise<LearningSnapshot | null> {
   const root = await readStoredV4Root(storage);
   if (!root) return null;
   const token = rootToken(root);
+  if (options.skipToken && sameToken(options.skipToken, token)) return null;
   return {
     state: await hydrateLearningState(root, storage),
     revision: token.revision,
@@ -120,36 +129,107 @@ export async function readLatestLearningState(
 }
 
 /**
- * Subscribe to a root written by another tab. The handler reads the complete
- * chunked state before replacing memory; a stale revision is rejected by the
- * store itself.
+ * How long a burst of external signals is gathered before the one read it
+ * earns. A commit announces itself twice — a `storage` event from the root
+ * write and a channel message from the IndexedDB path — and a burst of saves
+ * arrives as a burst of both, so the window only has to outlast the gap between
+ * two announcements of the same commit. It is far below a frame of typing.
+ */
+export const EXTERNAL_ADOPTION_QUIET_MS = 50;
+
+export type RootAdoptionOptions = {
+  /** The read used to observe the stored root; the app passes the real one. */
+  read?: () => Promise<LearningSnapshot | null>;
+  /** Override the quiet window (tests). */
+  quietMs?: number;
+};
+
+/**
+ * Subscribe to a root written by another tab.
+ *
+ * One commit leads to at most one adoption, however many events announce it.
+ * Every signal — a `storage` event, a channel message, or both — only opens the
+ * quiet window; the window's single timer runs the read. A burst of twenty
+ * saves therefore costs one read for the burst, not forty. A read already in
+ * flight gathers whatever arrived meanwhile into exactly one more read, so no
+ * revision can be missed and no burst can pile up.
+ *
+ * The read is also told which root this tab has already delivered. The stored
+ * descriptor is compared to it before the chunked state is hydrated, so a
+ * duplicate announcement costs a small read rather than a full one, and a root
+ * this tab has already adopted is never adopted again.
  */
 export function subscribeToLearningRoot(
-  onChange: (snapshot: LearningSnapshot) => void
+  onChange: (snapshot: LearningSnapshot) => void,
+  options: RootAdoptionOptions = {}
 ): () => void {
   if (typeof window === 'undefined') return () => undefined;
+  const quietMs = options.quietMs ?? EXTERNAL_ADOPTION_QUIET_MS;
+
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let reading = false;
+  let again = false;
+  let delivered: RootToken | null = null;
+  let stopped = false;
+
+  const read = () =>
+    options.read
+      ? options.read()
+      : readLatestLearningState(
+          undefined,
+          delivered ? { skipToken: delivered } : undefined
+        );
+
+  const run = async () => {
+    if (reading) {
+      // A read already in flight owns the next observation: it runs once more
+      // when it finishes, with whatever arrived in between.
+      again = true;
+      return;
+    }
+    reading = true;
+    try {
+      do {
+        again = false;
+        let snapshot: LearningSnapshot | null = null;
+        try {
+          snapshot = await read();
+        } catch {
+          // A corrupt/incomplete external write is not adopted. The next save
+          // will surface the storage failure instead of emptying this tab.
+          snapshot = null;
+        }
+        if (!snapshot) continue;
+        const token: RootToken = { revision: snapshot.revision, writerId: snapshot.writerId };
+        if (delivered && sameToken(delivered, token)) continue;
+        delivered = token;
+        if (!stopped) onChange(snapshot);
+      } while (again);
+    } finally {
+      reading = false;
+    }
+  };
+
+  const schedule = () => {
+    if (stopped || timer !== null) return;
+    timer = setTimeout(() => {
+      timer = null;
+      void run();
+    }, quietMs);
+  };
+
   const listener = (event: StorageEvent) => {
     if (event.key !== null && event.key !== V4_ROOT_KEY) return;
-    void readLatestLearningState()
-      .then((snapshot) => {
-        if (snapshot) onChange(snapshot);
-      })
-      .catch(() => {
-        // A corrupt/incomplete external write is not adopted. The next save
-        // will surface the storage failure instead of emptying this tab.
-      });
+    schedule();
   };
   window.addEventListener('storage', listener);
   // IndexedDB has no storage event; a committed save announces itself on a
   // channel instead. The token check still decides what this tab accepts.
-  const unsubscribe = subscribeRootCommitted(() => {
-    void readLatestLearningState()
-      .then((snapshot) => {
-        if (snapshot) onChange(snapshot);
-      })
-      .catch(() => undefined);
-  });
+  const unsubscribe = subscribeRootCommitted(() => schedule());
   return () => {
+    stopped = true;
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
     window.removeEventListener('storage', listener);
     unsubscribe();
   };
