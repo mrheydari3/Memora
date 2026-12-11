@@ -25,7 +25,12 @@ The wide layout is pixel-identical to 4.4.1. The capture script ran at 1280×900
 Chromium and WebKit against the live 4.4.1 deployment and against this branch's
 export, and the comparison script counted changed pixels per route.
 
-**0% changed on all thirty routes, both engines.** The routes: `today`,
+**0% changed on all thirty routes, both engines.** Re-run on the final head: the
+comparison still reports `changedPercent: 0` on all sixty shots. Fifty-five are
+byte-identical; five differ by 133 to 1,863 pixels out of 4,608,000 (at most
+0.04 %), inside the glyphs of the animated counters on Learn, Results and the
+session reveal, and the diff images show no moved box. That is capture timing on a
+running number, not a layout change. The routes: `today`,
 `today-fresh`, `learn`, `practice`, `you`, `review`, `dictionary`, `library`,
 `level`, `unit`, `lesson`, `word`, `saved`, `saved-empty`, `difficult`,
 `achievements`, `statistics`, `settings`, `settings-offline`, `settings-tts`,
@@ -82,9 +87,9 @@ two figures come from different points in the release cycle, so read them as
 | `npm run check:design` | clean, 80 files, 0 violations |
 | `npm run build:web` | exported |
 | `npm run test:boot` | 37 passed, 0 failed |
-| `npm run test:e2e` | 262 passed; 1 documented red (`phase7.spec.ts:11`); 4 artefact-directory failures, green on rerun |
-| Chromium + WebKit, whole suite | 532 passed, 20 skipped, 8 failed — all documented known reds |
-| `tests/e2e/mobile-visual-harmony.spec.ts` + `session-chrome` + `phase13` | 19 passed, 0 failed |
+| `npm run test:e2e` | **269 passed, 0 failed, 0 skipped** (6.1 min) |
+| Chromium + WebKit, whole suite | 525 passed, 18 skipped, 18 failed — 10 documented known reds, 8 contention flakes that pass alone |
+| `a11y` + `phase8` + `mobile-visual-harmony` | 97 passed, 0 failed |
 
 The four documented export failures (`phase6:89`, `phase7:11`, `startup:11`,
 `startup:27`) are unchanged and are not counted as this release's failures. The
@@ -94,9 +99,12 @@ unmodified `main` too.
 
 ## 5. Visual evidence
 
-- `artifacts/mobile-visual-harmony/before/` — 4.4.1: 300 phone shots + 60 desktop.
-- `artifacts/mobile-visual-harmony/after/` — 4.4.2: the same 360.
-- `artifacts/mobile-visual-harmony/sheets/` — 300 phone sheets + 60 desktop sheets.
+Six viewports per engine: 320×568, 360×640, 375×667, 390×844, 393×852, 430×932,
+plus 1280×900 for the desktop check.
+
+- `artifacts/mobile-visual-harmony/before/` — 4.4.1: 428 images.
+- `artifacts/mobile-visual-harmony/after/` — 4.4.2: 430 images.
+- `artifacts/mobile-visual-harmony/sheets/` — 360 side-by-side sheets.
 - `artifacts/mobile-visual-harmony/diff/` — one pixel diff per sheet.
 - `comparison.json` (phone) and `comparison-wide.json` (desktop): changed pixel
   share per route, viewport and engine.
@@ -113,8 +121,9 @@ node --import ./scripts/ts-resolve.mjs scripts/compare-mobile-visual-harmony.mjs
 
 - URL: **http://172.20.10.2:8090**
 - Port: 8090, on `0.0.0.0`, so the phone on the same network reaches it.
-- Started with: `node scripts/serve-dist.mjs --port=8090 --root=dist`
-- Stop it with: `kill 60219` (or `lsof -nP -iTCP:8090 -sTCP:LISTEN` to find it again)
+- Serve it with: `node scripts/serve-dist.mjs --port=8090 --root=dist`
+- Current pid: **23463** (`lsof -nP -iTCP:8090 -sTCP:LISTEN` finds it again)
+- Served entry chunk: `entry-e79c7d3929acf06d839140544f7aedbd.js`
 - Checked from the Mac: `/`, `/home`, `/settings` and `/manifest.json` all answer
   `200`.
 

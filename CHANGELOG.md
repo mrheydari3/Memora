@@ -121,7 +121,8 @@ rows that already drew a registered icon.
 
 ### Changed files
 
-31 files, +1593 / −266 against `f6be218` before this pass; the two follow-up
+31 files, +1593 / −266 against `f6be218` before the follow-up passes, which add the
+Unit row and its guard; the two follow-up
 commits add the desktop restorations and the perf harness. By area:
 
 | Area | Files |
@@ -145,8 +146,9 @@ commits add the desktop restorations and the perf harness. By area:
 | `npm run check:design` | clean, 80 files, 0 violations |
 | `npm run build:web` | exported |
 | `npm run test:boot` | 37 passed, 0 failed |
-| `npm run test:e2e` | 262 passed; 1 documented red (`phase7.spec.ts:11`); 4 artefact-directory failures, green on rerun |
-| Chromium + WebKit, whole suite | 532 passed, 20 skipped, 8 failed — all documented known reds |
+| `npm run test:e2e` | 269 passed, 0 failed, 0 skipped |
+| Chromium + WebKit, whole suite | 525 passed, 18 skipped, 18 failed — 10 documented known reds, 8 contention flakes that pass alone |
+| `a11y` + `phase8` + `mobile-visual-harmony` | 97 passed, 0 failed |
 | `tests/e2e/mobile-visual-harmony.spec.ts` | 5 passed |
 
 Version 4.4.2 in `package.json`, `package-lock.json` and `app.json`.
