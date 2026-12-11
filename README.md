@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 4.5.0](https://img.shields.io/badge/version-4.5.0-blue)
+![Version 4.5.1](https://img.shields.io/badge/version-4.5.1-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -15,7 +15,7 @@ are files and code on the device.
 
 | Part | Version | What it does |
 | --- | --- | --- |
-| App | **4.5.0** | The four screens: Today, Learn, Practice, You |
+| App | **4.5.1** | The four screens: Today, Learn, Practice, You |
 | Memory 7 engine | **7.0.0** | Schedules each card with FSRS-7 |
 | Interaction Engine | **1.1.0** | Motion, colour and the touch feedback rules |
 
@@ -408,7 +408,7 @@ npm run serve:dist   # http://127.0.0.1:3107
 | Browser, export | `BASE_URL=… npm run test:e2e` | Chromium against `dist/` |
 | Cross-browser | `npx playwright test --config playwright.cross-browser.config.ts` | Chromium and WebKit; Firefox is out of scope |
 
-Last measured on the 4.5.0 tree: unit **839 + 5 passing**, engine **169**,
+Last measured on the 4.5.1 tree: unit **839 + 5 passing**, engine **169**,
 surfaces **11**, fixtures **13**, design **clean (81 files)**, boot **37**, dev-server
 suite **279 passed / 0 failed**, export subset **130 passed**, Chromium + WebKit
 together **556 passed / 0 failed / 20 skipped**. CI runs the same set on every pull

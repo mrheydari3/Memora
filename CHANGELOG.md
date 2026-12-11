@@ -6,6 +6,10 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 4.5.1 — 11 December 2026
+
+Version only: the "Choose the Persian meaning" label was already removed in 4.4.4 (`998b615`), and the app has no code change in 4.5.1.
+
 ## 4.5.0 — 11 December 2026
 
 Memora 4.5.0 is a **stabilisation release** that fixes the four P0 defects of the
