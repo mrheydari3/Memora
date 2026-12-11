@@ -21,7 +21,7 @@ curriculum and the session rules are untouched.
 
 ## 2. Desktop did not move
 
-The wide layout is pixel-identical to 4.4.1. The capture script ran at 1280×900 in
+The wide layout did not move. The capture script ran at 1280×900 in
 Chromium and WebKit against the live 4.4.1 deployment and against this branch's
 export, and the comparison script counted changed pixels per route.
 
@@ -33,10 +33,12 @@ compared to each other: **three shots differ of sixty-two** (`results` and
 `session-reveal`, 710–1,040 px), all inside the animated counters. That is the
 noise the archive already records, and it is the only difference this pass adds.
 
-Against the frozen 4.4.1 set, **`changedPercent` is 0 on all sixty shots**. 43 are
-byte-identical; 17 differ by 133–11,150 px (at most 0.24 %) in words that follow
-the clock and the calendar — the greeting, the word of the day and the weekday
-strip — plus those same counters. The diff images show text, never a moved box. The routes: `today`,
+Against the frozen 4.4.1 set, **48 of the 60 shots are pixel-identical and the
+other 12 differ by 0.1–0.2 %** (2,918–11,150 of 4,608,000 px). The bounding box of
+every diff sits inside a line that follows the clock: the greeting and streak line
+at the top of Today, Learn, Library and launch, the "Good evening" line on You,
+the statistics range labels, and one footer line on Results. The diff images show
+text, never a moved box. The routes: `today`,
 `today-fresh`, `learn`, `practice`, `you`, `review`, `dictionary`, `library`,
 `level`, `unit`, `lesson`, `word`, `saved`, `saved-empty`, `difficult`,
 `achievements`, `statistics`, `settings`, `settings-offline`, `settings-tts`,
@@ -123,7 +125,7 @@ now names itself from its text, like Learn's rows, and both are green.
 Six viewports per engine: 320×568, 360×640, 375×667, 390×844, 393×852, 430×932,
 plus 1280×900 for the desktop check.
 
-- `artifacts/mobile-visual-harmony/before/` — 4.4.1: 434 images.
+- `artifacts/mobile-visual-harmony/before/` — 4.4.1: 428 images.
 - `artifacts/mobile-visual-harmony/after/` — 4.4.2 on the final head: 434 images.
 - `artifacts/mobile-visual-harmony/sheets/` — 368 phone sheets + 60 desktop sheets.
 

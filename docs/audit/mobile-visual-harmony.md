@@ -172,7 +172,7 @@ trimmed version in every case.
 
 **Verified in this run**
 
-- All five viewports in Chromium and WebKit against the real production export,
+- All six viewports in Chromium and WebKit against the real production export,
   with the same fixtures as the baseline.
 - The session geometry tests at 390×844 and 320×700, before and after answering,
   plus 200% text.
@@ -206,7 +206,7 @@ showed.
 **Coverage added.** A sixth viewport, 360×640, for every route; a
 `dictionary-search` state (the query “hel” typed into the field) at 320, 360, 390
 and 430. The archive now holds six phone widths per engine (31 states each) plus
-the 30 desktop routes, 428 images from 4.4.1 and 430 from 4.4.2.
+the 30 desktop routes, 428 images from 4.4.1 and 434 from 4.4.2.
 
 **Fixed.**
 

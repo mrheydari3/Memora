@@ -3,6 +3,7 @@ import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { useToday } from '../../hooks/useToday';
+import { useResponsive } from '../../hooks/useResponsive';
 import { pushOnce } from '../../services/navigation';
 import { LEVELS, getLesson, levelIndex } from '../../services/engines/curriculum';
 import { useContentPrefetch } from '../../services/content/useContentPrefetch';
@@ -58,6 +59,7 @@ import { MiniBarChart } from '../../components/MiniBarChart';
 export default function HomeScreen() {
   const router = useRouter();
   const wide = useWide();
+  const { mobile } = useResponsive();
   const nowValue = useToday();
   const now = useMemo(() => new Date(nowValue), [nowValue]);
   const state = useLearningStore((store) => store.state);
@@ -223,11 +225,16 @@ export default function HomeScreen() {
               backgroundColor: colors.warningSoft,
             }}
           >
-            {/* Decoration, not a control: the notice is already the alert and
-                an inert 44px button beside it was a stop with nothing to do. */}
-            <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Icon name="wifi-slash" size={iconSize.lg} color={colors.warning} />
-            </View>
+            {/* On a phone the icon is decoration, not a control: the notice is
+                already the alert and an inert 44px button beside it was a stop
+                with nothing to do. The wide layout keeps the 4.4.1 header icon. */}
+            {mobile ? (
+              <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <Icon name="wifi-slash" size={iconSize.lg} color={colors.warning} />
+              </View>
+            ) : (
+              <HeaderIcon icon="wifi-slash" label="Offline" onPress={() => {}} />
+            )}
             <AppText variant="bodySm" tone="warning" style={{ flex: 1 }}>
               Offline. Your curriculum, queue and progress are stored on this device.
             </AppText>

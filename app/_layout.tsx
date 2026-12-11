@@ -94,12 +94,10 @@ const WEB_FONTS: Record<string, never> = {};
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(Platform.OS === 'web' ? WEB_FONTS : NATIVE_FONTS);
-  // A phone draws the storage rows inside the page body (Screen mounts them), so
-  // the shell keeps its floating row for the wide layout only. Two mounts at
-  // once would read the same message twice.
+  // A scrolling phone page draws the storage rows inside its own body. The shell
+  // keeps its floating row everywhere else — the wide layout, a live session and
+  // the labs — so exactly one copy is on screen at a time.
   const { mobile } = useResponsive();
-  // The page draws the rows when it scrolls; the shell keeps its floating row
-  // only where no page took them (a live session, a lab).
   const drawnByPage = useNoticeDrawnByPage();
 
   // A push is only collapsed while its destination is still the active route,

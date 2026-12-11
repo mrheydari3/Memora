@@ -10,7 +10,7 @@
  * body is a fixed stage over a dock, and an in-flow row there pushed the answer
  * list under the footer, which `practice.spec.ts:446` measures.
  */
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 
 let drawing = 0;
 const listeners = new Set<() => void>();
@@ -26,9 +26,13 @@ function subscribe(listener: () => void) {
   };
 }
 
+// Layout timing so the page row and the shell row swap in one commit: an effect
+// would leave one frame with two copies, and one frame with none as they clear.
+const usePlacementEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
 /** A scrolling page says it draws the rows while it is mounted and focused. */
 export function usePageDrawsNotice(active: boolean) {
-  useEffect(() => {
+  usePlacementEffect(() => {
     if (!active) return;
     drawing += 1;
     notify();

@@ -56,8 +56,9 @@ are in `docs/audit/mobile-visual-harmony.md`.
   tests pin to the badge’s trailing edge.
 - Desktop and tablet layouts. Every change is gated on the phone breakpoint, and
   the wide rendering was restored route by route where a phone rule had leaked:
-  all thirty routes are 0% changed at 1280×900 in Chromium and WebKit against the
-  4.4.1 build (see `docs/audit/mobile-visual-harmony.md` §7).
+  at 1280×900 in Chromium and WebKit, 48 of the 60 shots are pixel-identical to
+  4.4.1 and the other 12 differ only inside clock-driven text, by at most 0.2% of
+  their pixels (see `docs/audit/mobile-visual-harmony.md` §7).
 - The Phosphor pack, its registry, its licence and its attribution.
 - Icon, navigation, storage and curriculum architectures; all 5,746 cards, 481
   lessons and 122 units remain.

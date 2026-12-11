@@ -82,15 +82,17 @@ re-run in isolation at `--workers=2`.
 source. If it passes alone and fails only in the full parallel run, it is
 contention, not a regression.
 
-## Local dev-server only: one preview-cleanup spec under load
+## One preview-cleanup spec under load, on the dev server and the export
 
 `tests/e2e/phase7.spec.ts:11` — "a development preview removes a stale worker and
 never registers one".
 
 In a full `npm run test:e2e` at 4 workers it failed the 45 s wait for
 `document.documentElement.dataset.memoraOffline === 'cleaned'`: the cleanup
-arrived late. Alone at `--workers=1` on the same tree it passes in 3.9 s, and the
-`e2e (dev server)` CI job is green on the same sha. Same class as the practice
+arrived late. It also failed on both engines in the cross-browser run against the
+production export on 2026-12-11, while nothing else ran on the machine. Alone at
+`--workers=1` on the same tree it passes in 3.9 s, and the `e2e (dev server)` CI
+job is green on the same sha. Same class as the practice
 and review timeouts above — contention while the Metro server compiles, not a
 defect. Re-run the spec alone before you read it as one.
 
