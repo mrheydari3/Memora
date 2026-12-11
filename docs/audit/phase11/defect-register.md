@@ -709,7 +709,7 @@ the register will carry the numbers once they exist. No speedup is claimed anywh
 | D-4.1 | High | Every answer serialises the whole root twice on the main thread | code |
 | D-4.2 | Medium | Every answer re-reads and re-parses the root first | code · **closed in 4.4.3** |
 | D-4.3 | Medium | `weakWordIds` is quadratic in words × mistakes | code · closed in batch 7, re-measured in 4.4.3 |
-| D-4.4 | Medium | A cross-tab storage event re-hydrates everything, undebounced | code |
+| D-4.4 | Medium | A cross-tab storage event re-hydrates everything, undebounced | code · **closed in 4.4.4** |
 
 ### D-4.1 — Every answer serialises the whole root twice on the main thread
 
@@ -796,6 +796,16 @@ the register will carry the numbers once they exist. No speedup is claimed anywh
 - **Planned fix:** debounce to the next frame, read the stored `revision` first, and hydrate only when
   it exceeds `storageRevision`.
 - **Proving test:** unit test with a fake `window` dispatching 20 events; assert one hydration.
+- **Outcome (4.4.4).** Closed in `services/storage/learning.ts`. A signal no longer reads anything: it
+  opens a 50 ms quiet window, and the window's one timer runs the read. A read already in flight
+  takes the arrivals that came meanwhile as exactly one more read, so no revision is missed and no
+  burst piles up. `readLatestLearningState(storage, { skipToken })` also reads the root descriptor
+  and compares `revision` + `writerId` before it hydrates a chunk, so a root this tab already holds
+  is never adopted again and a duplicate announcement costs one small read. The 4.4.3 committed-root
+  reuse is untouched; no stored format changed, so no migration and no local data was dropped.
+  Measured on the 4.4.3 subscription: **20 events → 20 reads**; on this head, **20 events → 1 read**.
+  `services/storage/learning-adoption.test.ts` drives the real subscription through a fake `window`:
+  20 events → 1 read and 1 adoption; 30 events during a read → one more read; four tests, 4/4 pass.
 
 ---
 

@@ -6,10 +6,10 @@ that commit · **Register:** [`defect-register.md`](./defect-register.md) · **P
 
 ## Verdict
 
-**No blocker.** Nothing in this review requires a fix before release. Two Medium performance defects
-were never closed and are named as open below (`D-4.2`, `D-4.4`); neither loses data, shows a wrong
-number, or changes what a learner can do — the first is materially cheaper since batch 9 because the
-root a save re-parses is now a 12 KB descriptor instead of a multi-megabyte snapshot.
+**No blocker.** Nothing in this review requires a fix before release. The two Medium performance
+defects this review left open are both closed: `D-4.2` in 4.4.3 (a save reuses the root it just
+committed) and `D-4.4` in 4.4.4 (cross-tab adoption is coalesced, and the stored token is checked
+before any state is hydrated). Neither ever lost data or showed a wrong number.
 
 Everything else in the register is either closed with a test that fails without its fix, accepted with
 a written reason, or withdrawn with the evidence that it does not reproduce. The one fix that cannot be
@@ -37,11 +37,11 @@ Totals as they stand: **38 entries — 4 Critical, 11 High, 17 Medium, 6 Low —
 
 | Disposition | Count | Entries |
 | --- | --- | --- |
-| Closed with a test | 31 | all of Area 1 (11), Area 3 (6), Area 2 except its two decisions (5), Area 5's four fixes, D-4.1, D-4.3, the batch 9 addendum, D-10.2, D-10.3 |
+| Closed with a test | 33 | all of Area 1 (11), Area 3 (6), Area 2 except its two decisions (5), Area 5's four fixes, D-4.1, D-4.2, D-4.3, D-4.4, the batch 9 addendum, D-10.2, D-10.3 |
 | Closed by decision, pinned by tests | 2 | `D-2.4` advisory goal, `D-2.6` calendar-day allowance |
 | Withdrawn after reproduction failed | 1 | `D-2.3` |
 | Accepted, cannot be fixed in this phase | 1 | `D-5.3` (3 advisories remain) |
-| **Open** | **2** | `D-4.2`, `D-4.4` |
+| **Open** | **0** | — `D-4.2` closed in 4.4.3, `D-4.4` closed in 4.4.4 |
 | Unverified, ships as a correction | 1 | `D-10.1` |
 | Process gap closed / open | 1 / 1 | `G-1` closed by CI; `G-2` open |
 
@@ -91,18 +91,17 @@ offers no compare-and-swap. With locks (every current browser) the swap is a cri
 | D-3.5 | Medium | Closed | Same file — ownership survives losing IndexedDB (in-cache marker), and a look-alike foreign cache is never swept |
 | D-3.6 | Low | Closed | Same file — eviction removes the least recently used entry; the two-generation bound has its own test |
 
-### Area 4 — performance (3 closed, 1 closed by measurement, 1 open)
+### Area 4 — performance (all closed; two of them after this review)
 
 | ID | Sev | Disposition | Evidence |
 | --- | --- | --- | --- |
 | D-4.1 | High | Closed | One serialisation per save: `docs/audit/phase11/performance-batch-7.md`, 4 → 2 serialisations and 1,916,704 → 958,352 bytes per answer, measured with `scripts/perf-batch7.mjs` |
 | D-4.2 | Medium | **Closed in 4.4.3** | The sync save path keeps the root it committed with the exact string it wrote and reuses it while that string is still stored; a foreign commit, restore, migration or cleared key forces one parse. `persistence.test.ts`: 0 parses on the second answer, 1 on a foreign commit, which is refused |
 | D-4.3 | Medium | Closed | `weakWordIds` builds the mistake count once; overview 203 ms → 159 ms at 6,080 words / 18,250 reviews; batch 7 |
-| D-4.4 | Medium | **Open** | `subscribeToLearningRoot` (`services/storage/learning.ts:111`) still hydrates on every `storage` event with no debounce and no revision pre-check before the read; `adopt()` compares tokens only after hydrating. Two tabs saving in a burst still cost the other tab a full read each time |
+| D-4.4 | Medium | **Closed in 4.4.4** | `subscribeToLearningRoot` now gathers a burst of signals for 50 ms and runs one read; a read in flight gathers the next burst into one more. The read compares the stored `revision` + `writerId` before hydrating, so an adopted root is never adopted twice. Measured against 4.4.3: 20 events → 20 reads became **20 events → 1 read**. `learning-adoption.test.ts` drives the real subscription; both behavioural tests fail on the 4.4.3 code |
 
-D-4.4 is the only entry still open. It is Medium, has no user-visible symptom beyond main-thread cost,
-and is not a regression: it is the one the phase never reached. If it is picked up later, the plan's
-rule applies — debounce the adoption only after the concurrency suite is green, and keep it green.
+No defect in this register is open. D-4.4 was the last one; the concurrency suite stayed green while it
+was fixed, which was the plan's rule for touching the adoption path.
 
 ### Area 5 — security and dependencies (4 closed, 1 accepted)
 
@@ -190,10 +189,10 @@ mutated, the suite run, the file restored.
 
 ## What is still open, deferred or withdrawn
 
-- **`D-4.2` open (Medium).** Every save re-reads and re-parses the root. No fix exists; the cost is
-  much smaller since batch 9 for chunked installs but a monolith install still parses its whole root.
-- **`D-4.4` open (Medium).** Every cross-tab `storage` event hydrates the full state, undebounced.
-  Two tabs answering in the same minute make the idle tab read repeatedly.
+- **`D-4.2` closed in 4.4.3.** A save reuses the root it just committed, while the bytes it wrote are
+  still stored; a foreign commit, restore or cleared key forces one parse.
+- **`D-4.4` closed in 4.4.4.** Cross-tab adoption is coalesced into one read per burst, and the token
+  is compared before the state is hydrated.
 - **`D-2.3` withdrawn.** It could not be reproduced; the register says so instead of claiming a fix.
 - **`D-2.6` by design.** A calendar-day cap, not a bypass; changing it is a product decision.
 - **`D-5.3` accepted in part.** Three moderate advisories remain; see the numbers section.
