@@ -83,8 +83,9 @@ change in this release is gated on `mobile` (<768px) or `phone` (≤430px). Wher
 phone rule had leaked past the breakpoint — the Learn level rows, the Unit lesson
 cards, the Results corner chip, the Word saved tag and action weight, the You
 section gap — the 4.4.1 rendering is restored above it. All thirty routes were
-compared at 1280×900 in Chromium and WebKit and are 0% changed against the 4.4.1
-build (`docs/audit/mobile-visual-harmony.md` §7).
+compared at 1280×900 in Chromium and WebKit; 48 of 60 shots are pixel-identical
+and the other 12 differ only inside clock-driven text, by at most 0.2% of their
+pixels (`docs/audit/mobile-visual-harmony.md` §7).
 
 The surviving v3 values in `theme/v3.ts` are only the app-bar geometry, spacing,
 radii, two type steps, the hero/deck rail and the 760px/420px measures still used

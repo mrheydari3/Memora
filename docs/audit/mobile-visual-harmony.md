@@ -147,7 +147,14 @@ the same capture script ran at 1280×900 in Chromium and WebKit against the live
 4.4.1 deployment and against this branch's export, and the comparison script
 counted changed pixels per route.
 
-**Result: 0% changed on all thirty routes, both engines.** The routes are
+**Result: 48 of the 60 shots are pixel-identical, and the other 12 differ by
+0.1–0.2% of their pixels (2,918–11,150 of 4,608,000).** Every changed pixel sits
+inside a line of text that follows the clock, measured by the bounding box of
+each diff: the greeting and the streak line (y 97–509 CSS at the top of Today,
+Learn, Library and launch), the "Good evening" line on You (y 122–131), the
+statistics range labels (y 479–634) and one footer line on Results (y 738–750).
+No card, rail, row or column moved: a leak of even 1px in a 760px column would
+change far more pixels than that. The routes are
 `today`, `today-fresh`, `learn`, `practice`, `you`, `review`, `dictionary`,
 `library`, `level`, `unit`, `lesson`, `word`, `saved`, `saved-empty`, `difficult`,
 `achievements`, `statistics`, `settings`, `settings-offline`, `settings-tts`,

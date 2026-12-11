@@ -93,17 +93,25 @@ two figures come from different points in the release cycle, so read them as
 | `npm run check:design` | clean, 80 files, 0 violations |
 | `npm run build:web` | exported |
 | `npm run test:boot` | 37 passed, 0 failed |
-| `npm run test:e2e` | **269 passed, 0 failed, 0 skipped** (6.1 min) |
-| Chromium + WebKit, whole suite | 525 passed, 18 skipped, 18 failed — 10 documented known reds, 8 contention flakes that pass alone |
-| `a11y` + `phase8` + `mobile-visual-harmony` | 97 passed, 0 failed |
+| `npm run test:e2e` | **272 passed, 0 failed, 0 skipped** (6.2 min) |
+| Chromium + WebKit, whole suite, run alone | **540 passed, 20 skipped, 8 failed — every red is in `docs/e2e-known-red.md`** |
+| `a11y` + `phase8` + `phase13` + `practice` | 121 passed, 0 failed |
 
-The four documented export failures (`phase6:89`, `phase7:11`, `startup:11`,
-`startup:27`) are unchanged and are not counted as this release's failures. Of the
-eighteen cross-browser failures, ten are the documented reds: `phase6:89`,
-`phase7:11` on both engines, `startup:27` on both engines, and the five WebKit
-`tab-bar-gestures` specs that fail on unmodified `main` too. The other eight ran
-while this machine also ran the unit suite and the boot gate; re-run alone they
-were six passed and two skipped, with no source change.
+The cross-browser suite ran alone on the final head, on Chromium and WebKit over
+the production export: **540 passed, 20 skipped, 8 failed**. All eight are listed
+in `docs/e2e-known-red.md`, and none is new:
+
+- `phase7.spec.ts:11` on both engines — the preview-cleanup wait, the recorded
+  dev-server flake.
+- `startup.spec.ts:27` — the hydration-delay spec, recorded as export-only
+  because it depends on the development hydrate hook.
+- `tab-bar-gestures.spec.ts` at lines 70, 90, 111, 129 and 160, WebKit — the five
+  dock-gesture specs that fail on unmodified `main` too.
+
+Earlier runs of this suite, made while the unit suite and the boot gate ran at
+the same time, showed eight extra timeouts. Those were contention: re-run alone
+they passed or skipped. This run had nothing else on the machine, which is why it
+is the number to read.
 
 One regression was caught in this pass and fixed: the first version of the Unit
 row carried a written label, and `a11y.spec.ts` plus the `phase8` 390 px sweep
@@ -115,13 +123,25 @@ now names itself from its text, like Learn's rows, and both are green.
 Six viewports per engine: 320×568, 360×640, 375×667, 390×844, 393×852, 430×932,
 plus 1280×900 for the desktop check.
 
-- `artifacts/mobile-visual-harmony/before/` — 4.4.1: 428 images.
-- `artifacts/mobile-visual-harmony/after/` — 4.4.2: 434 images.
+- `artifacts/mobile-visual-harmony/before/` — 4.4.1: 434 images.
+- `artifacts/mobile-visual-harmony/after/` — 4.4.2 on the final head: 434 images.
 - `artifacts/mobile-visual-harmony/sheets/` — 368 phone sheets + 60 desktop sheets.
 
-The screens this pass changed were re-captured at all six widths: the storage
-notice (`settings`, `settings-offline`, `results`, `today`), the dictionary
-(`dictionary`, `dictionary-search`) and the unit page.
+The whole set was captured again on the final head, not only the changed screens,
+so every sheet shows the code that ships.
+
+**Desktop, 1280×900:** 48 of the 60 shots are pixel-identical to 4.4.1 and the
+other 12 differ by 0.1–0.2% of their pixels. The diff bounding boxes put every
+changed pixel inside clock-driven text — the greeting, the streak line, the week
+strip, the statistics range labels and one footer line on Results. No layout
+block moved.
+
+**Phone, six widths:** 134 of the 368 shots are pixel-identical and 234 changed,
+which is the point of the release. The biggest are `results` (46.5% at 430),
+`unit` (41.6%), `settings` (30.1%), `level` (28.7%), `session-choice` (27.2%),
+`you` (26.7%), `learn` (22.8%) and `statistics` (18%). Eleven routes stay within
+0.5%: `difficult`, `not-found`, `practice`, `review`, `saved`, `saved-empty` and
+the five static session steps.
 - `artifacts/mobile-visual-harmony/diff/` — one pixel diff per sheet.
 - `comparison.json` (phone) and `comparison-wide.json` (desktop): changed pixel
   share per route, viewport and engine.
@@ -140,7 +160,7 @@ node --import ./scripts/ts-resolve.mjs scripts/compare-mobile-visual-harmony.mjs
 - Port: 8090, on `0.0.0.0`, so the phone on the same network reaches it.
 - Serve it with: `node scripts/serve-dist.mjs --port=8090 --root=dist`
 - Current pid: **23463** (`lsof -nP -iTCP:8090 -sTCP:LISTEN` finds it again)
-- Served entry chunk: `entry-e79c7d3929acf06d839140544f7aedbd.js`
+- Served entry chunk: `entry-b1f431ff5c62b57cb91ecfcc4709c424.js`
 - Checked from the Mac: `/`, `/home`, `/settings` and `/manifest.json` all answer
   `200`.
 
