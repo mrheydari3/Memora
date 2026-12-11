@@ -31,6 +31,7 @@ import { Chip } from '../../components/Chip';
 import { HapticPressable } from '../../components/haptics/HapticPressable';
 import { usePressFeedback } from '../../motion';
 import { useRouteSkeletonTest } from '../../hooks/useRouteSkeletonTest';
+import { useRouteHeroBox } from '../../components/RouteSkeletons';
 import { PracticeSkeleton } from '../../components/RouteSkeletons';
 
 const MODE_ICONS: Record<PracticeMode, React.ComponentProps<typeof Icon>['name']> = {
@@ -136,6 +137,7 @@ export default function PracticeScreen() {
   };
 
   const skeletonForced = useRouteSkeletonTest();
+  const heroBox = useRouteHeroBox('practice');
 
   if (!loaded || skeletonForced) {
     return <PracticeSkeleton />;
@@ -148,7 +150,7 @@ export default function PracticeScreen() {
       actions={<Tag>{count(weakTotal)} to work on</Tag>}
     >
       <View style={{ paddingTop: 8, gap: spacing.section }}>
-        <Pane tone="scene" testID="route-hero" style={{ gap: spacing.tight }}>
+        <Pane tone="scene" testID="route-hero" style={{ gap: spacing.tight, minHeight: heroBox }}>
           <Eyebrow>Practice centre</Eyebrow>
           <AppText variant="title" headingLevel={2}>
             Choose an exercise

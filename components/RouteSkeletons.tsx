@@ -40,7 +40,9 @@ export const HERO_BOX: Record<RouteSkeletonName, { wide: number; narrow: number 
   practice: { wide: 183, narrow: 215 },
 };
 
-function boxHeight(name: RouteSkeletonName, width: number): number {
+/** The reserved height of a route's first box at the current width. */
+export function useRouteHeroBox(name: RouteSkeletonName): number {
+  const { width } = useWindowDimensions();
   const box = HERO_BOX[name];
   return width < 360 ? box.narrow : box.wide;
 }
@@ -66,9 +68,8 @@ function Row({ children, height = heights.rowCompact }: { children: React.ReactN
 
 /** The hero shell every route skeleton shares: the real pane, at the real box. */
 function HeroBox({ name, gap, children }: { name: RouteSkeletonName; gap: number; children: React.ReactNode }) {
-  const { width } = useWindowDimensions();
   return (
-    <Pane tone="scene" testID="route-hero" style={{ minHeight: boxHeight(name, width), gap }}>
+    <Pane tone="scene" testID="route-hero" style={{ minHeight: useRouteHeroBox(name), gap }}>
       {children}
     </Pane>
   );

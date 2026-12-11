@@ -27,6 +27,7 @@ import {
   useSectionGap,
 } from '../../components/v4';
 import { useRouteSkeletonTest } from '../../hooks/useRouteSkeletonTest';
+import { useRouteHeroBox } from '../../components/RouteSkeletons';
 import { LevelSkeleton } from '../../components/RouteSkeletons';
 
 export default function LevelScreen() {
@@ -45,6 +46,7 @@ export default function LevelScreen() {
   }, [loaded, load]);
 
   const skeletonForced = useRouteSkeletonTest();
+  const heroBox = useRouteHeroBox('level');
 
   if (!loaded || skeletonForced) {
     return <LevelSkeleton />;
@@ -89,7 +91,7 @@ export default function LevelScreen() {
   return (
     <V4Screen title={`${level.code} · ${level.name}`} back>
       <View style={{ paddingTop: 8, gap: sectionGap }}>
-        <Pane tone="scene" testID="route-hero" style={{ gap: 14 }}>
+        <Pane tone="scene" testID="route-hero" style={{ gap: 14, minHeight: heroBox }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <LevelBadge code={level.code} />
             {stats.due > 0 ? <Tag tone="accent">{stats.due} to review</Tag> : null}

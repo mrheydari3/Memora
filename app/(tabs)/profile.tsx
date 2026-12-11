@@ -35,6 +35,7 @@ import {
 import { useResponsive } from '../../hooks/useResponsive';
 import type { LevelCode } from '../../services/engines/types';
 import { useRouteSkeletonTest } from '../../hooks/useRouteSkeletonTest';
+import { useRouteHeroBox } from '../../components/RouteSkeletons';
 import { ProfileSkeleton } from '../../components/RouteSkeletons';
 
 const ACHIEVEMENT_ICONS: Record<string, React.ComponentProps<typeof HeaderIcon>['icon']> = {
@@ -77,6 +78,7 @@ export default function ProfileScreen() {
   const isNew = view.introduced === 0 && view.totalReviews === 0;
 
   const skeletonForced = useRouteSkeletonTest();
+  const heroBox = useRouteHeroBox('profile');
 
   if (!loaded || skeletonForced) {
     return <ProfileSkeleton />;
@@ -95,7 +97,7 @@ export default function ProfileScreen() {
       }
     >
       <View style={{ paddingTop: 8, gap: sectionGap }}>
-        <Pane tone="scene" testID="route-hero" style={{ gap: 14 }}>
+        <Pane tone="scene" testID="route-hero" style={{ gap: 14, minHeight: heroBox }}>
           <View
             style={{
               flexDirection: 'row',

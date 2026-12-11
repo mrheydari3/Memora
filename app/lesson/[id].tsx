@@ -23,6 +23,7 @@ import {
   useSectionGap,
 } from '../../components/v4';
 import { useRouteSkeletonTest } from '../../hooks/useRouteSkeletonTest';
+import { useRouteHeroBox } from '../../components/RouteSkeletons';
 import { LessonSkeleton } from '../../components/RouteSkeletons';
 
 export default function LessonScreen() {
@@ -44,6 +45,7 @@ export default function LessonScreen() {
   const level = lesson ? getLevel(lesson.level) : undefined;
 
   const skeletonForced = useRouteSkeletonTest();
+  const heroBox = useRouteHeroBox('lesson');
 
   if (!loaded || skeletonForced) {
     return <LessonSkeleton />;
@@ -98,7 +100,7 @@ export default function LessonScreen() {
         {conflict && state.session ? (
           <SessionConflict session={state.session} onAction={resolveConflict} startLabel="Start this lesson" />
         ) : null}
-        <Pane tone="scene" testID="route-hero" style={{ gap: 12 }}>
+        <Pane tone="scene" testID="route-hero" style={{ gap: 12, minHeight: heroBox }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <Eyebrow>
               {lesson.unitId.replace('u-', '').toUpperCase()} · words {lesson.range}
