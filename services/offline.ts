@@ -87,6 +87,20 @@ function openOwnershipDatabase(): Promise<IDBDatabase | null> {
  */
 const OWNER_MARKER_PATH = '/__memora-cache-owner__';
 
+/**
+ * The build token of a worker that was never stamped.
+ *
+ * `public/sw.js` declares `__MEMORA_BUILD__` and
+ * `scripts/stamp-service-worker.mjs` replaces it in the export, so this token
+ * can only reach a browser under a dev preview — exactly the place a worker is
+ * not supposed to run at all. Such a worker installs without completing its
+ * shell precache, so it leaves a runtime cache with no shell partner to prove
+ * ownership by, and the preview cleanup used to leave that cache behind
+ * (`phase7.spec.ts:11`: `memora-v4-runtime-__MEMORA_BUILD__` survived). No
+ * other app on this origin can produce this name, so it is ours to remove.
+ */
+const UNSTAMPED_BUILD = '__MEMORA_BUILD__';
+
 async function ownCacheNamesFromCaches(): Promise<string[]> {
   if (typeof caches === 'undefined') return [];
   const shellPrefix = `${OFFLINE_CACHE_ROOT}-shell-`;
@@ -107,8 +121,14 @@ async function ownCacheNamesFromCaches(): Promise<string[]> {
       if (await cache.match(OWNER_MARKER_PATH)) marked.add(name);
     }
     return names.filter((name) => {
-      if (name.startsWith(runtimePrefix)) return marked.has(`${shellPrefix}${name.slice(runtimePrefix.length)}`);
-      if (name.startsWith(shellPrefix)) return marked.has(name);
+      if (name.startsWith(runtimePrefix)) {
+        const build = name.slice(runtimePrefix.length);
+        return build === UNSTAMPED_BUILD || marked.has(`${shellPrefix}${build}`);
+      }
+      if (name.startsWith(shellPrefix)) {
+        const build = name.slice(shellPrefix.length);
+        return build === UNSTAMPED_BUILD || marked.has(name);
+      }
       if (name.startsWith(CONTENT_CACHE_PREFIX)) return marked.has(name);
       if (name === MANIFEST_CACHE_NAME) return marked.has(name);
       return false;
@@ -214,7 +234,56 @@ async function enforceOwnedCacheOnly(): Promise<void> {
   // A user-initiated off must remove the worker before cache deletion so it
   // cannot repopulate a cache between the two steps.
   const hadOwnedRegistration = await unregisterOwnedWorkers();
-  await deleteOwnedCaches(hadOwnedRegistration, true);
+  let includeLegacy = hadOwnedRegistration;
+  // Unregistering stops the writer, but a fetch the worker had already answered
+  // can finish its cache write after the first sweep — the document the page is
+  // reading is cached in the runtime cache by that handler. One sweep can
+  // therefore be undone by a write that was in flight. Sweep until a pass finds
+  // nothing of ours, bounded, so the cleanup converges instead of racing.
+  for (let pass = 0; pass < 10; pass += 1) {
+    await deleteOwnedCaches(includeLegacy, false);
+    includeLegacy = false;
+    // A write that lands after this sweep is caught by the next one, so the
+    // loop never trusts a single empty read.
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  await deleteOwnedCaches(false, true);
+}
+
+/**
+ * Resolve once the page has loaded and the browser is idle.
+ *
+ * The preview cleanup runs in the background after hydration, and under a
+ * saturated dev server the worker it is removing can still be finishing the
+ * last response it answered. Waiting for idle lets those writes land before the
+ * sweep reads the cache names, which is what kept
+ * `memora-v4-runtime-__MEMORA_BUILD__` alive in `phase7.spec.ts:11`.
+ */
+function whenIdle(): Promise<void> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const settle = () => {
+      if (settled) return;
+      settled = true;
+      const idle = (
+        window as Window & {
+          requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+        }
+      ).requestIdleCallback;
+      if (typeof idle === 'function') {
+        idle(() => resolve(), { timeout: 2_000 });
+      } else {
+        window.setTimeout(resolve, 50);
+      }
+    };
+    if (typeof document !== 'undefined' && document.readyState !== 'complete') {
+      window.addEventListener('load', settle, { once: true });
+      // A load event that never arrives must not hold the cleanup forever.
+      window.setTimeout(settle, 2_000);
+      return;
+    }
+    settle();
+  });
 }
 
 function statusMessage(error: unknown): string {
@@ -507,7 +576,8 @@ export function initOfflineLifecycle(): void {
       phase: 'preview',
       detail: 'Offline cache is enabled in the production app. This preview does not register it.',
     });
-    void enforceOwnedCacheOnly()
+    void whenIdle()
+      .then(() => enforceOwnedCacheOnly())
       .then(() => markCleanup('cleaned'))
       .catch(() => markCleanup('failed'));
     return;
