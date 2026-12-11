@@ -17,6 +17,12 @@ process.env.PLAYWRIGHT_BROWSERS_PATH ??= '0';
 
 export default defineConfig({
   testDir: './tests/e2e',
+  // This gate always points at an export, so the development-only specs are
+  // out of scope for the same reason as in playwright.config.ts: their subject
+  // (`memora:test:hydrate-delay`, a preview that removes its worker) does not
+  // exist in a production build. They keep their full assertions in the
+  // dev-server suite. See the note on `developmentOnlySpecs` there.
+  testIgnore: ['**/startup.spec.ts', '**/phase7.spec.ts'],
   timeout: 90_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,

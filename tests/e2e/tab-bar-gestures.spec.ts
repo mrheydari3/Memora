@@ -41,6 +41,25 @@ async function expectLensParked(page: Page, index: number) {
   expect(Math.abs((await lensX(page)) - (await lensTargetX(page, index)))).toBeLessThanOrEqual(1);
 }
 
+/**
+ * Drive one horizontal drag across the dock, and return the driver and the
+ * page x the finger ended on.
+ *
+ * These specs used to send their touch points through the Chrome DevTools
+ * Protocol. Chromium implements that protocol and WebKit does not, so the five
+ * WebKit runs never reached the app: `page.context().newCDPSession(page)` threw
+ * "CDP session is only available in Chromium" before a pointer was sent. A
+ * synthetic `TouchEvent` is not a way out either — WebKit has no `Touch`
+ * constructor (`new Touch()` throws "Illegal constructor") and its TouchEvent
+ * init dict refuses plain objects, so an untrusted event there cannot carry
+ * `touches` at all.
+ *
+ * The dock's PanResponder does not read the transport. React Native Web's
+ * responder system listens for `mousedown`/`mousemove`/`mouseup` as the
+ * single-pointer gesture on every engine and hands PanResponder the same `dx`,
+ * so the drag is driven with Playwright's mouse, which is native in both
+ * browsers. The assertions are unchanged.
+ */
 async function startTabDrag(page: Page, startIndex = 0, targetIndex = 3) {
   const tabs = page.getByRole('tab');
   const start = await tabs.nth(startIndex).boundingBox();
@@ -51,20 +70,27 @@ async function startTabDrag(page: Page, startIndex = 0, targetIndex = 3) {
   const x = start!.x + start!.width / 2;
   const y = start!.y + start!.height / 2;
   const targetX = target!.x + target!.width / 2;
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Input.dispatchTouchEvent', {
-    type: 'touchStart',
-    touchPoints: [{ x, y }],
-  });
+  await page.mouse.move(x, y);
+  await page.mouse.down();
   for (let step = 1; step <= 10; step += 1) {
-    await cdp.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [{ x: x + ((targetX - x) * step) / 10, y }],
-    });
+    await page.mouse.move(x + ((targetX - x) * step) / 10, y);
     await page.waitForTimeout(16);
   }
   await page.waitForTimeout(100);
-  return { cdp, x: targetX };
+  return { page, x: targetX };
+}
+
+/**
+ * Cancel the drag the way the browser does on a touch screen. React Native
+ * Web's responder system treats `touchcancel` as a termination, and it does not
+ * read the event's touch list to do it, so a plain bubbling event is enough and
+ * works in both engines. The result is `onPanResponderTerminate`.
+ */
+async function cancelDrag(drag: Awaited<ReturnType<typeof startTabDrag>>) {
+  await drag.page.evaluate(() => {
+    const dock = document.querySelector('[aria-label="Destination"]') ?? document.body;
+    dock.dispatchEvent(new Event('touchcancel', { bubbles: true, cancelable: true }));
+  });
 }
 
 test('touch cancel restores the selected tab and lens offset', async ({ page }) => {
@@ -76,10 +102,7 @@ test('touch cancel restores the selected tab and lens offset', async ({ page }) 
   await expect(tabs.nth(3)).toHaveAttribute('aria-selected', 'true');
   expect(await lensX(page)).toBeGreaterThan(before + 40);
 
-  await drag.cdp.send('Input.dispatchTouchEvent', {
-    type: 'touchCancel',
-    touchPoints: [],
-  });
+  await cancelDrag(drag);
   await page.waitForTimeout(200);
 
   await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true');
@@ -93,14 +116,8 @@ test('release outside the dock commits the tab and parks the lens there', async 
   const drag = await startTabDrag(page);
 
   await expect(tabs.nth(3)).toHaveAttribute('aria-selected', 'true');
-  await drag.cdp.send('Input.dispatchTouchEvent', {
-    type: 'touchMove',
-    touchPoints: [{ x: drag.x, y: 300 }],
-  });
-  await drag.cdp.send('Input.dispatchTouchEvent', {
-    type: 'touchEnd',
-    touchPoints: [],
-  });
+  await page.mouse.move(drag.x, 300);
+  await page.mouse.up();
 
   await expect(page).toHaveURL(/\/profile$/);
   await expect(tabs.nth(3)).toHaveAttribute('aria-selected', 'true');
@@ -115,10 +132,7 @@ test('canceling a drag from an inactive tab restores the selected tab', async ({
   const drag = await startTabDrag(page, 1, 3);
 
   await expect(tabs.nth(3)).toHaveAttribute('aria-selected', 'true');
-  await drag.cdp.send('Input.dispatchTouchEvent', {
-    type: 'touchCancel',
-    touchPoints: [],
-  });
+  await cancelDrag(drag);
   await page.waitForTimeout(200);
 
   await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true');
@@ -147,10 +161,7 @@ test('drag beginning on an inactive tab uses that tab as its origin in RTL', asy
   await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true');
   const drag = await startTabDrag(page, 1, 3);
   await expect(tabs.nth(3)).toHaveAttribute('aria-selected', 'true');
-  await drag.cdp.send('Input.dispatchTouchEvent', {
-    type: 'touchEnd',
-    touchPoints: [],
-  });
+  await page.mouse.up();
 
   await expect(page).toHaveURL(/\/profile$/);
   await expect(tabs.nth(3)).toHaveAttribute('aria-selected', 'true');
@@ -164,10 +175,7 @@ test('drag beginning on an inactive tab uses that tab as its origin', async ({ p
 
   const drag = await startTabDrag(page, 1, 3);
   await expect(tabs.nth(3)).toHaveAttribute('aria-selected', 'true');
-  await drag.cdp.send('Input.dispatchTouchEvent', {
-    type: 'touchEnd',
-    touchPoints: [],
-  });
+  await page.mouse.up();
 
   await expect(page).toHaveURL(/\/profile$/);
   await expect(tabs.nth(3)).toHaveAttribute('aria-selected', 'true');
