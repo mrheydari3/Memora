@@ -707,8 +707,8 @@ the register will carry the numbers once they exist. No speedup is claimed anywh
 | ID | Severity | Title | Confirmed by |
 | --- | --- | --- | --- |
 | D-4.1 | High | Every answer serialises the whole root twice on the main thread | code |
-| D-4.2 | Medium | Every answer re-reads and re-parses the root first | code |
-| D-4.3 | Medium | `weakWordIds` is quadratic in words × mistakes | code |
+| D-4.2 | Medium | Every answer re-reads and re-parses the root first | code · **closed in 4.4.3** |
+| D-4.3 | Medium | `weakWordIds` is quadratic in words × mistakes | code · closed in batch 7, re-measured in 4.4.3 |
 | D-4.4 | Medium | A cross-tab storage event re-hydrates everything, undebounced | code |
 
 ### D-4.1 — Every answer serialises the whole root twice on the main thread
@@ -750,6 +750,16 @@ the register will carry the numbers once they exist. No speedup is claimed anywh
 - **Planned fix:** keep the last committed root (and its revision) in the module, validate with a cheap
   revision read, and only re-parse when the stored revision differs.
 - **Proving test:** instrumented parse count per save in the perf case.
+- **Outcome (4.4.3).** Still present on `3f91ea6`, and closed there. The sync answer path now keeps
+  the root it committed together with the exact string it wrote, and reuses it only while
+  `getItem(V4_ROOT_KEY)` still returns that same string. The key is the bytes, not the revision: a
+  foreign commit, a restore, a migration or a cleared key changes the string and the next save parses
+  it again, so `canCommit` still decides from the bytes the read returned. Guard:
+  `persistence.test.ts` — the second answer parses the root **0** times; a foreign commit is parsed
+  once and refused as a conflict. Measured with `scripts/phase9-perf.mjs` (3 runs, Chromium, export):
+  answer 36.2 ms -> 35.0 ms on the 40-word fixture, 73.2 ms -> 74.7 ms on the 1,000-word fixture — the
+  root is 18 KB monolith or a 12 KB descriptor since batch 9, so the saving is below this harness's
+  noise. The deterministic number is the parse count.
 
 ### D-4.3 — `weakWordIds` is quadratic in words × mistakes
 
@@ -768,6 +778,9 @@ the register will carry the numbers once they exist. No speedup is claimed anywh
   own per-word filter over the same ledger. Scores, ordering and the returned ids are unchanged. The
   remaining cost of an overview on a 6,080-word / 18,250-review state is recorded in the Batch 7
   report: 203 ms before, 159 ms after, and 0 ms when the same state and instant are asked again.
+- **Re-checked in 4.4.3.** The grouped pass is still the only path on this head (`session.ts`,
+  `mistakesByWord`). Measured directly on 5,746 words and 18,250 recorded mistakes: five calls of
+  `weakWordIds`, median **1.8 ms**. There is nothing left to fix.
 
 ### D-4.4 — A cross-tab storage event re-hydrates everything, undebounced
 

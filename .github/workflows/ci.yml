@@ -162,7 +162,12 @@ jobs:
 
   e2e:
     name: e2e (dev server)
-    runs-on: ubuntu-latest
+    # Pinned on purpose, as the cross-browser job already is. `ubuntu-latest`
+    # moved to 26.04, where Playwright's `--with-deps` list names font packages
+    # that image no longer carries (fonts-unifont, xfonts-scalable,
+    # fonts-ipafont-gothic and three more), so the install exits 100 before a
+    # spec runs. A fixed image keeps the dep set fixed too.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -171,12 +176,18 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
+      # The browser cache is keyed by the Playwright version the lockfile pins,
+      # so a cached browser build can never be reused by a different Playwright.
+      - name: read the pinned Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: cache Playwright browsers
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
-      - run: npx playwright install --with-deps chromium
+          key: ${{ runner.os }}-playwright-${{ steps.playwright.outputs.version }}-${{ hashFiles('package-lock.json') }}
+      - name: browsers and their system packages
+        run: ./.github/scripts/playwright-install.sh chromium
       # The audit suite runs the app the way its specs were written: against the
       # Metro dev server on 8081, which the Playwright config starts itself.
       - run: npm run test:e2e
@@ -191,7 +202,10 @@ jobs:
   e2e-export:
     name: e2e (production export)
     needs: build
-    runs-on: ubuntu-latest
+    # Pinned on purpose: see the note on the `e2e` job. This is the job that
+    # failed on `playwright install --with-deps` (run 48420057506), and the
+    # runner image was the reason.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -204,12 +218,16 @@ jobs:
         with:
           name: dist
           path: dist
+      - name: read the pinned Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: cache Playwright browsers
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
-      - run: npx playwright install --with-deps chromium
+          key: ${{ runner.os }}-playwright-${{ steps.playwright.outputs.version }}-${{ hashFiles('package-lock.json') }}
+      - name: browsers and their system packages
+        run: ./.github/scripts/playwright-install.sh chromium
       - name: serve the export
         run: |
           node scripts/serve-dist.mjs --port=3107 &
@@ -241,7 +259,8 @@ jobs:
   boot-offline:
     name: boot and offline (export)
     needs: build
-    runs-on: ubuntu-latest
+    # Pinned on purpose: see the note on the `e2e` job.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -254,12 +273,16 @@ jobs:
         with:
           name: dist
           path: dist
+      - name: read the pinned Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: cache Playwright browsers
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
-      - run: npx playwright install --with-deps chromium
+          key: ${{ runner.os }}-playwright-${{ steps.playwright.outputs.version }}-${{ hashFiles('package-lock.json') }}
+      - name: browsers and their system packages
+        run: ./.github/scripts/playwright-install.sh chromium
       # Every boot spec starts the dist server itself on its own port.
       - name: boot and offline specs
         env:
@@ -297,23 +320,16 @@ jobs:
         with:
           name: dist
           path: dist
+      - name: read the pinned Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: cache Playwright browsers
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
-      # `--with-deps` installs packages but does not refresh the apt lists it
-      # reads; on a fresh image with no lists it reports every dependency as
-      # "Unable to locate package" and fails before a spec runs. Update first,
-      # and retry once for a mirror hiccup.
+          key: ${{ runner.os }}-playwright-${{ steps.playwright.outputs.version }}-${{ hashFiles('package-lock.json') }}
       - name: browsers and their system packages
-        run: |
-          for attempt in 1 2; do
-            sudo apt-get update -y && npx playwright install --with-deps chromium webkit && exit 0
-            echo "attempt ${attempt} failed" >&2
-            sleep 10
-          done
-          exit 1
+        run: ./.github/scripts/playwright-install.sh chromium webkit
       - name: serve the export
         run: |
           node scripts/serve-dist.mjs --port=3107 &

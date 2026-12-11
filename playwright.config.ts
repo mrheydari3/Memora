@@ -3,6 +3,22 @@ import { defineConfig, devices } from '@playwright/test';
 import { devPortFor } from './scripts/dev-port';
 
 const externalBaseURL = process.env.BASE_URL;
+
+/**
+ * Specs that assert behaviour which exists only under the development server.
+ *
+ * `startup.spec.ts` holds hydration open with the `memora:test:hydrate-delay`
+ * seam, and that seam is compiled out of a production export. `phase7.spec.ts`
+ * asserts that a *preview* removes a stale worker; an export owns its worker on
+ * purpose. Against an export these two fail on their own premise, not on a
+ * defect: the route body is already mounted and `Only online in this preview`
+ * is not on the page. They run in the dev-server suite (`npm run test:e2e`
+ * with no BASE_URL); here they are scoped out of the export run instead of
+ * being skipped inside the spec, weakened or deleted.
+ * `playwright.cross-browser.config.ts` carries the same list, because that
+ * gate also points at an export.
+ */
+export const developmentOnlySpecs = ['**/startup.spec.ts', '**/phase7.spec.ts'];
 // The port belongs to this worktree, so a server for another checkout cannot be
 // mistaken for ours (STAB-024).
 const devPort = Number(process.env.MEMORA_DEV_PORT ?? devPortFor(__dirname));
@@ -30,7 +46,7 @@ export default defineConfig({
   // Against the dev server it has nowhere to come from, so it is only part of
   // the run that points at the export (BASE_URL, the CI export job).
   testIgnore: externalBaseURL
-    ? []
+    ? developmentOnlySpecs
     : [
         '**/offline-prefetch.spec.ts',
         '**/phase6-deploy.spec.ts',

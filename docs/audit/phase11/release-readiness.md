@@ -91,18 +91,18 @@ offers no compare-and-swap. With locks (every current browser) the swap is a cri
 | D-3.5 | Medium | Closed | Same file — ownership survives losing IndexedDB (in-cache marker), and a look-alike foreign cache is never swept |
 | D-3.6 | Low | Closed | Same file — eviction removes the least recently used entry; the two-generation bound has its own test |
 
-### Area 4 — performance (2 closed, 1 closed by measurement, 2 open)
+### Area 4 — performance (3 closed, 1 closed by measurement, 1 open)
 
 | ID | Sev | Disposition | Evidence |
 | --- | --- | --- | --- |
 | D-4.1 | High | Closed | One serialisation per save: `docs/audit/phase11/performance-batch-7.md`, 4 → 2 serialisations and 1,916,704 → 958,352 bytes per answer, measured with `scripts/perf-batch7.mjs` |
-| D-4.2 | Medium | **Open** | `persistMonolithSynchronously` still reads and `JSON.parse`s the root on every save; no revision cache exists (`grep cachedRoot services/storage/persistence.ts` is empty). Cost fell with batch 9: the root is now a 12 KB descriptor for a chunked install, not the history |
+| D-4.2 | Medium | **Closed in 4.4.3** | The sync save path keeps the root it committed with the exact string it wrote and reuses it while that string is still stored; a foreign commit, restore, migration or cleared key forces one parse. `persistence.test.ts`: 0 parses on the second answer, 1 on a foreign commit, which is refused |
 | D-4.3 | Medium | Closed | `weakWordIds` builds the mistake count once; overview 203 ms → 159 ms at 6,080 words / 18,250 reviews; batch 7 |
 | D-4.4 | Medium | **Open** | `subscribeToLearningRoot` (`services/storage/learning.ts:111`) still hydrates on every `storage` event with no debounce and no revision pre-check before the read; `adopt()` compares tokens only after hydrating. Two tabs saving in a burst still cost the other tab a full read each time |
 
-Both open entries are Medium, have no user-visible symptom beyond main-thread cost, and are not
-regressions: they are the two the phase never reached. If they are picked up later, the plan's rule
-applies — debounce and cache only after the concurrency suite is green, and keep it green.
+D-4.4 is the only entry still open. It is Medium, has no user-visible symptom beyond main-thread cost,
+and is not a regression: it is the one the phase never reached. If it is picked up later, the plan's
+rule applies — debounce the adoption only after the concurrency suite is green, and keep it green.
 
 ### Area 5 — security and dependencies (4 closed, 1 accepted)
 

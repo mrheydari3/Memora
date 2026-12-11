@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 4.4.2](https://img.shields.io/badge/version-4.4.2-blue)
+![Version 4.4.3](https://img.shields.io/badge/version-4.4.3-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -16,7 +16,7 @@ sind Dateien und Code auf dem Gerät.
 
 | Teil | Version | Was er leistet |
 | --- | --- | --- |
-| App | **4.4.2** | Die vier Bildschirme: Today, Learn, Practice, You |
+| App | **4.4.3** | Die vier Bildschirme: Today, Learn, Practice, You |
 | Memory 7 engine | **7.0.0** | Plant jede Karte mit FSRS-7 |
 | Interaction Engine | **1.1.0** | Bewegung, Farbe und die Regeln für die Berührungsrückmeldung |
 
@@ -32,6 +32,31 @@ Einstellungen.
 Die Oberfläche folgt **Nocturne Focus**: eine Tintenfläche, ein blauer Akzent und
 Flächen, die sich durch Ton statt durch Rahmen trennen. Die Bedienoberfläche ist
 englisch; die Karten sind persisch und werden von rechts nach links gelesen.
+
+## 4.4.3 — Stabilisierung
+
+4.4.3 repariert die Pipeline und die Testumgebung. Nichts Sichtbares hat sich
+geändert: Logo, Nocturne Focus, jede Farbe, jeder Schriftschnitt, jedes Icon, die
+vier Ziele, das Dock und jedes Layout auf Desktop und Telefon sind genau wie in
+4.4.2, und keine Engine, kein Scheduler, kein Speicherschlüssel, kein Lehrplan
+und keine Sitzungsregel wurde angefasst.
+
+- **Der CI-Flake bei `playwright install --with-deps` ist weg.** Lauf 48420057506
+  scheiterte auf `ubuntu-26.04`, weil sechs Schriftpakete der
+  Playwright-Abhängigkeitsliste dort nicht verfügbar sind. Jeder Playwright-Job
+  läuft jetzt auf `ubuntu-24.04`, erneuert die apt-Listen, wiederholt nur den
+  Installationsschritt und bindet den Browser-Cache an die feste
+  Playwright-Version (1.64.1).
+- **npm-Advisories: 6 moderate → 0.** Zwei `overrides` verschieben die Blätter
+  statt eines brechenden Downgrades: minimatch 11.0.12 und css-what 8.1.0.
+- **Die acht bekannten e2e-Fehler sind geschlossen, keiner durch einen
+  übersprungenen oder abgeschwächten Test.** Fünf WebKit-Dock-Gesten-Specs
+  steuerten Berührungen über ein reines Chromium-Protokoll; sie nutzen jetzt
+  einen nativen Zeiger und laufen auf beiden Engines. Drei Specs prüfen reines
+  Entwicklungsserver-Verhalten und laufen nur noch dort, mit allen Assertions.
+- **D-4.2 ist behoben.** Eine Antwort parst die Wurzel, die sie gerade
+  geschrieben hat, nicht mehr neu. D-4.3 war schon in Batch 7 behoben und misst
+  erneut 1,8 ms.
 
 ## 4.4.2 — Mobile Visual Harmony
 

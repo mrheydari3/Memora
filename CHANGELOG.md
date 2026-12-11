@@ -6,6 +6,146 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 4.4.3 — 11 December 2026
+
+Memora 4.4.3 is a **stabilisation release**. It fixes CI, closes the open npm
+advisories, clears the eight recorded e2e reds and closes one perf defect. No
+screen, layout, colour, type, icon, logo or token changed; no feature was added,
+removed or moved. The four destinations, the dock, Nocturne Focus, the Phosphor
+Duotone pack, engine 7 / FSRS-7, the storage keys and schemas, the curriculum,
+the 5,746 cards and the session rules are exactly as 4.4.2 left them.
+
+### CI — the flake on `playwright install --with-deps`
+
+**Cause, from the log.** Run
+[48420057506](https://github.com/mrheydari3/Memora/actions/runs/48420057506),
+job `e2e (production export)`, failed in the install step and never reached a
+spec. The runner was `ubuntu-26.04`:
+
+```
+E: Unable to locate package fonts-unifont
+E: Unable to locate package xfonts-cyrillic
+E: Unable to locate package xfonts-scalable
+E: Unable to locate package fonts-ipafont-gothic
+E: Unable to locate package fonts-wqy-zenhei
+E: Unable to locate package fonts-tlwg-loma-otf
+E: Package 'fonts-freefont-ttf' has no installation candidate
+Failed to install browsers
+Error: Installation process exited with code: 100
+```
+
+`--with-deps` installs Playwright's dependency list but does not refresh the
+apt lists it reads, and `ubuntu-latest` had moved to 26.04, whose archive no
+longer carries those font packages. Which image a run gets is not fixed, so the
+same commit passed or died depending on the runner — the flake.
+
+**Fixed, in four parts.**
+
+- Every Playwright job (`e2e`, `e2e (production export)`, `boot and offline`,
+  `cross-browser`, and the perf workflow) runs on **ubuntu-24.04**, the image the
+  cross-browser gate already pinned for this same reason.
+- The install runs through `.github/scripts/playwright-install.sh`: it refreshes
+  the apt lists, then retries **the install step only** (3 attempts, 10 s apart).
+  Nothing else is retried and no test is relaxed.
+- `@playwright/test` is pinned to **1.64.1** (it already resolved there), and the
+  browser cache key carries that version plus the lockfile hash, so a cached
+  browser build cannot be restored by a different Playwright.
+- No spec, job or assertion was removed, skipped or weakened.
+
+### npm advisories — 6 moderate to 0
+
+Three advisories were open (six packages reported them):
+
+| Advisory | Reached through | Installed | Patched |
+| --- | --- | --- | --- |
+| minimatch, `GHSA-g3hv-75wg-m249` and `GHSA-c859-jr93-m5j4` | `expo` → `@expo/fingerprint` | 10.2.6 | 11.0.8 |
+| css-what, `GHSA-4x64-245j-54h4`, `GHSA-2xp8-p559-r942`, `GHSA-9j36-46c5-8qff` | `react-native-svg` → `css-select` | 6.2.2 | 8.1.0 |
+
+`npm audit fix --force` offers only a breaking change — expo 52 and
+react-native-svg 10 — so the two leaves move instead, with `overrides`:
+**minimatch 11.0.12** and **css-what 8.1.0**. `@expo/fingerprint` calls
+`new Minimatch()` and `css-select` calls `parse()`; both APIs are unchanged in
+those majors, and the web build, `tsc` and the unit suite pass with them
+installed. `npm audit` now reports **0 vulnerabilities**. No dependency was
+downgraded.
+
+### The eight recorded e2e reds — each one decided from evidence
+
+| Spec | Verdict | Evidence, and what changed |
+| --- | --- | --- |
+| `tab-bar-gestures.spec.ts:70, 90, 111, 129, 160` (WebKit, 5) | **The test was wrong.** | `browserContext.newCDPSession: CDP session is only available in Chromium`. The spec drove its touch points through the DevTools protocol, so in WebKit it threw before a pointer was sent and the app was never exercised. A synthetic `TouchEvent` is not a substitute: WebKit has no `Touch` constructor and its `TouchEvent` init dict rejects plain objects. The drag now uses Playwright's mouse, which is native in both engines and reaches the same `PanResponder` through React Native Web's responder system; the cancel path dispatches the same `touchcancel` the browser sends. Assertions unchanged: **10/10 pass in Chromium and WebKit**. |
+| `startup.spec.ts:27` | **The test was wrong for its environment.** | Both hydration specs hold the launch open with `memora:test:hydrate-delay`, and `store/useLearningStore.ts` reads that seam only when `NODE_ENV !== 'production'`. Against the export the route body is already mounted (`toHaveCount(0)` received `1`), so the spec cannot observe what it asserts. |
+| `phase7.spec.ts:11` | **The app was wrong, and the run was wrong too.** | Against an export it asserts preview behaviour that cannot exist (an export owns its worker on purpose), so it now runs only on the dev server. There it also caught a real defect: the preview cleanup could leave `memora-v4-runtime-__MEMORA_BUILD__` behind, because ownership was proven only by a shell cache the unstamped worker never finishes, and a single sweep could be outrun by a cache write the worker was still finishing. `services/offline.ts` now owns the unstamped build's caches, waits for the page to be idle and sweeps until it settles. **12/12 runs at 4 workers pass.** |
+
+The three environment-bound specs keep every assertion and keep running in the
+dev-server suite (`npm run test:e2e` with no `BASE_URL`). The export run and the
+cross-browser gate ignore them by config (`testIgnore` in both Playwright
+configs), which is the mechanism the repo already used for the four export-only
+specs — not a skip inside a spec, not a deleted case, not a weaker assertion.
+`docs/e2e-known-red.md` no longer lists any of the eight.
+
+### Performance — D-4.2 and D-4.3
+
+- **D-4.2 (open) — real on this head, now closed.** Every answer read the root
+  and ran `JSON.parse` on it before planning the next write, even when the bytes
+  on disk were the ones this tab had just written. `persistMonolithSynchronously`
+  and `persistChunkedSynchronously` now keep the root they committed with the
+  exact string they wrote, and reuse it only while storage still holds that
+  string; a foreign commit, restore, migration or cleared key changes the bytes
+  and the next save parses once. Guarded by `persistence.test.ts` — the second
+  answer parses the root **0** times, and a foreign commit is parsed once and
+  refused as a conflict.
+- **D-4.3 — not present on this head.** `weakWordIds` has built its mistake
+  count in one grouped pass since batch 7. Re-measured on 5,746 words and 18,250
+  recorded mistakes: **1.8 ms** median over five runs. Nothing to fix.
+- **D-4.4 stays open.** The undebounced cross-tab adoption is not in this
+  release and is unchanged.
+
+`scripts/phase9-perf.mjs`, 3 runs, Chromium, production export, seeded fixture:
+
+| Measure (median) | 4.4.2 `3f91ea6` | 4.4.3 |
+| --- | ---: | ---: |
+| Answer (Show answer → Good → next prompt), 40 words / 28 reviews | 36.2 ms | **35.0 ms** |
+| Answer, 1,000 words / 2,000 reviews | 73.2 ms | **74.7 ms** |
+| Session start (`/review` → first prompt) | 63.6 ms | **65.6 ms** |
+| Startup, splash gone | 1,775.5 ms | **1,779.9 ms** |
+| First contentful paint | 28 ms | **32 ms** |
+
+The answer path parses one fewer root per save, but the root a save reads is
+18 KB for a small install and a 12 KB descriptor for the chunked one, so the
+saving is below the noise of this harness (the large-fixture answer moved
++1.5 ms, which is noise in the other direction). The deterministic evidence is
+the parse count in the unit test, not a claimed speedup.
+
+### One build fix, so the bundle names its own version
+
+The version the app reports comes from `APP_MANIFEST`, inlined by
+`babel-preset-expo`. Metro caches that transform, and `app.json` is not part of
+the cache key, so a build over a warm cache embedded **4.0.0** even on the 4.4.2
+tree. `npm run build:web` now exports with `--clear`, so a release build always
+names the version in `app.json`; the served 4.4.3 entry chunk carries
+`"version":"4.4.3"`. Nothing visual changed with it.
+
+### Gates on the final head
+
+| Gate | Result |
+| --- | --- |
+| `npx tsc --noEmit` | 0 errors |
+| `npm test` | 829 + 5 passed, 0 failed |
+| `npm run test:engine` | 169 passed, 0 failed |
+| `npm run test:surfaces` | 11 passed, 0 failed |
+| `npm run test:fixtures` | 13 passed, 0 failed |
+| `npm run check:design` | clean, 81 files, 0 violations |
+| `npm run build:web` | exported; entry chunk names `4.4.3` |
+| `npm run test:boot` | 37 passed, 0 failed |
+| `npm run test:e2e` (dev server) | 272 passed, 0 failed, 0 skipped |
+| Chromium + WebKit, whole suite, run alone | 542 passed, 20 skipped, 0 failed |
+| `a11y` + `phase8` + `phase13` + `practice` + `mobile-visual-harmony` | 130 passed, 0 failed |
+| Desktop screenshots, 1280×900, Chromium + WebKit | 62 shots: 50 pixel-identical to the 4.4.2 sets, 12 differ by at most 0.1% — the time-of-day greeting line (“Good morning” vs “Still up?”), nothing else |
+| Phone screenshots, 320 and 390, Chromium + WebKit | 124 shots, **0 pixels changed** against the 4.4.2 sets |
+
+Version 4.4.3 in `package.json`, `package-lock.json` and `app.json`.
+
 ## 4.4.2 — 10 December 2026
 
 Memora 4.4.2, **“Mobile Visual Harmony”**, is a refinement release: a

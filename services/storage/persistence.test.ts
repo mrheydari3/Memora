@@ -7,6 +7,7 @@ import {
   V4_PROGRESS_PREFIX,
   V4_ROOT_TEMP_KEY,
   hydrateLearningState,
+  resetCommittedRootCache,
   resetLearningSaveBackoff,
   SAVE_PAUSE_RETRY_MS,
   saveLearningStateToStorage,
@@ -519,6 +520,54 @@ test('D-1.8b the pause probes storage again after the recovery window', async ()
   } finally {
     Date.now = realNow;
     resetLearningSaveBackoff();
+  }
+});
+
+test('D-4.2 a second answer re-uses the root it just committed', async () => {
+  resetCommittedRootCache();
+  const storage = memoryStorage();
+  const map = new Map<string, string>();
+  const syncStorage = {
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      map.set(key, value);
+    },
+    removeItem: (key: string) => {
+      map.delete(key);
+    },
+  };
+  const previousWindow = (globalThis as { window?: unknown }).window;
+  (globalThis as { window?: unknown }).window = { localStorage: syncStorage };
+  const realParse = JSON.parse;
+  let rootParses = 0;
+  try {
+    const first = await saveLearningStateToStorage(stateWith(1, 0), storage);
+    assert.equal(first.ok, true);
+
+    JSON.parse = ((text: string, reviver?: unknown) => {
+      if (typeof text === 'string' && text.includes('"revision"')) rootParses += 1;
+      return realParse(text, reviver as never);
+    }) as typeof JSON.parse;
+
+    // Same bytes on disk: the answer plans from the object it wrote.
+    const second = await saveLearningStateToStorage(stateWith(1, 0), storage);
+    assert.equal(second.ok, true);
+    assert.equal(rootParses, 0, 'the root this tab committed is not parsed again');
+
+    // A foreign tab commits: the bytes change, so the root is read again and the
+    // stale save is refused rather than overwriting it.
+    const foreign = realParse(map.get(V4_ROOT_KEY) ?? '{}') as StorageV4;
+    foreign.revision = (foreign.revision ?? 0) + 1;
+    foreign.writerId = 'another-tab';
+    map.set(V4_ROOT_KEY, JSON.stringify(foreign));
+    const third = await saveLearningStateToStorage(stateWith(1, 0), storage);
+    assert.equal(rootParses, 1, 'a changed root is parsed exactly once');
+    assert.equal(third.ok, false);
+    if (!third.ok) assert.equal(third.conflict, true);
+  } finally {
+    JSON.parse = realParse;
+    (globalThis as { window?: unknown }).window = previousWindow;
+    resetCommittedRootCache();
   }
 });
 

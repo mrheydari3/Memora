@@ -82,19 +82,37 @@ re-run in isolation at `--workers=2`.
 source. If it passes alone and fails only in the full parallel run, it is
 contention, not a regression.
 
-## One preview-cleanup spec under load, on the dev server and the export
+## Closed in 4.4.3 — the preview-cleanup spec
 
 `tests/e2e/phase7.spec.ts:11` — "a development preview removes a stale worker and
-never registers one".
+never registers one" — is **no longer a known red**, and this line is removed.
 
-In a full `npm run test:e2e` at 4 workers it failed the 45 s wait for
-`document.documentElement.dataset.memoraOffline === 'cleaned'`: the cleanup
-arrived late. It also failed on both engines in the cross-browser run against the
-production export on 2026-12-11, while nothing else ran on the machine. Alone at
-`--workers=1` on the same tree it passes in 3.9 s, and the `e2e (dev server)` CI
-job is green on the same sha. Same class as the practice
-and review timeouts above — contention while the Metro server compiles, not a
-defect. Re-run the spec alone before you read it as one.
+It asserted preview behaviour and was being run against a production export in
+the cross-browser gate, where a worker is owned on purpose and `Only online in
+this preview` is not on the page. That part was the wrong environment. It keeps
+every assertion and runs in the dev-server suite; the export and cross-browser
+configs ignore it (`testIgnore`), the same way the four export-only specs are
+scoped.
+
+On the dev server it also caught a real defect, and the app was fixed rather
+than the spec. The preview cleanup could leave `memora-v4-runtime-__MEMORA_BUILD__`
+behind: ownership was proven only by the marker inside a shell cache, which an
+unstamped worker never finishes, and one sweep could be outrun by a cache write
+the worker was still completing. `services/offline.ts` now treats the unstamped
+build's caches as its own, starts the cleanup when the page is idle, and sweeps
+until it settles. Measured on the final 4.4.3 head: **12/12 runs at 4 workers**,
+and the export/cross-browser runs no longer attempt it.
+
+## Closed in 4.4.3 — the hydration specs
+
+`tests/e2e/startup.spec.ts:27` — "every progress route waits for learning
+hydration before painting" — is **no longer a known red**, and this line is
+removed. Both specs in that file hold the launch open with
+`memora:test:hydrate-delay`, and `store/useLearningStore.ts` reads that seam only
+when `NODE_ENV !== 'production'`, so against an export the route body is already
+mounted (`toHaveCount(0)` received `1`) and the spec cannot observe what it
+asserts. They keep every assertion and run in the dev-server suite; the export
+and cross-browser configs ignore the file by config.
 
 ## Expected console noise: a `/session` asset 404
 
@@ -114,22 +132,23 @@ report `routes=48 axeNodes=0 tinyTargets=0 overflow=none focusMiss=0 errors=0
 zoom=true failures=0`, so the 404 did not recur on this run. The entry stays as
 history, not as a known failure.
 
-## First recorded: WebKit cancels the dock's touch drag, 5 specs
+## Closed in 4.4.3 — the five WebKit dock-gesture specs
 
-`tests/e2e/tab-bar-gestures.spec.ts` — lines 70, 90, 111, 129 and 160. They pass
-in Chromium and fail in WebKit on a production export built from unmodified
-`main` at `99d26e5` (`5 failed`, 2.4–3.1 s each), and the same five fail on the
-same tree with only presentation changes. So they predate this branch.
-`playwright.cross-browser.config.ts` points at the whole `tests/e2e` directory,
-so a cross-browser run does drag them in and turns red for a reason a UI change
-did not cause; the CI job that passes `phase6-deploy`, `phase7-budget` and
-`phase9-offline-settings` as positional arguments is the narrower one. **Re-checked
-2026-12-10 on the 4.4.2 tree:** the same five fail in WebKit, the same five pass
-in Chromium, and 532 other tests pass on both engines.
+`tests/e2e/tab-bar-gestures.spec.ts` — lines 70, 90, 111, 129 and 160 — are **no
+longer known reds**, and they are removed from this list. The app was right and
+the test was wrong.
 
-The five cover touch-cancel and drag-from-an-inactive-tab. Recording it here so
-the next reader does not treat a red full-directory WebKit run as a regression.
-Whoever owns the dock gesture layer can take it.
+Recorded first on 2026-12-08 at `99d26e5`: `5 failed` in WebKit, 2.4–3.1 s each,
+the same five green in Chromium. The failure was never the dock: the helper sent
+its touch points through `page.context().newCDPSession(page)`, which throws
+`CDP session is only available in Chromium` in WebKit, so no pointer was ever
+delivered. A synthetic `TouchEvent` cannot replace it either — WebKit has no
+`Touch` constructor and refuses plain objects in the `TouchEvent` init dict.
+
+The drag now uses Playwright's mouse in both engines, which reaches the same
+`PanResponder` through React Native Web's responder system, and the cancel path
+dispatches the `touchcancel` the browser sends. Every assertion is unchanged.
+Measured on the final 4.4.3 head: **5/5 pass in Chromium and 5/5 in WebKit**.
 
 ## What *is* the vocabulary gate
 

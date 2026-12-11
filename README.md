@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 4.4.2](https://img.shields.io/badge/version-4.4.2-blue)
+![Version 4.4.3](https://img.shields.io/badge/version-4.4.3-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -15,7 +15,7 @@ are files and code on the device.
 
 | Part | Version | What it does |
 | --- | --- | --- |
-| App | **4.4.2** | The four screens: Today, Learn, Practice, You |
+| App | **4.4.3** | The four screens: Today, Learn, Practice, You |
 | Memory 7 engine | **7.0.0** | Schedules each card with FSRS-7 |
 | Interaction Engine | **1.1.0** | Motion, colour and the touch feedback rules |
 
@@ -30,6 +30,29 @@ difficult words, and Settings.
 The interface is **Nocturne Focus**: an ink canvas, one blue accent, and surfaces
 separated by tone rather than borders. The type is English; the cards are Persian
 and read right to left.
+
+## 4.4.3 — Stabilisation
+
+4.4.3 fixes the pipeline and the test harness. Nothing visible changed: the
+logo, Nocturne Focus, every colour, type style, icon, the four destinations,
+the dock and every desktop and phone layout are exactly as 4.4.2 left them, and
+no engine, scheduler, storage key, curriculum or session rule moved.
+
+- **The CI flake on `playwright install --with-deps` is gone.** Run 48420057506
+  failed on `ubuntu-26.04` because six font packages in Playwright's dependency
+  list have no candidate there. Every Playwright job now runs on `ubuntu-24.04`,
+  refreshes the apt lists, retries the install step only, and keys the browser
+  cache on the pinned Playwright version (1.64.1).
+- **npm advisories: 6 moderate → 0.** Two `overrides` move the leaves instead of
+  a breaking downgrade: minimatch 11.0.12 and css-what 8.1.0.
+- **The eight recorded e2e reds are closed, none by a skipped or weakened
+  test.** Five WebKit dock-gesture specs were driving touch through a
+  Chromium-only protocol; they now use a native pointer and pass on both
+  engines. Three specs assert development-only behaviour and now run only in the
+  dev-server suite, with every assertion kept.
+- **D-4.2 is fixed.** An answer no longer re-parses the root it just committed;
+  it reuses it until a different root is stored. D-4.3 was already fixed in
+  batch 7 and re-measures at 1.8 ms.
 
 ## 4.4.2 — Mobile Visual Harmony
 
@@ -337,11 +360,11 @@ npm run serve:dist   # http://127.0.0.1:3107
 | Browser, export | `BASE_URL=… npm run test:e2e` | Chromium against `dist/` |
 | Cross-browser | `npx playwright test --config playwright.cross-browser.config.ts` | Chromium and WebKit; Firefox is out of scope |
 
-Last measured on the 4.3.0 tree: unit **828 + 5 passing**, engine **169**,
-surfaces **11**, fixtures **13**, design **clean (80 files)**, boot **37**, export
-browser suite **258 passed / 0 failed / 10 skipped**. CI runs the same set on
-every pull request, with the production build, the boot job and the cross-browser
-smoke included.
+Last measured on the 4.4.3 tree: unit **829 + 5 passing**, engine **169**,
+surfaces **11**, fixtures **13**, design **clean (81 files)**, boot **37**, dev-server
+suite **272 passed / 0 failed**, Chromium + WebKit together **542 passed / 0 failed /
+20 skipped**. CI runs the same set on every pull request, with the production
+build, the boot job and the cross-browser audit included.
 
 ## Documentation
 
