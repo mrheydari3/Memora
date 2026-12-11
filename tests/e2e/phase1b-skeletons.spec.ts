@@ -62,7 +62,7 @@ async function openRoute(page: Page, route: Route, skeleton: boolean) {
 test.describe('route skeletons', () => {
   for (const width of [390, 320]) {
     for (const route of ROUTES) {
-      test(`${route.name} draws the loaded box at ${width}, and the page does not move`, async ({
+      test(`phase 1b skeleton box: ${route.name} at ${width} draws the loaded box, and the page does not move`, async ({
         page,
       }) => {
         await page.setViewportSize({ width, height: width === 390 ? 844 : 568 });

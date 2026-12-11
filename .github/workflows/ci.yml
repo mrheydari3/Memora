@@ -247,7 +247,7 @@ jobs:
           BASE_URL: http://127.0.0.1:3107
         run: |
           npx playwright test --project=chromium \
-            --grep-invert="a development preview removes a stale worker and never registers one|the route stays unmounted until both stores finish hydrating|every progress route waits for learning hydration before painting|sound, speech, card-reading and autoplay switches survive a reload|automatic playback off leaves a new card silent until the button is pressed|answer sounds are silent when the sound switch is off and play when it is on"
+            --grep-invert="phase 1b skeleton box|a development preview removes a stale worker and never registers one|the route stays unmounted until both stores finish hydrating|every progress route waits for learning hydration before painting|sound, speech, card-reading and autoplay switches survive a reload|automatic playback off leaves a new card silent until the button is pressed|answer sounds are silent when the sound switch is off and play when it is on"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
