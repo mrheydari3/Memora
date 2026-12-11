@@ -6,6 +6,151 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 4.4.2 — 10 December 2026
+
+Memora 4.4.2, **“Mobile Visual Harmony”**, is a refinement release: a
+screenshot-driven audit of the whole mobile experience, and the fixes it found.
+Nothing was redesigned. The logo, Nocturne Focus, the Phosphor Duotone pack, the
+four destinations, the floating dock and every desktop layout are as 4.4.1 left
+them. Engine 7 / FSRS-7, the scheduler, the review intervals, the offline cache,
+the storage keys and schemas, the curriculum and session scoring are untouched.
+No dependency was added, and no colour, radius or type token was invented.
+
+### Audit
+
+The 4.4.1 deployment was captured at 320×568, 375×667, 390×844, 393×852 and
+430×932 in Chromium and WebKit, with deterministic fixtures, across 30 screen
+states — every reachable mobile route plus a seeded session in seven exercise
+states. 300 shots per run. The 4.4.2 export was captured the same way, and the
+two runs are archived with side-by-side sheets and pixel diffs in
+`artifacts/mobile-visual-harmony/`. The method, the defect list and the limits
+are in `docs/audit/mobile-visual-harmony.md`.
+
+### Fixed
+
+| Where | What changed |
+| --- | --- |
+| Settings | The hero ledger no longer clips its labels (it printed “Words s…”, “Lessons…”, “Ready t…” at 320). |
+| Settings | The last visible v3 drift is gone: a 24px pane, a 34px icon tile at the 10px micro radius, a 56px row, a 20px sentence-case chapter title and no row dividers. Every setting and its behaviour is unchanged. |
+| You | Three figures share one row at phone width; the third is no longer stranded under the other two. |
+| Statistics | The seven-day forecast reads four cells a row on a phone (4 + 3) instead of 3 + 3 + one. |
+| Session (choice) | The four answer tiles take an equal share of the column between the prompt and the dock, so the dead band under the last answer is gone. Growth is spare space only: a long Persian meaning still wraps at 15px, and a short screen still scrolls. |
+| Every page | One `h1`, owned by the app bar. Learn, Review, Results, Word, Unit, Lesson and the session prompt were marking their hero as a second `h1`. |
+| Learn | On a phone the level is named once and the Levels meta reads “5 levels”; the internal note about topic metadata is deleted. The wide layout keeps the badge and the “Open any level” line it shipped with. |
+| Practice | The footer paragraph repeated the hero’s sentence; it is gone. |
+| Lesson | The internal note about the dataset is replaced by the lesson’s own word count. |
+| Word | On a phone the saved state is stated once (the filled bookmark), and “Practise difficult words” is a secondary action. |
+| Results | On a phone the score is stated once; the corner chip that repeated the accuracy is gone. |
+| Unit | On a phone, one pane of lesson rows, the same row as Learn and the level page, instead of one card per lesson. The row is the control: pill, name, one-line count, chevron, 56px minimum, and the press still starts the lesson. Its accessible name says what the press does. |
+| Every page | On a phone a scrolling page draws the storage notice as its first row, not as a floating row above the dock, so a long message can never cover the page it is about. A live session and the wide layout keep the floating row. |
+| Dictionary | On a phone the two filter groups each hold one line at 320, with a trimmed pill and a 2px gap, instead of four stacked rows. All ten filters stay on screen, with the same 44px targets and pressed state. |
+| Today | The offline notice no longer carries an inert 44px button. |
+| Learn, Practice, Review | Level rows, lesson rows, unit headers, mode cards and the Statistics link settle on the shared press spring instead of a hand-written opacity. |
+| All stack pages | One 28px section gap, matching the four destinations, skeletons included. |
+
+### Not changed, on purpose
+
+- The four rating controls: Again red, Hard amber, Good green, Easy violet, with
+  the same behaviour, labels, icons, order and intervals.
+- The rating row’s verdict placement in an answer tile, which the session-chrome
+  tests pin to the badge’s trailing edge.
+- Desktop and tablet layouts. Every change is gated on the phone breakpoint, and
+  the wide rendering was restored route by route where a phone rule had leaked:
+  at 1280×900 in Chromium and WebKit, 44 of the 60 shots are pixel-identical to
+  4.4.1 and the other 16 differ by at most 0.24% of their pixels, every one of
+  them inside a line of clock-driven text (see `docs/audit/mobile-visual-harmony.md` §7).
+- The Phosphor pack, its registry, its licence and its attribution.
+- Icon, navigation, storage and curriculum architectures; all 5,746 cards, 481
+  lessons and 122 units remain.
+
+### Resolved
+
+All seventeen entries in the table above are fixed and guarded. The nine new guards
+live in `tests/e2e/mobile-visual-harmony.spec.ts`: the settings ledger at 320, the
+settings chapter heading, three figures on one row, the answer tiles filling their
+column, one `h1` per route, a unit lesson row that keeps its count on one line at
+320, the same row's written name, the storage notice inside the page body, and the
+dictionary's two filter rows.
+
+### Unresolved, and why
+
+- **A physical iPhone or Android phone.** Not available to this run. The audit
+  emulates the viewports; it cannot measure a real device's paint timing, its
+  keyboard or its safe areas.
+- **The on-screen keyboard.** Playwright cannot open a native keyboard, so
+  “actions reachable with the keyboard open” is verified only as the layout being
+  scrollable and not taller than the viewport.
+- **The installed PWA's own viewport.** `display-mode: standalone` cannot be
+  emulated faithfully in Chromium or WebKit, so no viewport metadata and no
+  safe-area handling was changed, on purpose.
+- **Landscape.** The manifest is portrait-locked; landscape was not audited.
+- **The five WebKit dock-gesture specs.** They fail on unmodified `main` too and
+  are recorded in `docs/e2e-known-red.md`; the dock gesture layer was not touched
+  by this release.
+
+### Icon preservation
+
+The Phosphor Duotone pack, its registry and its licence are byte-identical to
+4.4.1:
+
+```bash
+git diff --stat f6be218..HEAD -- components/icons components/haptics theme assets data
+# (no output: 0 files, 0 lines)
+```
+
+No icon was replaced, redrawn, regenerated or migrated. No icon package was
+installed. The only icon work in this release is spacing and press feedback on
+rows that already drew a registered icon.
+
+### Design-system consistency
+
+- One palette (`theme/palette.js`) and one token file (`theme/tokens.ts`); no
+  colour, radius or type value was added. `npm run check:design` reports clean on
+  81 files.
+- One mobile rhythm: a 28px section gap (`useSectionGap`) on eight stack pages and
+  the four destinations, with the wide value unchanged. One row height (56px,
+  34px tile, 10px micro radius); one answer-tile geometry; one `h1` per page, owned
+  by the app bar.
+- The v3 leftovers in Settings now read as v4 on a phone and keep their shipped
+  geometry above it, so there is no third language anywhere.
+- Removed local exceptions: the settings divider, three hand-written press
+  opacities, the clipped ledger clamp, the per-page gap literals (18/20/28 were
+  three rhythms; now one on a phone, the shipped one on the wide layout).
+
+### Changed files
+
+31 files, +1593 / −266 against `f6be218` before the follow-up passes, which add the
+Unit row and its guard; the two follow-up
+commits add the desktop restorations and the perf harness. By area:
+
+| Area | Files |
+| --- | --- |
+| Screens | `app/(tabs)/home.tsx`, `learn.tsx`, `practice.tsx`, `profile.tsx`, `achievements.tsx`, `results.tsx`, `review.tsx`, `session.tsx`, `statistics.tsx`, `unit/[id].tsx`, `lesson/[id].tsx`, `level/[code].tsx`, `word/[id].tsx` |
+| Components | `components/v4/index.tsx`, `components/v3/SettingsPane.tsx`, `components/session/AnswerTile.tsx` |
+| Tests | `tests/e2e/mobile-visual-harmony.spec.ts` (new) |
+| Tooling | `scripts/capture-mobile-visual-harmony.mjs` (new), `scripts/compare-mobile-visual-harmony.mjs` (new), `scripts/phase9-perf.mjs` (repaired) |
+| Docs | `CHANGELOG.md`, `docs/design-system.md`, `docs/audit/mobile-visual-harmony.md`, `docs/audit/mobile-visual-harmony-report.md`, `docs/e2e-known-red.md`, `README.md`, `README.de.md`, `README.fa.md` |
+| Release | `package.json`, `package-lock.json`, `app.json` |
+
+### Tests
+
+| Gate | Result |
+| --- | --- |
+| `npx tsc --noEmit` | 0 errors |
+| `npm test` | 828 + 5 passed, 0 failed |
+| `npm run test:engine` | 169 passed, 0 failed |
+| `npm run test:surfaces` | 11 passed, 0 failed |
+| `npm run test:fixtures` | 13 passed, 0 failed |
+| `npm run check:design` | clean, 81 files, 0 violations |
+| `npm run build:web` | exported |
+| `npm run test:boot` | 37 passed, 0 failed |
+| `npm run test:e2e` | 272 passed, 0 failed, 0 skipped |
+| Chromium + WebKit, whole suite, run alone | 540 passed, 20 skipped, 8 failed — every red in `docs/e2e-known-red.md` |
+| `a11y` + `phase8` + `phase13` + `practice` | 121 passed, 0 failed |
+| `tests/e2e/mobile-visual-harmony.spec.ts` | 9 passed |
+
+Version 4.4.2 in `package.json`, `package-lock.json` and `app.json`.
+
 ## 4.4.1 — 10 December 2026
 
 4.4.1 is a polish release for "Clear Path", from Hadi's first pass on the live

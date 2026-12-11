@@ -82,15 +82,17 @@ re-run in isolation at `--workers=2`.
 source. If it passes alone and fails only in the full parallel run, it is
 contention, not a regression.
 
-## Local dev-server only: one preview-cleanup spec under load
+## One preview-cleanup spec under load, on the dev server and the export
 
 `tests/e2e/phase7.spec.ts:11` — "a development preview removes a stale worker and
 never registers one".
 
 In a full `npm run test:e2e` at 4 workers it failed the 45 s wait for
 `document.documentElement.dataset.memoraOffline === 'cleaned'`: the cleanup
-arrived late. Alone at `--workers=1` on the same tree it passes in 3.9 s, and the
-`e2e (dev server)` CI job is green on the same sha. Same class as the practice
+arrived late. It also failed on both engines in the cross-browser run against the
+production export on 2026-12-11, while nothing else ran on the machine. Alone at
+`--workers=1` on the same tree it passes in 3.9 s, and the `e2e (dev server)` CI
+job is green on the same sha. Same class as the practice
 and review timeouts above — contention while the Metro server compiles, not a
 defect. Re-run the spec alone before you read it as one.
 
@@ -117,11 +119,13 @@ history, not as a known failure.
 `tests/e2e/tab-bar-gestures.spec.ts` — lines 70, 90, 111, 129 and 160. They pass
 in Chromium and fail in WebKit on a production export built from unmodified
 `main` at `99d26e5` (`5 failed`, 2.4–3.1 s each), and the same five fail on the
-same tree with only presentation changes. So they predate this branch and they
-are **not** in the cross-browser gate: `playwright.cross-browser.config.ts` runs
-only `phase6-deploy`, `phase7-budget` and `phase9-offline-settings`, in the job
-the CI calls `cross-browser`. A full-directory cross run drags them in and turns
-red for a reason that a UI change did not cause.
+same tree with only presentation changes. So they predate this branch.
+`playwright.cross-browser.config.ts` points at the whole `tests/e2e` directory,
+so a cross-browser run does drag them in and turns red for a reason a UI change
+did not cause; the CI job that passes `phase6-deploy`, `phase7-budget` and
+`phase9-offline-settings` as positional arguments is the narrower one. **Re-checked
+2026-12-10 on the 4.4.2 tree:** the same five fail in WebKit, the same five pass
+in Chromium, and 532 other tests pass on both engines.
 
 The five cover touch-cancel and drag-from-an-inactive-tab. Recording it here so
 the next reader does not treat a red full-directory WebKit run as a regression.

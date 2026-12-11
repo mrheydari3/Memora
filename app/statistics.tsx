@@ -24,11 +24,17 @@ import {
   V4Screen,
   colors,
   radii,
+  spacing,
+  useSectionGap,
 } from '../components/v4';
 import { MiniBarChart } from '../components/MiniBarChart';
 
 export default function StatisticsScreen() {
   const router = useRouter();
+  const sectionGap = useSectionGap(18);
+  // Four forecast days a row on a phone; the wide layout keeps its fixed cells.
+  const { width: viewportWidth } = useWindowDimensions();
+  const forecastBasis = viewportWidth < 768 ? '22%' : 72;
   const nowValue = useToday();
   const now = useMemo(() => new Date(nowValue), [nowValue]);
   const state = useLearningStore((store) => store.state);
@@ -59,7 +65,7 @@ export default function StatisticsScreen() {
 
   return (
     <V4Screen title="Statistics" back>
-      <View style={{ paddingTop: 8, gap: 18 }}>
+      <View style={{ paddingTop: 8, gap: sectionGap }}>
         <Pane tone="scene" style={{ gap: 12 }}>
           <Eyebrow>All time · on this device</Eyebrow>
           <SectionTitle level={2}>Your record</SectionTitle>
@@ -120,8 +126,10 @@ export default function StatisticsScreen() {
               <View
                 key={day.key}
                 style={{
+                  // Four days a row on a phone: seven cells then read 4 + 3
+                  // instead of 3 + 3 + a single stranded day.
                   flexGrow: 1,
-                  flexBasis: 72,
+                  flexBasis: forecastBasis,
                   minWidth: 64,
                   borderRadius: radii.control,
                   backgroundColor: colors.surfaceInset,
@@ -218,15 +226,17 @@ export default function StatisticsScreen() {
 
 function StatisticsSkeleton() {
   const { width } = useWindowDimensions();
+  const sectionGap = useSectionGap(18);
+  const forecastBasis = width < 768 ? '22%' : 72;
   const fourAcross = width >= 700;
   const narrow = width < 360;
   return (
-    <View style={{ paddingTop: 8, gap: 18 }}>
-      <SkeletonGroup label="Loading Statistics" gap={18}>
+    <View style={{ paddingTop: 8, gap: sectionGap }}>
+      <SkeletonGroup label="Loading Statistics" gap={sectionGap}>
         <Pane tone="scene" style={{ gap: 9 }}>
           <SkeletonText lines={narrow ? 2 : 1} lineHeight={14} gap={5} lastLineWidth="54%" />
           <SkeletonBlock width={124} height={28} radius={7} />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: sectionGap }}>
             {[0, 1, 2, 3].map((stat) => (
               <View
                 key={stat}
@@ -290,7 +300,7 @@ function StatisticsSkeleton() {
                 key={day}
                 style={{
                   flexGrow: 1,
-                  flexBasis: 72,
+                  flexBasis: forecastBasis,
                   minWidth: 64,
                   minHeight: 69,
                   borderRadius: radii.control,

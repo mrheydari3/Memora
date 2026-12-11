@@ -29,7 +29,10 @@ import {
   fills,
   iconSize,
   radii,
+  spacing,
+  useSectionGap,
 } from '../../components/v4';
+import { useResponsive } from '../../hooks/useResponsive';
 import type { LevelCode } from '../../services/engines/types';
 
 const ACHIEVEMENT_ICONS: Record<string, React.ComponentProps<typeof HeaderIcon>['icon']> = {
@@ -46,6 +49,10 @@ const ACHIEVEMENT_ICONS: Record<string, React.ComponentProps<typeof HeaderIcon>[
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const { mobile } = useResponsive();
+  // 18px between sections is what the wide layout shipped with; the phone gets
+  // the one 28px rhythm the rest of this release uses.
+  const sectionGap = useSectionGap(18);
   const nowValue = useToday();
   const now = useMemo(() => new Date(nowValue), [nowValue]);
   const state = useLearningStore((store) => store.state);
@@ -89,7 +96,7 @@ export default function ProfileScreen() {
         />
       }
     >
-      <View style={{ paddingTop: 8, gap: 18 }}>
+      <View style={{ paddingTop: 8, gap: sectionGap }}>
         <Pane tone="scene" style={{ gap: 14 }}>
           <View
             style={{
@@ -162,7 +169,7 @@ export default function ProfileScreen() {
         </Pane>
 
         <Pane style={{ gap: 10 }}>
-          <SectionTitle meta="Open any level">Your level</SectionTitle>
+          <SectionTitle meta={mobile ? undefined : 'Open any level'}>Your level</SectionTitle>
           <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
             {LEVELS.map((entry) => (
               <Chip

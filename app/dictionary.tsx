@@ -20,8 +20,29 @@ import {
 } from '../components/v4';
 import { SearchBar } from '../components/SearchBar';
 import { Chip } from '../components/Chip';
+import { useResponsive } from '../hooks/useResponsive';
 
 type Filter = 'all' | 'learning' | 'mastered' | 'saved';
+
+/**
+ * One filter group.
+ *
+ * Wide, the chips wrap at the shared gap: every filter is visible at once. On a
+ * phone that wrap cost four stacked rows at 320 and pushed the results below the
+ * fold. The chips there are dense — 6px of side padding and the 44px press box —
+ * and their gaps tighten to 2px, which holds each group to one line at 320 while
+ * every filter stays in place, in view, with its 44px target and pressed state.
+ * The row still wraps, so 200 % text and narrow phones fold it instead of
+ * pushing a chip off the screen.
+ */
+function ChipRow({ children }: { children: React.ReactNode }) {
+  const { mobile } = useResponsive();
+  return (
+    <View style={{ flexDirection: 'row', gap: mobile ? 2 : spacing.chip, flexWrap: 'wrap' }}>
+      {children}
+    </View>
+  );
+}
 const MAX_RESULTS = 60;
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -39,6 +60,8 @@ export default function DictionaryScreen() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [level, setLevel] = useState<LevelCode | 'ALL'>('ALL');
+  // Dense chips are a phone shape; the wide screen keeps the shared pill.
+  const { mobile } = useResponsive();
 
   useEffect(() => {
     if (!loaded) void load();
@@ -79,7 +102,7 @@ export default function DictionaryScreen() {
         />
         {/* One pill, shared with every other filter row in the app, instead of
             this screen's private copy of one. */}
-        <View style={{ flexDirection: 'row', gap: spacing.chip, flexWrap: 'wrap' }}>
+        <ChipRow>
           {FILTERS.map((entry) => (
             <Chip
               key={entry.key}
@@ -88,15 +111,17 @@ export default function DictionaryScreen() {
                   ? `${entry.label} (${state.bookmarks.length})`
                   : entry.label
               }
+              dense={mobile}
               active={filter === entry.key}
               onPress={() => setFilter(entry.key)}
             />
           ))}
-        </View>
-        <View style={{ flexDirection: 'row', gap: spacing.chip, flexWrap: 'wrap' }}>
+        </ChipRow>
+        <ChipRow>
           <Chip
             label="All"
             accessibilityLabel="All levels"
+            dense={mobile}
             active={level === 'ALL'}
             onPress={() => setLevel('ALL')}
           />
@@ -105,11 +130,12 @@ export default function DictionaryScreen() {
               key={code}
               label={code}
               compact
+              dense={mobile}
               active={level === code}
               onPress={() => setLevel(code)}
             />
           ))}
-        </View>
+        </ChipRow>
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
           <AppText variant="caption" tone="tertiary">

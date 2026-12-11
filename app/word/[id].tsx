@@ -27,11 +27,16 @@ import {
   V4Screen,
   colors,
   radii,
+  spacing,
+  useSectionGap,
 } from '../../components/v4';
+import { useResponsive } from '../../hooks/useResponsive';
 
 export default function WordScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
+  const sectionGap = useSectionGap(18);
+  const { mobile } = useResponsive();
   const state = useLearningStore((store) => store.state);
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
@@ -107,7 +112,7 @@ export default function WordScreen() {
         </View>
       }
     >
-      <View style={{ paddingTop: 8, gap: 18 }}>
+      <View style={{ paddingTop: 8, gap: sectionGap }}>
         {speechError ? (
           <View
             accessibilityRole="alert"
@@ -131,7 +136,7 @@ export default function WordScreen() {
               {status}
             </Tag>
           </View>
-          <AppText variant="display" headingLevel={1} language="en" style={{ letterSpacing: -1 }}>
+          <AppText variant="display" headingLevel={2} language="en" style={{ letterSpacing: -1 }}>
             {word.en}
           </AppText>
           <AppText variant="title" language="fa" style={{ textAlign: 'left' }}>
@@ -150,12 +155,16 @@ export default function WordScreen() {
               so the second Save button here is gone: one action, one door. */}
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Tag>{`${word.level} · ${word.id}`}</Tag>
-            {saved ? <Tag tone="accent" icon="bookmark-simple">Saved</Tag> : null}
+            {/* The bookmark in the app bar already says the word is saved; the
+                phone drops the second tag, the wide layout keeps it. */}
+            {!mobile && saved ? <Tag tone="accent" icon="bookmark-simple">Saved</Tag> : null}
           </View>
+          {/* A secondary action: the entry is the page, and the bookmark in the
+              app bar already says the word is saved. */}
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Button
               label="Practise difficult words"
-              variant="primary"
+              variant={mobile ? 'secondary' : 'primary'}
               size="md"
               onPress={() => pushOnce(router, '/difficult' as never)}
             />
@@ -230,11 +239,12 @@ export default function WordScreen() {
 
 function WordSkeleton() {
   const { width } = useWindowDimensions();
+  const sectionGap = useSectionGap(18);
   const fourAcross = width >= 700;
   const stackedActions = width < 700;
   return (
-    <View style={{ paddingTop: 8, gap: 18 }}>
-      <SkeletonGroup label="Loading word" gap={18}>
+    <View style={{ paddingTop: 8, gap: sectionGap }}>
+      <SkeletonGroup label="Loading word" gap={sectionGap}>
         <Pane tone="scene" style={{ gap: 12, minHeight: stackedActions ? 384 : 333 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <SkeletonBlock width={44} height={26} radius={9} />
@@ -258,7 +268,7 @@ function WordSkeleton() {
 
         <Pane style={{ gap: 12, minHeight: fourAcross ? 216 : 306 }}>
           <SkeletonBlock width={78} height={22} radius={7} />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: sectionGap }}>
             {[0, 1, 2, 3].map((stat) => (
               <View
                 key={stat}

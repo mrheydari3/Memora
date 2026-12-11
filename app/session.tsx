@@ -708,7 +708,8 @@ function StepView({
           ) : (
             <AppText
               variant="display"
-              headingLevel={1}
+              // The app bar already carries the page's h1 (the session title).
+              headingLevel={2}
               language="en"
               align="center"
               style={{ letterSpacing: -1, alignSelf: 'stretch' }}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../store/useLearningStore';
 import { useToday } from '../hooks/useToday';
@@ -27,6 +27,7 @@ import {
 } from '../components/v4';
 import { typography } from '../theme/tokens';
 import { SessionConflict, type SessionConflictAction } from '../components/SessionConflict';
+import { HapticPressable } from '../components/haptics/HapticPressable';
 
 /**
  * Words to review — the number, the action, then the queue.
@@ -130,7 +131,7 @@ export default function ReviewScreen() {
             <>
               <View style={{ gap: 4 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
-                  <AppText variant="display" headingLevel={1} style={typography.metric}>
+                  <AppText variant="display" headingLevel={2} style={typography.metric}>
                     {count(ready)}
                   </AppText>
                   <AppText variant="headline" tone="muted" style={{ paddingBottom: 7 }}>
@@ -197,16 +198,23 @@ export default function ReviewScreen() {
             All time · {count(view.totalReviews)} reviews ·{' '}
             {view.totalReviews > 0 ? `${percent(view.reviewAccuracy)} recalled` : 'no recall yet'}
           </AppText>
-          <Pressable
+          <HapticPressable
+            intent="none"
             onPress={() => pushOnce(router, '/statistics')}
             accessibilityRole="button"
-            style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}
+            style={({ pressed }) => ({
+              minHeight: 44,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              opacity: pressed ? 0.85 : 1,
+            })}
           >
             <AppText variant="bodySm" tone="accent" weight="semibold" style={{ flex: 1 }}>
               Statistics
             </AppText>
             <Icon name="caret-right" size={iconSize.md} color={colors.primary} />
-          </Pressable>
+          </HapticPressable>
         </Pane>
       </View>
     </V4Screen>

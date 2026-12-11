@@ -58,7 +58,16 @@ sheets/menus and `card` for a focused learning card.
 ### Geometry
 
 - Page measure: **760px** (`PAGE_MAX`); Home may use a wider canvas.
-- Page gutter: **20px**; section gap: **28px**; row gap: **16px**.
+- Page gutter: **20px**; section gap: **28px** on the four destinations;
+  stack pages (`level`, `unit`, `lesson`, `word`, `results`, `achievements`,
+  `statistics`) use the same 28px between their one hero and the groups below.
+  Row gap: **16px**.
+- List rows are **56px** minimum everywhere, with a **34px** icon tile at the
+  10px micro radius. Settings uses the same row geometry as the dictionary: its
+  64px rows and 40px tiles were the last visible v3 drift and were removed in
+  4.4.2.
+- Section headings are the `SectionTitle` headline (20/27, sentence case).
+  Uppercase 12px chapter labels belong to the eyebrow role, not to a section.
 - Controls: **44px** minimum hit area, even when the drawn glyph is smaller.
 - Radii: micro **10**, control **14**, menu **16**, pane **24**, sheet **28**,
   pill **9999**.
@@ -68,6 +77,15 @@ sheets/menus and `card` for a focused learning card.
 - Icons: 13/16/18/20/22/26/28 from `iconSize`; no raw icon numbers in screens.
 - Icons are **Phosphor**, Duotone by default, drawn by `components/Icon.tsx` from
   one registry. See §5 for the weight and colour rules.
+
+**The wide layout did not move in 4.4.2.** Every geometry, gap, fill and copy
+change in this release is gated on `mobile` (<768px) or `phone` (≤430px). Where a
+phone rule had leaked past the breakpoint — the Learn level rows, the Unit lesson
+cards, the Results corner chip, the Word saved tag and action weight, the You
+section gap — the 4.4.1 rendering is restored above it. All thirty routes were
+compared at 1280×900 in Chromium and WebKit; 48 of 60 shots are pixel-identical
+and the other 12 differ only inside clock-driven text, by at most 0.2% of their
+pixels (`docs/audit/mobile-visual-harmony.md` §7).
 
 The surviving v3 values in `theme/v3.ts` are only the app-bar geometry, spacing,
 radii, two type steps, the hero/deck rail and the 760px/420px measures still used
@@ -158,7 +176,10 @@ used for new screens. New UI uses `components/v4`.
 
 ## 4. Typography and content
 
-- One h1 per page. `AppText headingLevel` is the only way to emit headings.
+- One h1 per page, and the app bar owns it: the route name on a stack page and
+  the `Memora` brand on a destination. A hero, a unit, a lesson, a word and a
+  session prompt are `headingLevel={2}`, never a second h1.
+- `AppText headingLevel` is the only way to emit headings.
 - Body text is at least 12px; the previous 11px caption floor is gone.
 - Copy states what is measured. If a number has no source, the UI says so rather
   than filling it with an estimate.
@@ -175,10 +196,29 @@ footer. Its prompt block is centered, and the four answer rows share the
 remaining height equally. Each row stretches to the full content column; the
 number badge is inset on the row's left and a balancing spacer keeps the answer
 text centered in the row.
+Each answer row also takes its share of any height the column has left, so the
+four tiles end where the dock begins instead of leaving an empty band under the
+last choice. Growth is extra space only: a long Persian meaning never shrinks a
+tile below its content, and a short screen scrolls.
+
 The same layout serves Quick, Reverse, Listening, Speed, Difficult and the
 choice steps in Mixed. Typing (Spelling) and cloze keep their input and sentence
 left-aligned because centering them makes the answer harder to read. Matching
 keeps its two-column pair grid.
+
+### Statistics strip
+
+`StatStrip` gives every figure the same column. Three figures are one row at
+phone width (equal thirds, 56px minimum), so a page never leaves the third
+figure stranded under two; four figures are two rows of two, or four across from
+700px up. A label wraps instead of truncating.
+
+### Settings
+
+Settings is the v4 language: a `scene` hero, `SectionTitle` chapters, one `pane`
+per group and 56px rows with a 34px tile. Rows separate by spacing, not by a
+divider. The hero's three-figure ledger wraps its labels; a single-line clamp
+printed "Words s…" and "Ready t…" at 320px.
 
 ## 5. Interaction and accessibility
 

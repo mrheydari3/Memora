@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 4.4.1](https://img.shields.io/badge/version-4.4.1-blue)
+![Version 4.4.2](https://img.shields.io/badge/version-4.4.2-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -16,7 +16,7 @@ sind Dateien und Code auf dem Gerät.
 
 | Teil | Version | Was er leistet |
 | --- | --- | --- |
-| App | **4.4.1** | Die vier Bildschirme: Today, Learn, Practice, You |
+| App | **4.4.2** | Die vier Bildschirme: Today, Learn, Practice, You |
 | Memory 7 engine | **7.0.0** | Plant jede Karte mit FSRS-7 |
 | Interaction Engine | **1.1.0** | Bewegung, Farbe und die Regeln für die Berührungsrückmeldung |
 
@@ -32,6 +32,31 @@ Einstellungen.
 Die Oberfläche folgt **Nocturne Focus**: eine Tintenfläche, ein blauer Akzent und
 Flächen, die sich durch Ton statt durch Rahmen trennen. Die Bedienoberfläche ist
 englisch; die Karten sind persisch und werden von rechts nach links gelesen.
+
+## 4.4.2 — Mobile Visual Harmony
+
+4.4.2 ist eine Feinschliff-Version für das Telefon: ein Audit aller mobilen
+Bildschirme anhand von Screenshots und die sechzehn Fehler, die es gefunden hat.
+Nichts wurde neu gestaltet. Logo, Nocturne Focus, das Phosphor-Duotone-Paket, die
+vier Ziele, das schwebende Dock und jedes Desktop-Layout sind genau so, wie 4.4.1
+sie hinterlassen hat. Keine Engine, kein Zeitplan, kein Speicherschlüssel, kein
+Lehrplan und keine Sitzungsregel wurde geändert, und keine Abhängigkeit, Farbe,
+kein Radius und kein Schrift-Token kam hinzu.
+
+- Einstellungen verloren ihre letzte v3-Geometrie und die abgeschnittenen
+  Beschriftungen der Übersicht.
+- Auf „You“ teilen sich drei Zahlen eine Zeile, und die Prognose in „Statistics“
+  liest 4 + 3.
+- Die vier Antwortkacheln füllen die Spalte zwischen Aufgabe und Dock.
+- Eine `h1` pro Bildschirm, geführt von der App-Leiste.
+- Die doppelten Sätze auf Learn, Practice, Lesson, Word und Results sind weg.
+- Ein 28px-Rhythmus zwischen den Abschnitten auf dem Telefon.
+
+Das breite Layout wurde auf allen dreißig Routen bei 1280×900 gegen 4.4.1
+verglichen: 0 % geändert in Chromium und WebKit. Das Entry-Bundle ist 2.008.675
+Bytes gegen 2.005.520, und Start, erster Anstrich und Sitzungsschritt sind
+innerhalb der Messstreuung unverändert. Audit, Grenzen und Zahlen stehen in
+`docs/audit/mobile-visual-harmony.md`.
 
 ## 4.4.1 — Clear Path poliert
 

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { Animated, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { pushOnce } from '../../services/navigation';
@@ -12,6 +12,7 @@ import {
   Button,
   EmptyPanel,
   Eyebrow,
+  Icon,
   LevelBadge,
   Meter,
   Pane,
@@ -20,12 +21,20 @@ import {
   V4Screen,
   colors,
   fills,
+  iconSize,
   radii,
+  spacing,
+  useSectionGap,
 } from '../../components/v4';
+import { useResponsive } from '../../hooks/useResponsive';
+import { usePressFeedback } from '../../motion';
+import { HapticPressable } from '../../components/haptics/HapticPressable';
 
 export default function UnitScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const sectionGap = useSectionGap(18);
+  const { mobile } = useResponsive();
   const state = useLearningStore((store) => store.state);
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
@@ -80,13 +89,13 @@ export default function UnitScreen() {
 
   return (
     <V4Screen title={`${level.code} · ${unit.name}`} back>
-      <View style={{ paddingTop: 8, gap: 18 }}>
+      <View style={{ paddingTop: 8, gap: sectionGap }}>
         <Pane tone="scene" style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <Eyebrow>{unit.range}</Eyebrow>
             <LevelBadge code={level.code} />
           </View>
-          <AppText variant="title" headingLevel={1}>
+          <AppText variant="title" headingLevel={2}>
             {unit.name}
           </AppText>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
@@ -102,48 +111,168 @@ export default function UnitScreen() {
           ) : null}
         </Pane>
 
+        {/*
+         * A phone gets one pane of lesson rows, the same shape Learn and the
+         * level page draw: a number pill, the name and its count, and a small
+         * action. A lesson used to be its own card with a full-width button, so
+         * one unit looked like four pages stacked instead of one list. The wide
+         * layout keeps those cards, which this release does not redesign.
+         */}
         <View style={{ gap: 6 }}>
           <SectionTitle meta={`${unit.lessons.length} lessons`}>Lessons</SectionTitle>
-          {unit.lessons.map((lesson) => {
-            const seen = lesson.wordIds.filter((wordId) => state.memory[wordId]?.introducedAt).length;
-            const done = Boolean(state.lessons[lesson.id]?.completedAt);
-            return (
-              <Pane key={lesson.id} style={{ gap: 8 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <AppText variant="body" weight="semibold">
-                      {lesson.name}
-                    </AppText>
-                    <AppText variant="caption" tone="tertiary">
-                      Words {lesson.range} · {seen}/{lesson.wordIds.length} started
-                    </AppText>
+          {mobile ? (
+            <Pane style={{ paddingVertical: 4, gap: 2 }}>
+              {unit.lessons.map((lesson) => {
+                const seen = lesson.wordIds.filter(
+                  (wordId) => state.memory[wordId]?.introducedAt
+                ).length;
+                const done = Boolean(state.lessons[lesson.id]?.completedAt);
+                return (
+                  <LessonRow
+                    key={lesson.id}
+                    index={lesson.index}
+                    name={lesson.name}
+                    range={lesson.range}
+                    seen={seen}
+                    total={lesson.wordIds.length}
+                    done={done}
+                    onPress={() => beginLesson(lesson.id)}
+                  />
+                );
+              })}
+            </Pane>
+          ) : (
+            unit.lessons.map((lesson) => {
+              const seen = lesson.wordIds.filter(
+                (wordId) => state.memory[wordId]?.introducedAt
+              ).length;
+              const done = Boolean(state.lessons[lesson.id]?.completedAt);
+              return (
+                <Pane key={lesson.id} style={{ gap: 8 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <AppText variant="body" weight="semibold">
+                        {lesson.name}
+                      </AppText>
+                      <AppText variant="caption" tone="tertiary">
+                        Words {lesson.range} · {seen}/{lesson.wordIds.length} started
+                      </AppText>
+                    </View>
+                    <View
+                      aria-hidden
+                      style={{
+                        width: 30,
+                        height: 30,
+                        borderRadius: radii.pill,
+                        backgroundColor: done ? colors.successSoft : fills.tile,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <AppText variant="caption" tone={done ? 'success' : 'muted'}>
+                        {done ? '✓' : lesson.index}
+                      </AppText>
+                    </View>
                   </View>
-                  <View
-                    style={{
-                      width: 30,
-                      height: 30,
-                      borderRadius: radii.pill,
-                      backgroundColor: done ? colors.successSoft : fills.tile,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <AppText variant="caption" tone={done ? 'success' : 'muted'}>
-                      {done ? '✓' : lesson.index}
-                    </AppText>
-                  </View>
-                </View>
-                <Button
-                  label={done ? 'Practise this lesson' : seen > 0 ? 'Resume lesson' : 'Start lesson'}
-                  variant={done ? 'outline' : 'primary'}
-                  size="md"
-                  onPress={() => beginLesson(lesson.id)}
-                />
-              </Pane>
-            );
-          })}
+                  <Button
+                    label={done ? 'Practise this lesson' : seen > 0 ? 'Resume lesson' : 'Start lesson'}
+                    variant={done ? 'outline' : 'primary'}
+                    size="md"
+                    onPress={() => beginLesson(lesson.id)}
+                  />
+                </Pane>
+              );
+            })
+          )}
         </View>
       </View>
     </V4Screen>
+  );
+}
+
+/**
+ * One lesson on the unit page, at phone width.
+ *
+ * It used to be a row with a wide labelled button beside it. At 320 and 390 the
+ * button took two fifths of the width, so the meta line wrapped and the rows ran
+ * together. The row itself is now the control — the same shape Learn draws — and
+ * the trailing chevron says it opens something. The press still starts the
+ * lesson directly, which is what the button did.
+ */
+function LessonRow({
+  index,
+  name,
+  range,
+  seen,
+  total,
+  done,
+  onPress,
+}: {
+  index: number;
+  name: string;
+  range: string;
+  seen: number;
+  total: number;
+  done: boolean;
+  onPress: () => void;
+}) {
+  const press = usePressFeedback({ scale: 0.99 });
+  // A screen reader must hear the action, not only the two lines it sees. The
+  // label keeps both visible runs word for word, so WCAG 2.5.3 (label in name)
+  // still holds; the status pill therefore sits outside the pressable, where its
+  // glyph cannot break the match.
+  const action = done ? 'Practise this lesson' : seen > 0 ? 'Resume this lesson' : 'Start this lesson';
+  return (
+    <Animated.View style={press.style}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View
+          aria-hidden
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: radii.pill,
+            backgroundColor: done ? colors.successSoft : fills.tile,
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <AppText variant="caption" weight="semibold" tone={done ? 'success' : 'muted'}>
+            {done ? '✓' : index}
+          </AppText>
+        </View>
+        <HapticPressable
+          intent="none"
+          onPress={onPress}
+          onPressIn={press.onPressIn}
+          onPressOut={press.onPressOut}
+          accessibilityRole="button"
+          // The space the name line ends with keeps the two visible runs apart in
+          // the DOM, so the sentence here can hold them whole (WCAG 2.5.3).
+          accessibilityLabel={`${action} · ${name} Words ${range} · ${seen}/${total} started`}
+          style={({ pressed }) => ({
+            flex: 1,
+            minWidth: 0,
+            minHeight: 56,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            paddingVertical: 8,
+            opacity: pressed ? 0.9 : 1,
+          })}
+        >
+          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+            <AppText variant="body" weight="semibold">
+              {name}
+              {' '}
+            </AppText>
+            <AppText variant="caption" tone="tertiary">
+              Words {range} · {seen}/{total} started
+            </AppText>
+          </View>
+          <Icon name="caret-right" size={iconSize.md} color={colors.outline} />
+        </HapticPressable>
+      </View>
+    </Animated.View>
   );
 }

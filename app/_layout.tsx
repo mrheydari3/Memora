@@ -21,6 +21,8 @@ import { colors, motion } from '../theme/tokens';
 import { AppSplash } from '../components/AppSplash';
 import { NativeInteraction } from '../components/NativeInteraction';
 import { StorageNotice } from '../components/StorageNotice';
+import { useResponsive } from '../hooks/useResponsive';
+import { useNoticeDrawnByPage } from '../components/noticePlacement';
 import { AppText, PrimaryButton } from '../components';
 import { LaunchRevealContext } from '../motion/LaunchReveal';
 import { setReducedMotionPreference } from '../motion';
@@ -92,6 +94,11 @@ const WEB_FONTS: Record<string, never> = {};
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(Platform.OS === 'web' ? WEB_FONTS : NATIVE_FONTS);
+  // A scrolling phone page draws the storage rows inside its own body. The shell
+  // keeps its floating row everywhere else — the wide layout, a live session and
+  // the labs — so exactly one copy is on screen at a time.
+  const { mobile } = useResponsive();
+  const drawnByPage = useNoticeDrawnByPage();
 
   // A push is only collapsed while its destination is still the active route,
   // so returning to a screen you just left is never swallowed.
@@ -279,7 +286,7 @@ export default function RootLayout() {
               ></Stack>
             </View>
           )}
-          {!loadFailed && <StorageNotice />}
+          {!loadFailed && !(mobile && drawnByPage) && <StorageNotice />}
           {loadFailed && (
             <View style={styles.loadError}>
               <AppText variant="title" headingLevel={1} align="center">

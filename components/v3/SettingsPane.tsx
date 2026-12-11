@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Icon } from '../Icon';
 import { AppText } from '../AppText';
 import { Surface } from './Surface';
 import { ListDivider } from './ListDivider';
 import { useTextScale } from '../../hooks/useTextScale';
-import { alpha, colors, iconSize, radii } from '../../theme/tokens';
+import { useResponsive } from '../../hooks/useResponsive';
+import { alpha, colors, fills, iconSize, radii, typography } from '../../theme/tokens';
 import { v3 } from '../../theme/v3';
 
 type IconName = React.ComponentProps<typeof Icon>['name'];
@@ -43,6 +44,10 @@ export function SettingsHero({
   testID,
 }: SettingsHeroProps) {
   const { largeText: large } = useTextScale();
+  // This release refines the phone. Tablet and desktop keep the wide layout
+  // they shipped with until their own pass, so every geometry difference below
+  // is read from one flag instead of leaking into both.
+  const { mobile } = useResponsive();
   const statusTone = status.tone ?? 'success';
   const statusColour =
     statusTone === 'success'
@@ -99,7 +104,12 @@ export function SettingsHero({
           </View>
         </View>
 
-        <AppText weight="bold" style={v3.type.headlineMd} numberOfLines={large ? 4 : 2}>
+        <AppText
+          variant={mobile ? 'headline' : undefined}
+          weight={mobile ? 'semibold' : 'bold'}
+          style={mobile ? { letterSpacing: -0.3 } : { ...v3.type.headlineMd }}
+          numberOfLines={large ? 4 : 2}
+        >
           {title}
         </AppText>
         <AppText variant="bodySm" tone="muted">
@@ -125,9 +135,16 @@ export function SettingsHero({
               flex: large ? undefined : 1,
               width: large ? '100%' : undefined,
               minWidth: 0,
+              // The label wraps. At 320 three cells share 240px and a
+              // single-line clamp printed "Words s…", "Lessons…", "Ready t…".
+              // The cell reserves a two-line label plus its figure, so the three
+              // numbers share one baseline even when one label needs the second
+              // line. The label and the value stay siblings: the row's own
+              // accessible content reads them in order.
+              ...(mobile ? { minHeight: typography.caption.lineHeight * 2 + 22, justifyContent: 'space-between' } : {}),
             }}
           >
-            <AppText variant="caption" tone="tertiary" numberOfLines={1}>
+            <AppText variant="caption" tone="tertiary">
               {cell.label}
             </AppText>
             <AppText
@@ -145,7 +162,14 @@ export function SettingsHero({
   );
 }
 
-/** A chapter title and its pane; the pane's radius matches a deck card. */
+/**
+ * A chapter title and its pane.
+ *
+ * 4.4.2 removed the last visible v3 drift here: the title is the same
+ * `SectionTitle` headline every other screen draws (20px, sentence case, no
+ * uppercase label), and the pane is the 24px v4 pane instead of the older 22px
+ * card. A setting group now reads as one row of the app, not as its own room.
+ */
 export function SettingsChapter({
   label,
   children,
@@ -153,19 +177,26 @@ export function SettingsChapter({
   label: string;
   children: React.ReactNode;
 }) {
+  const { mobile } = useResponsive();
   return (
-    <View>
-      <AppText
-        variant="label"
-        weight="semibold"
-        tone="tertiary"
-        headingLevel={2}
-        className="uppercase"
-        style={{ letterSpacing: 0.6, marginBottom: 10, paddingHorizontal: 4 }}
-      >
-        {label}
-      </AppText>
-      <Surface tone="pane" radius="card" padding="none" style={{ overflow: 'hidden' }}>
+    <View style={mobile ? { gap: 10 } : undefined}>
+      {mobile ? (
+        <AppText variant="headline" headingLevel={2} style={{ letterSpacing: -0.3 }}>
+          {label}
+        </AppText>
+      ) : (
+        <AppText
+          variant="label"
+          weight="semibold"
+          tone="tertiary"
+          headingLevel={2}
+          className="uppercase"
+          style={{ letterSpacing: 0.6, marginBottom: 10, paddingHorizontal: 4 }}
+        >
+          {label}
+        </AppText>
+      )}
+      <Surface tone="pane" radius={mobile ? 'pane' : 'card'} padding="none" style={{ overflow: 'hidden' }}>
         {children}
       </Surface>
     </View>
@@ -182,7 +213,7 @@ type LineProps = {
   value?: string;
   onPress?: () => void;
   trailing?: React.ReactNode;
-  /** The last row in a pane draws no divider. */
+  /** Kept for the call sites: no divider is drawn, so the flag changes nothing. */
   last?: boolean;
   /** Replaces the composed name when a flow queries an exact label. */
   accessibilityLabel?: string;
@@ -192,14 +223,15 @@ type LineProps = {
 };
 
 /**
- * One settings line, v3: a 40px tile, a 15/600 title, a 13px subtitle and an
- * optional state. Titles and subtitles may run to two and three lines; below
- * 360px the state stacks under the subtitle so a long title keeps its width.
- * Rows that do something are buttons with a 64px minimum target; switch rows
- * stay inert containers so the switch owns the press.
+ * One settings line: the v4 row geometry, with the settings roles kept.
  *
- * The divider starts at the title, not the card edge, so a pane reads as one
- * group instead of a stack of separate boxes.
+ * A 34px tile at the same 10px radius as `Row`, a 15/600 title, a 13px
+ * description and an optional right-aligned state. The row is 56px minimum, so
+ * a settings list and a dictionary list share one rhythm; the state sits in the
+ * trailing column at every width instead of dropping under the subtitle at 320.
+ * Rows that do something are buttons; switch rows stay inert containers so the
+ * switch owns the press. No divider is drawn: the v4 language separates rows by
+ * spacing and fill, and a settings group is one pane, not a stack of boxes.
  */
 export function SettingsLine({
   icon,
@@ -216,10 +248,7 @@ export function SettingsLine({
 }: LineProps) {
   const [hovered, setHovered] = useState(false);
   const { largeText: large } = useTextScale();
-  const { width } = useWindowDimensions();
-  // A right-aligned value can squeeze a long title below 360px. Stack it
-  // under the subtitle there so the title keeps the width it needs.
-  const stackedValue = width < 360;
+  const { mobile } = useResponsive();
 
   const content = (
     <>
@@ -230,12 +259,12 @@ export function SettingsLine({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         style={{
-          width: 40,
-          height: 40,
-          borderRadius: v3.radii.tile,
+          width: mobile ? 34 : 40,
+          height: mobile ? 34 : 40,
+          borderRadius: mobile ? radii.micro : v3.radii.tile,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: colors.surfaceControl,
+          backgroundColor: mobile ? fills.tile : colors.surfaceControl,
           flexShrink: 0,
         }}
       >
@@ -256,23 +285,13 @@ export function SettingsLine({
             {subtitle}
           </AppText>
         )}
-        {stackedValue && value && (
-          <AppText
-            variant="caption"
-            tone="tertiary"
-            numberOfLines={2}
-            style={{ marginTop: 4 }}
-          >
-            {value}
-          </AppText>
-        )}
       </View>
 
-      {!stackedValue && value && (
-        <AppText variant="caption" tone="tertiary" numberOfLines={1}>
+      {value ? (
+        <AppText variant="caption" tone="tertiary" numberOfLines={2} style={{ flexShrink: 1 }}>
           {value}
         </AppText>
-      )}
+      ) : null}
       {trailing}
       {onPress && (
         <View
@@ -287,9 +306,9 @@ export function SettingsLine({
   );
 
   const baseStyle = {
-    minHeight: 64,
+    minHeight: mobile ? 56 : 64,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: mobile ? 10 : 12,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: 12,
@@ -325,9 +344,9 @@ export function SettingsLine({
         </View>
       )}
 
-      {!last && (
-        <ListDivider inset="tile" />
-      )}
+      {/* The divider belongs to the wide layout, which this release leaves as
+          it was; the phone separates rows by spacing instead. */}
+      {!mobile && !last ? <ListDivider inset="tile" /> : null}
     </View>
   );
 }

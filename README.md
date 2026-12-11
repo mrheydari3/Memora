@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 4.4.1](https://img.shields.io/badge/version-4.4.1-blue)
+![Version 4.4.2](https://img.shields.io/badge/version-4.4.2-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -15,7 +15,7 @@ are files and code on the device.
 
 | Part | Version | What it does |
 | --- | --- | --- |
-| App | **4.4.1** | The four screens: Today, Learn, Practice, You |
+| App | **4.4.2** | The four screens: Today, Learn, Practice, You |
 | Memory 7 engine | **7.0.0** | Schedules each card with FSRS-7 |
 | Interaction Engine | **1.1.0** | Motion, colour and the touch feedback rules |
 
@@ -30,6 +30,28 @@ difficult words, and Settings.
 The interface is **Nocturne Focus**: an ink canvas, one blue accent, and surfaces
 separated by tone rather than borders. The type is English; the cards are Persian
 and read right to left.
+
+## 4.4.2 — Mobile Visual Harmony
+
+4.4.2 is a refinement release for the phone: a screenshot-driven audit of every
+mobile screen, and the sixteen defects it found. Nothing was redesigned. The
+logo, Nocturne Focus, the Phosphor Duotone pack, the four destinations, the
+floating dock and every desktop layout are exactly as 4.4.1 left them. No engine,
+scheduler, storage key, curriculum or session rule changed, and no dependency,
+colour, radius or type token was added.
+
+- Settings lost its last v3 geometry and its clipped ledger labels.
+- Three figures share one row on You, and the Statistics forecast reads 4 + 3.
+- The four answer tiles fill the column between the prompt and the dock.
+- One `h1` per screen, owned by the app bar.
+- The duplicate sentences on Learn, Practice, Lesson, Word and Results are gone.
+- One 28px rhythm between sections on the phone.
+
+The wide layout was compared against 4.4.1 on all thirty routes at 1280×900: 0%
+changed in Chromium and WebKit. The entry chunk is 2,008,675 bytes against
+2,005,520, and startup, first paint and the session step are unchanged within
+noise. The audit, the limits and the numbers are in
+`docs/audit/mobile-visual-harmony.md`.
 
 ## 4.4.1 — Clear Path polish
 

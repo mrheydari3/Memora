@@ -9,7 +9,10 @@ import type {
   ScrollViewInstance,
 } from 'react-native';
 import { useIsFocused } from 'expo-router';
+import { useResponsive } from '../hooks/useResponsive';
 import { useViewportInsets } from '../hooks/useViewportInsets';
+import { StorageNotice, useStorageNoticeCount } from './StorageNotice';
+import { usePageDrawsNotice } from './noticePlacement';
 import { heights, motion, spacing, tabBar } from '../theme/tokens';
 import { v3 } from '../theme/v3';
 import { HeaderGlass } from './v3/HeaderGlass';
@@ -144,6 +147,18 @@ export function Screen({
   // can take that band out of the layout viewport as well as report it — so it
   // is resolved once, in the viewport model, and every bottom anchor uses it.
   const viewport = useViewportInsets();
+  // A phone draws the storage rows inside this body (see StorageNotice): as the
+  // first row of the scroll content they take their own space, so a long
+  // "cannot be rebuilt" message can never sit on top of the page it is about.
+  // The wide layout keeps the floating row the shell mounts above the dock.
+  const { mobile } = useResponsive();
+  const noticeCount = useStorageNoticeCount();
+  // Only the route on screen draws the row: a stack keeps the page you came
+  // from mounted, and two bodies would both add it.
+  // A scrolling page draws the row; a live session keeps the shell's floating
+  // row, because its fixed stage over the dock has no room to give.
+  const pageNotice = mobile && focused && noticeCount > 0 && scroll;
+  usePageDrawsNotice(pageNotice);
   // The floating dock is `tabBar.height` tall and sits max(inset, floatGap) off
   // the bottom edge (LiquidTabBar), so the body has to clear the bar, its offset
   // and the home indicator before the last row can scroll out from under it.
@@ -232,6 +247,7 @@ export function Screen({
               decelerationRate="normal"
               scrollEventThrottle={16}
             >
+              {pageNotice ? <StorageNotice variant="page" /> : null}
               {children}
             </ScrollView>
           ) : (

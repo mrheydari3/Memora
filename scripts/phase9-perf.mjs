@@ -11,9 +11,16 @@
  *
  * Measured from `performance.timeOrigin` (navigation start):
  *   startup   — first tab is painted and both launch layers are gone.
- *   session   — Home -> Review tab -> "Review N words" -> first Show answer.
+ *   paint     — the browser's first-contentful-paint entry for that document.
+ *   session   — Today -> "Words to review" -> /review -> "Review N words" ->
+ *               first Show answer.
  *   answer    — Show answer -> rating controls -> Good -> next Show answer.
- *   stats     — Home -> "Open statistics" -> "Your record".
+ *   stats     — Today -> "Open statistics" -> "Your record".
+ *
+ * The app has four destinations since 4.4.0 (Today · Learn · Practice · You) and
+ * Review is a screen the Today page links to, so the harness follows that path
+ * instead of the retired "Home" and "Review" tabs. The steps it measures are
+ * the same ones it always measured.
  *   large     — startup and route work with 1,000 introduced words and 2,000
  *               scheduled reviews.
  *
@@ -114,7 +121,12 @@ async function waitForLaunch(page) {
     null,
     { timeout: 60_000 }
   );
-  await page.getByRole('tab', { name: 'Home' }).waitFor({ state: 'visible', timeout: 15_000 });
+  // The first destination has been called Today since 4.4.0; older builds on a
+  // deployment still say Home, and the harness measures both.
+  await page
+    .getByRole('tab', { name: /^(Today|Home)$/ })
+    .first()
+    .waitFor({ state: 'visible', timeout: 15_000 });
   // The launch reveal finishes on the next frames after the overlay is gone.
   await page.waitForTimeout(300);
 }
@@ -129,7 +141,14 @@ async function launch(context, base, options) {
   );
   await page.goto(`${base}/home`, { waitUntil: 'commit' });
   await waitForLaunch(page);
-  return { page, startupMs: await now(page) };
+  // First paint is the browser's own entry, recorded before the app's reveal.
+  const firstPaintMs = await page.evaluate(() => {
+    const paint = performance
+      .getEntriesByType('paint')
+      .find((entry) => entry.name === 'first-contentful-paint');
+    return paint ? Math.round(paint.startTime) : -1;
+  });
+  return { page, startupMs: await now(page), firstPaintMs };
 }
 
 /**
@@ -143,7 +162,15 @@ async function clickControl(locator) {
 }
 
 async function openSession(page) {
-  await page.getByRole('tab', { name: 'Review' }).click();
+  const started = await now(page);
+  const reviewLink = page.getByTestId('today-review-link');
+  try {
+    await reviewLink.waitFor({ state: 'visible', timeout: 15_000 });
+  } catch (error) {
+    console.error('review link missing', page.url(), await page.locator('body').innerText());
+    throw error;
+  }
+  await clickControl(reviewLink);
   const startButton = page.getByRole('button', { name: /^Review \d+ words?$/ });
   try {
     await startButton.waitFor({ state: 'visible', timeout: 15_000 });
@@ -151,7 +178,6 @@ async function openSession(page) {
     console.error('review screen not ready', page.url(), await page.locator('body').innerText());
     throw error;
   }
-  const started = await now(page);
   await clickControl(startButton);
   await page.getByRole('button', { name: 'Show answer' }).waitFor({
     state: 'visible',
@@ -215,10 +241,10 @@ try {
   for (let run = 0; run < RUNS; run += 1) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     try {
-      const { page, startupMs } = await launch(context, base, SMALL);
+      const { page, startupMs, firstPaintMs } = await launch(context, base, SMALL);
       const sessionMs = await openSession(page);
       const answerMs = await answerCard(page);
-      smallSamples.push({ startupMs, sessionMs, answerMs });
+      smallSamples.push({ startupMs, firstPaintMs, sessionMs, answerMs });
       await page.close();
     } finally {
       await context.close();
@@ -229,7 +255,7 @@ try {
   for (let run = 0; run < RUNS; run += 1) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     try {
-      const { page, startupMs } = await launch(context, base, LARGE);
+      const { page, startupMs, firstPaintMs } = await launch(context, base, LARGE);
       const sessionMs = await openSession(page);
       const answerMs = await answerCard(page);
       // The answer switches the large fixture to generation-scoped chunks, so
@@ -237,7 +263,7 @@ try {
       await page.goto(`${base}/home`, { waitUntil: 'commit' });
       await waitForLaunch(page);
       const statsMs = await openStatistics(page);
-      largeSamples.push({ startupMs, statsMs, sessionMs, answerMs });
+      largeSamples.push({ startupMs, firstPaintMs, statsMs, sessionMs, answerMs });
       await page.close();
     } finally {
       await context.close();

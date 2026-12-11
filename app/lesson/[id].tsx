@@ -19,11 +19,14 @@ import {
   SectionTitle,
   Tag,
   V4Screen,
+  spacing,
+  useSectionGap,
 } from '../../components/v4';
 
 export default function LessonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const sectionGap = useSectionGap(18);
   const state = useLearningStore((store) => store.state);
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
@@ -93,7 +96,7 @@ export default function LessonScreen() {
 
   return (
     <V4Screen title={`${level.code} · ${lesson.name}`} back>
-      <View style={{ paddingTop: 8, gap: 18 }}>
+      <View style={{ paddingTop: 8, gap: sectionGap }}>
         {conflict && state.session ? (
           <SessionConflict session={state.session} onAction={resolveConflict} startLabel="Start this lesson" />
         ) : null}
@@ -104,7 +107,7 @@ export default function LessonScreen() {
             </Eyebrow>
             <LevelBadge code={lesson.level} />
           </View>
-          <AppText variant="title" headingLevel={1}>
+          <AppText variant="title" headingLevel={2}>
             {lesson.name}
           </AppText>
           <AppText variant="bodySm" tone="muted">
@@ -159,8 +162,7 @@ export default function LessonScreen() {
         </View>
 
         <AppText variant="caption" tone="tertiary">
-          Lesson order is sequential because the bundled dataset has no verified topic metadata.
-          {count(level.words.length)} words are available across this level.
+          {count(words.length)} words in this lesson · {count(level.words.length)} in {level.code}.
         </AppText>
       </View>
     </V4Screen>

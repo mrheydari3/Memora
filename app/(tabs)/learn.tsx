@@ -1,9 +1,12 @@
 import { useEffect, useMemo } from 'react';
-import { Pressable, View, useWindowDimensions } from 'react-native';
+import { Animated, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { useTextScale } from '../../hooks/useTextScale';
+import { useResponsive } from '../../hooks/useResponsive';
 import { useToday } from '../../hooks/useToday';
+import { usePressFeedback } from '../../motion';
+import { HapticPressable } from '../../components/haptics/HapticPressable';
 import { pushOnce } from '../../services/navigation';
 import { CURRICULUM_TOTALS, LEVELS, getLesson, getLevel } from '../../services/engines/curriculum';
 import { count, percent } from '../../services/engines/format';
@@ -56,6 +59,7 @@ export default function LearnScreen() {
     if (!loaded) void load();
   }, [loaded, load]);
 
+  const { mobile } = useResponsive();
   const current = getLevel(state.prefs.level) ?? LEVELS[0];
   const progress = levelProgress(state, current.code);
   const nextId = pickNextLesson(state, current.code);
@@ -110,12 +114,19 @@ export default function LearnScreen() {
     >
       <View style={{ paddingTop: 8, gap: spacing.section }}>
         <Pane tone="scene" style={{ gap: spacing.tight }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+          {/* On a phone the level is named once, by the heading: the badge that
+              also read "A1" above it was the third copy of one fact. The wide
+              layout keeps the badge it shipped with. */}
+          {mobile ? (
             <Eyebrow>Your path</Eyebrow>
-            <LevelBadge code={current.code} />
-          </View>
+          ) : (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+              <Eyebrow>Your path</Eyebrow>
+              <LevelBadge code={current.code} />
+            </View>
+          )}
           <View style={{ gap: 4 }}>
-            <AppText variant="headline" headingLevel={1} style={{ letterSpacing: -0.3 }}>
+            <AppText variant="headline" headingLevel={2} style={{ letterSpacing: -0.3 }}>
               {current.code} · {current.name}
             </AppText>
             <AppText variant="bodySm" tone="muted">
@@ -169,38 +180,22 @@ export default function LearnScreen() {
         </Pane>
 
         <View style={{ gap: spacing.tight }}>
-          <SectionTitle meta="Open any level">Levels</SectionTitle>
+          {/* "Open any level" is the wide layout's own line; the phone states the
+              size of the list instead, which is the fact a new reader needs. */}
+          <SectionTitle meta={mobile ? `${LEVELS.length} levels` : 'Open any level'}>
+            Levels
+          </SectionTitle>
           <Pane style={{ paddingVertical: 4 }}>
-            {LEVELS.map((level) => {
-              const stats = levelProgress(state, level.code);
-              const isCurrent = level.code === current.code;
-              return (
-                <Pressable
-                  key={level.code}
-                  onPress={() => pushOnce(router, `/level/${level.code}`)}
-                  accessibilityRole="button"
-                  /* The row's code, name and coverage are its name. */
-                  style={({ pressed }) => ({
-                    minHeight: 64,
-                    paddingVertical: 10,
-                    gap: 8,
-                    opacity: pressed ? 0.8 : 1,
-                  })}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <LevelBadge code={level.code} />
-                    <AppText variant="body" weight="semibold" style={{ flex: 1, minWidth: 0 }}>
-                      {level.name}
-                    </AppText>
-                    {isCurrent ? <Tag tone="accent">Your level</Tag> : null}
-                    <AppText variant="caption" tone="tertiary">
-                      {percent(stats.coverage, stats.coverage > 0 && stats.coverage < 0.1 ? 1 : 0)}
-                    </AppText>
-                  </View>
-                  <Meter value={stats.coverage} label={`${level.code} coverage`} height={4} />
-                </Pressable>
-              );
-            })}
+            {LEVELS.map((level) => (
+              <LevelRow
+                key={level.code}
+                code={level.code}
+                name={level.name}
+                coverage={levelProgress(state, level.code).coverage}
+                current={level.code === current.code}
+                onPress={() => pushOnce(router, `/level/${level.code}`)}
+              />
+            ))}
           </Pane>
         </View>
 
@@ -219,28 +214,13 @@ export default function LearnScreen() {
                  * restated two of those and omitted the rest, which axe read as
                  * a name that contradicted the pixels (2.5.3).
                  */}
-                <Pressable
+                <UnitHeader
+                  name={unit.name}
+                  meta={`${unit.range} · ${done}/${unit.lessons.length} lessons done`}
+                  due={unitDue}
+                  stacked={largeText}
                   onPress={() => pushOnce(router, `/unit/${unit.id}`)}
-                  accessibilityRole="button"
-                  style={{
-                    flexDirection: largeText ? 'column' : 'row',
-                    flexWrap: 'wrap',
-                    justifyContent: 'space-between',
-                    gap: 8,
-                    minHeight: 44,
-                    alignItems: largeText ? 'flex-start' : 'center',
-                  }}
-                >
-                  <View style={{ gap: 2, flex: 1, minWidth: 0 }}>
-                    <AppText variant="body" weight="semibold">
-                      {unit.name}
-                    </AppText>
-                    <AppText variant="caption" tone="tertiary">
-                      {unit.range} · {done}/{unit.lessons.length} lessons done
-                    </AppText>
-                  </View>
-                  {unitDue > 0 ? <Tag tone="accent">{unitDue} to review</Tag> : null}
-                </Pressable>
+                />
                 <View style={{ gap: 2 }}>
                   {unit.lessons.map((lesson) => (
                     <LessonRow key={lesson.id} lessonId={lesson.id} />
@@ -252,8 +232,7 @@ export default function LearnScreen() {
         </View>
 
         <AppText variant="caption" tone="tertiary">
-          A1–C1 · {count(CURRICULUM_TOTALS.full)} words in {count(CURRICULUM_TOTALS.lessons)}{' '}
-          lessons. Lessons are sequential because the bundled pack has no verified topic labels.
+          A1–C1 · {count(CURRICULUM_TOTALS.full)} words in {count(CURRICULUM_TOTALS.lessons)} lessons.
         </AppText>
       </View>
     </V4Screen>
@@ -269,15 +248,28 @@ function LessonRow({ lessonId }: { lessonId: string }) {
   const router = useRouter();
   const lesson = getLesson(lessonId);
   const state = useLearningStore((store) => store.state);
+  // The same damped settle as every other control: these rows used to jump
+  // straight to 80% opacity, which reads as a flicker rather than a press.
+  const press = usePressFeedback({ scale: 0.99 });
   if (!lesson) return null;
   const introduced = lesson.wordIds.filter((id) => state.memory[id]?.introducedAt).length;
   const done = Boolean(state.lessons[lesson.id]?.completedAt);
   return (
-    <Pressable
+    <Animated.View style={press.style}>
+    <HapticPressable
+      intent="none"
       onPress={() => pushOnce(router, `/lesson/${lesson.id}`)}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
       accessibilityRole="button"
       /* Named by the visible row: its name, its range and its count. */
-      style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+      style={({ pressed }) => ({
+        minHeight: 56,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        opacity: pressed ? 0.9 : 1,
+      })}
     >
       <View
         aria-hidden
@@ -302,7 +294,114 @@ function LessonRow({ lessonId }: { lessonId: string }) {
           Words {lesson.range} · {introduced} of {lesson.wordIds.length} started
         </AppText>
       </View>
-    </Pressable>
+    </HapticPressable>
+    </Animated.View>
+  );
+}
+
+/**
+ * The unit heading inside its pane: name, range, completion and any due tag.
+ *
+ * It is the same press behaviour as a row — the shared spring and opacity, not
+ * a hand-written `pressed` style — because it is the door to the unit page.
+ */
+function UnitHeader({
+  name,
+  meta,
+  due,
+  stacked,
+  onPress,
+}: {
+  name: string;
+  meta: string;
+  due: number;
+  stacked: boolean;
+  onPress: () => void;
+}) {
+  const press = usePressFeedback({ scale: 0.995 });
+  return (
+    <Animated.View style={press.style}>
+      <HapticPressable
+        intent="none"
+        onPress={onPress}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        accessibilityRole="button"
+        style={({ pressed }) => ({
+          flexDirection: stacked ? 'column' : 'row',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          gap: 8,
+          minHeight: 44,
+          alignItems: stacked ? 'flex-start' : 'center',
+          opacity: pressed ? 0.9 : 1,
+        })}
+      >
+        <View style={{ gap: 2, flex: 1, minWidth: 0 }}>
+          <AppText variant="body" weight="semibold">
+            {name}
+          </AppText>
+          <AppText variant="caption" tone="tertiary">
+            {meta}
+          </AppText>
+        </View>
+        {due > 0 ? <Tag tone="accent">{due} to review</Tag> : null}
+      </HapticPressable>
+    </Animated.View>
+  );
+}
+
+/**
+ * One level row: code, name, coverage, one hairline meter.
+ *
+ * It answers a tap with the shared press layer rather than its own opacity
+ * change, so a level row, a lesson row and a word row all settle the same way.
+ */
+function LevelRow({
+  code,
+  name,
+  coverage,
+  current,
+  onPress,
+}: {
+  code: (typeof LEVELS)[number]['code'];
+  name: string;
+  coverage: number;
+  current: boolean;
+  onPress: () => void;
+}) {
+  const { mobile } = useResponsive();
+  const press = usePressFeedback({ scale: 0.99 });
+  return (
+    <Animated.View style={press.style}>
+      <HapticPressable
+        intent="none"
+        onPress={onPress}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        accessibilityRole="button"
+        /* The row's code, name and coverage are its name. The phone tightens the
+           row; the wide layout keeps the 64px it shipped with. */
+        style={({ pressed }) => ({
+          minHeight: mobile ? 56 : 64,
+          paddingVertical: 10,
+          gap: 8,
+          opacity: pressed ? 0.9 : 1,
+        })}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <LevelBadge code={code} />
+          <AppText variant="body" weight="semibold" style={{ flex: 1, minWidth: 0 }}>
+            {name}
+          </AppText>
+          {current ? <Tag tone="accent">Your level</Tag> : null}
+          <AppText variant="caption" tone="tertiary">
+            {percent(coverage, coverage > 0 && coverage < 0.1 ? 1 : 0)}
+          </AppText>
+        </View>
+        <Meter value={coverage} label={`${code} coverage`} height={4} />
+      </HapticPressable>
+    </Animated.View>
   );
 }
 
