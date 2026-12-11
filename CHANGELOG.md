@@ -95,7 +95,7 @@ No test was skipped, removed or weakened, and no assertion was loosened.
 | `npm run test:e2e` (dev server) | 272 passed, 0 failed, 0 skipped |
 | Chromium + WebKit, whole suite, run alone | 542 passed, 20 skipped, 0 failed |
 | `a11y` + `phase8` + `phase13` + `practice` + `mobile-visual-harmony` | 130 passed, 0 failed |
-| Phone screenshots, 320 and 390, Chromium + WebKit | 0 pixels changed against the 4.4.3 sets |
+| Phone screenshots, 320 and 390, Chromium + WebKit | 124 shots against the 4.4.2 sets that 4.4.3 matched pixel for pixel: **100 identical**, and the 24 that differ change only clock-driven text — the greeting line ("Good morning" vs "Still up?") and the relative day counts — at most 0.5% of pixels. Every distinct diff was opened and checked; no layout, colour, type, spacing or icon moved |
 
 Version 4.4.4 in `package.json`, `package-lock.json` and `app.json`.
 
