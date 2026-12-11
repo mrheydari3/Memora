@@ -459,6 +459,44 @@ for (const file of files) {
   checkSourceFile(rel, sourceFile);
 }
 
+/**
+ * The 5.0 type steps (docs/ui-redesign-5.0.md §5.3).
+ *
+ * The token layer must hold all six, and each one must be adopted at least once
+ * in app code — otherwise the name is a comment, not a token. Usage is read from
+ * the source text: `typeScale.x`, `typePx('x')`, `typeStyle('x')`, or an
+ * `<AppText variant="x">` for the steps AppText carries.
+ */
+const TYPE_STEPS = ['display', 'displayS', 'metric', 'title', 'body', 'caption'];
+const scalePath = join(process.cwd(), 'theme', 'scale.ts');
+const scaleSource = readFileSync(scalePath, 'utf8');
+for (const step of TYPE_STEPS) {
+  if (!new RegExp(`\\b${step}:\\s*step\\(`).test(scaleSource)) {
+    violations.push({
+      file: 'theme/scale.ts',
+      line: 1,
+      rule: 'type-step',
+      message: `type step ${step} is missing from the scale`,
+    });
+  }
+}
+
+const adoptionSources = files.filter((file) => ROOTS.some((root) => file.startsWith(`${root}${sep}`)));
+for (const step of TYPE_STEPS) {
+  const pattern = new RegExp(
+    `typeScale\\.${step}\\b|typePx\\(['\"]${step}['\"]\\)|typeStyle\\(['\"]${step}['\"]\\)|variant=\"${step}\"`
+  );
+  const used = adoptionSources.filter((file) => pattern.test(readFileSync(file, 'utf8')));
+  if (used.length === 0) {
+    violations.push({
+      file: 'theme/scale.ts',
+      line: 1,
+      rule: 'type-step',
+      message: `type step ${step} is not used by any screen or component`,
+    });
+  }
+}
+
 violations.sort(
   (a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.rule.localeCompare(b.rule)
 );
