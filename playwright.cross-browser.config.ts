@@ -22,7 +22,7 @@ export default defineConfig({
   // (`memora:test:hydrate-delay`, a preview that removes its worker) does not
   // exist in a production build. They keep their full assertions in the
   // dev-server suite. See the note on `developmentOnlySpecs` there.
-  testIgnore: ['**/startup.spec.ts', '**/phase7.spec.ts'],
+  testIgnore: ['**/startup.spec.ts', '**/phase7.spec.ts', '**/phase1b-skeletons.spec.ts'],
   timeout: 90_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
