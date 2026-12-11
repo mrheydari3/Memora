@@ -12,6 +12,7 @@ import { useIsFocused } from 'expo-router';
 import { useResponsive } from '../hooks/useResponsive';
 import { useViewportInsets } from '../hooks/useViewportInsets';
 import { StorageNotice, useStorageNoticeCount } from './StorageNotice';
+import { usePageDrawsNotice } from './noticePlacement';
 import { heights, motion, spacing, tabBar } from '../theme/tokens';
 import { v3 } from '../theme/v3';
 import { HeaderGlass } from './v3/HeaderGlass';
@@ -154,7 +155,10 @@ export function Screen({
   const noticeCount = useStorageNoticeCount();
   // Only the route on screen draws the row: a stack keeps the page you came
   // from mounted, and two bodies would both add it.
-  const pageNotice = mobile && focused && noticeCount > 0;
+  // A scrolling page draws the row; a live session keeps the shell's floating
+  // row, because its fixed stage over the dock has no room to give.
+  const pageNotice = mobile && focused && noticeCount > 0 && scroll;
+  usePageDrawsNotice(pageNotice);
   // The floating dock is `tabBar.height` tall and sits max(inset, floatGap) off
   // the bottom edge (LiquidTabBar), so the body has to clear the bar, its offset
   // and the home indicator before the last row can scroll out from under it.
@@ -247,14 +251,7 @@ export function Screen({
               {children}
             </ScrollView>
           ) : (
-            <>
-              {pageNotice ? (
-                <View style={{ paddingHorizontal: spacing.screen, paddingTop: headerHeight + spacing.screen }}>
-                  <StorageNotice variant="page" />
-                </View>
-              ) : null}
-              {children}
-            </>
+            children
           )}
         </Animated.View>
         {/* The band's frosting: one level below the header's 20 and above the
