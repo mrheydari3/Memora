@@ -219,41 +219,38 @@ test('a storage notice takes its own room in the page at 320', async ({ page }) 
   expect(geometry.aboveFold, 'the notice is clipped by the viewport').toBe(false);
 });
 
-test('the dictionary keeps its filters to two rails at 320', async ({ page }) => {
+test('the dictionary keeps its filters to two rows at 320', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await seedV4(page);
   await openV4(page, '/dictionary');
   await settle(page);
 
-  const rails = page.locator('[aria-label="Filter words by state"], [aria-label="Filter words by level"]');
-  await expect(rails).toHaveCount(2);
-
   const geometry = await page.evaluate(() => {
-    const out: { label: string; height: number; chips: number; short: number }[] = [];
-    for (const label of ['Filter words by state', 'Filter words by level']) {
-      const rail = document.querySelector(`[aria-label="${label}"]`) as HTMLElement | null;
-      if (!rail) continue;
-      const chips = [...rail.querySelectorAll('button')];
-      out.push({
-        label,
-        height: Math.round(rail.getBoundingClientRect().height),
-        chips: chips.length,
-        short: chips.filter((chip) => chip.getBoundingClientRect().height < 44).length,
-      });
+    const chips = [...document.querySelectorAll<HTMLElement>('[role="button"][aria-pressed]')];
+    const rows = new Map<number, number>();
+    for (const chip of chips) {
+      const box = chip.getBoundingClientRect();
+      const top = Math.round(box.top);
+      rows.set(top, (rows.get(top) ?? 0) + 1);
     }
-    return out;
+    return {
+      chips: chips.length,
+      rows: rows.size,
+      short: chips.filter((chip) => chip.getBoundingClientRect().height < 44).length,
+      outside: chips
+        .filter((chip) => {
+          const box = chip.getBoundingClientRect();
+          return box.left < -1 || box.right > window.innerWidth + 1;
+        })
+        .map((chip) => (chip.textContent ?? '').trim()),
+    };
   });
 
-  // Every group is one sideways rail: one chip tall, never a stack of rows.
-  expect(geometry.map((rail) => rail.label)).toEqual([
-    'Filter words by state',
-    'Filter words by level',
-  ]);
-  expect(geometry.map((rail) => rail.chips)).toEqual([4, 6]);
-  for (const rail of geometry) {
-    expect(rail.height, `${rail.label} is one row`).toBeLessThan(64);
-    expect(rail.short, `${rail.label} keeps 44px targets`).toBe(0);
-  }
+  // Ten chips, every one of them on screen, in two lines of 44px targets.
+  expect(geometry.chips).toBe(10);
+  expect(geometry.rows).toBeLessThanOrEqual(2);
+  expect(geometry.short).toBe(0);
+  expect(geometry.outside).toEqual([]);
 });
 
 test('a unit lesson row names the action and the lesson at 320', async ({ page }) => {

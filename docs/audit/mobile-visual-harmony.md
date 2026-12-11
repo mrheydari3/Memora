@@ -239,3 +239,40 @@ say the row is pressable.
 - The dictionary filter chips wrap to four rows at 320 (three domain chips, then
   “Saved (9)”, then five level chips). Usable, but not compact. A horizontal chip
   rail is a design decision for the owner, not a defect to fix silently.
+
+## 9. Third pass: the three items §8 left open
+
+**The storage notice now sits in the page on a phone.** It was an absolutely
+positioned row above the dock; at 320 its seven lines covered the Results hero and
+the actions under it. `StorageNotice` takes a `variant`: on a phone `Screen` draws
+it as the first row of the scrolling body, so it takes its own room, the body
+scrolls past it, and it can never cover a page again. The overlay stays for the
+wide layout, where it never covered anything. A guard measures the row's parent
+(the scroll body), its distance from the Settings hero, its 44px height and that
+it is not clipped by the viewport (`a storage notice takes its own room in the
+page at 320`).
+
+**The dictionary filters are two rails on a phone.** The two groups wrapped to
+four stacked rows at 320; they now scroll sideways, one chip tall each, with every
+filter still present, the same 44px targets, the same pressed state and the same
+`aria-pressed`. Above the phone width the chips wrap exactly as before. The rail
+is keyboard-reachable (`focusable`) and carries a name (“Filter words by state”,
+“Filter words by level”). Guard: `the dictionary keeps its filters to two rails at
+320`.
+
+**The Unit row names its action.** The accessible name is now “Practise this
+lesson · Lesson 1 Words 1–12 · 12/12 started” (Start/Resume where that is what the
+press does). Two details make it hold with WCAG 2.5.3: the status pill sits
+outside the pressable, so its glyph is not part of the control's text, and the
+name line ends with a space, so the two visible runs join with a space that the
+written name can repeat whole. `a11y.spec.ts` and the `phase8` 390 px sweep pass,
+and a guard pins the pattern.
+
+**Desktop did not move.** The wide layout takes none of these branches. To prove
+it rather than assume it, the same 1280×900 capture ran twice on this machine
+minutes apart — once from this head and once from `d4bba9d` — and the two sets
+were compared to each other. Only three shots differ (`results` and
+`session-reveal`, 710–1,040 px each), all inside the animated counters, exactly
+the noise the archive already records. The 17 shots that differ against the frozen
+4.4.1 set are text that follows the clock and the calendar: the greeting, the word
+of the day and the weekday strip.

@@ -36,6 +36,12 @@ type ChipProps = {
    * has to fit one phone line. Labelled chips keep the wider floor.
    */
   compact?: boolean;
+  /**
+   * A phone trims the pill's side padding and drops the 72px floor for a
+   * labelled chip, so a group of four can still hold one line at 320. The press
+   * box keeps its 44px height.
+   */
+  dense?: boolean;
 };
 
 /**
@@ -55,6 +61,7 @@ export function Chip({
   variant = 'filter',
   menu = false,
   compact = false,
+  dense = false,
 }: ChipProps) {
   const press = usePressFeedback({ scale: 0.94 });
   const filled = variant === 'filter' && active;
@@ -78,10 +85,15 @@ export function Chip({
         style={{
           backgroundColor: rimmed ? colors.accentActive : fills.tile,
           minHeight: heights.hit,
+          // A phone narrows the pill without shortening the press box: the two
+          // filter groups have to hold one row each at 320.
+          ...(dense ? { paddingHorizontal: 6 } : null),
           // A short label such as "All" would otherwise collapse into a
           // circle beside the wider "Due" and the sort trigger. Keep every
-          // labelled chip a readable pill in the same control family.
-          minWidth: compact || !label ? heights.hit : 72,
+          // labelled chip a readable pill in the same control family — except
+          // on a phone, where the labelled chips drop that floor to 44 so a
+          // group of four still holds one line.
+          minWidth: dense ? heights.hit : compact || !label ? heights.hit : 72,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',

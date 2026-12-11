@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../store/useLearningStore';
 import { pushOnce } from '../services/navigation';
@@ -25,38 +25,22 @@ import { useResponsive } from '../hooks/useResponsive';
 type Filter = 'all' | 'learning' | 'mastered' | 'saved';
 
 /**
- * One filter group, two shapes.
+ * One filter group.
  *
- * Wide, the chips wrap: every filter is visible at once and the row costs one
- * or two lines. On a phone that wrap became four stacked rows at 320 and pushed
- * the results below the fold, so a phone gets one sideways rail per group — two
- * rows in total, never more — with the same 44px chips and their pressed state.
- * Nothing is hidden by this: a rail still scrolls every chip into reach.
+ * Wide, the chips wrap at the shared gap: every filter is visible at once. On a
+ * phone that wrap cost four stacked rows at 320 and pushed the results below the
+ * fold. The chips there are dense — 6px of side padding and the 44px press box —
+ * and their gaps tighten to 2px, which holds each group to one line at 320 while
+ * every filter stays in place, in view, with its 44px target and pressed state.
+ * The row still wraps, so 200 % text and narrow phones fold it instead of
+ * pushing a chip off the screen.
  */
-function ChipRow({ children, label }: { children: React.ReactNode; label: string }) {
+function ChipRow({ children }: { children: React.ReactNode }) {
   const { mobile } = useResponsive();
-  if (!mobile) {
-    return (
-      <View style={{ flexDirection: 'row', gap: spacing.chip, flexWrap: 'wrap' }}>{children}</View>
-    );
-  }
   return (
-    <ScrollView
-      horizontal
-      // `focusable`: a sideways region that scrolls must be reachable from the
-      // keyboard, the same rule the page body follows (axe: scrollable-region).
-      focusable
-      accessibilityLabel={label}
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{
-        flexDirection: 'row',
-        gap: spacing.chip,
-        paddingRight: spacing.chip,
-        alignItems: 'center',
-      }}
-    >
+    <View style={{ flexDirection: 'row', gap: mobile ? 2 : spacing.chip, flexWrap: 'wrap' }}>
       {children}
-    </ScrollView>
+    </View>
   );
 }
 const MAX_RESULTS = 60;
@@ -76,6 +60,8 @@ export default function DictionaryScreen() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [level, setLevel] = useState<LevelCode | 'ALL'>('ALL');
+  // Dense chips are a phone shape; the wide screen keeps the shared pill.
+  const { mobile } = useResponsive();
 
   useEffect(() => {
     if (!loaded) void load();
@@ -116,7 +102,7 @@ export default function DictionaryScreen() {
         />
         {/* One pill, shared with every other filter row in the app, instead of
             this screen's private copy of one. */}
-        <ChipRow label="Filter words by state">
+        <ChipRow>
           {FILTERS.map((entry) => (
             <Chip
               key={entry.key}
@@ -125,15 +111,17 @@ export default function DictionaryScreen() {
                   ? `${entry.label} (${state.bookmarks.length})`
                   : entry.label
               }
+              dense={mobile}
               active={filter === entry.key}
               onPress={() => setFilter(entry.key)}
             />
           ))}
         </ChipRow>
-        <ChipRow label="Filter words by level">
+        <ChipRow>
           <Chip
             label="All"
             accessibilityLabel="All levels"
+            dense={mobile}
             active={level === 'ALL'}
             onPress={() => setLevel('ALL')}
           />
@@ -142,6 +130,7 @@ export default function DictionaryScreen() {
               key={code}
               label={code}
               compact
+              dense={mobile}
               active={level === code}
               onPress={() => setLevel(code)}
             />

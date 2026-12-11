@@ -25,12 +25,18 @@ The wide layout is pixel-identical to 4.4.1. The capture script ran at 1280×900
 Chromium and WebKit against the live 4.4.1 deployment and against this branch's
 export, and the comparison script counted changed pixels per route.
 
-**0% changed on all thirty routes, both engines.** Re-run on the final head: the
-comparison still reports `changedPercent: 0` on all sixty shots. Fifty-five are
-byte-identical; five differ by 133 to 1,863 pixels out of 4,608,000 (at most
-0.04 %), inside the glyphs of the animated counters on Learn, Results and the
-session reveal, and the diff images show no moved box. That is capture timing on a
-running number, not a layout change. The routes: `today`,
+The wide layout takes none of this pass's branches: the notice, the filter rails
+and the lesson rows all check `useResponsive().mobile`. To prove it instead of
+assuming it, the same 1280×900 set was captured twice minutes apart — once from
+this head and once from `d4bba9d`, the head before this pass — and the two were
+compared to each other: **three shots differ of sixty-two** (`results` and
+`session-reveal`, 710–1,040 px), all inside the animated counters. That is the
+noise the archive already records, and it is the only difference this pass adds.
+
+Against the frozen 4.4.1 set, **`changedPercent` is 0 on all sixty shots**. 43 are
+byte-identical; 17 differ by 133–11,150 px (at most 0.24 %) in words that follow
+the clock and the calendar — the greeting, the word of the day and the weekday
+strip — plus those same counters. The diff images show text, never a moved box. The routes: `today`,
 `today-fresh`, `learn`, `practice`, `you`, `review`, `dictionary`, `library`,
 `level`, `unit`, `lesson`, `word`, `saved`, `saved-empty`, `difficult`,
 `achievements`, `statistics`, `settings`, `settings-offline`, `settings-tts`,
@@ -110,8 +116,12 @@ Six viewports per engine: 320×568, 360×640, 375×667, 390×844, 393×852, 430�
 plus 1280×900 for the desktop check.
 
 - `artifacts/mobile-visual-harmony/before/` — 4.4.1: 428 images.
-- `artifacts/mobile-visual-harmony/after/` — 4.4.2: 430 images.
-- `artifacts/mobile-visual-harmony/sheets/` — 360 side-by-side sheets.
+- `artifacts/mobile-visual-harmony/after/` — 4.4.2: 434 images.
+- `artifacts/mobile-visual-harmony/sheets/` — 368 phone sheets + 60 desktop sheets.
+
+The screens this pass changed were re-captured at all six widths: the storage
+notice (`settings`, `results`, `today`, `session-*` where it appears), the
+dictionary (`dictionary`, `dictionary-search`) and the unit page.
 - `artifacts/mobile-visual-harmony/diff/` — one pixel diff per sheet.
 - `comparison.json` (phone) and `comparison-wide.json` (desktop): changed pixel
   share per route, viewport and engine.

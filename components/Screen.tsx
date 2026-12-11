@@ -152,7 +152,9 @@ export function Screen({
   // The wide layout keeps the floating row the shell mounts above the dock.
   const { mobile } = useResponsive();
   const noticeCount = useStorageNoticeCount();
-  const pageNotice = mobile && noticeCount > 0;
+  // Only the route on screen draws the row: a stack keeps the page you came
+  // from mounted, and two bodies would both add it.
+  const pageNotice = mobile && focused && noticeCount > 0;
   // The floating dock is `tabBar.height` tall and sits max(inset, floatGap) off
   // the bottom edge (LiquidTabBar), so the body has to clear the bar, its offset
   // and the home indicator before the last row can scroll out from under it.
