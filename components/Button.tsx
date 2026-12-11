@@ -3,7 +3,7 @@ import { ActivityIndicator, Animated, StyleSheet, View } from 'react-native';
 import type { ViewStyle } from 'react-native';
 import { Icon } from './Icon';
 import { AppText } from './AppText';
-import { colors, fills, heights, iconSize, shadow, veil } from '../theme/tokens';
+import { colors, fills, heights, iconSize, roles, shadow, veil } from '../theme/tokens';
 import { usePressFeedback } from '../motion';
 import { HapticPressable } from './haptics/HapticPressable';
 
@@ -92,14 +92,14 @@ export function Button({
           : 'default';
 
   const glyph = disabled
-    ? colors.outline
+    ? roles.textQuiet
     : filled
       ? colors.onPrimaryContainer
       : destructive
-        ? colors.error
+        ? roles.danger
         : isText || isOutline
-          ? colors.primary
-          : colors.onSurface;
+          ? roles.accent
+          : roles.text;
 
   const depth: ViewStyle | undefined = disabled
     ? undefined

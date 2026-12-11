@@ -21,7 +21,7 @@ import { View, useWindowDimensions } from 'react-native';
 import { AppText } from '../AppText';
 import { Icon } from '../Icon';
 import { HapticPressable } from '../haptics/HapticPressable';
-import { colors, fills, heights, iconSize, radii, spacing, typography } from '../../theme/tokens';
+import { colors, fills, heights, iconSize, radii, roles, space, typeScale } from '../../theme/tokens';
 
 export type AnswerTileState = 'idle' | 'correct' | 'wrong' | 'dim';
 
@@ -83,8 +83,8 @@ export function AnswerTile({
         minHeight: heights.quizAnswer,
         borderRadius: radii.control,
         backgroundColor: background,
-        paddingHorizontal: spacing.row,
-        paddingVertical: 12,
+        paddingHorizontal: space.md,
+        paddingVertical: space.sm,
         justifyContent: 'center',
         opacity: state === 'dim' ? 0.55 : pressed ? 0.8 : 1,
       })}
@@ -94,7 +94,7 @@ export function AnswerTile({
           width: '100%',
           flexDirection: 'row',
           alignItems: 'center',
-          gap: spacing.gutter,
+          gap: space.md,
         }}
       >
         <View
@@ -113,7 +113,7 @@ export function AnswerTile({
             <Icon
               name={state === 'correct' ? 'check' : 'x'}
               size={iconSize.sm}
-              color={state === 'correct' ? colors.success : colors.warning}
+              color={state === 'correct' ? roles.success : roles.warning}
             />
           ) : (
             <AppText variant="caption" tone="tertiary">
@@ -139,9 +139,9 @@ export function AnswerTile({
           <View
             testID="choice-status-line"
             style={{
-              minHeight: typography.caption.lineHeight,
+              minHeight: typeScale.caption.linePx,
               justifyContent: 'center',
-              marginLeft: -spacing.gutter,
+              marginLeft: -space.md,
             }}
           >
             {outcome ? (
