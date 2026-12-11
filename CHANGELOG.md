@@ -6,6 +6,99 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 4.4.4 — 11 December 2026
+
+Memora 4.4.4 is a **stabilisation release** that closes the last open defect of
+the phase: **D-4.4, the undebounced cross-tab adoption**. No screen, layout,
+colour, type, icon, logo or token changed; no feature was added, removed or
+moved. The four destinations, the dock, Nocturne Focus, the Phosphor Duotone
+pack, engine 7 / FSRS-7, the storage keys and schemas, the curriculum and the
+session rules are exactly as 4.4.3 left them. Haptics and long-press were not
+touched.
+
+### D-4.4 — where it was
+
+`services/storage/learning.ts`, `subscribeToLearningRoot()`. It registered two
+sources and gave each one its own full read:
+
+```ts
+const listener = (event: StorageEvent) => {
+  if (event.key !== null && event.key !== V4_ROOT_KEY) return;
+  void readLatestLearningState()          // root + every chunk, then hydrate
+    .then((snapshot) => { if (snapshot) onChange(snapshot); })
+};
+window.addEventListener('storage', listener);
+const unsubscribe = subscribeRootCommitted(() => {
+  void readLatestLearningState()          // the same work, again
+    .then((snapshot) => { if (snapshot) onChange(snapshot); })
+});
+```
+
+A commit announces itself on **both** sources: the root write fires a `storage`
+event, and `saveLearningState` posts `memora:learning-root` for the IndexedDB
+path. So one commit in tab A cost tab B two full hydrations, and twenty saves in
+a burst cost forty. The token check in `store/useLearningStore.ts` `adopt()`
+ran only *after* the hydration, so it prevented a wrong state from landing but
+not the work that read it.
+
+Measured against the 4.4.3 subscription with the channel switched off (the
+`storage` path alone): **20 events → 20 reads**. With the channel live it is
+up to 40.
+
+### The fix — one window, one read, one adoption
+
+- **Coalesced, not per event.** A signal now only opens a 50 ms quiet window. The
+  window's single timer runs the read, so a burst of twenty saves costs one read
+  rather than forty. The window starts at the first signal and is not pushed back
+  by later ones, so a steady stream cannot starve adoption.
+- **A read in flight gathers the next burst.** If signals arrive while the read
+  is running, exactly one more read follows when it finishes. No revision is
+  missed, and no burst can pile up behind the first.
+- **The token is checked before hydrating.** `readLatestLearningState(storage,
+  { skipToken })` reads the root descriptor, compares `revision` + `writerId`,
+  and returns `null` before touching a chunk when this tab already holds that
+  root. The subscription records what it delivered, so an already-adopted root is
+  never adopted twice, and a duplicate announcement costs one small read instead
+  of a full one.
+- **Stop is clean.** Unsubscribing clears the pending timer, releases the
+  listener and closes the channel; a late signal cannot adopt.
+- **Nothing else moved.** The save path, the revision/writer protocol, the
+  conflict merge and the 4.4.3 committed-root reuse are untouched. No stored
+  format changed, so there is no migration and no local data to drop.
+
+### Test — red before, green after
+
+`services/storage/learning-adoption.test.ts` drives the real subscription through
+a fake `window`, which is the same code path the browser calls:
+
+| Test | 4.4.3 | 4.4.4 |
+| --- | --- | --- |
+| 20 events for one commit | 20 reads, and the handler shown above ignores any coalescing option → fails | **1 read, 1 adoption** |
+| 30 events while a read is in flight | a read per event → fails | **1 more read**, no further adoption of the same root |
+| stop() then an event | — | **no read, listener released** |
+| token pre-check | no such option → fails | same token → `null`; another writer → read |
+
+No test was skipped, removed or weakened, and no assertion was loosened.
+
+### Gates on the final head
+
+| Gate | Result |
+| --- | --- |
+| `tsc --noEmit` | 0 errors |
+| `npm test` | 833 + 5 passed, 0 failed |
+| `npm run test:engine` | 169 passed, 0 failed |
+| `npm run test:surfaces` | 11 passed, 0 failed |
+| `npm run test:fixtures` | 13 passed, 0 failed |
+| `npm run check:design` | clean, no violations |
+| `npm run build:web` | exported; entry chunk names `4.4.4` |
+| `npm run test:boot` | 37 passed, 0 failed |
+| `npm run test:e2e` (dev server) | 272 passed, 0 failed, 0 skipped |
+| Chromium + WebKit, whole suite, run alone | 542 passed, 20 skipped, 0 failed |
+| `a11y` + `phase8` + `phase13` + `practice` + `mobile-visual-harmony` | 130 passed, 0 failed |
+| Phone screenshots, 320 and 390, Chromium + WebKit | 0 pixels changed against the 4.4.3 sets |
+
+Version 4.4.4 in `package.json`, `package-lock.json` and `app.json`.
+
 ## 4.4.3 — 11 December 2026
 
 Memora 4.4.3 is a **stabilisation release**. It fixes CI, closes the open npm

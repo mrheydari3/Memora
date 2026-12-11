@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 4.4.3](https://img.shields.io/badge/version-4.4.3-blue)
+![Version 4.4.4](https://img.shields.io/badge/version-4.4.4-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -15,7 +15,7 @@ are files and code on the device.
 
 | Part | Version | What it does |
 | --- | --- | --- |
-| App | **4.4.3** | The four screens: Today, Learn, Practice, You |
+| App | **4.4.4** | The four screens: Today, Learn, Practice, You |
 | Memory 7 engine | **7.0.0** | Schedules each card with FSRS-7 |
 | Interaction Engine | **1.1.0** | Motion, colour and the touch feedback rules |
 
@@ -30,6 +30,29 @@ difficult words, and Settings.
 The interface is **Nocturne Focus**: an ink canvas, one blue accent, and surfaces
 separated by tone rather than borders. The type is English; the cards are Persian
 and read right to left.
+
+## 4.4.4 — Stabilisation
+
+4.4.4 closes the last open defect of the phase: **D-4.4, the undebounced
+cross-tab adoption**. Nothing visible changed — the logo, Nocturne Focus, every
+colour, type style and icon, the four destinations, the dock and every layout
+are exactly as 4.4.3 left them — and no engine, scheduler, storage key,
+curriculum or session rule moved.
+
+- **One storage change now leads to one adoption per tab.** A commit announces
+  itself twice: a `storage` event from the root write, and a channel message
+  from the IndexedDB path. A burst of saves arrives as a burst of both, and
+  every announcement used to run its own full read and hydration. Measured on
+  the 4.4.3 subscription: **20 events caused 20 reads**. The subscription now
+  gathers a burst for 50 ms and runs one read.
+- **The read looks at the token first.** The stored root carries `revision` and
+  `writerId`; when that pair is the one this tab already holds, the read stops
+  before any chunk is hydrated. A root this tab has adopted is never adopted
+  again.
+- **A read in flight collects the next burst into one more read**, so no
+  revision is missed and no burst piles up.
+- The 4.4.3 storage commit path is untouched: a save still reuses the root it
+  just wrote.
 
 ## 4.4.3 — Stabilisation
 
@@ -360,7 +383,7 @@ npm run serve:dist   # http://127.0.0.1:3107
 | Browser, export | `BASE_URL=… npm run test:e2e` | Chromium against `dist/` |
 | Cross-browser | `npx playwright test --config playwright.cross-browser.config.ts` | Chromium and WebKit; Firefox is out of scope |
 
-Last measured on the 4.4.3 tree: unit **829 + 5 passing**, engine **169**,
+Last measured on the 4.4.4 tree: unit **833 + 5 passing**, engine **169**,
 surfaces **11**, fixtures **13**, design **clean (81 files)**, boot **37**, dev-server
 suite **272 passed / 0 failed**, Chromium + WebKit together **542 passed / 0 failed /
 20 skipped**. CI runs the same set on every pull request, with the production

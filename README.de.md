@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 4.4.3](https://img.shields.io/badge/version-4.4.3-blue)
+![Version 4.4.4](https://img.shields.io/badge/version-4.4.4-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -16,7 +16,7 @@ sind Dateien und Code auf dem Gerät.
 
 | Teil | Version | Was er leistet |
 | --- | --- | --- |
-| App | **4.4.3** | Die vier Bildschirme: Today, Learn, Practice, You |
+| App | **4.4.4** | Die vier Bildschirme: Today, Learn, Practice, You |
 | Memory 7 engine | **7.0.0** | Plant jede Karte mit FSRS-7 |
 | Interaction Engine | **1.1.0** | Bewegung, Farbe und die Regeln für die Berührungsrückmeldung |
 
@@ -32,6 +32,28 @@ Einstellungen.
 Die Oberfläche folgt **Nocturne Focus**: eine Tintenfläche, ein blauer Akzent und
 Flächen, die sich durch Ton statt durch Rahmen trennen. Die Bedienoberfläche ist
 englisch; die Karten sind persisch und werden von rechts nach links gelesen.
+
+## 4.4.4 — Stabilisierung
+
+4.4.4 schließt den letzten offenen Defekt der Phase: **D-4.4, die ungebremste
+Übernahme zwischen Tabs**. Nichts Sichtbares hat sich geändert — Logo, Nocturne
+Focus, jede Farbe, jeder Schriftschnitt, jedes Icon, die vier Ziele, das Dock und
+jedes Layout sind genau wie in 4.4.3 — und keine Engine, kein Scheduler, kein
+Speicherschlüssel, kein Lehrplan und keine Sitzungsregel wurde angefasst.
+
+- **Eine Änderung am Speicher führt jetzt zu genau einer Übernahme pro Tab.**
+  Ein Commit meldet sich zweimal: ein `storage`-Event für das Schreiben der
+  Wurzel und eine Kanalnachricht aus dem IndexedDB-Pfad. Ein Schub von
+  Speicherungen kommt als Schub von beidem an, und jede Meldung las und lud
+  vorher den ganzen Zustand neu. Gemessen an 4.4.3: **20 Events, 20 Lesevorgänge.**
+  Jetzt sammelt das Abonnement einen Schub für 50 ms und liest einmal.
+- **Der Lesevorgang prüft zuerst den Token.** Trägt die gespeicherte Wurzel die
+  `revision`/`writerId`, die dieser Tab schon hat, endet das Lesen, bevor ein
+  Chunk geladen wird. Eine bereits übernommene Wurzel wird nie erneut übernommen.
+- **Ein laufender Lesevorgang nimmt den nächsten Schub als genau einen weiteren
+  Lesevorgang mit**, damit keine Revision verloren geht.
+- Der Speicherpfad aus 4.4.3 bleibt unverändert: eine Speicherung verwendet die
+  Wurzel weiter, die sie gerade geschrieben hat.
 
 ## 4.4.3 — Stabilisierung
 
