@@ -95,7 +95,7 @@ two figures come from different points in the release cycle, so read them as
 | `npm run check:design` | clean, 80 files, 0 violations |
 | `npm run build:web` | exported |
 | `npm run test:boot` | 37 passed, 0 failed |
-| `npm run test:e2e` | **272 passed, 0 failed, 0 skipped** (6.2 min) |
+| `npm run test:e2e` | **272 passed, 0 failed, 0 skipped** (5.8 min) |
 | Chromium + WebKit, whole suite, run alone | **540 passed, 20 skipped, 8 failed — every red is in `docs/e2e-known-red.md`** |
 | `a11y` + `phase8` + `phase13` + `practice` | 121 passed, 0 failed |
 
@@ -162,7 +162,7 @@ node --import ./scripts/ts-resolve.mjs scripts/compare-mobile-visual-harmony.mjs
 - Port: 8090, on `0.0.0.0`, so the phone on the same network reaches it.
 - Serve it with: `node scripts/serve-dist.mjs --port=8090 --root=dist`
 - Current pid: **23463** (`lsof -nP -iTCP:8090 -sTCP:LISTEN` finds it again)
-- Served entry chunk: `entry-b1f431ff5c62b57cb91ecfcc4709c424.js`
+- Served entry chunk: `entry-d39ef8aea3e35b1f10dabdd8261d2a9e.js`
 - Checked from the Mac: `/`, `/home`, `/settings` and `/manifest.json` all answer
   `200`.
 
