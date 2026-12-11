@@ -263,12 +263,19 @@ test.describe('A4 · Today at 320 px and 200% text', () => {
     );
     expect(overflow).toBeLessThanOrEqual(1);
 
-    // The one door to Review is on the first screen — whole, not just its top
-    // edge — without a scroll.
+    // The one door to Review is on the first screen — whole, and not hidden under
+    // the floating dock — without a scroll.
     const review = await page.getByTestId('today-review-link').boundingBox();
     expect(review).not.toBeNull();
     expect(review!.y).toBeGreaterThanOrEqual(0);
     expect(review!.y + review!.height).toBeLessThanOrEqual(700);
+    const onTop = await page.evaluate(() => {
+      const link = document.querySelector('[data-testid="today-review-link"]')!;
+      const box = link.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return Boolean(hit && (hit === link || link.contains(hit)));
+    });
+    expect(onTop).toBe(true);
     expect(await page.getByTestId('screen-scroll').evaluate((node) => node.scrollTop)).toBe(0);
   });
 });

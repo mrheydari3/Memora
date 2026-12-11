@@ -54,7 +54,7 @@ marker. A failed restore names its reason and changes nothing.
 - **Today scales with the reader's text.** The hero's review figure is a rem step
 with a `clamp()` ceiling, so it grows at 200 % text instead of staying at 44 px;
 at 320 × 700 with 200 % text the **Words to review** entry is on the first
-screen. At 100 % the page is unchanged.
+screen, clear of the dock. At 100 % the page is unchanged.
 
 ## 4.4.4 — Stabilisation
 

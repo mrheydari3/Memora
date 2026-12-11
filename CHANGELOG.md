@@ -63,9 +63,10 @@ The hero's review figure was the one number in raw px, so it ignored the
 reader's text size. It is now a rem step with a `clamp()` ceiling (44 px at
 100 %, capped at 56 px), with a unitless line height so the glyphs keep their
 line box at every size; the hero's title follows the same rule. At 200 % on a
-320 px phone the hero also stacks its figure and caption, drops the eyebrow, the
-memory rail and the reason sentence, and tightens its gaps, so the **Words to
-review** row sits whole on the first screen. At 100 % the page is the 4.4.4 page.
+320 px phone the hero also stacks its figure, drops the eyebrow, the "words
+ready" caption, the memory rail and the reason sentence, and tightens its gaps,
+so the **Words to review** row sits whole and unoccluded on the first screen. At
+100 % the page is the 4.4.4 page.
 
 ### Gates
 

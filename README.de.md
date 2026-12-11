@@ -55,8 +55,8 @@ der Scheduler und der Lehrplan sind genau wie in 4.4.4, und nichts migriert.
   nichts.
 - **Today folgt der Textgröße.** Die Review-Zahl ist eine rem-Stufe mit
   `clamp()`-Obergrenze und wächst bei 200 % Text; bei 320 × 700 und 200 % steht
-  der Eintrag **Words to review** auf dem ersten Bildschirm. Bei 100 % bleibt die
-  Seite unverändert.
+  der Eintrag **Words to review** auf dem ersten Bildschirm, frei vom Dock. Bei
+  100 % bleibt die Seite unverändert.
 
 ## 4.4.4 — Stabilisierung
 

@@ -344,13 +344,11 @@ export default function HomeScreen() {
                     >
                       {count(view.reviewSessionSize)}
                     </AppText>
-                    <AppText
-                      variant="headline"
-                      tone="muted"
-                      style={{ paddingBottom: largeText ? 0 : 7 }}
-                    >
-                      {view.reviewSessionSize === 1 ? 'word ready' : 'words ready'}
-                    </AppText>
+                    {largeText ? null : (
+                      <AppText variant="headline" tone="muted" style={{ paddingBottom: 7 }}>
+                        {view.reviewSessionSize === 1 ? 'word ready' : 'words ready'}
+                      </AppText>
+                    )}
                   </View>
                   <AppText variant="body" tone="muted">
                     {rec.meta}
