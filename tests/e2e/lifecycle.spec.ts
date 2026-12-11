@@ -8,6 +8,7 @@ import type {
   Step,
 } from '../../services/engines/types';
 import { openV4, readRoot, seedV4, waitForLaunch } from './v4';
+import { exitSession } from './session-exit';
 
 /**
  * Session lifecycle: the stored card, mode and score must survive a reload,
@@ -125,7 +126,7 @@ test('a second mode offers Resume, Start new, Discard and Cancel before replacin
   expect(review?.kind).toBe('review');
   const reviewId = review!.id;
 
-  await page.getByRole('button', { name: 'Close session' }).click();
+  await exitSession(page);
   await expect(page).toHaveURL(/\/home$/);
   await openV4(page, '/practice');
   await page.getByRole('button', { name: /^Quick Recall/ }).click();
@@ -145,7 +146,7 @@ test('a second mode offers Resume, Start new, Discard and Cancel before replacin
   await expect(page).toHaveURL(/\/session$/);
   expect((await currentSession(page))?.id).toBe(reviewId);
 
-  await page.getByRole('button', { name: 'Close session' }).click();
+  await exitSession(page);
   await expect(page).toHaveURL(/\/home$/);
   await openV4(page, '/practice');
   await page.getByRole('button', { name: /^Quick Recall/ }).click();

@@ -23,6 +23,13 @@ import { currentLearningStorage, learningBackend } from '../../services/storage/
 import { readLatestLearningState } from '../../services/storage/learning';
 import type { AppState } from '../../services/engines/types';
 import { isNewLibrary } from '../../services/memory-engin/live';
+import {
+  readBackupExportedAt,
+  readRestoreReceipt,
+  receiptLines,
+  restoreReceiptQuery,
+  type RestoreReceipt,
+} from '../../services/settings/restoreReceipt';
 import { pickJsonFile } from '../../services/import';
 import { exportJson } from '../../services/export';
 import { Icon } from '../../components/Icon';
@@ -150,6 +157,26 @@ export default function SettingsScreen() {
   const nowValue = useToday();
   const now = useMemo(() => new Date(nowValue), [nowValue]);
   const [dataNotice, setDataNotice] = useState<string | null>(null);
+  // A3: the receipt the reloaded page was opened with. It is read once from the
+  // URL, so a restore that worked still says so after its own reload.
+  const [receipt, setReceipt] = useState<RestoreReceipt | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    setReceipt(readRestoreReceipt(window.location.search));
+  }, []);
+
+  const dismissReceipt = () => {
+    setReceipt(null);
+    if (typeof window === 'undefined') return;
+    const next = new URL(window.location.href);
+    for (const key of ['restored', 'words', 'reviews', 'at']) next.searchParams.delete(key);
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${next.pathname}${next.search}${next.hash}`
+    );
+  };
   const [snapshot, setSnapshot] = useState<RecoveryInfo | null>(null);
   const [dataBusy, setDataBusy] = useState(false);
   const [pending, setPending] = useState<
@@ -241,15 +268,36 @@ export default function SettingsScreen() {
         pending.kind === 'restore' ? await restoreV4Backup(pending.raw) : await recoverSnapshot();
       if (result.status === 'restored') {
         setPending(null);
-        setDataNotice(
-          pending.kind === 'restore'
-            ? 'Backup restored. Reloading…'
-            : 'Previous progress recovered. Reloading…'
-        );
         if (typeof window !== 'undefined') {
-          window.location.reload();
+          // The receipt survives the reload because it travels in the URL the
+          // page is reloaded onto: the backup's own counts and date, printed on
+          // the other side of the swap. No storage key, no format change.
+          const signals =
+            pending.kind === 'restore'
+              ? { source: 'backup' as const, at: readBackupExportedAt(pending.raw) }
+              : { source: 'snapshot' as const, at: null };
+          const applied = pending.kind === 'restore' ? pending.summary : null;
+          const receipt: RestoreReceipt = {
+            source: signals.source,
+            words:
+              applied?.words ?? Object.keys(result.root.learning.memory ?? {}).length,
+            reviews:
+              applied?.reviews ??
+              (Array.isArray(result.root.learning.reviews)
+                ? result.root.learning.reviews.length
+                : 0),
+            at: signals.at ?? result.root.migratedAt ?? null,
+          };
+          const next = new URL(window.location.href);
+          next.search = `?${restoreReceiptQuery(receipt)}`;
+          window.location.replace(next.toString());
           return;
         }
+        setDataNotice(
+          pending.kind === 'restore'
+            ? 'Backup restored.'
+            : 'Previous progress recovered.'
+        );
         // Native has no reload: rehydrate the store so it never keeps the
         // pre-restore state and tries to save it back over the new root.
         await loadLearning();
@@ -822,6 +870,34 @@ export default function SettingsScreen() {
                   last
                 />
               </Chapter>
+            </RevealItem>
+          ) : null}
+
+          {receipt ? (
+            <RevealItem>
+              <View accessibilityRole="alert" style={{ gap: 8 }}>
+                <Chapter
+                  label={receipt.source === 'backup' ? 'Backup restored' : 'Progress recovered'}
+                >
+                  <View style={{ paddingHorizontal: 16, paddingVertical: 14, gap: 4 }}>
+                    <AppText variant="body" testID="restore-receipt-counts">
+                      {receiptLines(receipt).counts}
+                    </AppText>
+                    {receiptLines(receipt).date ? (
+                      <AppText variant="bodySm" tone="muted" testID="restore-receipt-date">
+                        {receiptLines(receipt).date}
+                      </AppText>
+                    ) : null}
+                  </View>
+                  <SettingsLine
+                    icon="x"
+                    title="Dismiss"
+                    subtitle="This note leaves the page"
+                    onPress={dismissReceipt}
+                    last
+                  />
+                </Chapter>
+              </View>
             </RevealItem>
           ) : null}
 

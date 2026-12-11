@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 4.4.4](https://img.shields.io/badge/version-4.4.4-blue)
+![Version 4.5.0](https://img.shields.io/badge/version-4.5.0-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -16,7 +16,7 @@ sind Dateien und Code auf dem Gerät.
 
 | Teil | Version | Was er leistet |
 | --- | --- | --- |
-| App | **4.4.4** | Die vier Bildschirme: Today, Learn, Practice, You |
+| App | **4.5.0** | Die vier Bildschirme: Today, Learn, Practice, You |
 | Memory 7 engine | **7.0.0** | Plant jede Karte mit FSRS-7 |
 | Interaction Engine | **1.1.0** | Bewegung, Farbe und die Regeln für die Berührungsrückmeldung |
 
@@ -32,6 +32,31 @@ Einstellungen.
 Die Oberfläche folgt **Nocturne Focus**: eine Tintenfläche, ein blauer Akzent und
 Flächen, die sich durch Ton statt durch Rahmen trennen. Die Bedienoberfläche ist
 englisch; die Karten sind persisch und werden von rechts nach links gelesen.
+
+## 4.5.0 — Stabilisierung
+
+4.5.0 behebt die vier P0-Defekte des 5.0-UI-Audits. Nur Korrekturen: Logo,
+Nocturne Focus, die vier Ziele, das Dock, die Speicherschlüssel, die v4-Wurzel,
+der Scheduler und der Lehrplan sind genau wie in 4.4.4, und nichts migriert.
+
+- **Das Verlassen nennt seine Folge.** Das X auf `/session` heißt **End
+  practice** (der Lauf wird verworfen, das Blatt sagt: kein Ergebnis gespeichert),
+  **Pause review** oder **Pause lesson** (die Arbeit bleibt, Today liest dann
+  „Unfinished session · n von m"). Das Blatt nennt die Folge vor dem Tipp;
+  **Keep going** führt zur selben Karte zurück.
+- **Die Tastatur verdeckt die Aktion nicht mehr.** Bei Spelling und Cloze hebt
+  der Shell den Bereich um das Tastaturband aus `visualViewport` an, solange ein
+  Feld benutzt wird; Feld, **Check answer** und das Urteil liegen dann im
+  sichtbaren Bereich.
+- **Eine Wiederherstellung hinterlässt einen Beleg.** Settings lädt auf
+  `/settings?restored=backup` neu, und die neu geladene Seite zeigt Wortzahl,
+  Wiederholungszahl und das Datum des Backups. **Dismiss** entfernt Beleg und
+  Marker. Eine fehlgeschlagene Wiederherstellung nennt den Grund und ändert
+  nichts.
+- **Today folgt der Textgröße.** Die Review-Zahl ist eine rem-Stufe mit
+  `clamp()`-Obergrenze und wächst bei 200 % Text; bei 320 × 700 und 200 % steht
+  der Eintrag **Words to review** auf dem ersten Bildschirm. Bei 100 % bleibt die
+  Seite unverändert.
 
 ## 4.4.4 — Stabilisierung
 

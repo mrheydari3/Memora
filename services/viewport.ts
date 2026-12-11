@@ -50,7 +50,7 @@ export type ViewportMetrics = {
   screenHeight: number | null;
   /** `document.documentElement.clientHeight`: the root box, for the report. */
   rootHeight: number | null;
-  /** `window.visualViewport.height`: moves with the keyboard; never sized from. */
+  /** `window.visualViewport.height`: moves with the keyboard. */
   visualHeight: number | null;
   /** `window.visualViewport.offsetTop`: 0 in a fixed app shell; recorded. */
   visualOffsetTop: number | null;
@@ -107,9 +107,10 @@ export function resolveViewportInsets(
 /**
  * Read the numbers the decision is made from.
  *
- * `visualViewport` is read but never sized from: it shrinks with the keyboard
- * and with pinch-zoom, so anchoring the dock to it would make the shell jump
- * whenever a field takes focus. The layout viewport is the dock's floor.
+ * `visualViewport` is recorded here and used by `resolveKeyboardBox`, which is
+ * called only while a text field has focus. The shell keeps the layout
+ * viewport everywhere else: a pinch-zoom must not move the dock, and a page
+ * with no field in it has nothing to lift above a keyboard.
  */
 export function readViewportMetrics(): ViewportMetrics {
   if (typeof window === 'undefined') return UNMEASURED;
@@ -123,6 +124,44 @@ export function readViewportMetrics(): ViewportMetrics {
     visualHeight: viewport && Number.isFinite(viewport.height) ? viewport.height : null,
     visualOffsetTop: viewport && Number.isFinite(viewport.offsetTop) ? viewport.offsetTop : null,
   };
+}
+
+/**
+ * Below this the visual viewport is not a keyboard. A browser chrome bar on
+ * rotation, a pinch-zoom and a desktop scrollbar all shave a few pixels; only a
+ * keyboard takes a band this tall out of the page.
+ */
+export const KEYBOARD_MIN_INSET = 80;
+
+export type KeyboardBox = {
+  /** A keyboard covers the bottom of the page right now. */
+  open: boolean;
+  /** How many pixels of the layout viewport it covers. */
+  inset: number;
+};
+
+/**
+ * How much of the shell a keyboard covers (A2).
+ *
+ * The layout viewport does not move when iOS opens a keyboard: the page keeps
+ * being laid out 844 px tall and the keyboard paints over the bottom of it, so
+ * a fixed footer stays under the keys. `visualViewport` is the only number that
+ * follows the keyboard, and the difference between it and the layout viewport
+ * is the band the shell has to stop using.
+ */
+export function resolveKeyboardBox(metrics: ViewportMetrics): KeyboardBox {
+  const layout = metrics.layoutHeight;
+  const visual = metrics.visualHeight;
+  if (!layout || !visual || layout <= 0 || visual <= 0) return { open: false, inset: 0 };
+  const inset = Math.round(layout - visual - Math.max(0, metrics.visualOffsetTop ?? 0));
+  if (inset < KEYBOARD_MIN_INSET) return { open: false, inset: 0 };
+  return { open: true, inset };
+}
+
+/** Whether an element is a field that can open a keyboard. */
+export function isTypingField(element: unknown): boolean {
+  const tag = (element as { tagName?: string } | null)?.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA';
 }
 
 /**

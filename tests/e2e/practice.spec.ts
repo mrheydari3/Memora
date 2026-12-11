@@ -13,6 +13,7 @@ import type {
   MistakeEvent,
 } from '../../services/engines/types';
 import { openV4, readRoot, seedV4, waitForLaunch } from './v4';
+import { exitControl, exitSession } from './session-exit';
 import { defaultSettings } from '../../store/useSettingsStore';
 
 /**
@@ -196,7 +197,7 @@ async function answer(page: Page, step: Step, correct: boolean, keyboardTyping =
  * scheduled review keeps its answers and is still resumable.
  */
 async function leaveEndsRun(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Close session' }).click();
+  await exitSession(page);
   await expect(page).toHaveURL(/\/home$/);
   expect(await currentSession(page)).toBeNull();
   await expect(page.getByRole('button', { name: 'Resume session' })).toHaveCount(0);
@@ -316,7 +317,7 @@ for (const mode of MODES) {
       if (match?.kind === 'match') {
         const english = [...match.pairs].sort((a, b) => a.en.localeCompare(b.en)).map((pair) => pair.en);
         const persian = [...match.pairs].sort((a, b) => a.id.localeCompare(b.id)).map((pair) => pair.fa);
-        await page.getByRole('button', { name: 'Close session' }).focus();
+        await exitControl(page).focus();
         const expected = new Set([...english, ...persian]);
         const focusOrder: string[] = [];
         // The scroll container is focusable before the grid; collect only the

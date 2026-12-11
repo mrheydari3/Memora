@@ -11,6 +11,7 @@ import type {
 import { useIsFocused } from 'expo-router';
 import { useResponsive } from '../hooks/useResponsive';
 import { useViewportInsets } from '../hooks/useViewportInsets';
+import { isTypingField, readViewportMetrics, resolveKeyboardBox } from '../services/viewport';
 import { StorageNotice, useStorageNoticeCount } from './StorageNotice';
 import { usePageDrawsNotice } from './noticePlacement';
 import { heights, motion, spacing, tabBar } from '../theme/tokens';
@@ -64,6 +65,13 @@ type ScreenProps = {
    * neither the keyboard nor assistive technology can reach the covered content.
    */
   backgroundInert?: boolean;
+  /**
+   * Lift the shell above the on-screen keyboard while a text field has focus
+   * (A2). The layout viewport does not shrink when a phone keyboard opens, so a
+   * fixed footer stays under the keys; this sizes the shell from
+   * `visualViewport` for the duration of the typing, and only then.
+   */
+  keyboardAware?: boolean;
   /** The body's scroll view; screens can coordinate a drag with its offset. */
   scrollRef?: React.Ref<ScrollViewInstance>;
   /** Called as the body scrolls; pair with `scrollRef` for drag auto-scroll. */
@@ -108,6 +116,7 @@ export function Screen({
   animateHeader = false,
   headerOverlap = false,
   backgroundInert = false,
+  keyboardAware = false,
   scrollRef,
   onScroll,
 }: ScreenProps) {
@@ -147,6 +156,36 @@ export function Screen({
   // can take that band out of the layout viewport as well as report it — so it
   // is resolved once, in the viewport model, and every bottom anchor uses it.
   const viewport = useViewportInsets();
+  // The keyboard's band, while a field is focused. Zero everywhere else: a
+  // pinch-zoom also shrinks `visualViewport`, and the dock must not follow it.
+  const [keyboardInset, setKeyboardInset] = useState(0);
+  // A field was focused when the keyboard opened. The lift must outlive that
+  // focus: pressing the dock's action blurs the field on the way down, and a
+  // shell that snapped back at that moment would move the action out from under
+  // the finger. The band stays until the keyboard itself closes.
+  const typing = useRef(false);
+
+  useEffect(() => {
+    if (!keyboardAware || Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const measure = () => {
+      const box = resolveKeyboardBox(readViewportMetrics());
+      if (!box.open) typing.current = false;
+      else if (isTypingField(document.activeElement)) typing.current = true;
+      setKeyboardInset(box.open && typing.current ? box.inset : 0);
+    };
+    measure();
+    const visual = window.visualViewport;
+    visual?.addEventListener('resize', measure);
+    visual?.addEventListener('scroll', measure);
+    document.addEventListener('focusin', measure);
+    document.addEventListener('focusout', measure);
+    return () => {
+      visual?.removeEventListener('resize', measure);
+      visual?.removeEventListener('scroll', measure);
+      document.removeEventListener('focusin', measure);
+      document.removeEventListener('focusout', measure);
+    };
+  }, [keyboardAware]);
   // A phone draws the storage rows inside this body (see StorageNotice): as the
   // first row of the scroll content they take their own space, so a long
   // "cannot be rebuilt" message can never sit on top of the page it is about.
@@ -188,7 +227,11 @@ export function Screen({
     // The main landmark lives in the root layout, around the navigator: the
     // floating tab capsule is rendered by the router outside any screen, so a
     // per-screen <main> left it as content outside a landmark.
-    <SafeAreaView
+    // The outer box gives the keyboard its band: the shell then ends where the
+    // keys begin, so the dock (input action, verdict) stays inside the visible
+    // area instead of sitting underneath it.
+    <View style={{ flex: 1, ...(keyboardInset > 0 ? { paddingBottom: keyboardInset } : null) }}>
+      <SafeAreaView
       ref={screenRef}
       className={`flex-1 bg-background ${className}`}
       edges={edges}
@@ -265,6 +308,7 @@ export function Screen({
             no floating tab bar still keeps its last control above the indicator. */}
         {footer ? <View style={{ paddingBottom: viewport.bottom }}>{footer}</View> : null}
       </View>
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   );
 }

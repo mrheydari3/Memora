@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import type { ActiveSession, Memory, PracticeResult, SessionResult } from '../../services/engines/types';
 import { openV4, readRoot, seedV4 } from './v4';
+import { exitSession } from './session-exit';
 
 /**
  * Bug 2 regression — Review: "Review 2 words" did nothing.
@@ -64,7 +65,7 @@ test('closing a practice run with the X ends it and unblocks Review', async ({ p
   const before = await learning(page);
   expect(before.session?.kind).toBe('practice');
 
-  await page.getByRole('button', { name: 'Close session' }).click();
+  await exitSession(page);
   await expect(page).toHaveURL(/\/home$/);
 
   const closed = await learning(page);
@@ -116,7 +117,7 @@ test('a review of a lesson still asks before it is replaced', async ({ page }) =
   await openV4(page, '/review');
   await page.getByRole('button', { name: /^Review 2 words$/ }).click();
   await expect(page).toHaveURL(/\/session$/);
-  await page.getByRole('button', { name: 'Close session' }).click();
+  await exitSession(page);
   await expect(page).toHaveURL(/\/home$/);
   expect((await learning(page)).session?.kind).toBe('review');
 

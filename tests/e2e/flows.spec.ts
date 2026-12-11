@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { finishReview, openV4, readRoot, seedV4, waitForLaunch } from './v4';
+import { exitSession } from './session-exit';
 
 /**
  * Phase 4 core learning flows.
@@ -132,7 +133,7 @@ test('lesson: introduction advances, recall keeps the fixed 12-recall denominato
   ).toBeVisible();
   await expect(page.getByText('Resumed', { exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Close session' }).click();
+  await exitSession(page);
   await expect(page).toHaveURL(/\/home$/);
   await page.getByRole('button', { name: 'Resume session' }).click();
   await expect(page).toHaveURL(/\/session$/);
@@ -190,7 +191,7 @@ test('practice: a mode starts a real session and the X ends it without leaving i
 
   // A closed practice run is not left behind as an active session: it owns no
   // progress, and keeping it alive is what made Review look dead.
-  await page.getByRole('button', { name: 'Close session' }).click();
+  await exitSession(page);
   await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByRole('button', { name: 'Resume session' })).toHaveCount(0);
 
