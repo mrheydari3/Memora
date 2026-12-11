@@ -124,11 +124,29 @@ type Palette = {
   >;
   iconSize: Record<'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'nav' | 'display', number>;
   typography: Record<
-    'display' | 'metric' | 'title' | 'headline' | 'bodyLg' | 'body' | 'bodySm' | 'label' | 'caption',
+    | 'display'
+    | 'displayS'
+    | 'metric'
+    | 'title'
+    | 'headline'
+    | 'bodyLg'
+    | 'body'
+    | 'bodySm'
+    | 'label'
+    | 'caption',
     { fontSize: number; lineHeight: number; letterSpacing: number }
   >;
   weights: Record<
-    'display' | 'metric' | 'title' | 'headline' | 'bodyLg' | 'body' | 'bodySm' | 'label' | 'caption',
+    | 'display'
+    | 'displayS'
+    | 'metric'
+    | 'title'
+    | 'headline'
+    | 'bodyLg'
+    | 'body'
+    | 'bodySm'
+    | 'label'
+    | 'caption',
     string
   >;
   shadows: Record<'pane' | 'action' | 'floating' | 'card', string>;
@@ -229,6 +247,24 @@ export const heights = palette.heights;
 export const iconSize = palette.iconSize;
 export const typography = palette.typography;
 export const weights = palette.weights;
+
+/**
+ * The 5.0 names for the values above: type steps, spacing, motion and colour
+ * roles. `theme/scale.ts` is the only reader, so the palette stays one source.
+ */
+export {
+  motion as motionScale,
+  rem,
+  roles,
+  space,
+  typePx,
+  typeScale,
+  typeStyle,
+  type ColourRole,
+  type SpaceStep,
+  type TypeStep,
+  type TypeStepName,
+} from './scale';
 export const stateColors = palette.stateColors;
 /**
  * The one part-of-speech palette. Components read a role, never a hex value.
