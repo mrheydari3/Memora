@@ -28,6 +28,9 @@ import {
 import { typePx } from '../theme/tokens';
 import { SessionConflict, type SessionConflictAction } from '../components/SessionConflict';
 import { HapticPressable } from '../components/haptics/HapticPressable';
+import { useRouteSkeletonTest } from '../hooks/useRouteSkeletonTest';
+import { useRouteHeroBox } from '../components/RouteSkeletons';
+import { ReviewSkeleton } from '../components/RouteSkeletons';
 
 /**
  * Words to review — the number, the action, then the queue.
@@ -105,14 +108,11 @@ export default function ReviewScreen() {
     } else if (action === 'discard') discard();
   };
 
-  if (!loaded) {
-    return (
-      <V4Screen title="Words to review" back>
-        <AppText variant="body" tone="muted">
-          Reading your review queue…
-        </AppText>
-      </V4Screen>
-    );
+  const skeletonForced = useRouteSkeletonTest();
+  const heroBox = useRouteHeroBox('review');
+
+  if (!loaded || skeletonForced) {
+    return <ReviewSkeleton />;
   }
 
   return (
@@ -125,7 +125,7 @@ export default function ReviewScreen() {
         {conflict && state.session ? (
           <SessionConflict session={state.session} onAction={resolveConflict} startLabel="Start review" />
         ) : null}
-        <Pane tone="scene" style={{ gap: spacing.tight }}>
+        <Pane tone="scene" testID="route-hero" style={{ gap: spacing.tight, minHeight: heroBox }}>
           <Eyebrow>Ready today</Eyebrow>
           {ready > 0 ? (
             <>

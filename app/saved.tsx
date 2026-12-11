@@ -8,6 +8,8 @@ import { count } from '../services/engines/format';
 import { masteryOf } from '../services/memory-engin/projections';
 import { AppText, Button, EmptyPanel, V4Screen, WordRow } from '../components/v4';
 import { spacing } from '../theme/tokens';
+import { useRouteSkeletonTest } from '../hooks/useRouteSkeletonTest';
+import { SavedSkeleton } from '../components/RouteSkeletons';
 
 export default function SavedScreen() {
   const router = useRouter();
@@ -23,14 +25,10 @@ export default function SavedScreen() {
     .map((id) => findEntry(id))
     .filter((word): word is NonNullable<typeof word> => Boolean(word));
 
-  if (!loaded) {
-    return (
-      <V4Screen title="Saved words" back maxWidth={760}>
-        <AppText variant="body" tone="muted">
-          Reading your saved words…
-        </AppText>
-      </V4Screen>
-    );
+  const skeletonForced = useRouteSkeletonTest();
+
+  if (!loaded || skeletonForced) {
+    return <SavedSkeleton />;
   }
 
   return (
@@ -45,7 +43,7 @@ export default function SavedScreen() {
           />
         ) : (
           <>
-            <AppText variant="bodySm" tone="muted">
+            <AppText variant="bodySm" tone="muted" testID="route-hero">
               {count(words.length)} {words.length === 1 ? 'word' : 'words'} saved for later.
             </AppText>
             <View style={{ gap: 2 }}>

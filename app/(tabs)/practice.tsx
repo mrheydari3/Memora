@@ -30,6 +30,9 @@ import {
 import { Chip } from '../../components/Chip';
 import { HapticPressable } from '../../components/haptics/HapticPressable';
 import { usePressFeedback } from '../../motion';
+import { useRouteSkeletonTest } from '../../hooks/useRouteSkeletonTest';
+import { useRouteHeroBox } from '../../components/RouteSkeletons';
+import { PracticeSkeleton } from '../../components/RouteSkeletons';
 
 const MODE_ICONS: Record<PracticeMode, React.ComponentProps<typeof Icon>['name']> = {
   quick: 'play',
@@ -133,14 +136,11 @@ export default function PracticeScreen() {
     if (action === 'start') launch(mode);
   };
 
-  if (!loaded) {
-    return (
-      <V4Screen title="Practice" tabClearance>
-        <AppText variant="body" tone="muted">
-          Reading your practice history…
-        </AppText>
-      </V4Screen>
-    );
+  const skeletonForced = useRouteSkeletonTest();
+  const heroBox = useRouteHeroBox('practice');
+
+  if (!loaded || skeletonForced) {
+    return <PracticeSkeleton />;
   }
 
   return (
@@ -150,7 +150,7 @@ export default function PracticeScreen() {
       actions={<Tag>{count(weakTotal)} to work on</Tag>}
     >
       <View style={{ paddingTop: 8, gap: spacing.section }}>
-        <Pane tone="scene" style={{ gap: spacing.tight }}>
+        <Pane tone="scene" testID="route-hero" style={{ gap: spacing.tight, minHeight: heroBox }}>
           <Eyebrow>Practice centre</Eyebrow>
           <AppText variant="title" headingLevel={2}>
             Choose an exercise

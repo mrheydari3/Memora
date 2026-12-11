@@ -29,6 +29,9 @@ import {
 import { useResponsive } from '../../hooks/useResponsive';
 import { usePressFeedback } from '../../motion';
 import { HapticPressable } from '../../components/haptics/HapticPressable';
+import { useRouteSkeletonTest } from '../../hooks/useRouteSkeletonTest';
+import { useRouteHeroBox } from '../../components/RouteSkeletons';
+import { UnitSkeleton } from '../../components/RouteSkeletons';
 
 export default function UnitScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -47,14 +50,11 @@ export default function UnitScreen() {
   const level = LEVELS.find((entry) => entry.units.some((unit) => unit.id === id));
   const unit = level?.units.find((entry) => entry.id === id);
 
-  if (!loaded) {
-    return (
-      <V4Screen title="Unit" back>
-        <AppText variant="body" tone="muted">
-          Reading unit…
-        </AppText>
-      </V4Screen>
-    );
+  const skeletonForced = useRouteSkeletonTest();
+  const heroBox = useRouteHeroBox('unit');
+
+  if (!loaded || skeletonForced) {
+    return <UnitSkeleton />;
   }
 
   if (!level || !unit) {
@@ -90,7 +90,7 @@ export default function UnitScreen() {
   return (
     <V4Screen title={`${level.code} · ${unit.name}`} back>
       <View style={{ paddingTop: 8, gap: sectionGap }}>
-        <Pane tone="scene" style={{ gap: 10 }}>
+        <Pane tone="scene" testID="route-hero" style={{ gap: 10, minHeight: heroBox }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <Eyebrow>{unit.range}</Eyebrow>
             <LevelBadge code={level.code} />
