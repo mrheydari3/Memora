@@ -408,11 +408,12 @@ npm run serve:dist   # http://127.0.0.1:3107
 | Browser, export | `BASE_URL=… npm run test:e2e` | Chromium against `dist/` |
 | Cross-browser | `npx playwright test --config playwright.cross-browser.config.ts` | Chromium and WebKit; Firefox is out of scope |
 
-Last measured on the 4.4.4 tree: unit **833 + 5 passing**, engine **169**,
+Last measured on the 4.5.0 tree: unit **839 + 5 passing**, engine **169**,
 surfaces **11**, fixtures **13**, design **clean (81 files)**, boot **37**, dev-server
-suite **272 passed / 0 failed**, Chromium + WebKit together **542 passed / 0 failed /
-20 skipped**. CI runs the same set on every pull request, with the production
-build, the boot job and the cross-browser audit included.
+suite **279 passed / 0 failed**, export subset **130 passed**, Chromium + WebKit
+together **556 passed / 0 failed / 20 skipped**. CI runs the same set on every pull
+request, with the production build, the boot job and the cross-browser audit
+included.
 
 ## Documentation
 
