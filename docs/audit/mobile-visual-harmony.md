@@ -108,7 +108,7 @@ were not edited; no icon was added, replaced or re-sized outside `iconSize`.
 | `npm run test:engine` | 169 passed, 0 failed |
 | `npm run test:surfaces` | passed, 0 failed |
 | `npm run test:fixtures` | passed, 0 failed |
-| `npm run check:design` | clean, 80 files, 0 violations |
+| `npm run check:design` | clean, 81 files, 0 violations |
 | `npm run build:web` | exported |
 | `npm run test:boot` | 37 passed, 0 failed |
 | `npm run test:e2e` | 262 passed; 1 documented red (`phase7.spec.ts:11`); 4 artefact-directory failures, green on rerun |
@@ -147,14 +147,14 @@ the same capture script ran at 1280×900 in Chromium and WebKit against the live
 4.4.1 deployment and against this branch's export, and the comparison script
 counted changed pixels per route.
 
-**Result: 48 of the 60 shots are pixel-identical, and the other 12 differ by
-0.1–0.2% of their pixels (2,918–11,150 of 4,608,000).** Every changed pixel sits
-inside a line of text that follows the clock, measured by the bounding box of
-each diff: the greeting and the streak line (y 97–509 CSS at the top of Today,
-Learn, Library and launch), the "Good evening" line on You (y 122–131), the
-statistics range labels (y 479–634) and one footer line on Results (y 738–750).
-No card, rail, row or column moved: a leak of even 1px in a 760px column would
-change far more pixels than that. The routes are
+**Result: 44 of the 60 shots are pixel-identical.** The other 16 differ by
+133–11,150 px of 4,608,000 (at most 0.24 %), and every diff is one line of text
+that follows the clock: the greeting, streak line and week strip at the top of
+Today, Learn, Library and launch (y 97–509 CSS), "Good evening" on You (y 122–131),
+the Learn footer line (y 855–862), the statistics range labels (y 479–634), the
+Results footer line (y 738–750) and the WebKit reveal line (y 822–831). No box,
+rail, row or column moved: a leak of even 1 px in a 760 px column would change far
+more pixels than that. The routes are
 `today`, `today-fresh`, `learn`, `practice`, `you`, `review`, `dictionary`,
 `library`, `level`, `unit`, `lesson`, `word`, `saved`, `saved-empty`, `difficult`,
 `achievements`, `statistics`, `settings`, `settings-offline`, `settings-tts`,

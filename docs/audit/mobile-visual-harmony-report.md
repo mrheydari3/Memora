@@ -33,12 +33,12 @@ compared to each other: **three shots differ of sixty-two** (`results` and
 `session-reveal`, 710–1,040 px), all inside the animated counters. That is the
 noise the archive already records, and it is the only difference this pass adds.
 
-Against the frozen 4.4.1 set, **48 of the 60 shots are pixel-identical and the
-other 12 differ by 0.1–0.2 %** (2,918–11,150 of 4,608,000 px). The bounding box of
-every diff sits inside a line that follows the clock: the greeting and streak line
-at the top of Today, Learn, Library and launch, the "Good evening" line on You,
-the statistics range labels, and one footer line on Results. The diff images show
-text, never a moved box. The routes: `today`,
+Against the frozen 4.4.1 set, **44 of the 60 shots are pixel-identical and the
+other 16 differ by 133–11,150 px of 4,608,000 (at most 0.24 %)**. The bounding box
+of every diff sits inside a single line that follows the clock: the greeting,
+streak line and week strip at the top of Today, Learn, Library and launch, "Good
+evening" on You, the Learn footer, the statistics range labels, the Results footer
+and one WebKit reveal line. The diff images show text, never a moved box. The routes: `today`,
 `today-fresh`, `learn`, `practice`, `you`, `review`, `dictionary`, `library`,
 `level`, `unit`, `lesson`, `word`, `saved`, `saved-empty`, `difficult`,
 `achievements`, `statistics`, `settings`, `settings-offline`, `settings-tts`,
@@ -92,7 +92,7 @@ two figures come from different points in the release cycle, so read them as
 | `npm run test:engine` | 169 passed, 0 failed |
 | `npm run test:surfaces` | 11 passed, 0 failed |
 | `npm run test:fixtures` | 13 passed, 0 failed |
-| `npm run check:design` | clean, 80 files, 0 violations |
+| `npm run check:design` | clean, 81 files, 0 violations |
 | `npm run build:web` | exported |
 | `npm run test:boot` | 37 passed, 0 failed |
 | `npm run test:e2e` | **272 passed, 0 failed, 0 skipped** (5.8 min) |
@@ -132,8 +132,8 @@ plus 1280×900 for the desktop check.
 The whole set was captured again on the final head, not only the changed screens,
 so every sheet shows the code that ships.
 
-**Desktop, 1280×900:** 48 of the 60 shots are pixel-identical to 4.4.1 and the
-other 12 differ by 0.1–0.2% of their pixels. The diff bounding boxes put every
+**Desktop, 1280×900:** 44 of the 60 shots are pixel-identical to 4.4.1 and the
+other 16 differ by 133–11,150 px of 4,608,000, at most 0.24%. The diff bounding boxes put every
 changed pixel inside clock-driven text — the greeting, the streak line, the week
 strip, the statistics range labels and one footer line on Results. No layout
 block moved.
@@ -173,26 +173,30 @@ preview and it is not production.
 
 **#55** — https://github.com/mrheydari3/Memora/pull/55. Open, not merged, and
 ready for review: the title and body carry the phone fixes, the desktop result,
-the gate numbers on `e821ca6`, the eight known reds with their note file, and the
+the gate numbers on the code head `e821ca6` (everything after it is docs), the eight
+known reds with their note file, and the
 line that it waits for the owner's iPhone test. Branch is up to date with `main`
 (`f6be218`, zero commits behind). The Vercel preview exists but sits behind the
 team's SSO; the local URL above is the build to test.
 
 ## 8. What the owner should check
 
-At **320 px** (the narrowest phone):
+On the phone (390 px), in this order:
 
-1. **Settings** — the three ledger labels read in full, not "Words s…".
-2. **Dictionary** — the ten filter chips take two rows and the first cards stay
+1. **Today** — the greeting, the streak line and the week strip draw once, with no
+   jump, and the counters settle.
+2. **Results** — the score and "Back to Today" are clear. If a storage notice is
+   on screen, it takes its own row above them, never over them.
+3. **Dictionary** — the ten filter chips take two rows and the first cards stay
    on screen below them.
-3. **Unit → a lesson row** — with a screen reader on, the row says "Practise this
-   lesson · …" before the lesson name.
-
-At **390 px** (his iPhone size):
-
-4. **Results** — the score and "Back to Today" are clear, with the storage notice
-   above them as its own row, not over them.
+4. **Unit → a lesson row** — with VoiceOver on, the row says "Practise this lesson ·
+   …" before the lesson name.
 5. **A live session** — the four answer tiles fill the column above the dock,
-   before and after answering; here the notice still floats above the dock.
-6. **The installed PWA and the on-screen keyboard** — the two things no
-   browser run can measure (see §6 of the audit).
+   before and after answering. Here the notice still floats above the dock; that
+   is the documented limit, not a fault.
+6. **The installed PWA and the on-screen keyboard** — the two things no browser run
+   can measure.
+
+At 320 px, if he can borrow a narrow phone or shrink a desktop window: Settings
+reads its three ledger labels in full, and the Dictionary chips still hold two
+rows. The 320 px sheets in `artifacts/mobile-visual-harmony/sheets/` show both.

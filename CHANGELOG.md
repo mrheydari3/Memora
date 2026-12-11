@@ -56,9 +56,9 @@ are in `docs/audit/mobile-visual-harmony.md`.
   tests pin to the badge’s trailing edge.
 - Desktop and tablet layouts. Every change is gated on the phone breakpoint, and
   the wide rendering was restored route by route where a phone rule had leaked:
-  at 1280×900 in Chromium and WebKit, 48 of the 60 shots are pixel-identical to
-  4.4.1 and the other 12 differ only inside clock-driven text, by at most 0.2% of
-  their pixels (see `docs/audit/mobile-visual-harmony.md` §7).
+  at 1280×900 in Chromium and WebKit, 44 of the 60 shots are pixel-identical to
+  4.4.1 and the other 16 differ by at most 0.24% of their pixels, every one of
+  them inside a line of clock-driven text (see `docs/audit/mobile-visual-harmony.md` §7).
 - The Phosphor pack, its registry, its licence and its attribution.
 - Icon, navigation, storage and curriculum architectures; all 5,746 cards, 481
   lessons and 122 units remain.
@@ -106,7 +106,7 @@ rows that already drew a registered icon.
 
 - One palette (`theme/palette.js`) and one token file (`theme/tokens.ts`); no
   colour, radius or type value was added. `npm run check:design` reports clean on
-  80 files.
+  81 files.
 - One mobile rhythm: a 28px section gap (`useSectionGap`) on eight stack pages and
   the four destinations, with the wide value unchanged. One row height (56px,
   34px tile, 10px micro radius); one answer-tile geometry; one `h1` per page, owned
@@ -139,15 +139,15 @@ commits add the desktop restorations and the perf harness. By area:
 | `npx tsc --noEmit` | 0 errors |
 | `npm test` | 828 + 5 passed, 0 failed |
 | `npm run test:engine` | 169 passed, 0 failed |
-| `npm run test:surfaces` | passed, 0 failed |
+| `npm run test:surfaces` | 11 passed, 0 failed |
 | `npm run test:fixtures` | 13 passed, 0 failed |
-| `npm run check:design` | clean, 80 files, 0 violations |
+| `npm run check:design` | clean, 81 files, 0 violations |
 | `npm run build:web` | exported |
 | `npm run test:boot` | 37 passed, 0 failed |
-| `npm run test:e2e` | 269 passed, 0 failed, 0 skipped |
-| Chromium + WebKit, whole suite | 525 passed, 18 skipped, 18 failed — 10 documented known reds, 8 contention flakes that pass alone |
-| `a11y` + `phase8` + `mobile-visual-harmony` | 97 passed, 0 failed |
-| `tests/e2e/mobile-visual-harmony.spec.ts` | 6 passed |
+| `npm run test:e2e` | 272 passed, 0 failed, 0 skipped |
+| Chromium + WebKit, whole suite, run alone | 540 passed, 20 skipped, 8 failed — every red in `docs/e2e-known-red.md` |
+| `a11y` + `phase8` + `phase13` + `practice` | 121 passed, 0 failed |
+| `tests/e2e/mobile-visual-harmony.spec.ts` | 9 passed |
 
 Version 4.4.2 in `package.json`, `package-lock.json` and `app.json`.
 
