@@ -18,7 +18,7 @@ import { useViewportInsets } from '../hooks/useViewportInsets';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
 import { useLearningStore } from '../store/useLearningStore';
-import { colors, iconSize, radii, spacing, tabBar } from '../theme/tokens';
+import { colors, iconSize, radii, space, tabBar } from '../theme/tokens';
 
 type Notice = { id: string; kind: string; message: string };
 
@@ -92,9 +92,9 @@ export function StorageNotice({ variant = 'overlay' }: { variant?: 'overlay' | '
         minHeight: 44,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: spacing.row,
-        paddingHorizontal: spacing.row,
-        paddingVertical: spacing.row,
+        gap: space.md,
+        paddingHorizontal: space.md,
+        paddingVertical: space.md,
         borderRadius: radii.menu,
         backgroundColor: colors.surfaceContainerHighest,
       }}
@@ -110,7 +110,7 @@ export function StorageNotice({ variant = 'overlay' }: { variant?: 'overlay' | '
   // body, so nothing is ever drawn over. The page supplies the gutter.
   if (variant === 'page') {
     return (
-      <View style={{ alignItems: 'center', gap: spacing.row, paddingBottom: spacing.tight }}>
+      <View style={{ alignItems: 'center', gap: space.md, paddingBottom: space.sm }}>
         {rows}
       </View>
     );
@@ -124,12 +124,12 @@ export function StorageNotice({ variant = 'overlay' }: { variant?: 'overlay' | '
         // Anchored to the shell's bottom edge, above the floating dock. The
         // previous top anchor covered the first page header — the Settings hero
         // on a refusal — so a notice could hide the very page it was about.
-        bottom: viewport.bottom + tabBar.height + spacing.row,
-        left: spacing.screen,
-        right: spacing.screen,
+        bottom: viewport.bottom + tabBar.height + space.md,
+        left: space.lg,
+        right: space.lg,
         zIndex: 100,
         alignItems: 'center',
-        gap: spacing.row,
+        gap: space.md,
       }}
     >
       {rows}

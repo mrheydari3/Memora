@@ -402,7 +402,7 @@ export function StatStrip({ items }: { items: { value: string | number; label: s
                     : 'auto',
           }}
         >
-          <AppText variant="title" weight="bold" style={{ ...v3.type.stat }}>
+          <AppText variant="displayS" weight="bold" style={{ ...v3.type.stat }}>
             {item.value}
           </AppText>
           <AppText variant="caption" tone="tertiary">

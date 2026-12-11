@@ -3,6 +3,7 @@ import type { TextProps, TextStyle } from 'react-native';
 
 export type TextVariant =
   | 'display'
+  | 'displayS'
   | 'title'
   | 'headline'
   | 'bodyLg'
@@ -26,6 +27,7 @@ export type TextWeight = 'regular' | 'medium' | 'semibold' | 'bold';
 /** Size + line-height come from the Tailwind scale built from palette.typography. */
 const SIZE: Record<TextVariant, string> = {
   display: 'text-display',
+  displayS: 'text-display-s',
   title: 'text-title',
   headline: 'text-headline',
   bodyLg: 'text-body-lg',
@@ -38,6 +40,7 @@ const SIZE: Record<TextVariant, string> = {
 /** The weight each step of the scale is designed for. */
 const DEFAULT_WEIGHT: Record<TextVariant, TextWeight> = {
   display: 'bold',
+  displayS: 'bold',
   title: 'bold',
   headline: 'semibold',
   bodyLg: 'regular',

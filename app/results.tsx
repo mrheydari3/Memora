@@ -25,7 +25,7 @@ import {
   useSectionGap,
 } from '../components/v4';
 import { useResponsive } from '../hooks/useResponsive';
-import { typography } from '../theme/tokens';
+import { typePx } from '../theme/tokens';
 import { deliverInteraction } from '../services/interaction-runtime';
 
 export default function ResultsScreen() {
@@ -106,7 +106,7 @@ export default function ResultsScreen() {
             {result.label}
           </AppText>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
-            <AppText variant="display" style={typography.metric}>
+            <AppText variant="display" style={typePx('metric')}>
               {result.correct}
             </AppText>
             <AppText variant="title" tone="muted" style={{ paddingBottom: 8 }}>

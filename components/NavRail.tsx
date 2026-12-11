@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { AppText } from './AppText';
 import { DestinationIcon } from './icons/DestinationIcon';
 import type { DestinationIconName } from './icons/destinations';
-import { colors, fills, iconSize, radii, spacing } from '../theme/tokens';
+import { colors, fills, iconSize, radii, space } from '../theme/tokens';
 import { CURRICULUM_TOTALS } from '../services/engines/curriculum';
 import { count } from '../services/engines/format';
 import { HapticPressable } from './haptics/HapticPressable';
@@ -109,7 +109,7 @@ export function NavRail() {
         );
       })}
 
-      <View style={{ marginTop: 'auto', paddingHorizontal: 10, paddingTop: spacing.section }}>
+      <View style={{ marginTop: 'auto', paddingHorizontal: 10, paddingTop: space['2xl'] }}>
         <AppText variant="caption" tone="tertiary">
           A1–C1 · {count(CURRICULUM_TOTALS.full)} words
         </AppText>

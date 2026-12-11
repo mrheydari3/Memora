@@ -270,6 +270,11 @@ const iconSize = {
 /** size / line-height / tracking. Weight lives in the Inter family class. */
 const typography = {
   display: { fontSize: 34, lineHeight: 40, letterSpacing: -1 },
+  /**
+   * The 5.0 long-prompt step (`display-s`). It carries today's statistics
+   * figure and settings hero pairing, so adopting it is a rename.
+   */
+  displayS: { fontSize: 28, lineHeight: 30, letterSpacing: -0.6 },
   /** A measured score or due count, not a heading step. */
   metric: { fontSize: 56, lineHeight: 58, letterSpacing: -2 },
   title: { fontSize: 26, lineHeight: 32, letterSpacing: -0.5 },
@@ -286,6 +291,7 @@ const typography = {
 const weights = {
   display: '700',
   metric: '700',
+  displayS: '700',
   title: '700',
   headline: '600',
   bodyLg: '400',

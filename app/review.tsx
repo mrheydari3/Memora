@@ -25,7 +25,7 @@ import {
   iconSize,
   spacing,
 } from '../components/v4';
-import { typography } from '../theme/tokens';
+import { typePx } from '../theme/tokens';
 import { SessionConflict, type SessionConflictAction } from '../components/SessionConflict';
 import { HapticPressable } from '../components/haptics/HapticPressable';
 
@@ -131,7 +131,7 @@ export default function ReviewScreen() {
             <>
               <View style={{ gap: 4 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
-                  <AppText variant="display" headingLevel={2} style={typography.metric}>
+                  <AppText variant="display" headingLevel={2} style={typePx('metric')}>
                     {count(ready)}
                   </AppText>
                   <AppText variant="headline" tone="muted" style={{ paddingBottom: 7 }}>
