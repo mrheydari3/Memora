@@ -171,14 +171,28 @@ preview and it is not production.
 
 ## 7. Pull request
 
-**#55** — https://github.com/mrheydari3/Memora/pull/55. Open, not merged. The
-Vercel preview exists but sits behind the team's SSO; the local URL above is the
-build to test.
+**#55** — https://github.com/mrheydari3/Memora/pull/55. Open, not merged, and
+ready for review: the title and body carry the phone fixes, the desktop result,
+the gate numbers on `e821ca6`, the eight known reds with their note file, and the
+line that it waits for the owner's iPhone test. Branch is up to date with `main`
+(`f6be218`, zero commits behind). The Vercel preview exists but sits behind the
+team's SSO; the local URL above is the build to test.
 
 ## 8. What the owner should check
 
-1. **Settings on the phone** — the largest visual change in the release.
-2. **The four answer tiles** on a tall phone and on a small one, before and after
-   answering.
-3. **A physical device pass** for the on-screen keyboard and the installed PWA,
-   which this run could not measure (see §6 of the audit).
+At **320 px** (the narrowest phone):
+
+1. **Settings** — the three ledger labels read in full, not "Words s…".
+2. **Dictionary** — the ten filter chips take two rows and the first cards stay
+   on screen below them.
+3. **Unit → a lesson row** — with a screen reader on, the row says "Practise this
+   lesson · …" before the lesson name.
+
+At **390 px** (his iPhone size):
+
+4. **Results** — the score and "Back to Today" are clear, with the storage notice
+   above them as its own row, not over them.
+5. **A live session** — the four answer tiles fill the column above the dock,
+   before and after answering; here the notice still floats above the dock.
+6. **The installed PWA and the on-screen keyboard** — the two things no
+   browser run can measure (see §6 of the audit).
