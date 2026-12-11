@@ -34,6 +34,8 @@ import {
 } from '../../components/v4';
 import { useResponsive } from '../../hooks/useResponsive';
 import type { LevelCode } from '../../services/engines/types';
+import { useRouteSkeletonTest } from '../../hooks/useRouteSkeletonTest';
+import { ProfileSkeleton } from '../../components/RouteSkeletons';
 
 const ACHIEVEMENT_ICONS: Record<string, React.ComponentProps<typeof HeaderIcon>['icon']> = {
   sparkle: 'sparkle',
@@ -74,14 +76,10 @@ export default function ProfileScreen() {
   const difficult = weakWordIds(state, 60).length;
   const isNew = view.introduced === 0 && view.totalReviews === 0;
 
-  if (!loaded) {
-    return (
-      <V4Screen title="You" tabClearance>
-        <AppText variant="body" tone="muted">
-          Reading your profile…
-        </AppText>
-      </V4Screen>
-    );
+  const skeletonForced = useRouteSkeletonTest();
+
+  if (!loaded || skeletonForced) {
+    return <ProfileSkeleton />;
   }
 
   return (
@@ -97,7 +95,7 @@ export default function ProfileScreen() {
       }
     >
       <View style={{ paddingTop: 8, gap: sectionGap }}>
-        <Pane tone="scene" style={{ gap: 14 }}>
+        <Pane tone="scene" testID="route-hero" style={{ gap: 14 }}>
           <View
             style={{
               flexDirection: 'row',

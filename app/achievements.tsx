@@ -22,6 +22,8 @@ import {
   spacing,
   useSectionGap,
 } from '../components/v4';
+import { useRouteSkeletonTest } from '../hooks/useRouteSkeletonTest';
+import { AchievementsSkeleton } from '../components/RouteSkeletons';
 
 const ICONS: Record<string, React.ComponentProps<typeof Icon>['name']> = {
   sparkle: 'sparkle',
@@ -51,20 +53,16 @@ export default function AchievementsScreen() {
   const all = useMemo(() => achievements(state, view), [state, view]);
   const earned = all.filter((entry) => entry.earned).length;
 
-  if (!loaded) {
-    return (
-      <V4Screen title="Achievements" back maxWidth={760}>
-        <AppText variant="body" tone="muted">
-          Reading your milestones…
-        </AppText>
-      </V4Screen>
-    );
+  const skeletonForced = useRouteSkeletonTest();
+
+  if (!loaded || skeletonForced) {
+    return <AchievementsSkeleton />;
   }
 
   return (
     <V4Screen title="Achievements" back maxWidth={760}>
       <View style={{ paddingTop: 8, gap: sectionGap }}>
-        <Pane tone="scene" style={{ gap: 12 }}>
+        <Pane tone="scene" testID="route-hero" style={{ gap: 12 }}>
           <Eyebrow>Measured milestones</Eyebrow>
           <SectionTitle level={2}>Your milestones</SectionTitle>
           <StatStrip

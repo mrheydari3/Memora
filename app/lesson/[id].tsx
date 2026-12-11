@@ -22,6 +22,8 @@ import {
   spacing,
   useSectionGap,
 } from '../../components/v4';
+import { useRouteSkeletonTest } from '../../hooks/useRouteSkeletonTest';
+import { LessonSkeleton } from '../../components/RouteSkeletons';
 
 export default function LessonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -41,14 +43,10 @@ export default function LessonScreen() {
   const lesson = getLesson(id ?? '');
   const level = lesson ? getLevel(lesson.level) : undefined;
 
-  if (!loaded) {
-    return (
-      <V4Screen title="Lesson" back>
-        <AppText variant="body" tone="muted">
-          Reading lesson…
-        </AppText>
-      </V4Screen>
-    );
+  const skeletonForced = useRouteSkeletonTest();
+
+  if (!loaded || skeletonForced) {
+    return <LessonSkeleton />;
   }
 
   if (!lesson || !level) {
@@ -100,7 +98,7 @@ export default function LessonScreen() {
         {conflict && state.session ? (
           <SessionConflict session={state.session} onAction={resolveConflict} startLabel="Start this lesson" />
         ) : null}
-        <Pane tone="scene" style={{ gap: 12 }}>
+        <Pane tone="scene" testID="route-hero" style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <Eyebrow>
               {lesson.unitId.replace('u-', '').toUpperCase()} · words {lesson.range}
