@@ -1,0 +1,445 @@
+{
+  "words": {
+    "en-a1-0001": {
+      "state": "Review",
+      "dueInDays": 0,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0002": {
+      "state": "Review",
+      "dueInDays": -1,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0003": {
+      "state": "Review",
+      "dueInDays": -2,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0004": {
+      "state": "Review",
+      "dueInDays": -3,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0005": {
+      "state": "Review",
+      "dueInDays": 7,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0006": {
+      "state": "Review",
+      "dueInDays": 8,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0007": {
+      "state": "Review",
+      "dueInDays": 9,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0008": {
+      "state": "Review",
+      "dueInDays": 10,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0009": {
+      "state": "Review",
+      "dueInDays": 11,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0010": {
+      "state": "Review",
+      "dueInDays": 12,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0011": {
+      "state": "Review",
+      "dueInDays": 13,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0012": {
+      "state": "Review",
+      "dueInDays": 14,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0013": {
+      "state": "Review",
+      "dueInDays": 15,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0014": {
+      "state": "Review",
+      "dueInDays": 16,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0015": {
+      "state": "Review",
+      "dueInDays": 17,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0016": {
+      "state": "Review",
+      "dueInDays": 18,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0017": {
+      "state": "Review",
+      "dueInDays": 19,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0018": {
+      "state": "Review",
+      "dueInDays": 20,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0019": {
+      "state": "Review",
+      "dueInDays": 21,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0020": {
+      "state": "Review",
+      "dueInDays": 22,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0021": {
+      "state": "Review",
+      "dueInDays": 23,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0022": {
+      "state": "Review",
+      "dueInDays": 24,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0023": {
+      "state": "Review",
+      "dueInDays": 25,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0024": {
+      "state": "Review",
+      "dueInDays": 26,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0025": {
+      "state": "Review",
+      "dueInDays": 27,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0026": {
+      "state": "Review",
+      "dueInDays": 28,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0027": {
+      "state": "Review",
+      "dueInDays": 29,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0028": {
+      "state": "Review",
+      "dueInDays": 30,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0029": {
+      "state": "Review",
+      "dueInDays": 31,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0030": {
+      "state": "Review",
+      "dueInDays": 32,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0031": {
+      "state": "Review",
+      "dueInDays": 33,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0032": {
+      "state": "Review",
+      "dueInDays": 34,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0033": {
+      "state": "Review",
+      "dueInDays": 35,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0034": {
+      "state": "Review",
+      "dueInDays": 36,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0035": {
+      "state": "Review",
+      "dueInDays": 37,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0036": {
+      "state": "Review",
+      "dueInDays": 38,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0037": {
+      "state": "Review",
+      "dueInDays": 39,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0038": {
+      "state": "Review",
+      "dueInDays": 40,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0039": {
+      "state": "Review",
+      "dueInDays": 41,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    },
+    "en-a1-0040": {
+      "state": "Review",
+      "dueInDays": 42,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3
+    }
+  },
+  "counters": {
+    "correct": 212,
+    "wrong": 0,
+    "exposures": 252
+  },
+  "practice": [
+    {
+      "mode": "quick",
+      "total": 12,
+      "correct": 9
+    },
+    {
+      "mode": "spelling",
+      "total": 12,
+      "correct": 10
+    },
+    {
+      "mode": "matching",
+      "total": 12,
+      "correct": 11
+    },
+    {
+      "mode": "mixed",
+      "total": 12,
+      "correct": 9
+    },
+    {
+      "mode": "quick",
+      "total": 12,
+      "correct": 12
+    }
+  ],
+  "lastResult": {
+    "kind": "practice",
+    "total": 12,
+    "correct": 12,
+    "newWords": 0,
+    "wordCount": 12,
+    "allCorrect": true
+  },
+  "session": null
+}

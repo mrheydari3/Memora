@@ -1,0 +1,276 @@
+{
+  "words": {
+    "en-a1-0001": {
+      "state": "Review",
+      "dueInDays": 0,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3,
+      "correct": 5,
+      "wrong": 0,
+      "exposures": 6
+    },
+    "en-a1-0002": {
+      "state": "Review",
+      "dueInDays": -1,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3,
+      "correct": 5,
+      "wrong": 0,
+      "exposures": 6
+    },
+    "en-a1-0003": {
+      "state": "Review",
+      "dueInDays": -2,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3,
+      "correct": 5,
+      "wrong": 0,
+      "exposures": 6
+    },
+    "en-a1-0004": {
+      "state": "Review",
+      "dueInDays": 6,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3,
+      "correct": 5,
+      "wrong": 0,
+      "exposures": 6
+    },
+    "en-a1-0005": {
+      "state": "Review",
+      "dueInDays": 7,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3,
+      "correct": 5,
+      "wrong": 0,
+      "exposures": 6
+    },
+    "en-a1-0006": {
+      "state": "Review",
+      "dueInDays": 8,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3,
+      "correct": 5,
+      "wrong": 0,
+      "exposures": 6
+    },
+    "en-a1-0007": {
+      "state": "Review",
+      "dueInDays": 9,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3,
+      "correct": 5,
+      "wrong": 0,
+      "exposures": 6
+    },
+    "en-a1-0008": {
+      "state": "Review",
+      "dueInDays": 10,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3,
+      "correct": 5,
+      "wrong": 0,
+      "exposures": 6
+    },
+    "en-a1-0009": {
+      "state": "Review",
+      "dueInDays": 11,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3,
+      "correct": 5,
+      "wrong": 0,
+      "exposures": 6
+    },
+    "en-a1-0010": {
+      "state": "Review",
+      "dueInDays": 12,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3,
+      "correct": 5,
+      "wrong": 0,
+      "exposures": 6
+    },
+    "en-a1-0011": {
+      "state": "Review",
+      "dueInDays": 13,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3,
+      "correct": 5,
+      "wrong": 0,
+      "exposures": 6
+    },
+    "en-a1-0012": {
+      "state": "Review",
+      "dueInDays": 14,
+      "stability": 20,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "reps": 4,
+      "lapses": 0,
+      "lastRating": 3,
+      "correct": 5,
+      "wrong": 0,
+      "exposures": 6
+    }
+  },
+  "reviews": [
+    {
+      "wordId": "en-a1-0001",
+      "rating": 3,
+      "correct": false,
+      "source": "review",
+      "inDays": 0
+    },
+    {
+      "wordId": "en-a1-0002",
+      "rating": 3,
+      "correct": true,
+      "source": "review",
+      "inDays": 1
+    },
+    {
+      "wordId": "en-a1-0003",
+      "rating": 3,
+      "correct": true,
+      "source": "review",
+      "inDays": 2
+    },
+    {
+      "wordId": "en-a1-0004",
+      "rating": 3,
+      "correct": true,
+      "source": "review",
+      "inDays": 3
+    },
+    {
+      "wordId": "en-a1-0005",
+      "rating": 3,
+      "correct": true,
+      "source": "review",
+      "inDays": 4
+    },
+    {
+      "wordId": "en-a1-0006",
+      "rating": 3,
+      "correct": true,
+      "source": "review",
+      "inDays": 5
+    },
+    {
+      "wordId": "en-a1-0007",
+      "rating": 3,
+      "correct": true,
+      "source": "review",
+      "inDays": 6
+    },
+    {
+      "wordId": "en-a1-0008",
+      "rating": 3,
+      "correct": true,
+      "source": "review",
+      "inDays": 0
+    },
+    {
+      "wordId": "en-a1-0009",
+      "rating": 3,
+      "correct": true,
+      "source": "review",
+      "inDays": 1
+    }
+  ],
+  "practice": [
+    {
+      "mode": "quick",
+      "total": 12,
+      "correct": 9,
+      "durationMs": 180000
+    },
+    {
+      "mode": "spelling",
+      "total": 12,
+      "correct": 10,
+      "durationMs": 210000
+    },
+    {
+      "mode": "matching",
+      "total": 12,
+      "correct": 11,
+      "durationMs": 240000
+    },
+    {
+      "mode": "mixed",
+      "total": 12,
+      "correct": 9,
+      "durationMs": 270000
+    }
+  ],
+  "lessons": {
+    "l-a1-01": [
+      "en-a1-0001",
+      "en-a1-0002",
+      "en-a1-0003",
+      "en-a1-0004",
+      "en-a1-0005",
+      "en-a1-0006",
+      "en-a1-0007",
+      "en-a1-0008",
+      "en-a1-0009",
+      "en-a1-0010",
+      "en-a1-0011",
+      "en-a1-0012"
+    ],
+    "l-a1-02": [],
+    "l-a1-03": [],
+    "l-a1-04": [],
+    "l-a1-05": [],
+    "l-a1-06": [],
+    "l-a1-07": [],
+    "l-a1-08": []
+  },
+  "lastResult": null,
+  "session": null
+}

@@ -5,6 +5,23 @@ vocabulary content (PR #29). **None of these are caused by content changes.**
 Before you assume a vocabulary or curriculum edit broke one of them, check this
 list and reproduce it on unmodified `main`.
 
+## Re-checked 2026-12-11 on 4.5.1 (`6f5e88b`), before 5.0 phase 0
+
+The arithmetic below still holds, and one line reference had drifted:
+
+| Entry | State on the 4.5.1 tree |
+| --- | --- |
+| `practice.spec.ts` choice-layout flake | Still a content-draw flake, not a red. It passed in the dev run (309 passed, 0 failed) and in the export run. Line moved 446 → **447**. |
+| `practice.spec.ts` reload flake | Still load-dependent, not a red. Passed in the full 4-worker dev run. Line moved 597 → **598**. |
+| The four scheduler-activation specs | Still green, as recorded on 2026-12-10. They passed in the same dev run. |
+| The export-only specs (`phase6.spec.ts:89`, `startup.spec.ts:11` and `:27`) | Unchanged: they are scoped to the dev suite or excluded by config, and the export job's grep-invert still names them. |
+| `phase7.spec.ts:11` (preview cleanup), the five WebKit dock-gesture specs, the hydration specs, the `/session` 404 noise | Still closed; no run since has reopened them. |
+
+No new red appeared on the 4.5.1 tree: the full dev-server suite passed 309 of
+309 with nothing skipped. The two 5.0 phase 0 specs added on that tree
+(`deep-links.spec.ts`, `baseline.spec.ts`) pass in the dev suite, in the export
+and in Chromium + WebKit, so they are not on this list.
+
 ## Measured baseline for 4.4.0, on `main` at `f48da7c`
 
 Before 4.4.0 touched anything, the full gate set ran on an untouched worktree at
@@ -66,7 +83,7 @@ vocabulary gate, and fixing them belongs to whoever owns that surface.
 
 ## Flaky under load: one practice reload spec
 
-`tests/e2e/practice.spec.ts:597` — "practice answers survive a reload through the
+`tests/e2e/practice.spec.ts:598` — "practice answers survive a reload through the
 chunked v4 save path".
 
 - Alone, `--workers=1`: passes, twice in a row (16.7 s, 16.4 s).
@@ -162,7 +179,7 @@ rules offline and prints the offending sentence and id.
 
 ## Flaky, content-dependent: the practice choice layout spec
 
-`tests/e2e/practice.spec.ts:446` — "choice options fill the phone body and stay
+`tests/e2e/practice.spec.ts:447` — "choice options fill the phone body and stay
 usable in landscape and at 200% text".
 
 Recorded 2026-12-09 against `main` at `7d73426` (R3 content, PR #39). The branch
