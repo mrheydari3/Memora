@@ -120,8 +120,8 @@ plus 1280×900 for the desktop check.
 - `artifacts/mobile-visual-harmony/sheets/` — 368 phone sheets + 60 desktop sheets.
 
 The screens this pass changed were re-captured at all six widths: the storage
-notice (`settings`, `results`, `today`, `session-*` where it appears), the
-dictionary (`dictionary`, `dictionary-search`) and the unit page.
+notice (`settings`, `settings-offline`, `results`, `today`), the dictionary
+(`dictionary`, `dictionary-search`) and the unit page.
 - `artifacts/mobile-visual-harmony/diff/` — one pixel diff per sheet.
 - `comparison.json` (phone) and `comparison-wide.json` (desktop): changed pixel
   share per route, viewport and engine.

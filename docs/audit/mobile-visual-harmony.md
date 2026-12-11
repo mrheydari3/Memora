@@ -252,13 +252,19 @@ wide layout, where it never covered anything. A guard measures the row's parent
 it is not clipped by the viewport (`a storage notice takes its own room in the
 page at 320`).
 
-**The dictionary filters are two rails on a phone.** The two groups wrapped to
-four stacked rows at 320; they now scroll sideways, one chip tall each, with every
-filter still present, the same 44px targets, the same pressed state and the same
-`aria-pressed`. Above the phone width the chips wrap exactly as before. The rail
-is keyboard-reachable (`focusable`) and carries a name (“Filter words by state”,
-“Filter words by level”). Guard: `the dictionary keeps its filters to two rails at
-320`.
+**The dictionary filters are two rows on a phone.** The two groups wrapped to four
+stacked rows at 320. A sideways rail was the first answer and the gate refused it:
+`phase13` holds every control inside the viewport at 320 and at 200 % text, so a
+chip that scrolls into reach still counts as outside. The phone therefore trims
+the pill — 6px of side padding and a 44px floor for a labelled chip instead of the
+72px readable pill, with a 2px gap — and each group holds one line: four state
+chips, six level chips, all ten on screen, all 44px tall, all still 44px wide or
+wider. The row still wraps, so 200 % text folds it. Above the phone width nothing
+changes. Guard: `the dictionary keeps its filters to two rows at 320`.
+
+**One row only where a page is on screen.** A stack keeps the page behind the
+current one mounted, so both bodies drew the notice and `flows` saw two of them.
+`Screen` now draws it only when the route is focused.
 
 **The Unit row names its action.** The accessible name is now “Practise this
 lesson · Lesson 1 Words 1–12 · 12/12 started” (Start/Resume where that is what the
