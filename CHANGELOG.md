@@ -42,7 +42,7 @@ are in `docs/audit/mobile-visual-harmony.md`.
 | Word | On a phone the saved state is stated once (the filled bookmark), and “Practise difficult words” is a secondary action. |
 | Results | On a phone the score is stated once; the corner chip that repeated the accuracy is gone. |
 | Unit | On a phone, one pane of lesson rows, the same row as Learn and the level page, instead of one card per lesson. The row is the control: pill, name, one-line count, chevron, 56px minimum, and the press still starts the lesson. Its accessible name says what the press does. |
-| Every page | On a phone the storage notice is the first row of the page body, not a floating row above the dock, so a long message can never cover the page it is about. The wide layout keeps the floating row. |
+| Every page | On a phone a scrolling page draws the storage notice as its first row, not as a floating row above the dock, so a long message can never cover the page it is about. A live session and the wide layout keep the floating row. |
 | Dictionary | On a phone the two filter groups each hold one line at 320, with a trimmed pill and a 2px gap, instead of four stacked rows. All ten filters stay on screen, with the same 44px targets and pressed state. |
 | Today | The offline notice no longer carries an inert 44px button. |
 | Learn, Practice, Review | Level rows, lesson rows, unit headers, mode cards and the Statistics link settle on the shared press spring instead of a hand-written opacity. |

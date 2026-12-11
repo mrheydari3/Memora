@@ -244,10 +244,13 @@ say the row is pressable.
 
 **The storage notice now sits in the page on a phone.** It was an absolutely
 positioned row above the dock; at 320 its seven lines covered the Results hero and
-the actions under it. `StorageNotice` takes a `variant`: on a phone `Screen` draws
-it as the first row of the scrolling body, so it takes its own room, the body
-scrolls past it, and it can never cover a page again. The overlay stays for the
-wide layout, where it never covered anything. A guard measures the row's parent
+the actions under it. `StorageNotice` takes a `variant`: on a phone a scrolling page draws
+it as the first row of its body, so it takes its own room, the body scrolls past
+it, and it can never cover the page again. The page announces that it took the
+rows and the shell stands its floating row down at the same moment, so exactly one
+copy is on screen. A live session and the labs are the exception: their body is a
+fixed stage over a dock with no room to give, so they keep the floating row. The
+wide layout keeps it everywhere, where it never covered anything. A guard measures the row's parent
 (the scroll body), its distance from the Settings hero, its 44px height and that
 it is not clipped by the viewport (`a storage notice takes its own room in the
 page at 320`).
