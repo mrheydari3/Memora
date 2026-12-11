@@ -21,6 +21,11 @@ import {
   ROUTE_PATTERNS,
   SURFACES,
 } from './surfaces';
+import {
+  DOC_BACK_FALLBACK,
+  EXPECTED_ROUTE_MANIFEST_COUNT,
+  ROUTE_MANIFEST,
+} from './route-manifest';
 
 const APP_ROOT = join(process.cwd(), 'app');
 
@@ -109,6 +114,50 @@ test('every gate G1–G12 is exercised', () => {
 test('every overlay says how it is opened', () => {
   for (const surface of SURFACES.filter((entry) => entry.overlay)) {
     assert.ok(surface.trigger && surface.trigger.trim().length > 0, `${surface.id} is an overlay without a trigger`);
+  }
+});
+
+test(`the phase 0 route manifest lists exactly ${EXPECTED_ROUTE_MANIFEST_COUNT} routes`, () => {
+  assert.equal(ROUTE_MANIFEST.length, EXPECTED_ROUTE_MANIFEST_COUNT);
+});
+
+test('the route manifest names the same 24 patterns as the surface manifest', () => {
+  // §2.3 writes the catch-all as `+not-found`; the surface manifest keys the
+  // same route as `*`, which is what `app/+not-found.tsx` derives.
+  const key = (pattern: string) => (pattern === '*' ? '+not-found' : pattern);
+  const manifestPatterns = ROUTE_MANIFEST.map((route) => key(route.pattern)).sort();
+  assert.deepEqual(manifestPatterns, [...ROUTE_PATTERNS].map(key).sort());
+});
+
+test('every manifest route has a unique pattern, URL and a heading or a redirect', () => {
+  const patterns = ROUTE_MANIFEST.map((route) => route.pattern);
+  const urls = ROUTE_MANIFEST.map((route) => route.url);
+  assert.equal(new Set(patterns).size, patterns.length, 'duplicate route pattern');
+  assert.equal(new Set(urls).size, urls.length, 'duplicate route URL');
+  for (const route of ROUTE_MANIFEST) {
+    assert.ok(route.heading.trim().length > 0, `${route.pattern} has no heading`);
+    assert.ok(
+      route.redirect !== undefined || route.kind !== 'redirect',
+      `${route.pattern} is a redirect without a target`
+    );
+    if (route.redirect) {
+      assert.ok(route.redirect.startsWith('/'), `${route.pattern} redirect target is not a path`);
+      assert.ok(route.redirectHeading, `${route.pattern} redirect has no destination heading`);
+    }
+  }
+});
+
+test('every manifest route states the Back fallback §2.3 gives', () => {
+  for (const route of ROUTE_MANIFEST) {
+    assert.equal(route.back, DOC_BACK_FALLBACK[route.pattern], `${route.pattern} Back fallback`);
+  }
+  assert.equal(Object.keys(DOC_BACK_FALLBACK).length, ROUTE_MANIFEST.length);
+});
+
+test('a tab route has no Back control and every stack route has one', () => {
+  for (const route of ROUTE_MANIFEST) {
+    if (route.kind === 'tab') assert.equal(route.back, null, `${route.pattern} is a tab with a fallback`);
+    else assert.ok(typeof route.back === 'string' && route.back.length > 0, `${route.pattern} has no fallback`);
   }
 });
 

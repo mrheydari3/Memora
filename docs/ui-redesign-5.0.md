@@ -2260,6 +2260,14 @@ rule. Estimates assume one implementer who knows the codebase.
 | Baseline | Lesson, review, practice and restore produce the same stored fields as before the phase |
 | No source change | `git diff` touches tests and docs only |
 
+**Done, 4.5.1 tree (`6f5e88b`).** The 24-pattern route manifest lives in
+`tests/ui/route-manifest.ts` and is asserted by `npm run test:surfaces` (count,
+patterns, headings, §2.3 Back fallbacks). `tests/e2e/deep-links.spec.ts` opens
+each of the 24 URLs cold and asserts its heading or its redirect. The behaviour
+baseline is `tests/e2e/baseline.spec.ts` with four committed files under
+`tests/e2e/baseline/`, compared field for field and stable across two runs. The
+known-red list was re-checked and two line references were corrected.
+
 ### Phase 1 — Foundations (3–4 days)
 
 **Work.** Tokens (rem type, spacing names, motion eases, semantic colour roles),
