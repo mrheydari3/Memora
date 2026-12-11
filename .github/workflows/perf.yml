@@ -20,7 +20,8 @@ env:
 jobs:
   measure:
     name: perf harness (report only)
-    runs-on: ubuntu-latest
+    # Pinned on purpose: see the note on the `e2e` job in ci.yml.
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     # Explicitly non-blocking: this job reports and must not fail the branch.
     continue-on-error: true
@@ -37,7 +38,8 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
-      - run: npx playwright install --with-deps chromium
+      - name: browsers and their system packages
+        run: ./.github/scripts/playwright-install.sh chromium
       - run: npm run build:web
       # Three runs per scenario: enough for a median, few enough to finish.
       - name: measure
