@@ -21,7 +21,7 @@ const ENGINES = ['chromium', 'webkit'];
 const VIEWPORTS =
   process.env.WIDE === '1'
     ? ['1280x900']
-    : ['320x568', '375x667', '390x844', '393x852', '430x932'];
+    : ['320x568', '360x640', '375x667', '390x844', '393x852', '430x932'];
 const SHEET_DIR = join(ROOT, 'sheets');
 const DIFF_DIR = join(ROOT, 'diff');
 

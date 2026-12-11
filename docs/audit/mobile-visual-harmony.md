@@ -198,8 +198,8 @@ showed.
 
 **Coverage added.** A sixth viewport, 360×640, for every route; a
 `dictionary-search` state (the query “hel” typed into the field) at 320, 360, 390
-and 430. The archive now holds 360 × 2 files per side (300 phone shots at five
-widths plus the 360 pass, plus 60 desktop).
+and 430. The archive now holds six phone widths per engine (31 states each) plus
+the 30 desktop routes, 428 images from 4.4.1 and 430 from 4.4.2.
 
 **Fixed.**
 
@@ -212,7 +212,11 @@ widths plus the 360 pass, plus 60 desktop).
 written label ("Practise Lesson 1, words 1–12, 12 of 12 started"). `a11y.spec.ts`
 and `phase8` failed it under WCAG 2.5.3 (label in name), because the name no longer
 contained the visible runs verbatim. The row now names itself from what it draws,
-exactly as Learn's rows do, and both specs pass.
+exactly as Learn's rows do, and both specs pass. The cost is that a screen reader
+hears the row's own two runs ("Lesson 1, Words 1–12 · 12/12 started") without the
+verb the desktop button carries; a hand-written name cannot include the hidden
+status glyph, so axe files it under 2.5.3. The visible pill and the chevron still
+say the row is pressable.
 
 **Checked and left alone.**
 

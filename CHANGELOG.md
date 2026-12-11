@@ -62,7 +62,7 @@ are in `docs/audit/mobile-visual-harmony.md`.
 
 ### Resolved
 
-All eighteen entries in the table above are fixed and guarded. The six new guards
+All fifteen entries in the table above are fixed and guarded. The six new guards
 live in `tests/e2e/mobile-visual-harmony.spec.ts`: the settings ledger at 320, the
 settings chapter heading, three figures on one row, the answer tiles filling their
 column, one `h1` per route, and a unit lesson row that keeps its count on one line
@@ -142,14 +142,14 @@ commits add the desktop restorations and the perf harness. By area:
 | `npm test` | 828 + 5 passed, 0 failed |
 | `npm run test:engine` | 169 passed, 0 failed |
 | `npm run test:surfaces` | passed, 0 failed |
-| `npm run test:fixtures` | passed, 0 failed |
+| `npm run test:fixtures` | 13 passed, 0 failed |
 | `npm run check:design` | clean, 80 files, 0 violations |
 | `npm run build:web` | exported |
 | `npm run test:boot` | 37 passed, 0 failed |
 | `npm run test:e2e` | 269 passed, 0 failed, 0 skipped |
 | Chromium + WebKit, whole suite | 525 passed, 18 skipped, 18 failed — 10 documented known reds, 8 contention flakes that pass alone |
 | `a11y` + `phase8` + `mobile-visual-harmony` | 97 passed, 0 failed |
-| `tests/e2e/mobile-visual-harmony.spec.ts` | 5 passed |
+| `tests/e2e/mobile-visual-harmony.spec.ts` | 6 passed |
 
 Version 4.4.2 in `package.json`, `package-lock.json` and `app.json`.
 

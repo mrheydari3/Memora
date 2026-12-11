@@ -92,10 +92,17 @@ two figures come from different points in the release cycle, so read them as
 | `a11y` + `phase8` + `mobile-visual-harmony` | 97 passed, 0 failed |
 
 The four documented export failures (`phase6:89`, `phase7:11`, `startup:11`,
-`startup:27`) are unchanged and are not counted as this release's failures. The
-eight cross-browser failures are the same documented reds: `phase7:11` on both
-engines, `startup:27`, and the five WebKit `tab-bar-gestures` specs that fail on
-unmodified `main` too.
+`startup:27`) are unchanged and are not counted as this release's failures. Of the
+eighteen cross-browser failures, ten are the documented reds: `phase6:89`,
+`phase7:11` on both engines, `startup:27` on both engines, and the five WebKit
+`tab-bar-gestures` specs that fail on unmodified `main` too. The other eight ran
+while this machine also ran the unit suite and the boot gate; re-run alone they
+were six passed and two skipped, with no source change.
+
+One regression was caught in this pass and fixed: the first version of the Unit
+row carried a written label, and `a11y.spec.ts` plus the `phase8` 390 px sweep
+failed it under WCAG 2.5.3 because the label dropped the visible count. The row
+now names itself from its text, like Learn's rows, and both are green.
 
 ## 5. Visual evidence
 
