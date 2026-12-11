@@ -1382,6 +1382,25 @@ function collectSync(storage: SyncStorage, root: StorageV4): void {
 }
 
 /**
+ * D-4.2: the root this tab last committed, held with the exact bytes it wrote.
+ *
+ * Every answer used to read the root and `JSON.parse` it before it could plan
+ * the next write, even when the bytes on disk were the ones this tab had just
+ * put there. The cache is keyed on the raw string rather than on the revision,
+ * so it can only ever stand in for the exact bytes storage still holds: another
+ * tab's commit, a restore, a migration or a cleared key changes the string and
+ * the next save parses it again. A parse therefore happens once per change,
+ * not once per answer, and `canCommit` still reads the revision and writer id
+ * from the same bytes the read returned.
+ */
+let lastCommittedRoot: { raw: string; root: StorageV4 } | null = null;
+
+/** Test seam: drop the cached root so a case starts from storage alone. */
+export function resetCommittedRootCache(): void {
+  lastCommittedRoot = null;
+}
+
+/**
  * The common answer save is a monolith well under the chunk limit. Writing it
  * through localStorage synchronously closes the reload race in BUG-18 instead of
  * waiting for the async write chain. Chunked or unavailable storage falls back
@@ -1396,7 +1415,15 @@ function persistMonolithSynchronously(
   if (!storage) return null;
   try {
     const raw = storage.getItem(V4_ROOT_KEY);
-    const root = raw === null ? freshRoot(new Date()) : parseRoot(raw);
+    let root: StorageV4 | null;
+    if (raw === null) {
+      lastCommittedRoot = null;
+      root = freshRoot(new Date());
+    } else if (lastCommittedRoot?.raw === raw) {
+      root = lastCommittedRoot.root;
+    } else {
+      root = parseRoot(raw);
+    }
     if (!root) return null;
     // This path reads and writes in one turn, so nothing can interleave with it;
     // the check here is the whole check, and there is no swap-time gap to close.
@@ -1421,6 +1448,7 @@ function persistMonolithSynchronously(
     }
     storage.setItem(V4_ROOT_TEMP_KEY, payload);
     storage.setItem(V4_ROOT_KEY, payload);
+    lastCommittedRoot = { raw: payload, root: next };
     try {
       storage.removeItem(V4_ROOT_TEMP_KEY);
     } catch {
@@ -1490,6 +1518,7 @@ function persistChunkedSynchronously(
     const payload = JSON.stringify(next);
     storage.setItem(V4_ROOT_TEMP_KEY, payload);
     storage.setItem(V4_ROOT_KEY, payload);
+    lastCommittedRoot = { raw: payload, root: next };
     try {
       storage.removeItem(V4_ROOT_TEMP_KEY);
       storage.removeItem(leaseKey);
