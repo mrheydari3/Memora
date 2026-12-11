@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { openV4, seedV4 } from './v4';
+import { exitSession } from './session-exit';
 
 /**
  * Home recommendation states.
@@ -58,7 +59,7 @@ test('an unfinished session replaces the queue with Resume', async ({ page }) =>
   await openV4(page, '/home');
   await page.getByRole('button', { name: 'Review 4 words' }).click();
   await expect(page).toHaveURL(/\/session$/);
-  await page.getByRole('button', { name: 'Close session' }).click();
+  await exitSession(page);
 
   await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByText('Unfinished session', { exact: true }).last()).toBeVisible();

@@ -141,7 +141,11 @@ test('session controls keep their words and carry the glyph that means them', ()
       `${label} should carry the ${icon} glyph`
     );
   }
-  assert.ok(session.includes('label="Close session"'), 'Close keeps its accessible name');
+  // A1: the exit control is named for its outcome, so the header has no single
+  // "Close session" label to keep.
+  for (const label of ['End practice', 'Pause review', 'Pause lesson']) {
+    assert.ok(session.includes(label), `the exit control names ${label}`);
+  }
 
   // Undo is icon plus word inside one labelled control, never a bare glyph.
   assert.ok(session.includes('accessibilityLabel="Undo last review"'));

@@ -34,6 +34,7 @@ import {
   radii,
 } from '../components/v4';
 import { Screen } from '../components/Screen';
+import { BottomSheetModal } from '../components/BottomSheetModal';
 import { RatingButtons, type RatingPreview } from '../components/RatingButtons';
 import { HapticPressable } from '../components/haptics/HapticPressable';
 import { AnswerTile, type AnswerTileState } from '../components/session/AnswerTile';
@@ -128,6 +129,8 @@ export default function SessionScreen() {
   // and the “Resumed” marker never appears.
   const [startIndex, setStartIndex] = useState<number | null>(null);
   const [startDone, setStartDone] = useState<number | null>(null);
+  // The exit sheet: the outcome is stated before the tap that causes it (A1).
+  const [exitOpen, setExitOpen] = useState(false);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
@@ -221,12 +224,45 @@ export default function SessionScreen() {
   };
 
   /**
-   * The X is "close this session", and for practice it means what it says: the
-   * run ends here. Practice never writes the schedule and owns no progress, so
-   * leaving it behind as an "active" session only blocked the next one — most
-   * visibly the Review button, which then looked dead. A lesson or a scheduled
-   * review keeps its answers (and its due-date work) and can be resumed.
+   * The X is not one action. Practice discards the run; a lesson and a review
+   * pause it, and the work is kept. Until 4.5 the control said "Close session"
+   * for all three, so the one place a tap loses work looked exactly like the
+   * two places where it keeps it (A1).
+   *
+   * The header now names the outcome, and the press opens a sheet that states
+   * it in full before anything happens. The sheet is the only change: the
+   * work itself is the same — practice is discarded, a lesson or review is
+   * paused and stays resumable.
    */
+  const exitCopy = (() => {
+    if (session?.kind === 'practice') {
+      return {
+        label: 'End practice',
+        title: 'End this practice?',
+        body: 'This run ends and its result is not saved. Your review schedule does not change.',
+        confirm: 'End run',
+        destructive: true,
+      };
+    }
+    if (session?.kind === 'review') {
+      const answers = session.done;
+      return {
+        label: 'Pause review',
+        title: 'Pause this review?',
+        body: `${answers} ${answers === 1 ? 'answer is' : 'answers are'} saved. Their next dates are already set. Today will offer Resume.`,
+        confirm: 'Pause',
+        destructive: false,
+      };
+    }
+    return {
+      label: 'Pause lesson',
+      title: 'Pause this lesson?',
+      body: 'Your answers are saved. Today will offer Resume.',
+      confirm: 'Pause',
+      destructive: false,
+    };
+  })();
+
   const closeSession = () => {
     if (session?.kind === 'practice') discard();
     else pause();
@@ -304,7 +340,9 @@ export default function SessionScreen() {
   const header = (
     <PageHeader
       title={title}
-      leading={<HeaderIcon icon="x" label="Close session" onPress={closeSession} />}
+      leading={
+        <HeaderIcon icon="x" label={exitCopy.label} onPress={() => setExitOpen(true)} />
+      }
       actions={
         cardTimer ? (
           <View
@@ -591,14 +629,41 @@ export default function SessionScreen() {
   );
 
   return (
-    <Screen
-      scroll={false}
-      header={header}
-      footer={dock}
-      edges={['top', 'bottom', 'left', 'right']}
-    >
-      {stage}
-    </Screen>
+    <>
+      <Screen
+        scroll={false}
+        header={header}
+        footer={dock}
+        edges={['top', 'bottom', 'left', 'right']}
+        keyboardAware
+        backgroundInert={exitOpen}
+      >
+        {stage}
+      </Screen>
+      <BottomSheetModal
+        visible={exitOpen}
+        onClose={() => setExitOpen(false)}
+        title={exitCopy.title}
+        subtitle={exitCopy.body}
+        compact
+      >
+        <View style={{ gap: 10 }}>
+          <Button
+            label={exitCopy.confirm}
+            destructive={exitCopy.destructive}
+            onPress={() => {
+              setExitOpen(false);
+              closeSession();
+            }}
+          />
+          <Button
+            label="Keep going"
+            variant="secondary"
+            onPress={() => setExitOpen(false)}
+          />
+        </View>
+      </BottomSheetModal>
+    </>
   );
 }
 

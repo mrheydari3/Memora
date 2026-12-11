@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { useToday } from '../../hooks/useToday';
 import { useResponsive } from '../../hooks/useResponsive';
+import { useTextScale } from '../../hooks/useTextScale';
 import { pushOnce } from '../../services/navigation';
 import { LEVELS, getLesson, levelIndex } from '../../services/engines/curriculum';
 import { useContentPrefetch } from '../../services/content/useContentPrefetch';
@@ -55,11 +56,33 @@ import { MiniBarChart } from '../../components/MiniBarChart';
  * Tap cost of the daily loop is unchanged (the hero starts the review or the
  * lesson in one press), and the path to the next lesson when the hero is a
  * review is one press instead of three.
+  */
+
+/**
+ * A display step for the hero (A4).
+ *
+ * At 100% `minPx` is the size this page had in 4.4.4, unchanged. On web the
+ * step is emitted in rem, so the browser's text setting grows it with the rest
+ * of the page, and the `clamp()` ceiling stops it at `maxPx` instead of letting
+ * a long number run out of its pane. Native keeps logical pixels: the platform
+ * scale already reaches these styles there.
  */
+function heroStep(minPx: number, maxPx: number): number {
+  if (Platform.OS !== 'web') return minPx;
+  const min = minPx / 16;
+  const max = maxPx / 16;
+  if (min === max) return `${min}rem` as unknown as number;
+  return `clamp(${min}rem, 10vw, ${max}rem)` as unknown as number;
+}
+
 export default function HomeScreen() {
   const router = useRouter();
   const wide = useWide();
   const { mobile } = useResponsive();
+  // A4: at 200% text the hero's own block is taller than the fold on a 320 px
+  // phone, so the one row that opens Review moves above the goal pane. The
+  // order only changes for a learner who has asked for large text; at 100% the
+  // page is the 4.4.4 page.
   const nowValue = useToday();
   const now = useMemo(() => new Date(nowValue), [nowValue]);
   const state = useLearningStore((store) => store.state);
@@ -104,6 +127,7 @@ export default function HomeScreen() {
   const nextLevel = LEVELS[currentLevelIndex + 1] ?? null;
   const levelDone = progress.lessons > 0 && progress.completedLessons === progress.lessons;
   const weakCount = useMemo(() => weakWordIds(state, 60).length, [state]);
+  const { largeText } = useTextScale();
 
   const wordOfDay = useMemo(() => {
     const day = Math.floor(now.getTime() / 86_400_000);
@@ -190,6 +214,28 @@ export default function HomeScreen() {
   // The hero already says the lesson when it recommends one; the row below is
   // for the times it recommends a review instead.
   const heroIsLesson = rec.action === 'lesson';
+  // The one quiet row, defined once: its position is the only thing large text
+  // moves (A4), never its contents.
+  const quietLinks = (
+    <QuietLinks
+      links={[
+        {
+          label: view.due > 0 ? `Words to review (${count(view.due)})` : 'Words to review',
+          onPress: () => pushOnce(router, '/review'),
+          testID: 'today-review-link',
+        },
+        { label: 'Practice', onPress: () => pushOnce(router, '/practice') },
+        ...(weakCount > 0
+          ? [
+              {
+                label: `Difficult words (${count(weakCount)})`,
+                onPress: () => pushOnce(router, '/difficult' as never),
+              },
+            ]
+          : []),
+      ]}
+    />
+  );
 
   return (
     <V4Screen
@@ -212,7 +258,7 @@ export default function HomeScreen() {
         </>
       }
     >
-      <View style={{ paddingTop: 8, gap: spacing.section }}>
+      <View style={{ paddingTop: 8, gap: largeText ? spacing.tight : spacing.section }}>
         {state.simulatedOffline ? (
           <View
             accessibilityRole="alert"
@@ -257,7 +303,7 @@ export default function HomeScreen() {
                   gap: 10,
                 }}
               >
-                <Eyebrow>{rec.eyebrow}</Eyebrow>
+                {largeText && mobile ? null : <Eyebrow>{rec.eyebrow}</Eyebrow>}
                 {/* Overdue work is stated once, in the reason line, when the hero
                     is already a review. When it is not, the tag is the only place
                     it appears and it stays. */}
@@ -270,21 +316,39 @@ export default function HomeScreen() {
 
               {reviewFigure ? (
                 <View style={{ gap: 4 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+                  <View
+                    style={{
+                      // At large text the caption wraps beside the figure and the
+                      // pair overprints its own lines: below it, they stack.
+                      flexDirection: largeText ? 'column' : 'row',
+                      alignItems: largeText ? 'flex-start' : 'flex-end',
+                      gap: largeText ? 0 : 10,
+                    }}
+                  >
                     <AppText
                       variant="display"
                       headingLevel={2}
+                      testID="today-review-figure"
                       style={{
-                        fontSize: wide ? 56 : 44,
-                        lineHeight: wide ? 58 : 48,
+                        // rem on web: the figure follows the reader's text size
+                        // like every word beside it, and the clamp() ceiling keeps
+                        // it inside the pane above the wide layout's 56 px (A4).
+                        fontSize: wide ? heroStep(56, 56) : heroStep(44, 56),
+                        // A unitless line height, as a string: the number in this
+                        // style is a px value to React Native Web, so a bare
+                        // 48/44 became a 1.09px line box whose glyphs overlapped
+                        // the line below at any text size.
+                        lineHeight: (wide ? '1.04' : '1.09') as unknown as number,
                         letterSpacing: wide ? -2 : -1.4,
                       }}
                     >
                       {count(view.reviewSessionSize)}
                     </AppText>
-                    <AppText variant="headline" tone="muted" style={{ paddingBottom: 7 }}>
-                      {view.reviewSessionSize === 1 ? 'word ready' : 'words ready'}
-                    </AppText>
+                    {largeText ? null : (
+                      <AppText variant="headline" tone="muted" style={{ paddingBottom: 7 }}>
+                        {view.reviewSessionSize === 1 ? 'word ready' : 'words ready'}
+                      </AppText>
+                    )}
                   </View>
                   <AppText variant="body" tone="muted">
                     {rec.meta}
@@ -297,7 +361,11 @@ export default function HomeScreen() {
                     headingLevel={2}
                     style={{
                       letterSpacing: -1.2,
-                      fontSize: rec.title.length > 24 ? (wide ? 30 : 28) : wide ? 36 : 32,
+                      // The hero's title is text too: rem, so 200% grows it.
+                      fontSize:
+                        rec.title.length > 24
+                          ? heroStep(wide ? 30 : 28, wide ? 30 : 28)
+                          : heroStep(wide ? 36 : 32, wide ? 36 : 32),
                     }}
                   >
                     {rec.title}
@@ -310,7 +378,10 @@ export default function HomeScreen() {
 
               {/* One picture of the level's memory. The three counts under it
                   used to repeat the same numbers in words; the rail and its
-                  accessible label already state them. */}
+                  accessible label already state them. At 200% on a phone the
+                  rail and the reason below give their height to the day's
+                  entry, so Review stays on the first screen (A4). */}
+              {largeText && mobile ? null : (
               <ProgressRail
                 label={`Words by memory state: ${count(Math.max(0, view.introduced - view.learning))} in review, ${count(view.learning)} learning, ${count(Math.max(0, level.words.length - view.introduced))} not started`}
                 segments={[
@@ -327,14 +398,19 @@ export default function HomeScreen() {
                   },
                 ]}
               />
+              )}
 
               <Button label={rec.cta} onPress={begin} />
               {/* The recommendation's reason: one line, and the only place it
                   is said. It is why the button says Resume. */}
-              <AppText variant="caption" tone="tertiary">
-                {rec.reason}
-              </AppText>
+              {largeText && mobile ? null : (
+                <AppText variant="caption" tone="tertiary">
+                  {rec.reason}
+                </AppText>
+              )}
             </Pane>
+
+            {largeText ? quietLinks : null}
 
             <Pane style={{ gap: spacing.tight }}>
               {/* Not "Today": on a wide screen the app bar already says Today as
@@ -386,25 +462,7 @@ export default function HomeScreen() {
             {/* One quiet row: every door that is not the day's action, in text,
                 at a 44px target. The dictionary and statistics stay in the app
                 bar above, so they are not repeated here. */}
-            <QuietLinks
-              links={[
-                {
-                  label:
-                    view.due > 0 ? `Words to review (${count(view.due)})` : 'Words to review',
-                  onPress: () => pushOnce(router, '/review'),
-                  testID: 'today-review-link',
-                },
-                { label: 'Practice', onPress: () => pushOnce(router, '/practice') },
-                ...(weakCount > 0
-                  ? [
-                      {
-                        label: `Difficult words (${count(weakCount)})`,
-                        onPress: () => pushOnce(router, '/difficult' as never),
-                      },
-                    ]
-                  : []),
-              ]}
-            />
+            {largeText ? null : quietLinks}
           </View>
 
           <View style={{ gap: spacing.section }}>

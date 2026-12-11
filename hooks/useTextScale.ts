@@ -26,7 +26,15 @@ export function useTextScale() {
     const update = () => setWebScale(readWebTextScale());
     update();
     window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
+    // A reader who raises the browser's text size does not always produce a
+    // resize event (it is a root font-size change), so the root is watched too:
+    // the shell must learn about large text the moment it becomes large.
+    const observer = new MutationObserver(update);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
+    return () => {
+      window.removeEventListener('resize', update);
+      observer.disconnect();
+    };
   }, []);
 
   const scale = Platform.OS === 'web' ? webScale : Math.max(1, fontScale ?? 1);

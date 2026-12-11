@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 4.4.4](https://img.shields.io/badge/version-4.4.4-blue)
+![Version 4.5.0](https://img.shields.io/badge/version-4.5.0-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -15,7 +15,7 @@ are files and code on the device.
 
 | Part | Version | What it does |
 | --- | --- | --- |
-| App | **4.4.4** | The four screens: Today, Learn, Practice, You |
+| App | **4.5.0** | The four screens: Today, Learn, Practice, You |
 | Memory 7 engine | **7.0.0** | Schedules each card with FSRS-7 |
 | Interaction Engine | **1.1.0** | Motion, colour and the touch feedback rules |
 
@@ -30,6 +30,31 @@ difficult words, and Settings.
 The interface is **Nocturne Focus**: an ink canvas, one blue accent, and surfaces
 separated by tone rather than borders. The type is English; the cards are Persian
 and read right to left.
+
+## 4.5.0 — Stabilisation
+
+4.5.0 fixes the four P0 defects of the 5.0 UI audit. Fixes only: the logo,
+Nocturne Focus, the four destinations, the dock, the storage keys, the v4 root,
+the scheduler and the curriculum are exactly as 4.4.4 left them, and nothing
+migrates.
+
+- **The exit names its outcome.** `/session`'s X is **End practice** (the run is
+discarded, and the sheet says the result is not saved), **Pause review** or
+**Pause lesson** (the work is kept, and Today then reads "Unfinished session · n
+of m"). The sheet states the outcome before the tap that causes it; **Keep
+going** returns to the same card.
+- **The keyboard no longer covers the action.** On spelling and cloze steps the
+shell is lifted by the keyboard's band from `visualViewport` while a field is in
+use, so the field, **Check answer** and the verdict are all inside the visible
+area.
+- **A restore leaves a receipt.** Settings reloads onto
+`/settings?restored=backup` and the reloaded page prints the word count, the
+review count and the backup's date. **Dismiss** clears the receipt and the
+marker. A failed restore names its reason and changes nothing.
+- **Today scales with the reader's text.** The hero's review figure is a rem step
+with a `clamp()` ceiling, so it grows at 200 % text instead of staying at 44 px;
+at 320 × 700 with 200 % text the **Words to review** entry is on the first
+screen, clear of the dock. At 100 % the page is unchanged.
 
 ## 4.4.4 — Stabilisation
 
@@ -383,11 +408,12 @@ npm run serve:dist   # http://127.0.0.1:3107
 | Browser, export | `BASE_URL=… npm run test:e2e` | Chromium against `dist/` |
 | Cross-browser | `npx playwright test --config playwright.cross-browser.config.ts` | Chromium and WebKit; Firefox is out of scope |
 
-Last measured on the 4.4.4 tree: unit **833 + 5 passing**, engine **169**,
+Last measured on the 4.5.0 tree: unit **839 + 5 passing**, engine **169**,
 surfaces **11**, fixtures **13**, design **clean (81 files)**, boot **37**, dev-server
-suite **272 passed / 0 failed**, Chromium + WebKit together **542 passed / 0 failed /
-20 skipped**. CI runs the same set on every pull request, with the production
-build, the boot job and the cross-browser audit included.
+suite **279 passed / 0 failed**, export subset **130 passed**, Chromium + WebKit
+together **556 passed / 0 failed / 20 skipped**. CI runs the same set on every pull
+request, with the production build, the boot job and the cross-browser audit
+included.
 
 ## Documentation
 

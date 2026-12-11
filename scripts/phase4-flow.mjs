@@ -135,8 +135,10 @@ for (const title of modes) {
   await expect(tile).toBeVisible();
   await tile.click();
   await page.waitForURL('**/session', { timeout: 10000 });
-  await expect(page.getByRole('button', { name: 'Close session' })).toBeVisible();
-  await page.getByRole('button', { name: 'Close session' }).click();
+  const exit = page.getByRole('button', { name: /^(End practice|Pause lesson|Pause review)$/ });
+  await expect(exit).toBeVisible();
+  await exit.click();
+  await page.getByRole('button', { name: /^(Pause|End run)$/ }).click();
   await page.waitForURL('**/home');
   console.log('practice mode OK:', title);
 }

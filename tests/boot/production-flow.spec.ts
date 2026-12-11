@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { buildV4Root, V4_KEY, waitForLaunch, type V4SeedOptions } from '../e2e/v4';
+import { exitSession } from '../e2e/session-exit';
 import { BUILD_HINT, DIST_EXISTS, startDistServer, stopDistServer } from './distServer';
 
 /**
@@ -90,7 +91,7 @@ test('fresh install opens Today, starts a lesson and survives a reload', async (
   await expect(page.getByText('Resumed', { exact: true })).toBeVisible();
   await expect(page.getByRole('progressbar', { name: /Session progress: 1 of \d+ steps/ })).toBeVisible();
   await shot(page, '03-lesson-resumed-390');
-  await page.getByRole('button', { name: 'Close session' }).click();
+  await exitSession(page);
   await expect(page).toHaveURL(/\/home$/);
 
   const desktop = await newPage(browser, 1440, 900);

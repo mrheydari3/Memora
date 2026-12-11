@@ -6,6 +6,76 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 4.5.0 — 11 December 2026
+
+Memora 4.5.0 is a **stabilisation release** that fixes the four P0 defects of the
+5.0 UI audit (`docs/ui-redesign-5.0.md`, rows A1–A4). Fixes only: no redesign, no
+new visual identity, no logo change, no new screen, no Firefox work, no
+long-press, and no user-data migration — the storage keys, the v4 root, the
+curriculum and the scheduler are exactly as 4.4.4 left them. Haptics and
+long-press were not touched, and no test was weakened or skipped.
+
+### A1 — the exit control now names its outcome
+
+`/session` showed one X labelled **Close session** for all three kinds, although
+it does three different things. The header now names the outcome, and the press
+opens a sheet that states it in full before anything happens:
+
+- **Practice** — header **End practice**, sheet *"End this practice?" / "This run
+  ends and its result is not saved. Your review schedule does not change."*,
+  action **End run** (destructive). The run is discarded: no stored session, no
+  result.
+- **Review** — header **Pause review**, sheet *"Pause this review?" / "n answers
+  are saved. Their next dates are already set. Today will offer Resume."*
+- **Lesson** — header **Pause lesson**, sheet *"Pause this lesson?" / "Your
+  answers are saved. Today will offer Resume."*
+
+Both pause kinds keep their work and stay resumable; Today's hero then reads
+"Unfinished session · n of m". **Keep going** closes the sheet and returns to the
+same card. The work itself is unchanged — only the words and the confirmation
+are new — and Back still leaves as it did.
+
+### A2 — the keyboard no longer covers the only action
+
+A phone keyboard does not shrink the layout viewport, so the dock ("Check
+answer", then the verdict) stayed under the keys. `components/Screen.tsx` now
+lifts the shell by the keyboard's band — `layoutHeight − visualHeight` from
+`visualViewport`, through `services/viewport.ts` — and **only** while a text
+field is in use, so pinch-zoom and a keyboard-less page keep the old geometry.
+The lift outlives the blur that pressing the dock causes; it ends when the
+keyboard itself closes. The field, the action and the verdict are then all
+inside the visible area.
+
+### A3 — a restore leaves a receipt
+
+Settings used to set "Backup restored" in React state and reload in the same
+tick, destroying the only proof. The restore now reloads onto
+`/settings?restored=backup` with the backup's word count, review count and
+`exportedAt` beside the marker, and the reloaded page prints them as a receipt
+card ("Backup restored", "3,102 words · 4,880 reviews", "Backup made 2 Dec
+2026, 18:40"). **Dismiss** clears the receipt and removes the marker from the
+URL with `history.replaceState`. It is UI state only: no storage key, no format
+change. A failed restore still names its reason and changes nothing.
+
+### A4 — Today's hero at 320 px and 200 % text
+
+The hero's review figure was the one number in raw px, so it ignored the
+reader's text size. It is now a rem step with a `clamp()` ceiling (44 px at
+100 %, capped at 56 px), with a unitless line height so the glyphs keep their
+line box at every size; the hero's title follows the same rule. At 200 % on a
+320 px phone the hero also stacks its figure, drops the eyebrow, the "words
+ready" caption, the memory rail and the reason sentence, and tightens its gaps,
+so the **Words to review** row sits whole and unoccluded on the first screen. At
+100 % the page is the 4.4.4 page.
+
+### Gates
+
+TypeScript, unit, engine, surfaces, fixtures, design tokens, the web build
+(named 4.5.0), the production boot suite, the dev-server e2e suite, Chromium and
+WebKit against the export, and the export subset all pass; nothing is skipped.
+The phone visual comparison at 320 and 390 is recorded with its identical count
+in the release notes.
+
 ## 4.4.4 — 11 December 2026
 
 Memora 4.4.4 is a **stabilisation release** that closes the last open defect of
