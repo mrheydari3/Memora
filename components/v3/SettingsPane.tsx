@@ -275,7 +275,7 @@ export function SettingsLine({
         <Icon name={icon} size={iconSize.lg} color={tone} />
       </View>
 
-      <View style={{ flex: 1, minWidth: 0 }}>
+      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0 }}>
         <AppText variant="body" weight="semibold" numberOfLines={large ? 4 : 2}>
           {title}
         </AppText>
@@ -309,12 +309,17 @@ export function SettingsLine({
     </>
   );
 
+  // The row wraps instead of squeezing its title. At 320 px with 200 % text the
+  // fixed parts (tile, value, switch) left 45 px for the label and the label
+  // clipped. With `wrap` the value and the switch move to a second line there;
+  // at 100 % nothing moves, because one line still fits.
   const baseStyle = {
     minHeight: mobile ? 56 : 64,
     paddingHorizontal: 16,
     paddingVertical: mobile ? 10 : 12,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
+    flexWrap: 'wrap' as const,
     gap: 12,
   };
 
