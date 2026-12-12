@@ -555,6 +555,19 @@ export function initOfflineLifecycle(): void {
     // no session storage; the in-memory guard still prevents a loop
   }
 
+  // Test hook, development only: a waiting service worker cannot be produced on
+  // demand in a dev server, so the Phase 6 acceptance spec asks for that state
+  // explicitly. A production build never reads this key.
+  if (process.env.NODE_ENV !== 'production') {
+    try {
+      if (window.sessionStorage.getItem('memora:test:update-waiting') === '1') {
+        useOfflineStore.getState().setStatus({ updateWaiting: true });
+      }
+    } catch {
+      // no session storage: nothing to ask
+    }
+  }
+
   const availability = offlineAvailabilityFor({
     web: true,
     hasServiceWorker: 'serviceWorker' in navigator,
