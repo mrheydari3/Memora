@@ -30,7 +30,6 @@ import {
   restoreReceiptQuery,
   type RestoreReceipt,
 } from '../../services/settings/restoreReceipt';
-import { answersAfterSwitch } from '../../services/settings/schedulerAnswers';
 import { pickJsonFile } from '../../services/import';
 import { exportJson } from '../../services/export';
 import { Icon } from '../../components/Icon';
@@ -224,9 +223,11 @@ function NoticeLine({
  *
  * The chapters run in the order a learner meets them (5.0, Phase 5): Study,
  * Interaction, Review, Memory engine, Data, Offline & install, About. The
- * scheduler run is a chapter of its own with a four-step rail, a cancel while
- * nothing has been written, and a return confirmation that names the exact
- * number of answers the snapshot does not hold.
+ * scheduler run is a chapter of its own with a four-step rail and a cancel while
+ * nothing has been written. The chapter offers the state it is in: on FSRS-7 it
+ * reports the new scheduler once, and only a library still on the old record
+ * gets the switch. The way back to the previous scheduler is not a control: it
+ * lives in the stored copy, not on this page.
  *
  * The interaction chapter owns the global haptics preference; the review chapter
  * keeps its sound switch. The switches keep the accessible names the
@@ -283,7 +284,6 @@ export default function SettingsScreen() {
    */
   const [engineStep, setEngineStep] = useState<
     | { kind: 'confirm-switch' }
-    | { kind: 'confirm-return'; discarded: number }
     | { kind: 'running'; phase: EnginePhase }
     | { kind: 'result'; ok: boolean; title: string; lines: string[] }
     | null
@@ -550,56 +550,6 @@ export default function SettingsScreen() {
     }
   };
 
-  const returnScheduler = async () => {
-    if (engineBusy) return;
-    setEngineBusy(true);
-    try {
-      const { deactivateStoredEngine } = await import('../../services/storage/engineActivation');
-      const outcome = await deactivateStoredEngine({ storage: currentLearningStorage() });
-      await useLearningStore.getState().adoptExternal();
-      if (outcome.status === 'deactivated' || outcome.status === 'partially-undone') {
-        setEngineStep({
-          kind: 'result',
-          ok: true,
-          title: 'Back on the previous scheduler',
-          lines: [
-            'Memora restored the copy it saved just before the switch. Words, lessons, reviews and due dates are as they were then.',
-            outcome.discardedAnswers === 0
-              ? 'No answers were given after the switch, so nothing was lost.'
-              : `${formatCount(outcome.discardedAnswers)} answers given after the switch were not in that copy and are no longer counted.`,
-            ...(outcome.status === 'partially-undone'
-              ? [`${formatCount(outcome.wordsStillOnNewEngine)} words could not be put back and still use the new scheduler.`]
-              : []),
-          ],
-        });
-        return;
-      }
-      setEngineStep({
-        kind: 'result',
-        ok: false,
-        title: 'Not changed',
-        lines: [
-          outcome.status === 'no-snapshot' || outcome.status === 'failed'
-            ? outcome.reason
-            : 'This library is already on the previous scheduler.',
-          'Nothing was changed.',
-        ],
-      });
-    } catch (error) {
-      setEngineStep({
-        kind: 'result',
-        ok: false,
-        title: 'Not changed',
-        lines: [
-          error instanceof Error ? error.message : 'The change could not run.',
-          'Nothing was changed.',
-        ],
-      });
-    } finally {
-      setEngineBusy(false);
-      await refreshSnapshot();
-    }
-  };
 
   const confirmText =
     pending === null
@@ -784,24 +734,10 @@ export default function SettingsScreen() {
                         )} words use it${engineCounts.legacy > 0 ? `; ${formatCount(engineCounts.legacy)} keep their old schedule` : ''}`
                   }
                   value={engineCounts.legacy === 0 ? 'On' : 'Partly'}
-                  last={isNewLibrary(learning)}
-                />
-              ) : null}
-              {learning.engine?.id === 'FSRS-7' ? (
-                <SettingsLine
-                  testID="settings-row"
-                  icon="arrow-u-up-left"
-                  title="Return to the previous scheduler"
-                  subtitle="Restores the copy saved before the switch; answers given after it are not in that copy"
-                  onPress={() =>
-                    setEngineStep({
-                      kind: 'confirm-return',
-                      discarded: answersAfterSwitch(learning) ?? 0,
-                    })
-                  }
                   last
                 />
-              ) : isNewLibrary(learning) ? null : (
+              ) : null}
+              {learning.engine?.id === 'FSRS-7' || isNewLibrary(learning) ? null : (
                 <SettingsLine
                   testID="settings-row"
                   icon="sparkle"
@@ -824,13 +760,9 @@ export default function SettingsScreen() {
                 label={
                   engineStep.kind === 'confirm-switch'
                     ? 'Switch the scheduler'
-                    : engineStep.kind === 'confirm-return'
-                      ? 'Return to the previous scheduler'
-                      : engineStep.kind === 'running'
-                        ? 'Switching'
-                        : engineStep.ok
-                          ? 'Result'
-                          : 'Result'
+                    : engineStep.kind === 'running'
+                      ? 'Switching'
+                      : 'Result'
                 }
               >
                 {engineStep.kind === 'confirm-switch' ? (
@@ -856,41 +788,6 @@ export default function SettingsScreen() {
                       icon="x"
                       title="Not now"
                       subtitle="Keep the current scheduler"
-                      onPress={() => setEngineStep(null)}
-                      last
-                    />
-                  </>
-                ) : null}
-
-                {engineStep.kind === 'confirm-return' ? (
-                  <>
-                    <View style={{ paddingHorizontal: 16, paddingVertical: 14, gap: 8 }}>
-                      <AppText variant="bodySm" tone="muted">
-                        Memora restores the copy it saved just before the switch. That copy is the
-                        only way back: everything up to that moment returns exactly, but answers
-                        given after the switch are not in it.
-                      </AppText>
-                      {/* The cost is a number, not a warning: the learner can
-                          compare it with what the switch has done so far. */}
-                      <AppText variant="bodySm" tone="warning" testID="engine-return-count">
-                        {engineStep.discarded === 0
-                          ? 'No answer has been given since the switch, so nothing is lost.'
-                          : `${formatCount(engineStep.discarded)} ${
-                              engineStep.discarded === 1 ? 'answer has' : 'answers have'
-                            } been given since the switch and would be dropped.`}
-                      </AppText>
-                    </View>
-                    <SettingsLine
-                      icon="arrow-u-up-left"
-                      tone={colors.warning}
-                      title="Go back and drop what came after"
-                      subtitle={engineBusy ? 'Working…' : 'Nothing is changed until you confirm'}
-                      onPress={() => void returnScheduler()}
-                    />
-                    <SettingsLine
-                      icon="x"
-                      title="Stay on the new scheduler"
-                      subtitle="Nothing is changed"
                       onPress={() => setEngineStep(null)}
                       last
                     />
