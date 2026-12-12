@@ -6,6 +6,19 @@ the switch; answers given after it are not in that copy") and wrote "remove".
 Nothing else changes: the same page, the same order, the same 56 px rows, the
 same Nocturne Focus look and the same logo.
 
+## Shipped
+
+- Branch `fix/5.0.3-remove-return-row`; PR **#74**, CI **13 of 13 green** on `aa1e34c`.
+- Merge **`4d72f21`** on `main`; deployment **`dpl_EJ7gFbNcy9pcAiCDnAL7jStZaM3d`** READY and promoted.
+- Live: `/` **200**, `/session` **200**, `/settings` **200**.
+- Live Settings in WebKit and Chromium at 393 × 852 reads **5.0.3**, the Memory
+  engine chapter holds **one** row, and the page text does not contain "Return to
+  the previous scheduler".
+- tsc 0, design 0, unit 867 passed, surfaces 0, fixtures 0, engine 0, build:web
+  0, boot 37 passed, verify-5.0 288 runs 0 findings. Dev e2e 376 passed, 3
+  failed: two a11y 320 px overflow checks timed out while hydrating under load
+  (both pass alone in 4.2 s) and the known `haptics-lab` contrast flake.
+
 ## What changed
 
 The Memory engine chapter (`app/settings/index.tsx`) now reads as the state the
