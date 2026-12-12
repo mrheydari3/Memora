@@ -11,6 +11,13 @@ import { openV4, seedV4, waitForLaunch } from './v4';
 
 test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 
+/**
+ * A production export has no labs (C10) and never reads the test hook below, so
+ * these two rows are proven on the development server. Every other row runs on
+ * both.
+ */
+const DEV_SERVER = !process.env.BASE_URL;
+
 /** The three completed sessions the install row waits for. */
 const THREE_SESSIONS = [
   { daysAgo: 3, ms: 90_000 },
@@ -76,6 +83,7 @@ test('an old /library link keeps a one-line skeleton while it resolves', async (
 test('the labs carry the Developer build tag and one way back, and normal pages do not', async ({
   page,
 }) => {
+  test.skip(!DEV_SERVER, 'a production export has no lab routes');
   await page.goto('/haptics-lab');
   await waitForLaunch(page);
   await expect(page.getByTestId('lab-tag')).toHaveText('Developer build');
@@ -178,6 +186,9 @@ test('a session in progress keeps the install row away', async ({ page }) => {
 test('a waiting worker draws one bar and the Offline row, and nothing reloads on its own', async ({
   page,
 }) => {
+  // The state comes from a waiting worker, which a dev server cannot produce and
+  // the test hook is development-only.
+  test.skip(!DEV_SERVER, 'a waiting worker needs the development hook');
   await seedV4(page, { introduced: 12 });
   await page.addInitScript(() => {
     sessionStorage.setItem('memora:test:update-waiting', '1');
