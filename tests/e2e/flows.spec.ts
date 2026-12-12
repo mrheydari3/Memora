@@ -20,8 +20,8 @@ test('review: rate, resume after reload with the same denominator, then Results'
 
   await expect(page.getByRole('heading', { name: '4' })).toBeVisible();
   await expect(page.getByText('words ready', { exact: true })).toBeVisible();
-  await expect(page.getByText('4 overdue', { exact: false }).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Review 4 words' }).click();
+  await expect(page.getByText('Overdue · start with the oldest')).toBeVisible();
+  await page.getByRole('button', { name: 'Start review' }).click();
   await expect(page).toHaveURL(/\/session$/);
   await expect(
     page.getByRole('progressbar', { name: 'Session progress: 0 of 4 steps' })
@@ -87,7 +87,7 @@ test('a quota failure leaves the session usable and shows the quiet save notice'
   });
 
   await openV4(page, '/home');
-  await page.getByRole('button', { name: 'Review 4 words' }).click();
+  await page.getByRole('button', { name: 'Start review' }).click();
   await expect(page).toHaveURL(/\/session$/);
 
   const notice = page.getByTestId('storage-save-notice');

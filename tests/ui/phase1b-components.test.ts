@@ -79,14 +79,14 @@ test('AppBar: one title on the title step, 56 bar, two 44 slots', () => {
   assert.match(code, /action\?:/);
 });
 
-test('ReviewPill: count and action in one 44 control, hidden at zero, not placed', () => {
+test('ReviewPill: count and action in one 44 control, hidden at zero, placed on Today only', () => {
   const code = source('components/ReviewPill.tsx');
   assert.match(code, /if \(count <= 0\) return null;/);
   assert.match(code, /minHeight:\s*heights\.hit/);
   assert.match(code, /accessibilityLabel=\{`\$\{label\} \$\{count\}/);
   assert.match(code, /backgroundColor:\s*roles\.accent/);
 
-  // Phase 2 waits on the owner's decision: the pill must not be on a screen yet.
+  // Phase 2 places it on Today and nowhere else: one door, one component.
   const placed: string[] = [];
   const walk = (dir: string) => {
     for (const entry of readdirSync(join(process.cwd(), dir), { withFileTypes: true })) {
@@ -101,7 +101,7 @@ test('ReviewPill: count and action in one 44 control, hidden at zero, not placed
     }
   };
   walk('app');
-  assert.deepEqual(placed, [], `ReviewPill is placed on: ${placed.join(', ')}`);
+  assert.deepEqual(placed, ['app/(tabs)/home.tsx'], `ReviewPill is placed on: ${placed.join(', ')}`);
 });
 
 test('ActionPill: the 52 primary, full width, with a busy state', () => {

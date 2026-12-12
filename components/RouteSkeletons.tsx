@@ -33,7 +33,7 @@ export const HERO_BOX: Record<RouteSkeletonName, { wide: number; narrow: number 
   level: { wide: 296, narrow: 330 },
   unit: { wide: 162, narrow: 197 },
   lesson: { wide: 339, narrow: 359 },
-  review: { wide: 238, narrow: 260 },
+  review: { wide: 154, narrow: 174 },
   saved: { wide: 20, narrow: 20 },
   achievements: { wide: 308, narrow: 308 },
   profile: { wide: 236, narrow: 265 },
@@ -160,15 +160,12 @@ export function ReviewSkeleton() {
     <V4Screen title="Words to review" back>
       <View style={{ paddingTop: space.xs }}>
         <SkeletonGroup label="Reading your review queue" gap={space['2xl']}>
+          {/* Queue, one action, the record: the page no longer draws a figure,
+              a meter and a meta line, so the box reserves 154/174, not 238/260. */}
           <HeroBox name="review" gap={space.sm}>
             <Line width={96} height={10} />
-            <Row height={space['5xl']}>
-              <Line width={54} height={52} />
-              <Line width={116} height={24} />
-            </Row>
-            <Line height={22} />
-            <Line height={8} />
             <Line height={52} />
+            <Line width="72%" height={18} />
           </HeroBox>
         </SkeletonGroup>
       </View>

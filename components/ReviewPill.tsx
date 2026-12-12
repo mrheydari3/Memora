@@ -53,11 +53,10 @@ export function ReviewPill({ count, onPress, label = 'Review', testID = 'review-
         }}
       >
         <Icon name="play" size={iconSize.sm} color={roles.onAccent} />
+        {/* One text run: axe checks that the visible words are a substring of the
+            accessible name, and two sibling runs concatenate without a space. */}
         <AppText variant="bodySm" weight="semibold" tone="onAccent">
-          {label}
-        </AppText>
-        <AppText variant="bodySm" weight="semibold" tone="onAccent">
-          {count}
+          {`${label} ${count}`}
         </AppText>
       </HapticPressable>
     </Animated.View>

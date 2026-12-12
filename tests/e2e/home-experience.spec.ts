@@ -41,8 +41,8 @@ test('overdue reviews lead the hero and start the real queue', async ({ page }) 
   await expect(page.getByText("Today's focus", { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '4' })).toBeVisible();
   await expect(page.getByText('words ready', { exact: true })).toBeVisible();
-  await expect(page.getByText('4 overdue · start with the oldest')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Review 4 words' })).toBeVisible();
+  await expect(page.getByText('Overdue · start with the oldest')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start review' })).toBeVisible();
 });
 
 test('one due word uses the singular CTA', async ({ page }) => {
@@ -51,13 +51,13 @@ test('one due word uses the singular CTA', async ({ page }) => {
 
   await expect(page.getByRole('heading', { name: '1' })).toBeVisible();
   await expect(page.getByText('word ready', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Review 1 word' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start review' })).toBeVisible();
 });
 
 test('an unfinished session replaces the queue with Resume', async ({ page }) => {
   await seedV4(page, { due: 4, overdue: 4 });
   await openV4(page, '/home');
-  await page.getByRole('button', { name: 'Review 4 words' }).click();
+  await page.getByRole('button', { name: 'Start review' }).click();
   await expect(page).toHaveURL(/\/session$/);
   await exitSession(page);
 

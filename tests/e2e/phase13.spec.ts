@@ -74,7 +74,7 @@ test('keyboard-only Home → review → Results → Home keeps a ring on every s
   await openV4(page, '/home');
 
   const seen: FocusStop[] = [];
-  await tabTo(page, /Review 4 words/, seen);
+  await tabTo(page, /Start review/, seen);
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/session$/);
 
@@ -203,7 +203,7 @@ test('200% text at 390 keeps all six surfaces readable', async ({ page }) => {
 
   await page.goto('/home');
   await waitForLaunch(page);
-  await page.getByRole('button', { name: 'Review 4 words' }).click();
+  await page.getByRole('button', { name: 'Start review' }).click();
   await expect(page).toHaveURL(/\/session$/);
   await page.evaluate(() => {
     document.documentElement.style.fontSize = '200%';

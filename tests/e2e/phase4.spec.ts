@@ -16,7 +16,6 @@ test('review offers only the remaining daily allowance, then explains zero', asy
   });
   await openV4(page, '/review');
 
-  await expect(page.getByRole('heading', { name: '8', exact: true })).toBeVisible();
   await expect(page.getByText(/12 of 20 reviews done today/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Review 8 words', exact: true })).toBeVisible();
 

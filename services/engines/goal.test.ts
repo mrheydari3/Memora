@@ -106,3 +106,14 @@ test('D-2.4 reaching the goal does not end the day while a lesson remains', () =
   assert.notEqual(rec.kind, 'complete');
   assert.notEqual(rec.eyebrow, 'Done for today');
 });
+
+test('B1 a fresh store is offered the first lesson, not a continuation', () => {
+  const state = stateWith(0, 0);
+  const rec = recommend(state, overview(state, NOW));
+  assert.equal(rec.kind, 'learn');
+  assert.equal(rec.title, 'Your first lesson');
+  assert.equal(rec.cta, 'Start Lesson 1');
+  assert.match(rec.meta, /^A1 · Lesson 1 · \d+ words · about \d+ min$/);
+  const copy = `${rec.eyebrow} ${rec.title} ${rec.meta} ${rec.cta}`;
+  assert.equal(/continue/i.test(copy), false, `first-run copy says continue: ${copy}`);
+});

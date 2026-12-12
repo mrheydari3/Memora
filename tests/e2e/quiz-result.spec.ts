@@ -39,7 +39,7 @@ test('finishing a review lands on Results and Back to Today leaves the route', a
 }) => {
   await seedV4(page);
   await openV4(page, '/home');
-  await page.getByRole('button', { name: 'Review 4 words' }).click();
+  await page.getByRole('button', { name: 'Start review' }).click();
   await expect(page).toHaveURL(/\/session$/);
   await finishReview(page);
 
