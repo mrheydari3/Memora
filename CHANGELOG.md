@@ -6,6 +6,28 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 5.0.7 — 12 December 2026
+
+Two places on the session screen were drawn with the wrong spacing. Hadi marked
+both on his iPhone. Nothing moves to a new place, and no word changes.
+
+- **The header row reads as one line.** The kind and scope, the Resumed marker
+  and the counter were three boxes of three heights: the marker carried its own
+  chip padding, so it stood 10 px taller than the captions and its text sat
+  lower than theirs. All three are caption lines now, on one centre line, with
+  one gap between them, and the marker is a quiet wash behind its own text. The
+  row never wraps: at 320 px the scope shortens with an ellipsis and the counter
+  keeps its width.
+- **The card reaches the rating bar.** A revealed rating card has nothing to say
+  above its ratings, but the dock still reserved a note line there, so a 54 px
+  band of empty screen sat between the card and the bar. That slot now collapses
+  when a step never shows a note, the card takes the room, and the rating bar
+  does not move: the dock is anchored at the bottom, so the gap is the same 12 px
+  block gap the screen uses between blocks.
+- **Everywhere else keeps its frame.** A step that can still show a verdict or a
+  line of guidance keeps the reserved note line, so an answer never moves the
+  action under it.
+
 ## 5.0.6 — 12 December 2026
 
 A card now reads itself aloud as it opens, on the iPhone, in the installed app.

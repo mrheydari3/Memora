@@ -38,6 +38,7 @@ export function SessionDock({
   noteAlert = false,
   actionMinHeight,
   compact = false,
+  reserveNote = true,
   testID = 'session-footer',
   maxWidth = 760,
 }: {
@@ -53,16 +54,38 @@ export function SessionDock({
   actionMinHeight?: number;
   /** Note and promise only: the step keeps its own action in the stage. */
   compact?: boolean;
+  /**
+   * Reserve the note line even when there is nothing to say.
+   *
+   * The slot exists so a verdict can land without moving the action below it.
+   * A step whose note is gone for good — a revealed rating card, which has
+   * nothing to say above its rating row — has no such moment, so it passes
+   * false: the empty slot and its spacing collapse, the card above grows into
+   * them, and the action stays exactly where it already sat, because the dock
+   * is bottom-anchored (5.0.7).
+   */
+  reserveNote?: boolean;
   testID?: string;
   maxWidth?: number;
 }) {
+  // An unreserved note slot takes no room and no gap: `display: none` removes
+  // it from the frame instead of leaving an empty line above the action, and
+  // the dock's own top padding goes with it (14 = 8 + the 6 px row gap).
+  const noteSlot = reserveNote
+    ? { minHeight: heights.sessionNote, justifyContent: 'center' as const }
+    : { display: 'none' as const };
+
   return (
     <View
       testID={testID}
       style={{
-        minHeight: compact ? undefined : heights.sessionDock,
+        minHeight: compact
+          ? undefined
+          : reserveNote
+            ? heights.sessionDock
+            : heights.sessionDock - heights.sessionNote - 14,
         paddingHorizontal: spacing.screen,
-        paddingTop: 8,
+        paddingTop: reserveNote ? 8 : 0,
         paddingBottom: 8,
         alignItems: 'center',
       }}
@@ -78,7 +101,7 @@ export function SessionDock({
       >
         <View
           testID="session-note"
-          style={{ minHeight: heights.sessionNote, justifyContent: 'center' }}
+          style={noteSlot}
           accessibilityLiveRegion={noteAlert ? 'polite' : 'none'}
           accessibilityRole={noteAlert ? 'alert' : undefined}
         >
