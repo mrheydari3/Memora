@@ -89,6 +89,11 @@ So this is **not an app bug and not a server limit**. `serve-dist` sends
 sweep saw a blank page is that it never enabled the cache. The live site behaves
 the same over HTTPS once a reader turns the cache on.
 
+**The same pass in WebKit gives the same result:** controller set, the same four
+caches with 25 shell entries, and an offline cold reload that renders Today with
+"4 words ready" and **0 failed requests**
+(`verify/offline-cold-390-webkit.png`).
+
 ### 2. Landscape rating row at 844 × 390 — fits, 44 px, clear of the home indicator
 
 A review started from Today at 844 × 390, one card revealed. The rating row was
@@ -122,6 +127,12 @@ reported `color-contrast` on five nodes.
 The palette has no low-contrast pair to fix: the finding appears while axe
 measures a lab tile during a loaded paint, and never in an idle page. The test
 was left exactly as it is — no assertion weakened, no timeout raised.
+
+**It did not fail in the real full run.** The whole dev-server suite, once, at
+the worker count CI uses (4, `playwright.config.ts`): **377 passed, 0 failed,
+0 retried** in 14.4 minutes, and `haptics-lab.spec.ts:159` passed like any other
+test. So the earlier failure is rare and needs heavier contention than a normal
+run produces; it stays recorded here rather than explained away.
 
 ## What was measured on the release tree
 
