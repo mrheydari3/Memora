@@ -219,13 +219,20 @@ export type Answer = {
   key?: string;
 };
 
+/**
+ * What a practice run draws its words from: one level, every level, or the
+ * shelf the learner saved. `SAVED` is a 5.0 scope and changes no stored shape:
+ * it is the bookmark list the library already holds.
+ */
+export type PracticeScope = LevelCode | 'ALL' | 'SAVED';
+
 export type ActiveSession = {
   id: string;
   kind: 'lesson' | 'review' | 'practice';
   mode?: PracticeMode;
   lessonId?: string;
-  /** Practice source: the chosen level, or every level. */
-  scope?: LevelCode | 'ALL';
+  /** Practice source: the chosen level, every level, or the saved shelf. */
+  scope?: PracticeScope;
   label: string;
   steps: Step[];
   index: number;
@@ -261,11 +268,12 @@ export type SessionResult = {
   lessonId?: string;
   mode?: PracticeMode;
   /**
-   * The practice scope the run studied (a level, or every level). Copied from
-   * the session when it finishes, so the result can name the same scope the
-   * session header named (B6). Absent on results written before 5.0.
+   * The practice scope the run studied (a level, every level, or the saved
+   * shelf). Copied from the session when it finishes, so the result can name the
+   * same scope the session header named (B6). Absent on results written before
+   * 5.0.
    */
-  scope?: LevelCode | 'ALL';
+  scope?: PracticeScope;
   total: number;
   correct: number;
   durationMs: number;

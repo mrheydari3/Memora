@@ -76,6 +76,12 @@ type ScreenProps = {
   scrollRef?: React.Ref<ScrollViewInstance>;
   /** Called as the body scrolls; pair with `scrollRef` for drag auto-scroll. */
   onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  /**
+   * A layer that floats over the page, for a receipt such as a toast. It sits
+   * outside the scrolling body, so it stays where it is while the list moves and
+   * it never takes a row's space. It ignores taps that miss its own children.
+   */
+  overlay?: React.ReactNode;
 };
 
 /**
@@ -119,6 +125,7 @@ export function Screen({
   keyboardAware = false,
   scrollRef,
   onScroll,
+  overlay,
 }: ScreenProps) {
   const focused = useIsFocused();
   // A pass counter, not the boolean: returning to a tab must replay the entrance.
@@ -303,6 +310,14 @@ export function Screen({
             boot specs take — is unchanged. Rendered after the body so the
             filter samples settled content rather than a first frame. */}
         {header ? <HeaderGlass height={headerHeight} /> : null}
+        {overlay ? (
+          <View
+            pointerEvents="box-none"
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+          >
+            {overlay}
+          </View>
+        ) : null}
         {/* A fixed footer carries the home-indicator inset itself: the screen's
             safe-area edges cover the notch and the side cuts, while a route with
             no floating tab bar still keeps its last control above the indicator. */}
