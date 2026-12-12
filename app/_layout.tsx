@@ -22,6 +22,7 @@ import { AppSplash } from '../components/AppSplash';
 import { NativeInteraction } from '../components/NativeInteraction';
 import { StorageNotice } from '../components/StorageNotice';
 import { useResponsive } from '../hooks/useResponsive';
+import { useSpeechUnlock } from '../hooks/useSpeechUnlock';
 import { useNoticeDrawnByPage } from '../components/noticePlacement';
 import { AppText, PrimaryButton } from '../components';
 import { LaunchRevealContext } from '../motion/LaunchReveal';
@@ -94,6 +95,10 @@ const WEB_FONTS: Record<string, never> = {};
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(Platform.OS === 'web' ? WEB_FONTS : NATIVE_FONTS);
+  // The first real tap opens the speech engine for the rest of the page's life:
+  // on iOS a card cannot read itself as it opens until something has spoken
+  // inside a touch. One silent utterance, and every later read is allowed.
+  useSpeechUnlock();
   // A scrolling phone page draws the storage rows inside its own body. The shell
   // keeps its floating row everywhere else — the wide layout, a live session and
   // the labs — so exactly one copy is on screen at a time.

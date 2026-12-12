@@ -40,6 +40,40 @@ test('a language is matched exactly, then by base language, never by a different
   assert.equal(pickVoice([{ ...EN, language: 'en-GB' }], 'en-US')?.identifier, 'en-us-voice');
 });
 
+test('the first tap unlocks the engine once, and the unlock says nothing', () => {
+  const fake = adapter([EN]);
+  let unlocks = 0;
+  const controller = createTtsController({
+    // Speech is off: the unlock must still open the engine, because the switch
+    // that turns speech on is itself a tap the learner has to make.
+    getSettings: () => ({ ttsEnabled: false }),
+    adapter: {
+      ...fake,
+      unlock: () => {
+        unlocks += 1;
+      },
+    },
+  });
+
+  assert.equal(controller.isUnlocked(), false);
+  assert.equal(controller.unlock(), true, 'the first tap opens it');
+  assert.equal(controller.unlock(), false, 'later taps change nothing');
+  assert.equal(unlocks, 1, 'the adapter is asked once');
+  assert.deepEqual(fake.spoken, [], 'the unlock is silent');
+  assert.equal(controller.isUnlocked(), true);
+});
+
+test('a platform that needs no unlock is open after the first tap', () => {
+  const fake = adapter([EN]);
+  const controller = createTtsController({
+    adapter: fake,
+    getSettings: () => ({ ttsEnabled: true }),
+  });
+  assert.equal(controller.unlock(), true);
+  assert.equal(controller.isUnlocked(), true);
+  assert.equal(controller.unlock(), false);
+});
+
 test('TTS off emits no utterance', async () => {
   const fake = adapter([EN]);
   const controller = createTtsController({

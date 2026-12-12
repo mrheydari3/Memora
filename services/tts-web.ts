@@ -13,7 +13,9 @@
  *
  *  - `speak()` runs synchronously in the caller's task. iOS starts the first
  *    utterance only inside the gesture that asked for it; a call made after an
- *    `await`, a timer or a state update is dropped silently.
+ *    `await`, a timer or a state update is dropped silently. Every later
+ *    utterance is allowed, which is why one silent utterance in the first tap
+ *    is enough to let a card read itself as it opens.
  *  - A paused engine is resumed first. iOS leaves `paused` behind when the page
  *    is backgrounded (or the installed app is reopened), and a paused engine
  *    swallows every later utterance.
@@ -40,6 +42,7 @@ export type WebUtterance = {
   text: string;
   lang: string;
   rate: number;
+  volume?: number;
   voice: WebVoice | null;
   onend: (() => void) | null;
   onerror: ((event?: unknown) => void) | null;
@@ -77,6 +80,8 @@ function isInterruption(event: unknown): boolean {
 
 export function createWebSpeechAdapter({ synth, createUtterance }: WebSpeech): WebSpeechAdapter {
   let current: WebUtterance | null = null;
+  // The silent utterance that opened the engine, while it is still in flight.
+  let unlocking: WebUtterance | null = null;
 
   const readVoices = (): TtsVoice[] =>
     (synth.getVoices() ?? []).map((voice) => ({
@@ -130,6 +135,10 @@ export function createWebSpeechAdapter({ synth, createUtterance }: WebSpeech): W
     // A paused engine stays stuck even with an empty queue, so unpause it; a
     // cancel is only worth its race when there is something to cancel.
     if (synth.paused === true) synth.resume();
+    // While the silent unlock is still in flight, leave the queue alone: a
+    // cancel in the same turn as the next `speak()` is the call iOS drops. The
+    // next word clears the guard, so only that one turn is protected.
+    if (unlocking) return;
     if (synth.speaking === true || synth.pending === true) synth.cancel();
   };
 
@@ -158,11 +167,39 @@ export function createWebSpeechAdapter({ synth, createUtterance }: WebSpeech): W
       else options.onError(event);
     };
     current = utterance;
+    // A word asked for now takes over from the silent unlock: from here on a
+    // stop is a real stop, not the same-turn cancel the unlock has to survive.
+    unlocking = null;
     // The engine can be paused with nothing queued (returning from the
     // background); speaking into it would queue an utterance that never starts.
     if (synth.paused === true) synth.resume();
     synth.speak(utterance);
   };
 
-  return { getVoices, getVoicesSync, speak, stop };
+  /**
+   * The silent utterance that opens the engine, issued inside the first tap.
+   *
+   * iOS starts an utterance only from a gesture, and only the first one: after
+   * this, speech from a timer or a state update plays normally. The text is a
+   * full stop and the volume is 0, so nothing is heard; the engine still counts
+   * it as the utterance that opened the page. It never touches the queue, so a
+   * tap that also speaks cannot lose the word to a cancel.
+   */
+  const unlock = (): void => {
+    const utterance = createUtterance('.');
+    utterance.volume = 0;
+    utterance.onerror = null;
+    const finished = () => {
+      if (unlocking === utterance) unlocking = null;
+    };
+    utterance.onend = finished;
+    unlocking = utterance;
+    // An engine that never reports the end must not suppress every cancel for
+    // the rest of the session.
+    setTimeout(finished, 1500);
+    if (synth.paused === true) synth.resume();
+    synth.speak(utterance);
+  };
+
+  return { getVoices, getVoicesSync, speak, stop, unlock };
 }

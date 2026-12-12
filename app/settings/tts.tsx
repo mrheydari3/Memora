@@ -217,7 +217,11 @@ export default function TTSSettingsScreen() {
               <SettingsLine
                 icon="user-sound"
                 title="Text-to-Speech"
-                subtitle={settings.ttsEnabled ? 'Speaks cards aloud' : 'Silent'}
+                subtitle={
+                  settings.ttsEnabled
+                    ? 'Reads each word aloud as its card opens'
+                    : 'Off — cards stay silent'
+                }
                 trailing={
                   <ToggleSwitch
                     value={settings.ttsEnabled}
@@ -241,7 +245,7 @@ export default function TTSSettingsScreen() {
               <SettingsLine
                 icon="play-circle"
                 title="Automatic playback"
-                subtitle="Starts speaking as soon as a card appears"
+                subtitle="In listening practice, plays the prompt as soon as it appears"
                 trailing={
                   <ToggleSwitch
                     value={settings.ttsAutoPlay}

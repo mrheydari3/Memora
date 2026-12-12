@@ -182,6 +182,37 @@ test('blank text never becomes an utterance', async () => {
   assert.equal(fake.spoken.length, 0);
 });
 
+test('the unlock speaks one silent utterance, and its own turn cannot cancel it', () => {
+  const fake = engine();
+  const adapter = createWebSpeechAdapter({ synth: fake.synth, createUtterance });
+
+  adapter.unlock?.();
+  assert.equal(fake.spoken.length, 1, 'the tap produces one utterance');
+  assert.equal(fake.spoken[0].volume, 0, 'and it is silent');
+
+  // The stop that follows a tap in the same turn is the cancel that drops the
+  // utterance opening iOS, so it is skipped while the unlock is in flight.
+  adapter.stop();
+  assert.equal(fake.calls.cancel, 0);
+});
+
+test('a word takes over from the unlock, so a later stop is a real stop', () => {
+  const fake = engine();
+  const adapter = createWebSpeechAdapter({ synth: fake.synth, createUtterance });
+
+  adapter.unlock?.();
+  adapter.speak('word', {
+    language: 'en-US',
+    voice: 'voice-en',
+    onDone: () => {},
+    onError: () => {},
+    onStopped: () => {},
+  });
+  adapter.stop();
+
+  assert.equal(fake.calls.cancel, 1, 'a card that is speaking can be silenced');
+});
+
 test('a muted profile reaches neither the catalogue nor the engine', async () => {
   const fake = engine();
   const value = await controller(fake, false).speak({ text: 'hi', language: 'en-US' });
