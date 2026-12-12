@@ -602,8 +602,11 @@ export default function SettingsScreen() {
   const canCancelRun = engineStep?.kind === 'running' && CANCELLABLE.includes(engineStep.phase);
 
   return (
-    <Screen scroll gutter tabClearance header={header}>
-      <View style={{ paddingBottom: 24 }}>
+    // No `tabClearance`: Settings is not one of the tab routes, so no dock
+    // floats over it. Asking for the dock's band left 112px of empty page
+    // under the About card, on top of this page's own 24px.
+    <Screen scroll gutter header={header}>
+      <View>
         <View style={{ gap: 28 }}>
           <RevealItem index={0}>
             <SettingsHero
