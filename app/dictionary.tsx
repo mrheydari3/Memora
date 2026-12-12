@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Platform, Pressable, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useLearningStore } from '../store/useLearningStore';
 import { pushOnce } from '../services/navigation';
 import { ALL_ENTRIES } from '../services/content/vocabulary';
 import { count } from '../services/engines/format';
-import { isMastered } from '../services/engines/memory';
 import { masteryOf } from '../services/memory-engin/projections';
 import { searchCurriculum } from '../services/engines/persian';
-import type { LevelCode } from '../services/engines/types';
+import type { LevelCode, VocabWord } from '../services/engines/types';
 import {
   AppText,
+  Button,
   EmptyPanel,
   SkeletonBlock,
   SkeletonGroup,
@@ -18,6 +18,9 @@ import {
   WordRow,
   spacing,
 } from '../components/v4';
+import { GlossRun } from '../components/GlossRun';
+import { Toast } from '../components/Toast';
+import { NoticeLine } from '../components/NoticeLine';
 import { SearchBar } from '../components/SearchBar';
 import { Chip } from '../components/Chip';
 import { useResponsive } from '../hooks/useResponsive';
@@ -43,23 +46,67 @@ function ChipRow({ children }: { children: React.ReactNode }) {
     </View>
   );
 }
-const MAX_RESULTS = 60;
+
+/** One page of rows. The list pages; the total is the whole filtered set. */
+const PAGE_SIZE = 50;
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'learning', label: 'Learning' },
   { key: 'mastered', label: 'Mastered' },
   { key: 'saved', label: 'Saved' },
 ];
+const LEVEL_CODES: LevelCode[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
 
-/** Dictionary — offline search over the bundled curriculum, both scripts. */
+const isFilter = (value: string | undefined): value is Filter =>
+  FILTERS.some((entry) => entry.key === value);
+const isLevel = (value: string | undefined): value is LevelCode | 'ALL' =>
+  value === 'ALL' || LEVEL_CODES.some((code) => code === value);
+
+/**
+ * The query, as its own run.
+ *
+ * A Persian query is a Persian run (`GlossRun`: `lang="fa"`, `dir="rtl"`,
+ * isolated), never a substring of an English sentence: bidi would decide where
+ * the quotes and the count land (5.0, B16).
+ */
+function QueryRun({ value }: { value: string }) {
+  if (/[\u0600-\u06FF]/.test(value)) return <GlossRun>{value}</GlossRun>;
+  return (
+    <AppText variant="bodySm" weight="semibold">
+      {`“${value}”`}
+    </AppText>
+  );
+}
+
+/**
+ * Dictionary — offline search over the bundled curriculum, both scripts.
+ *
+ * 5.0 (B13, B14): search reports a true total and pages in 50s; the filters run
+ * over every match, not over the first page; the query and the filters live in
+ * the URL, so a refresh and a Back from a word return to the same list and an
+ * unknown value falls back to All; and each row saves its word without opening
+ * it, with a receipt that can be undone.
+ */
 export default function DictionaryScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ q?: string; filter?: string; level?: string }>();
   const state = useLearningStore((store) => store.state);
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
-  const [level, setLevel] = useState<LevelCode | 'ALL'>('ALL');
+  const toggleBookmark = useLearningStore((store) => store.toggleBookmark);
+
+  // The URL is the state's first source. An unknown filter or level is All, so
+  // a hand-edited or stale link never lands on an empty screen.
+  const [query, setQuery] = useState(() => (typeof params.q === 'string' ? params.q : ''));
+  const [filter, setFilter] = useState<Filter>(() =>
+    isFilter(params.filter) ? params.filter : 'all'
+  );
+  const [level, setLevel] = useState<LevelCode | 'ALL'>(() =>
+    isLevel(params.level) ? params.level : 'ALL'
+  );
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  const [toast, setToast] = useState<{ message: string; undo: () => void } | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   // Dense chips are a phone shape; the wide screen keeps the shared pill.
   const { mobile } = useResponsive();
 
@@ -67,21 +114,69 @@ export default function DictionaryScreen() {
     if (!loaded) void load();
   }, [loaded, load]);
 
-  const results = useMemo(() => {
+  // The address bar follows the list. Refresh reads it back, and Back from a
+  // word returns to the same query and filters.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const search = new URLSearchParams();
+    if (query.trim()) search.set('q', query);
+    if (filter !== 'all') search.set('filter', filter);
+    if (level !== 'ALL') search.set('level', level);
+    const next = `/dictionary${search.toString() ? `?${search.toString()}` : ''}`;
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (current !== next) window.history.replaceState(window.history.state, '', next);
+  }, [query, filter, level]);
+
+  // A new question starts at its first page.
+  useEffect(() => {
+    setVisible(PAGE_SIZE);
+  }, [query, filter, level]);
+
+  const matches = useMemo(() => {
+    // Every word is searched and every match is filtered; the old code took the
+    // first 500 hits and then filtered them, so a level filter could hide
+    // matches that existed (B13).
     const base = query.trim()
-      ? searchCurriculum(ALL_ENTRIES, query, 500).map((hit) => hit.word)
+      ? searchCurriculum(ALL_ENTRIES, query, ALL_ENTRIES.length).map((hit) => hit.word)
       : ALL_ENTRIES;
-    return base
-      .filter((word) => {
-        if (level !== 'ALL' && word.level !== level) return false;
-        const memory = state.memory[word.id];
-        if (filter === 'learning') return Boolean(memory?.introducedAt) && !masteryOf(state, word.id).mastered;
-        if (filter === 'mastered') return masteryOf(state, word.id).mastered;
-        if (filter === 'saved') return state.bookmarks.includes(word.id);
-        return true;
-      })
-      .slice(0, MAX_RESULTS);
+    return base.filter((word: VocabWord) => {
+      if (level !== 'ALL' && word.level !== level) return false;
+      const memory = state.memory[word.id];
+      if (filter === 'learning') {
+        return Boolean(memory?.introducedAt) && !masteryOf(state, word.id).mastered;
+      }
+      if (filter === 'mastered') return masteryOf(state, word.id).mastered;
+      if (filter === 'saved') return state.bookmarks.includes(word.id);
+      return true;
+    });
   }, [query, filter, level, state.memory, state.bookmarks, state.ledger]);
+
+  const total = matches.length;
+  const rows = matches.slice(0, visible);
+  const remaining = Math.max(0, total - rows.length);
+  const filtering = filter !== 'all' || level !== 'ALL';
+
+  const clearFilters = () => {
+    setFilter('all');
+    setLevel('ALL');
+  };
+
+  const save = async (word: VocabWord) => {
+    setSaveError(null);
+    const result = await toggleBookmark(word.id);
+    if (!result.ok) {
+      setToast(null);
+      setSaveError(result.message);
+      return;
+    }
+    setToast({
+      message: result.saved ? `Saved ${word.en}` : `Removed ${word.en}`,
+      undo: () => {
+        setToast(null);
+        void toggleBookmark(word.id);
+      },
+    });
+  };
 
   if (!loaded) {
     return (
@@ -92,7 +187,22 @@ export default function DictionaryScreen() {
   }
 
   return (
-    <V4Screen title="Dictionary" back maxWidth={760}>
+    <V4Screen
+      title="Dictionary"
+      back
+      maxWidth={760}
+      overlay={
+        toast ? (
+          <Toast
+            key={toast.message}
+            testID="dictionary-toast"
+            message={toast.message}
+            action={{ label: 'Undo', onPress: toast.undo }}
+            onDismiss={() => setToast(null)}
+          />
+        ) : null
+      }
+    >
       <View style={{ paddingTop: 8, gap: spacing.tight }}>
         <SearchBar
           value={query}
@@ -125,7 +235,7 @@ export default function DictionaryScreen() {
             active={level === 'ALL'}
             onPress={() => setLevel('ALL')}
           />
-          {(['A1', 'A2', 'B1', 'B2', 'C1'] as LevelCode[]).map((code) => (
+          {LEVEL_CODES.map((code) => (
             <Chip
               key={code}
               label={code}
@@ -138,11 +248,22 @@ export default function DictionaryScreen() {
         </ChipRow>
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-          <AppText variant="caption" tone="tertiary">
-            {query.trim()
-              ? `${results.length}${results.length === MAX_RESULTS ? '+' : ''} result${results.length === 1 ? '' : 's'}`
-              : `${count(ALL_ENTRIES.length)} words · ${filter === 'all' ? 'offline' : filter}`}
-          </AppText>
+          {query.trim() ? (
+            <View
+              style={{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}
+            >
+              <AppText variant="caption" tone="tertiary" testID="dictionary-total">
+                {`${count(total)} ${total === 1 ? 'result' : 'results'} for`}
+              </AppText>
+              <QueryRun value={query.trim()} />
+            </View>
+          ) : (
+            <AppText variant="caption" tone="tertiary" testID="dictionary-total">
+              {filter === 'all' && level === 'ALL'
+                ? `${count(ALL_ENTRIES.length)} words · offline`
+                : `${count(total)} words · ${filter === 'all' ? level : filter}`}
+            </AppText>
+          )}
           <Pressable
             onPress={() => pushOnce(router, '/saved' as never)}
             accessibilityRole="button"
@@ -155,24 +276,32 @@ export default function DictionaryScreen() {
           </Pressable>
         </View>
 
-        {results.length === 0 ? (
+        {saveError ? (
+          <NoticeLine tone="danger" icon="warning-circle" testID="dictionary-save-error">
+            {saveError}
+          </NoticeLine>
+        ) : null}
+
+        {total === 0 ? (
           <EmptyPanel
             icon={filter === 'saved' ? 'bookmark-simple' : 'magnifying-glass'}
             title={filter === 'saved' ? 'No saved words yet' : 'No words match'}
             body={
               filter === 'saved'
                 ? 'Bookmark a word from the dictionary or a session and it appears here.'
-                : 'Try a shorter English prefix, a Persian meaning, or another filter.'
+                : query.trim()
+                  ? filtering
+                    ? 'No word matches this query with the filters you set. Clear them, or try a shorter word.'
+                    : 'Try a shorter English prefix, a Persian meaning, or a different spelling.'
+                  : filtering
+                    ? 'The filter you set has no words here. Clear it to see the list.'
+                    : 'Try a shorter English prefix or a Persian meaning.'
             }
-            action={
-              filter !== 'all'
-                ? { label: 'Clear filters', onPress: () => { setFilter('all'); setLevel('ALL'); } }
-                : undefined
-            }
+            action={filtering ? { label: 'Clear filters', onPress: clearFilters } : undefined}
           />
         ) : (
           <View style={{ gap: 2 }}>
-            {results.map((word) => (
+            {rows.map((word) => (
               <WordRow
                 key={word.id}
                 word={word}
@@ -183,15 +312,28 @@ export default function DictionaryScreen() {
                    the filters above already say what this list holds. */
                 showStatus={false}
                 onPress={() => pushOnce(router, `/word/${word.id}`)}
+                onSave={() => void save(word)}
               />
             ))}
+            {remaining > 0 ? (
+              <View style={{ paddingTop: 10 }}>
+                <Button
+                  label={`Show ${Math.min(PAGE_SIZE, remaining)} more`}
+                  variant="secondary"
+                  size="md"
+                  onPress={() => setVisible((value) => value + PAGE_SIZE)}
+                />
+                <AppText variant="caption" tone="tertiary" style={{ paddingTop: 6 }}>
+                  {`${count(rows.length)} of ${count(total)} shown`}
+                </AppText>
+              </View>
+            ) : null}
           </View>
         )}
       </View>
     </V4Screen>
   );
 }
-
 
 function DictionarySkeleton() {
   return (

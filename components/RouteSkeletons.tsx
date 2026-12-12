@@ -37,7 +37,9 @@ export const HERO_BOX: Record<RouteSkeletonName, { wide: number; narrow: number 
   saved: { wide: 20, narrow: 20 },
   achievements: { wide: 308, narrow: 308 },
   profile: { wide: 236, narrow: 265 },
-  practice: { wide: 183, narrow: 215 },
+  // 5.0 Phase 4: the Practice hero is the title and one line now; the modes
+  // begin under it, so the reserved box no longer holds an eyebrow and a count.
+  practice: { wide: 122, narrow: 152 },
 };
 
 /** The reserved height of a route's first box at the current width. */
@@ -276,10 +278,8 @@ export function PracticeSkeleton() {
       <View style={{ paddingTop: space.xs }}>
         <SkeletonGroup label="Reading your practice history" gap={space['2xl']}>
           <HeroBox name="practice" gap={space.sm}>
-            <Line width={104} height={10} />
-            <Line width="58%" height={32} />
-            <Line height={20} />
-            <Line width="56%" height={17} />
+            <Line width="58%" height={20} />
+            <Line width="86%" height={14} />
           </HeroBox>
         </SkeletonGroup>
       </View>

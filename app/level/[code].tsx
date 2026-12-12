@@ -26,6 +26,7 @@ import {
   spacing,
   useSectionGap,
 } from '../../components/v4';
+import { HapticPressable } from '../../components/haptics/HapticPressable';
 import { useRouteSkeletonTest } from '../../hooks/useRouteSkeletonTest';
 import { useRouteHeroBox } from '../../components/RouteSkeletons';
 import { LevelSkeleton } from '../../components/RouteSkeletons';
@@ -69,12 +70,13 @@ export default function LevelScreen() {
   const nextId = pickNextLesson(state, level.code);
   const next = nextId ? getLesson(nextId) : null;
   /**
-   * A lesson button that starts the lesson.
+   * A control labelled Start starts the lesson (5.0 rule 2, B11).
    *
-   * These buttons said "Start" and "Open" but only opened the lesson page,
-   * which then asked "Start lesson" again: the same label twice for one
-   * intention, and one extra press. They now start the session; the lesson page
-   * keeps the detail view for a learner who wants to read the words first.
+   * The hero said "Continue" and opened the lesson page, which then asked
+   * "Start lesson" again — two presses and two labels for one intention, while
+   * the lesson buttons on the same screen started the session. Now every Start
+   * and Continue control starts a run, and a row named by a lesson opens that
+   * lesson's page.
    */
   const beginLesson = (lessonId: string) => {
     if (state.session) {
@@ -115,8 +117,14 @@ export default function LevelScreen() {
           </View>
           {next ? (
             <Button
-              label={stats.completedLessons === 0 ? 'Start the level' : 'Continue'}
-              onPress={() => pushOnce(router, `/lesson/${next.id}`)}
+              label={
+                stats.completedLessons >= stats.lessons
+                  ? `Revisit · ${next.name}`
+                  : stats.completedLessons === 0
+                    ? `Start · ${next.name}`
+                    : `Continue · ${next.name}`
+              }
+              onPress={() => beginLesson(next.id)}
             />
           ) : null}
         </Pane>
@@ -157,7 +165,13 @@ export default function LevelScreen() {
                         key={lesson.id}
                         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}
                       >
+                        {/* The row is named by the lesson, so it opens the
+                            lesson; the button beside it names the verb and
+                            starts the run. One label, one job. The number pill
+                            sits outside the pressable: the digit is visible
+                            text the row's name does not state (WCAG 2.5.3). */}
                         <View
+                          aria-hidden
                           style={{
                             width: 28,
                             height: 28,
@@ -165,20 +179,39 @@ export default function LevelScreen() {
                             backgroundColor: completed ? colors.successSoft : fills.tile,
                             alignItems: 'center',
                             justifyContent: 'center',
+                            flexShrink: 0,
                           }}
                         >
                           <AppText variant="caption" tone={completed ? 'success' : 'muted'}>
                             {completed ? '✓' : lesson.index}
                           </AppText>
                         </View>
-                        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-                          <AppText variant="body" weight="medium">
-                            {lesson.name}
-                          </AppText>
-                          <AppText variant="caption" tone="tertiary">
-                            Words {lesson.range} · {introduced}/{lesson.wordIds.length} started
-                          </AppText>
-                        </View>
+                        <HapticPressable
+                          intent="none"
+                          onPress={() => pushOnce(router, `/lesson/${lesson.id}`)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Open ${lesson.name} Words ${lesson.range} · ${introduced}/${lesson.wordIds.length} started`}
+                          style={({ pressed }) => ({
+                            flex: 1,
+                            minWidth: 0,
+                            minHeight: 52,
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 12,
+                            paddingVertical: 6,
+                            opacity: pressed ? 0.9 : 1,
+                          })}
+                        >
+                          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                            <AppText variant="body" weight="medium">
+                              {lesson.name}
+                              {' '}
+                            </AppText>
+                            <AppText variant="caption" tone="tertiary">
+                              Words {lesson.range} · {introduced}/{lesson.wordIds.length} started
+                            </AppText>
+                          </View>
+                        </HapticPressable>
                         <Button
                           label={completed ? 'Practise' : 'Start'}
                           size="md"

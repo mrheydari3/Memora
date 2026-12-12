@@ -18,7 +18,13 @@ import {
   type EngineResult,
   type MatchTap,
 } from '../services/engines/session';
-import type { AppState, LevelCode, PracticeMode as Mode, Rating } from '../services/engines/types';
+import type {
+  AppState,
+  LevelCode,
+  PracticeMode as Mode,
+  PracticeScope,
+  Rating,
+} from '../services/engines/types';
 import {
   initialAppState,
   loadLearningSnapshot,
@@ -52,6 +58,14 @@ export type SaveNotice = {
   kind: 'quota' | 'unavailable' | 'trimmed' | 'conflict';
   message: string;
 };
+
+/**
+ * What a bookmark tap did. `ok: false` means the shelf was put back the way it
+ * was: a saved mark on screen that the device did not keep is not a save.
+ */
+export type BookmarkResult =
+  | { ok: true; saved: boolean }
+  | { ok: false; saved: boolean; message: string };
 
 type LearningStore = {
   state: AppState;
@@ -95,7 +109,7 @@ type LearningStore = {
   adoptExternal: () => Promise<void>;
   startLesson: (lessonId: string) => boolean;
   startReview: () => boolean;
-  startPractice: (mode: Mode, scope?: LevelCode | 'ALL') => boolean;
+  startPractice: (mode: Mode, scope?: PracticeScope) => boolean;
   choose: (optionId: string) => void;
   answerText: (typed: string) => void;
   next: () => void;
@@ -108,7 +122,7 @@ type LearningStore = {
   pause: () => void;
   resume: () => void;
   discard: () => void;
-  toggleBookmark: (wordId: string) => void;
+  toggleBookmark: (wordId: string) => Promise<BookmarkResult>;
   setLevel: (level: LevelCode) => void;
   setPrefs: (patch: Partial<AppState['prefs']>) => void;
   setOffline: (offline: boolean) => void;
@@ -230,8 +244,13 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     return result;
   };
 
-  const commit = (nextState: AppState) => {
-    if (nextState === get().state) return;
+  /**
+   * Write a state and report the outcome.
+   *
+   * `commit` is the fire-and-forget form every answer uses; a bookmark needs the
+   * answer, because a save that failed must not stay on screen (5.0, Save).
+   */
+  const persist = (nextState: AppState): Promise<LearningSaveResult> => {
     // Persist active study time with every session change. Hidden-tab and
     // pagehide handlers close the interval before this runs.
     const noted = noteSessionActivity(nextState, new Date());
@@ -248,7 +267,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     // answer the learner just gave or interrupt the session.
     set({ state: next });
     pendingSaves += 1;
-    void saveWithMerge(next)
+    return saveWithMerge(next)
       .then((result) => {
         if (result.ok) {
           set({
@@ -257,7 +276,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
           });
           const trimmed = trimNotice(result.trimmed);
           set({ saveNotice: trimmed ? { kind: 'trimmed', message: trimmed } : null });
-          return;
+          return result;
         }
         if (result.conflict) {
           set({
@@ -267,22 +286,29 @@ export const useLearningStore = create<LearningStore>((set, get) => {
                 'Another tab keeps saving this library. Your answers are kept in this tab and will be merged when the other tab is closed.',
             },
           });
-          return;
+          return result;
         }
         const message = result.error.quotaExceeded
           ? 'Storage is full. Progress isn’t being saved in this browser; this session will continue.'
           : 'Progress isn’t being saved in this browser. This session will continue.';
-        if (get().saveNotice?.message === message) return;
-        set({
-          saveNotice: {
-            kind: result.error.quotaExceeded ? 'quota' : 'unavailable',
-            message,
-          },
-        });
+        if (get().saveNotice?.message !== message) {
+          set({
+            saveNotice: {
+              kind: result.error.quotaExceeded ? 'quota' : 'unavailable',
+              message,
+            },
+          });
+        }
+        return result;
       })
       .finally(() => {
         pendingSaves = Math.max(0, pendingSaves - 1);
       });
+  };
+
+  const commit = (nextState: AppState) => {
+    if (nextState === get().state) return;
+    void persist(nextState);
   };
 
   const run = (fn: (state: AppState) => AppState) => {
@@ -453,15 +479,28 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     resume: () => run((state) => (state.session ? resumeSession(state) : state)),
     discard: () => run((state) => discardSession(state)),
 
-    toggleBookmark: (wordId) => {
-      const state = get().state;
-      const exists = state.bookmarks.includes(wordId);
-      commit({
-        ...state,
+    toggleBookmark: async (wordId) => {
+      const before = get().state;
+      const exists = before.bookmarks.includes(wordId);
+      // The list moves first so a tap answers at once; the write then decides
+      // whether the move stays.
+      const result = await persist({
+        ...before,
         bookmarks: exists
-          ? state.bookmarks.filter((id) => id !== wordId)
-          : [...state.bookmarks, wordId],
+          ? before.bookmarks.filter((id) => id !== wordId)
+          : [...before.bookmarks, wordId],
       });
+      if (result.ok) return { ok: true, saved: !exists };
+      // A refused write is undone, so the shelf never shows a mark the device
+      // does not hold (5.0 Phase 4: "a failed write reverts the change").
+      set({ state: { ...get().state, bookmarks: before.bookmarks } });
+      return {
+        ok: false,
+        saved: exists,
+        message: result.error.quotaExceeded
+          ? 'Storage is full, so the saved list did not change.'
+          : 'This browser refused the write, so the saved list did not change.',
+      };
     },
 
     setLevel: (level) => {

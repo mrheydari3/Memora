@@ -31,6 +31,8 @@ import {
   useSectionGap,
 } from '../../components/v4';
 import { useResponsive } from '../../hooks/useResponsive';
+import { Toast } from '../../components/Toast';
+import { NoticeLine } from '../../components/NoticeLine';
 
 export default function WordScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
@@ -42,6 +44,8 @@ export default function WordScreen() {
   const load = useLearningStore((store) => store.load);
   const toggleBookmark = useLearningStore((store) => store.toggleBookmark);
   const [speechError, setSpeechError] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; undo: () => void } | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const word = findEntry(params.id ?? '');
   const memory = word ? state.memory[word.id] : undefined;
   const saved = word ? state.bookmarks.includes(word.id) : false;
@@ -95,11 +99,47 @@ export default function WordScreen() {
     .map((id) => findEntry(id))
     .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
 
+  /**
+   * One tap saves, and the page says what it did.
+   *
+   * The bookmark used to be a glyph that filled in with no word, no receipt and
+   * no way back (B14). The toast names the word and offers Undo; a refused write
+   * is undone in the store, so the mark can never promise more than the device
+   * holds.
+   */
+  const toggleSaved = async () => {
+    setSaveError(null);
+    const result = await toggleBookmark(word.id);
+    if (!result.ok) {
+      setToast(null);
+      setSaveError(result.message);
+      return;
+    }
+    setToast({
+      message: result.saved ? `Saved ${word.en}` : `Removed ${word.en}`,
+      undo: () => {
+        setToast(null);
+        void toggleBookmark(word.id);
+      },
+    });
+  };
+
   return (
     <V4Screen
       title="Word"
       back
       maxWidth={760}
+      overlay={
+        toast ? (
+          <Toast
+            key={toast.message}
+            testID="word-toast"
+            message={toast.message}
+            action={{ label: 'Undo', onPress: toast.undo }}
+            onDismiss={() => setToast(null)}
+          />
+        ) : null
+      }
       actions={
         <View style={{ flexDirection: 'row', gap: 2 }}>
           <AudioButton
@@ -108,11 +148,16 @@ export default function WordScreen() {
             small
             onError={setSpeechError}
           />
-          <SavedButton saved={saved} onPress={() => toggleBookmark(word.id)} />
+          <SavedButton saved={saved} onPress={() => void toggleSaved()} />
         </View>
       }
     >
       <View style={{ paddingTop: 8, gap: sectionGap }}>
+        {saveError ? (
+          <NoticeLine tone="danger" icon="warning-circle" testID="word-save-error">
+            {saveError}
+          </NoticeLine>
+        ) : null}
         {speechError ? (
           <View
             accessibilityRole="alert"
@@ -159,12 +204,13 @@ export default function WordScreen() {
                 phone drops the second tag, the wide layout keeps it. */}
             {!mobile && saved ? <Tag tone="accent" icon="bookmark-simple">Saved</Tag> : null}
           </View>
-          {/* A secondary action: the entry is the page, and the bookmark in the
-              app bar already says the word is saved. */}
+          {/* A quiet link, not the page's primary action: the button said
+              "Practise difficult words" but opened a list, and the entry is the
+              page's job (B15). Saving owns the app bar. */}
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Button
-              label="Practise difficult words"
-              variant={mobile ? 'secondary' : 'primary'}
+              label="Open Difficult words"
+              variant="text"
               size="md"
               onPress={() => pushOnce(router, '/difficult' as never)}
             />

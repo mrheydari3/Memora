@@ -253,7 +253,7 @@ test('the dictionary keeps its filters to two rows at 320', async ({ page }) => 
   expect(geometry.outside).toEqual([]);
 });
 
-test('a unit lesson row names the action and the lesson at 320', async ({ page }) => {
+test('a unit lesson row names the place and the lesson at 320', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await seedV4(page);
   await openV4(page, '/unit/u-a1-1');
@@ -266,11 +266,13 @@ test('a unit lesson row names the action and the lesson at 320', async ({ page }
   );
 
   // The action comes first, and both visible runs are still in the name, which
-  // is what WCAG 2.5.3 asks for (label in name).
+  // is what WCAG 2.5.3 asks for (label in name). The action is "Open" since
+  // 5.0 Phase 4: a row named by a place opens that place, and the unit hero is
+  // the control that starts a run (B11, rule 2).
   expect(rows.length).toBeGreaterThanOrEqual(4);
   for (const name of rows) {
     expect(name).toMatch(
-      /^(Start|Resume|Practise) this lesson · Lesson \d Words \d+–\d+ · \d+\/\d+ started$/
+      /^Open this lesson · Lesson \d Words \d+–\d+ · \d+\/\d+ started$/
     );
   }
 });
