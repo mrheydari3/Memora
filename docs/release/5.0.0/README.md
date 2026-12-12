@@ -10,6 +10,19 @@ cannot prove.
   the update bar above the dock, and the lab tag (24 images, 320/390/430 in both
   engines).
 
+## Live
+
+| What | Value |
+| --- | --- |
+| Merge commit on `main` | `15358f016edcce201224a0a5795d4ae93094e826` (PR #70, squash) |
+| Head that CI proved | `dd910cae4f4232a6e62471304f22245ca8be723d` |
+| Vercel deployment | `dpl_H781FfHWTLzbGK9U8jNcmmCNUq6H` — READY, `readySubstate` PROMOTED |
+| `https://memora-hazel-nine.vercel.app/` | 200 |
+| `https://memora-hazel-nine.vercel.app/session` | 200 |
+| `https://memora-hazel-nine.vercel.app/settings` | 200 |
+| Version shown by Settings on the live site | 5.0.0 |
+| CI | 13 of 13 checks green on `dd910ca`; one `e2e (production export)` job failed in setup first (apt could not reach `packages.microsoft.com`, 403) and passed on re-run |
+
 Every shot comes from a deterministic v4 fixture: 28 words started, 28 reviews,
 4 ready, 4 overdue. The trust set is captured against a development server,
 because the update bar needs a waiting worker (a development-only test hook stands
