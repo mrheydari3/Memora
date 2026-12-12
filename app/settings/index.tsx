@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
@@ -30,6 +30,7 @@ import {
   restoreReceiptQuery,
   type RestoreReceipt,
 } from '../../services/settings/restoreReceipt';
+import { answersAfterSwitch } from '../../services/settings/schedulerAnswers';
 import { pickJsonFile } from '../../services/import';
 import { exportJson } from '../../services/export';
 import { Icon } from '../../components/Icon';
@@ -40,7 +41,7 @@ import {
   SettingsHero,
   SettingsLine,
 } from '../../components/v3';
-import { colors, iconSize } from '../../theme/tokens';
+import { colors, fills, iconSize, radii } from '../../theme/tokens';
 import { v3 } from '../../theme/v3';
 
 /**
@@ -58,17 +59,95 @@ const APP_VERSION = Constants.expoConfig?.version;
 
 const formatCount = (value: number) => value.toLocaleString('en-US');
 
+type EnginePhase = 'reading' | 'replaying' | 'writing' | 'verifying';
+
 /**
- * What the switch is doing, in the same words on the screen and in the result.
- * A step that takes seconds on a full library must say which step it is, so a
- * tap never looks like nothing happened.
+ * The four steps of a scheduler switch, in the order the engine runs them.
+ *
+ * The switch is a single all-or-nothing operation, so it cannot report a
+ * percentage. It can report the step it is on, and that is what a learner needs
+ * to know whether it is stuck: the rail names all four steps and marks the
+ * current one, and the sentence under it says what that step is doing.
  */
-const ENGINE_PHASE_TEXT: Record<'reading' | 'replaying' | 'writing' | 'verifying', string> = {
-  reading: 'Checking your library…',
-  replaying: 'Rebuilding each word from its answers…',
-  writing: 'Writing the new schedule…',
-  verifying: 'Verifying the result…',
-};
+const ENGINE_STEPS: { id: EnginePhase; label: string; detail: string }[] = [
+  { id: 'reading', label: 'Reading', detail: 'Checking your library…' },
+  { id: 'replaying', label: 'Rebuilding', detail: 'Rebuilding each word from its answers…' },
+  { id: 'writing', label: 'Writing', detail: 'Writing the new schedule…' },
+  { id: 'verifying', label: 'Verifying', detail: 'Verifying the result…' },
+];
+
+/** Steps that run before anything is written; a cancel here changes nothing. */
+const CANCELLABLE: EnginePhase[] = ['reading', 'replaying'];
+
+function EngineRail({ phase }: { phase: EnginePhase }) {
+  const currentIndex = Math.max(
+    0,
+    ENGINE_STEPS.findIndex((step) => step.id === phase)
+  );
+  const current = ENGINE_STEPS[currentIndex];
+  return (
+    <View testID="engine-rail" style={{ gap: 10 }}>
+      <AppText variant="bodySm" weight="semibold" testID="engine-rail-current">
+        {`Step ${currentIndex + 1} of ${ENGINE_STEPS.length}: ${current.label}`}
+      </AppText>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        {ENGINE_STEPS.map((step, index) => {
+          const isCurrent = index === currentIndex;
+          const done = index < currentIndex;
+          return (
+            <View
+              key={step.id}
+              testID={`engine-step-${step.id}`}
+              accessible
+              accessibilityLabel={`${step.label}${
+                isCurrent ? ', current step' : done ? ', done' : ', not started'
+              }`}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                minHeight: 32,
+                paddingHorizontal: 10,
+                borderRadius: radii.pill,
+                backgroundColor: isCurrent
+                  ? colors.accentActive
+                  : done
+                    ? colors.successSoft
+                    : fills.tile,
+              }}
+            >
+              {done ? (
+                <Icon
+                  name="check"
+                  size={iconSize.sm}
+                  color={colors.success}
+                />
+              ) : (
+                <AppText
+                  variant="caption"
+                  weight="semibold"
+                  style={{ color: isCurrent ? colors.primary : colors.outline }}
+                >
+                  {String(index + 1)}
+                </AppText>
+              )}
+              <AppText
+                variant="caption"
+                weight="semibold"
+                style={{ color: isCurrent ? colors.primary : colors.onSurfaceVariant }}
+              >
+                {step.label}
+              </AppText>
+            </View>
+          );
+        })}
+      </View>
+      <AppText variant="bodySm" tone="muted">
+        {current.detail}
+      </AppText>
+    </View>
+  );
+}
 
 /**
  * How many words carry FSRS-7 state, read from the store.
@@ -101,6 +180,10 @@ const formatWhen = (iso: string) =>
  * be read, a write that failed, and the result of a backup or restore. The glyph
  * names the kind, and the sentence remains the only signal that is read aloud:
  * the icon is hidden from assistive tech, so nothing in this line depends on it.
+ *
+ * It renders in the chapter that owns the action. Settings had one notice block
+ * at the foot of the page, so a failed save appeared below six chapters of
+ * controls that had nothing to do with it.
  */
 function NoticeLine({
   icon,
@@ -135,9 +218,15 @@ function NoticeLine({
  *
  * Configuration only: the page opens with the shared SettingsHero — an eyebrow,
  * the room's name, a status and a three-cell ledger read from the v4 course.
- * Below it each chapter is one 22px pane of 64px lines, so the settings read as
- * a desk drawer rather than a form. Progress and Statistics live on Profile;
- * Settings never duplicates them.
+ * Below it each chapter is one pane of 56px lines with a 34px tile, so the
+ * settings read as a desk drawer rather than a form. Progress and Statistics
+ * live on Profile; Settings never duplicates them.
+ *
+ * The chapters run in the order a learner meets them (5.0, Phase 5): Study,
+ * Interaction, Review, Memory engine, Data, Offline & install, About. The
+ * scheduler run is a chapter of its own with a four-step rail, a cancel while
+ * nothing has been written, and a return confirmation that names the exact
+ * number of answers the snapshot does not hold.
  *
  * The interaction chapter owns the global haptics preference; the review chapter
  * keeps its sound switch. The switches keep the accessible names the
@@ -191,12 +280,25 @@ export default function SettingsScreen() {
    */
   const [engineStep, setEngineStep] = useState<
     | { kind: 'confirm-switch' }
-    | { kind: 'confirm-return' }
-    | { kind: 'running'; phase: 'reading' | 'replaying' | 'writing' | 'verifying' }
+    | { kind: 'confirm-return'; discarded: number }
+    | { kind: 'running'; phase: EnginePhase }
     | { kind: 'result'; ok: boolean; title: string; lines: string[] }
     | null
   >(null);
   const [engineBusy, setEngineBusy] = useState(false);
+  // The switch's own abort handle. It exists only while a run is open, and it
+  // is only read before the write phase, where nothing has been written yet.
+  const engineAbort = useRef<AbortController | null>(null);
+
+  // Leaving the page ends the run: the chapter says the switch continues only
+  // while it is open, so an abandoned screen must not keep writing in the dark.
+  useEffect(
+    () => () => {
+      engineAbort.current?.abort();
+      engineAbort.current = null;
+    },
+    []
+  );
 
   const refreshSnapshot = async () => {
     try {
@@ -324,6 +426,8 @@ export default function SettingsScreen() {
   const switchScheduler = async () => {
     if (engineBusy) return;
     setEngineBusy(true);
+    engineAbort.current =
+      typeof AbortController === 'undefined' ? null : new AbortController();
     setEngineStep({ kind: 'running', phase: 'reading' });
     try {
       // Loaded on demand: the scheduler and its migration are tens of kilobytes
@@ -349,6 +453,7 @@ export default function SettingsScreen() {
       const outcome = await activateStoredEngineAllOrNothing({
         storage: currentLearningStorage(),
         engine: boot.engine,
+        ...(engineAbort.current ? { signal: engineAbort.current.signal } : {}),
         onPhase: (phase) => setEngineStep({ kind: 'running', phase }),
       });
       await useLearningStore.getState().adoptExternal();
@@ -369,6 +474,20 @@ export default function SettingsScreen() {
             outcome.status === 'activated'
               ? `Due dates moved: ${formatCount(outcome.movedDueDates)}. Review history and counters are unchanged.`
               : 'This library was already on the new scheduler; nothing was rewritten.',
+          ],
+        });
+        return;
+      }
+      if (outcome.status === 'aborted') {
+        // The abort is only read before the write, so this is a claim about the
+        // bytes: no snapshot, no new record, no marker.
+        setEngineStep({
+          kind: 'result',
+          ok: false,
+          title: 'Stopped',
+          lines: [
+            'Nothing was written. Your library is exactly as it was.',
+            'Your current scheduler keeps working, and every due date is unchanged.',
           ],
         });
         return;
@@ -416,6 +535,7 @@ export default function SettingsScreen() {
         ],
       });
     } finally {
+      engineAbort.current = null;
       setEngineBusy(false);
       await refreshSnapshot();
     }
@@ -520,13 +640,10 @@ export default function SettingsScreen() {
     { label: 'Ready to review', value: formatCount(view.due) },
   ];
 
+  const canCancelRun = engineStep?.kind === 'running' && CANCELLABLE.includes(engineStep.phase);
+
   return (
-    <Screen
-      scroll
-      gutter
-      tabClearance
-      header={header}
-    >
+    <Screen scroll gutter tabClearance header={header}>
       <View style={{ paddingBottom: 24 }}>
         <View style={{ gap: 28 }}>
           <RevealItem index={0}>
@@ -540,9 +657,18 @@ export default function SettingsScreen() {
             />
           </RevealItem>
 
+          {settingsWarning ? (
+            <RevealItem index={1}>
+              <View style={{ paddingHorizontal: 4 }} testID="settings-load-warning">
+                <NoticeLine icon="warning" tone={colors.warning} text={settingsWarning} />
+              </View>
+            </RevealItem>
+          ) : null}
+
           <RevealItem index={1}>
             <Chapter label="Study">
               <SettingsLine
+                testID="settings-row"
                 icon="user-sound"
                 title="Text-to-Speech"
                 subtitle="Read cards aloud in two voices"
@@ -556,6 +682,7 @@ export default function SettingsScreen() {
           <RevealItem index={2}>
             <Chapter label="Interaction">
               <SettingsLine
+                testID="settings-row"
                 icon="vibrate"
                 tone={colors.warning}
                 title="Haptic Feedback"
@@ -573,6 +700,7 @@ export default function SettingsScreen() {
                 }
               />
               <SettingsLine
+                testID="settings-row"
                 icon="person-arms-spread"
                 title="Reduce motion"
                 subtitle={
@@ -593,12 +721,27 @@ export default function SettingsScreen() {
                 }
                 last
               />
+              {/* A preference that fails to save says so in the chapter that
+                  owns the switch. It is a line, never a floating toast. */}
+              {settingsSaveError ? (
+                <View
+                  style={{ paddingHorizontal: 16, paddingBottom: 12 }}
+                  testID="settings-save-error"
+                >
+                  <NoticeLine
+                    icon="warning-circle"
+                    tone={colors.warning}
+                    text={settingsSaveError}
+                  />
+                </View>
+              ) : null}
             </Chapter>
           </RevealItem>
 
           <RevealItem index={3}>
             <Chapter label="Review">
               <SettingsLine
+                testID="settings-row"
                 icon="speaker-high"
                 tone={colors.warning}
                 title="Sound effects"
@@ -617,31 +760,11 @@ export default function SettingsScreen() {
 
           <RevealItem index={4}>
             <Chapter label="Memory engine">
-              {/*
-                The running state and the outcome sit at the top of this chapter,
-                where the switch was tapped. The detailed chapters below are still
-                there; this is the line a learner sees without scrolling.
-              */}
-              {/* Progress belongs where the tap happened. A finished result is
-                  printed once, in the result chapter below — not here as well. */}
-              {engineStep?.kind === 'running' ? (
-                <View
-                  style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 4 }}
-                  testID="engine-status"
-                >
-                  <AppText variant="bodySm">Switching the scheduler</AppText>
-                  <AppText variant="bodySm" tone="muted">
-                    {ENGINE_PHASE_TEXT[engineStep.phase]}
-                  </AppText>
-                  <AppText variant="bodySm" tone="muted">
-                    {`${formatCount(engineCounts.words)} words. Leave this screen open until it finishes.`}
-                  </AppText>
-                </View>
-              ) : null}
               {/* The app runs FSRS-7 by default, so the chapter reports the state
                   it is in rather than offering the opt-in it used to be. */}
               {learning.engine?.id === 'FSRS-7' || isNewLibrary(learning) ? (
                 <SettingsLine
+                  testID="settings-row"
                   icon="brain"
                   title="New scheduler"
                   subtitle={
@@ -657,14 +780,21 @@ export default function SettingsScreen() {
               ) : null}
               {learning.engine?.id === 'FSRS-7' ? (
                 <SettingsLine
+                  testID="settings-row"
                   icon="arrow-u-up-left"
                   title="Return to the previous scheduler"
                   subtitle="Restores the copy saved before the switch; answers given after it are not in that copy"
-                  onPress={() => setEngineStep({ kind: 'confirm-return' })}
+                  onPress={() =>
+                    setEngineStep({
+                      kind: 'confirm-return',
+                      discarded: answersAfterSwitch(learning) ?? 0,
+                    })
+                  }
                   last
                 />
               ) : isNewLibrary(learning) ? null : (
                 <SettingsLine
+                  testID="settings-row"
                   icon="sparkle"
                   title="Switch to the new scheduler"
                   subtitle={
@@ -729,7 +859,16 @@ export default function SettingsScreen() {
                       <AppText variant="bodySm" tone="muted">
                         Memora restores the copy it saved just before the switch. That copy is the
                         only way back: everything up to that moment returns exactly, but answers
-                        given after the switch are not in it and are no longer counted.
+                        given after the switch are not in it.
+                      </AppText>
+                      {/* The cost is a number, not a warning: the learner can
+                          compare it with what the switch has done so far. */}
+                      <AppText variant="bodySm" tone="warning" testID="engine-return-count">
+                        {engineStep.discarded === 0
+                          ? 'No answer has been given since the switch, so nothing is lost.'
+                          : `${formatCount(engineStep.discarded)} ${
+                              engineStep.discarded === 1 ? 'answer has' : 'answers have'
+                            } been given since the switch and would be dropped.`}
                       </AppText>
                     </View>
                     <SettingsLine
@@ -750,14 +889,32 @@ export default function SettingsScreen() {
                 ) : null}
 
                 {engineStep.kind === 'running' ? (
-                  <View style={{ paddingHorizontal: 16, paddingVertical: 14, gap: 6 }} testID="engine-running">
-                    <AppText variant="bodySm" tone="muted">
-                      {ENGINE_PHASE_TEXT[engineStep.phase]}
-                    </AppText>
-                    <AppText variant="bodySm" tone="muted">
-                      {formatCount(engineCounts.words)} words. Leave this screen open until it finishes.
-                    </AppText>
-                  </View>
+                  <>
+                    <View style={{ paddingHorizontal: 16, paddingVertical: 14, gap: 8 }}>
+                      <EngineRail phase={engineStep.phase} />
+                      <AppText variant="bodySm" tone="muted">
+                        {`${formatCount(engineCounts.words)} words. Safe to leave: no. The switch continues only while this page is open.`}
+                      </AppText>
+                    </View>
+                    {canCancelRun ? (
+                      <SettingsLine
+                        testID="engine-cancel"
+                        icon="x"
+                        tone={colors.warning}
+                        title="Stop the switch"
+                        subtitle="Nothing has been written yet, so your library stays exactly as it is"
+                        onPress={() => engineAbort.current?.abort()}
+                        last
+                      />
+                    ) : (
+                      <SettingsLine
+                        icon="lock-simple"
+                        title="The switch will finish"
+                        subtitle="Writing has started; stopping now would leave half a library, so Memora finishes the step and verifies it."
+                        last
+                      />
+                    )}
+                  </>
                 ) : null}
 
                 {engineStep.kind === 'result' ? (
@@ -783,8 +940,80 @@ export default function SettingsScreen() {
             </RevealItem>
           ) : null}
 
+          <RevealItem index={6}>
+            <Chapter label="Data">
+              <SettingsLine
+                testID="settings-row"
+                icon="upload-simple"
+                title="Export backup"
+                subtitle="Complete v4 progress, history and legacy data"
+                onPress={handleExportAll}
+              />
+              {snapshot ? (
+                <SettingsLine
+                  testID="settings-row"
+                  icon="clock-counter-clockwise"
+                  title="Recover previous progress"
+                  subtitle={`Snapshot from ${formatWhen(snapshot.takenAt)} · ${formatCount(
+                    snapshot.words
+                  )} words`}
+                  onPress={() => setPending({ kind: 'recover', info: snapshot })}
+                />
+              ) : null}
+              {/* The one row that replaces everything sits last and in the
+                  warning tone, not first like another export. */}
+              <SettingsLine
+                testID="settings-row"
+                icon="download-simple"
+                tone={colors.warning}
+                title="Restore backup"
+                subtitle="Replaces this device's progress with a Memora v4 or v3 JSON backup"
+                onPress={handlePickBackup}
+                last={!dataNotice}
+              />
+              {dataNotice ? (
+                <View style={{ paddingHorizontal: 16, paddingBottom: 12 }} testID="settings-data-notice">
+                  <NoticeLine icon="info" tone={colors.outline} text={dataNotice} muted />
+                </View>
+              ) : null}
+            </Chapter>
+          </RevealItem>
+
+          <RevealItem index={7}>
+            <Chapter label="Offline & install">
+              <SettingsLine
+                testID="settings-row"
+                icon="wifi-slash"
+                title="Offline & install"
+                subtitle={offlineSubtitle}
+                value={offlineValue}
+                onPress={() => pushOnce(router, '/settings/offline')}
+                last
+              />
+            </Chapter>
+          </RevealItem>
+
+          <RevealItem index={8}>
+            <Suspense fallback={null}>
+              <OfflineStorageSection />
+            </Suspense>
+          </RevealItem>
+
+          <RevealItem index={9}>
+            <Chapter label="About">
+              <SettingsLine
+                testID="settings-row"
+                icon="info"
+                title="Version"
+                subtitle="Stored on this device, with no account and no telemetry"
+                value={APP_VERSION ?? '—'}
+                last
+              />
+            </Chapter>
+          </RevealItem>
+
           {__DEV__ ? (
-            <RevealItem index={7}>
+            <RevealItem index={10}>
               <Chapter label="Developer · storage">
                 <View style={{ paddingHorizontal: 16, paddingVertical: 14 }} testID="engine-diagnostics">
                   <AppText variant="bodySm" tone="muted">
@@ -800,49 +1029,8 @@ export default function SettingsScreen() {
             </RevealItem>
           ) : null}
 
-          <RevealItem index={5}>
-            <Chapter label="Data">
-              <SettingsLine
-                icon="wifi-slash"
-                title="Offline & install"
-                subtitle={offlineSubtitle}
-                value={offlineValue}
-                onPress={() => pushOnce(router, '/settings/offline')}
-              />
-              <SettingsLine
-                icon="upload-simple"
-                title="Export backup"
-                subtitle="Complete v4 progress, history and legacy data"
-                onPress={handleExportAll}
-              />
-              {snapshot ? (
-                <SettingsLine
-                  icon="clock-counter-clockwise"
-                  title="Recover previous progress"
-                  subtitle={`Snapshot from ${formatWhen(snapshot.takenAt)} · ${formatCount(
-                    snapshot.words
-                  )} words`}
-                  onPress={() => setPending({ kind: 'recover', info: snapshot })}
-                />
-              ) : null}
-              <SettingsLine
-                icon="download-simple"
-                title="Restore backup"
-                subtitle="Import a Memora v4 or older v3 JSON backup"
-                onPress={handlePickBackup}
-                last
-              />
-            </Chapter>
-          </RevealItem>
-
-          <RevealItem index={6}>
-            <Suspense fallback={null}>
-              <OfflineStorageSection />
-            </Suspense>
-          </RevealItem>
-
           {pending ? (
-            <RevealItem index={6}>
+            <RevealItem index={11}>
               <Chapter
                 label={pending.kind === 'restore' ? 'Confirm restore' : 'Confirm recovery'}
               >
@@ -874,7 +1062,7 @@ export default function SettingsScreen() {
           ) : null}
 
           {receipt ? (
-            <RevealItem>
+            <RevealItem index={12}>
               <View accessibilityRole="alert" style={{ gap: 8 }}>
                 <Chapter
                   label={receipt.source === 'backup' ? 'Backup restored' : 'Progress recovered'}
@@ -901,27 +1089,8 @@ export default function SettingsScreen() {
             </RevealItem>
           ) : null}
 
-          {settingsWarning || settingsSaveError || dataNotice ? (
-            <View
-              style={{
-                gap: 6,
-                paddingHorizontal: 4,
-              }}
-            >
-              {settingsWarning ? (
-                <NoticeLine icon="warning" tone={colors.warning} text={settingsWarning} />
-              ) : null}
-              {settingsSaveError ? (
-                <NoticeLine icon="warning-circle" tone={colors.warning} text={settingsSaveError} />
-              ) : null}
-              {dataNotice ? (
-                <NoticeLine icon="info" tone={colors.outline} text={dataNotice} muted />
-              ) : null}
-            </View>
-          ) : null}
-
-          {/* 4.4.1 removed the lock footer. The version is in the app manifest,
-              and the backup rows above already say what a backup is. */}
+          {/* 4.4.1 removed the lock footer. The version is now the About
+              chapter, and the data rows say what a backup is. */}
         </View>
       </View>
     </Screen>

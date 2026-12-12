@@ -104,8 +104,11 @@ test('five-destination navigation and Profile drill-down are named', async ({ pa
 
   const statistics = page.getByRole('button', { name: /^Statistics/ });
   await expect(statistics).toHaveAccessibleName(/Statistics.*Reviews, recall/);
-  await expect(page.getByText('First word', { exact: true })).toBeVisible();
-  await expect(page.getByText('Locked', { exact: true }).first()).toBeVisible();
+  // 5.0 moved the achievement preview off You: the row carries the count, and
+  // the list itself is one press away on its own page.
+  await expect(page.getByRole('button', { name: /^Achievements/ })).toHaveAccessibleName(
+    /Achievements.*earned/
+  );
 
   await statistics.click();
   await settle(page);

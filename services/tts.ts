@@ -20,6 +20,7 @@ import { createTtsController, type TtsResult, type TtsVoice } from './tts-core';
 import { createWebSpeechAdapter, type WebSpeech, type WebUtterance } from './tts-web';
 
 export type { TtsResult, TtsVoice } from './tts-core';
+export { languageIsInstalled } from './tts-core';
 
 const nativeAdapter = {
   getVoices: async (): Promise<TtsVoice[]> => {
@@ -111,3 +112,12 @@ export const speakCard = (options: {
   );
 
 export const stopSpeaking = (): Promise<void> => controller.stop();
+
+/**
+ * The languages this device can speak, or null when it has no voice catalogue.
+ *
+ * Settings uses it to name a missing voice before a sample is tapped; it never
+ * changes which voice a card is read in.
+ */
+export const installedLanguages = (): Promise<string[] | null> =>
+  controller.installedLanguages();

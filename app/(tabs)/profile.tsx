@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../../store/useLearningStore';
 import { useToday } from '../../hooks/useToday';
@@ -16,19 +16,15 @@ import {
   Eyebrow,
   HeaderIcon,
   LevelBadge,
-  Icon,
   Meter,
   Pane,
   ProgressRail,
   Row,
   SectionTitle,
   StatStrip,
-  Tag,
   V4Screen,
   colors,
   fills,
-  iconSize,
-  radii,
   spacing,
   useSectionGap,
 } from '../../components/v4';
@@ -37,18 +33,6 @@ import type { LevelCode } from '../../services/engines/types';
 import { useRouteSkeletonTest } from '../../hooks/useRouteSkeletonTest';
 import { useRouteHeroBox } from '../../components/RouteSkeletons';
 import { ProfileSkeleton } from '../../components/RouteSkeletons';
-
-const ACHIEVEMENT_ICONS: Record<string, React.ComponentProps<typeof HeaderIcon>['icon']> = {
-  sparkle: 'sparkle',
-  book: 'book-open-text',
-  check: 'check-circle',
-  clock: 'clock',
-  flame: 'flame',
-  trophy: 'trophy',
-  chart: 'chart-line-up',
-  layers: 'stack',
-  target: 'crosshair',
-};
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -107,9 +91,11 @@ export default function ProfileScreen() {
               gap: 12,
             }}
           >
+            {/* The streak is one of the three figures below. It used to be
+                printed here as a chip as well, so You stated the same count
+                twice in the hero (5.0, B19). */}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, flexShrink: 1 }}>
               <LevelBadge code={level.code} />
-              <Tag icon="flame">{view.streak} day streak</Tag>
             </View>
             <AppText variant="caption" tone="tertiary">
               {greetingLabel(now)}
@@ -151,7 +137,7 @@ export default function ProfileScreen() {
             items={[
               { value: count(view.introduced), label: 'Words started' },
               { value: count(view.mastered), label: 'Mastered' },
-              { value: count(view.due), label: 'Ready to review' },
+              { value: count(view.streak), label: 'Day streak' },
             ]}
           />
           {isNew ? (
@@ -218,82 +204,10 @@ export default function ProfileScreen() {
               icon="lightning"
               onPress={() => pushOnce(router, '/difficult' as never)}
             />
-            <Row
-              title="Settings"
-              subtitle="Algorithm, offline data, speech and accessibility"
-              icon="gear-six"
-              onPress={() => pushOnce(router, '/settings')}
-            />
+            {/* One Settings door: the app-bar gear. The row here was a second,
+                identical door on the same screen (5.0, B19). */}
           </Pane>
         </View>
-
-        <Pane style={{ gap: 12 }}>
-          <SectionTitle
-            meta={
-              <Pressable
-                onPress={() => pushOnce(router, '/achievements' as never)}
-                accessibilityRole="button"
-                accessibilityLabel="See all achievements"
-                style={{
-                  minHeight: 44,
-                  minWidth: 44,
-                  alignItems: 'flex-end',
-                  justifyContent: 'center',
-                  marginVertical: -11,
-                }}
-              >
-                <AppText variant="bodySm" tone="accent">
-                  See all
-                </AppText>
-              </Pressable>
-            }
-          >
-            Achievements
-          </SectionTitle>
-          {allAchievements.length > 0 ? (
-            <View style={{ gap: 8 }}>
-              {allAchievements.slice(0, 4).map((entry) => (
-                <View
-                  key={entry.id}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}
-                >
-                  <View
-                    style={{
-                      width: 32,
-                      height: 32,
-                      borderRadius: radii.micro,
-                      backgroundColor: entry.earned ? colors.accentActive : fills.tile,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Icon
-                      name={ACHIEVEMENT_ICONS[entry.icon] ?? 'star'}
-                      size={iconSize.md}
-                      color={entry.earned ? colors.primary : colors.outline}
-                    />
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-                    <AppText variant="bodySm" weight="semibold" numberOfLines={1}>
-                      {entry.title}
-                    </AppText>
-                    <AppText variant="caption" tone="tertiary">
-                      {`${entry.progress} of ${entry.target} recorded`}
-                    </AppText>
-                  </View>
-                  <Tag tone={entry.earned ? 'success' : 'quiet'}>
-                    {entry.earned ? 'Earned' : 'Locked'}
-                  </Tag>
-                </View>
-              ))}
-            </View>
-          ) : (
-            <AppText variant="bodySm" tone="tertiary">
-              No achievements are defined yet.
-            </AppText>
-          )}
-        </Pane>
-
       </View>
     </V4Screen>
   );

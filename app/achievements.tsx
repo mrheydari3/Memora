@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useLearningStore } from '../store/useLearningStore';
 import { useToday } from '../hooks/useToday';
 import { achievements, overview } from '../services/engines/stats';
-import { count, percent } from '../services/engines/format';
+import { count } from '../services/engines/format';
 import {
   AppText,
   EmptyPanel,
@@ -80,8 +80,7 @@ export default function AchievementsScreen() {
             label="Achievements earned"
           />
           <AppText variant="caption" tone="tertiary">
-            Percent complete: {percent(earned / Math.max(1, all.length))}. A milestone is earned
-            from recorded activity, never from opening a screen.
+            Earned from recorded activity, never from opening a screen.
           </AppText>
         </Pane>
 
@@ -121,9 +120,9 @@ export default function AchievementsScreen() {
                       {entry.blurb}
                     </AppText>
                   </View>
-                  <Tag tone={entry.earned ? 'success' : 'quiet'}>
-                    {entry.earned ? 'Earned' : 'Locked'}
-                  </Tag>
+                  {/* Only an earned milestone carries a tag; "Locked" said
+                      nothing the meter below does not (5.0, C2). */}
+                  {entry.earned ? <Tag tone="success">Earned</Tag> : null}
                 </View>
                 <Meter
                   value={entry.progress / Math.max(1, entry.target)}
@@ -131,10 +130,10 @@ export default function AchievementsScreen() {
                   color={entry.earned ? colors.success : colors.primary}
                   height={6}
                 />
+                {/* Progress is stated once: the meter and this one figure.
+                    The card used to print it in three places (5.0, C2). */}
                 <AppText variant="caption" tone="tertiary">
-                  {entry.earned
-                    ? `Earned · ${entry.progress} of ${entry.target} recorded`
-                    : `${entry.progress} of ${entry.target} recorded`}
+                  {entry.progress} of {entry.target}
                 </AppText>
               </Pane>
             ))}

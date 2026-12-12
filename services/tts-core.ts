@@ -89,6 +89,25 @@ export function languageName(language: string): string {
   return LANGUAGE_NAMES[language] ?? language;
 }
 
+/**
+ * Whether the installed catalogue can speak this language.
+ *
+ * The same rule `pickVoice` applies: the exact BCP-47 tag, or a voice of the
+ * same base language (fa for fa-IR). A voice of another base language is not a
+ * match, so this can never report Persian as covered by an English voice.
+ */
+export function languageIsInstalled(
+  languages: readonly string[],
+  language: string
+): boolean {
+  const wanted = normalizeLanguage(language);
+  const base = wanted.split('-')[0] ?? wanted;
+  return languages.some((entry) => {
+    const installed = normalizeLanguage(entry);
+    return installed === wanted || installed.split('-')[0] === base;
+  });
+}
+
 export function missingVoiceMessage(language: string): string {
   return `No ${languageName(language)} voice is installed on this device.`;
 }
@@ -255,6 +274,25 @@ export function createTtsController({
   };
 
   /**
+   * The languages this device can actually speak, or null when the engine has
+   * no catalogue at all.
+   *
+   * A screen uses it to say "no Persian voice is installed" before the learner
+   * taps, instead of after: null (speech is unavailable) and a list that lacks
+   * fa-IR (a voice is missing) are two different sentences.
+   */
+  const installedLanguages = async (): Promise<string[] | null> => {
+    const found = await voices();
+    if (found.length === 0) return null;
+    const languages: string[] = [];
+    for (const voice of found) {
+      const language = normalizeLanguage(voice.language);
+      if (!languages.includes(language)) languages.push(language);
+    }
+    return languages;
+  };
+
+  /**
    * Read the front, then optionally the back, without letting the first
    * utterance's stop event cancel the second one.
    */
@@ -278,6 +316,7 @@ export function createTtsController({
     speak,
     speakCard,
     prime,
+    installedLanguages,
     stop: (): Promise<void> => {
       stopInternal();
       return Promise.resolve();

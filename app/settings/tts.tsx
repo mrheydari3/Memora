@@ -3,7 +3,15 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { goBackOr } from '../../services/navigation';
 import { useSettingsStore } from '../../store/useSettingsStore';
-import { primeSpeech, speakCard, stopSpeaking } from '../../services/tts';
+import {
+  installedLanguages,
+  languageIsInstalled,
+  primeSpeech,
+  speak,
+  speakCard,
+  stopSpeaking,
+} from '../../services/tts';
+import { IconButton } from '../../components/IconButton';
 import {
   AppText,
   Menu,
@@ -41,6 +49,24 @@ const SAMPLES: Record<string, string> = {
   'ja-JP': 'カードはこのように読み上げられます。',
 };
 
+const sampleFor = (code: string): string => SAMPLES[code] ?? '';
+
+/** The language's own short name, for the sentence about a missing voice. */
+const shortLanguageName = (code: string): string =>
+  (LANGUAGES.find((language) => language.code === code)?.name ?? code).split(' (')[0] ?? code;
+
+/**
+ * What the voice catalogue says, as far as this page can tell.
+ *
+ * `checking` draws nothing: a sentence that is about to be replaced is worse
+ * than no sentence. `unavailable` means the engine has no catalogue at all,
+ * which is a different fact from a catalogue that lacks one language.
+ */
+type Catalogue =
+  | { status: 'checking' }
+  | { status: 'unavailable' }
+  | { status: 'ready'; languages: string[] };
+
 /**
  * Speech — one voice per card side, v3 "Nocturne Focus".
  *
@@ -48,6 +74,11 @@ const SAMPLES: Record<string, string> = {
  * plus what it reads, so the page's subject is legible before any switch. The
  * chapters then hold the three playback switches, the two voices and the sound
  * check as 64px lines in 22px panes.
+ *
+ * 5.0 adds one thing: each voice row carries its own sample sentence and its own
+ * play control, so a choice is audible before it is made. A language with no
+ * installed voice is named in words on this page, and its sample is disabled
+ * rather than read in another language's voice.
  *
  * Every switch keeps its exact accessible name — the persistence flow and the
  * voice-picker sheet flow query them by name — and the pickers keep the sheet
@@ -58,6 +89,8 @@ export default function TTSSettingsScreen() {
   const { settings, update } = useSettingsStore();
   const [pickerField, setPickerField] = useState<'front' | 'back' | null>(null);
   const [previewNotice, setPreviewNotice] = useState<string | null>(null);
+  const [sampleNotice, setSampleNotice] = useState<string | null>(null);
+  const [catalogue, setCatalogue] = useState<Catalogue>({ status: 'checking' });
   const frontAnchorRef = useRef<React.ComponentRef<typeof View>>(null);
   const backAnchorRef = useRef<React.ComponentRef<typeof View>>(null);
 
@@ -73,10 +106,35 @@ export default function TTSSettingsScreen() {
 
   const front = settings.ttsFrontVoiceLang;
   const back = settings.ttsBackVoiceLang;
-  const frontSample = SAMPLES[front] ?? SAMPLES['en-US'];
-  const backSample = SAMPLES[back] ?? SAMPLES['en-US'];
+  const frontSample = sampleFor(front);
+  const backSample = sampleFor(back);
 
   const active = pickerField === 'back' ? back : front;
+
+  // Read the catalogue whenever the pair changes, not only on mount: a newly
+  // picked back language must be checked before its sample is tapped.
+  useEffect(() => {
+    let live = true;
+    void installedLanguages().then((languages) => {
+      if (!live) return;
+      setCatalogue(
+        languages === null ? { status: 'unavailable' } : { status: 'ready', languages }
+      );
+    });
+    return () => {
+      live = false;
+    };
+  }, [front, back, settings.ttsEnabled]);
+
+  const voiceMissing = (code: string): boolean =>
+    catalogue.status === 'ready' && !languageIsInstalled(catalogue.languages, code);
+
+  const missingSentence = (code: string): string =>
+    `No ${langName(code)} voice is installed on this device. Add a ${shortLanguageName(
+      code
+    )} voice in your device settings; Memora will not read ${shortLanguageName(
+      code
+    )} in another voice.`;
 
   const languageActions: MenuAction[] = LANGUAGES.map((lang) => ({
     key: lang.code,
@@ -91,6 +149,7 @@ export default function TTSSettingsScreen() {
 
   const previewVoices = async () => {
     setPreviewNotice(null);
+    setSampleNotice(null);
     if (!settings.ttsEnabled) {
       setPreviewNotice('Text-to-Speech is off. Turn it on to preview the voices.');
       return;
@@ -104,6 +163,20 @@ export default function TTSSettingsScreen() {
     });
     if (!result.ok && result.reason !== 'cancelled' && result.reason !== 'disabled') {
       setPreviewNotice(result.message ?? 'The speech engine could not play the samples.');
+    }
+  };
+
+  // One sample, in its own language. The controller refuses a language it has
+  // no voice for, so this can never fall back to English.
+  const playSample = async (code: string) => {
+    setSampleNotice(null);
+    if (!settings.ttsEnabled) {
+      setSampleNotice('Text-to-Speech is off. Turn it on to hear a sample.');
+      return;
+    }
+    const result = await speak({ text: sampleFor(code), language: code });
+    if (!result.ok && result.reason !== 'cancelled' && result.reason !== 'disabled') {
+      setSampleNotice(result.message ?? 'The speech engine could not play this sample.');
     }
   };
 
@@ -193,6 +266,13 @@ export default function TTSSettingsScreen() {
                   ariaHasPopup="menu"
                 />
               </View>
+              <SampleLine
+                code={front}
+                sample={frontSample}
+                playLabel={`Play ${shortLanguageName(front)} sample`}
+                disabled={voiceMissing(front)}
+                onPress={() => void playSample(front)}
+              />
               <View ref={backAnchorRef} collapsable={false}>
                 <SettingsLine
                   icon="translate"
@@ -206,6 +286,45 @@ export default function TTSSettingsScreen() {
                   last
                 />
               </View>
+              <SampleLine
+                code={back}
+                sample={backSample}
+                playLabel={`Play ${shortLanguageName(back)} sample`}
+                disabled={voiceMissing(back)}
+                onPress={() => void playSample(back)}
+                last
+              />
+
+              {catalogue.status === 'unavailable' ? (
+                <View style={{ paddingHorizontal: 16, paddingBottom: 14 }} testID="tts-voice-status">
+                  <AppText variant="bodySm" tone="warning">
+                    Speech is unavailable on this device.
+                  </AppText>
+                </View>
+              ) : null}
+              {catalogue.status === 'ready'
+                ? [front, back]
+                    .filter((code, index, all) => all.indexOf(code) === index)
+                    .filter((code) => voiceMissing(code))
+                    .map((code) => (
+                      <View
+                        key={code}
+                        style={{ paddingHorizontal: 16, paddingBottom: 14 }}
+                        testID={`tts-missing-${code}`}
+                      >
+                        <AppText variant="bodySm" tone="warning">
+                          {missingSentence(code)}
+                        </AppText>
+                      </View>
+                    ))
+                : null}
+              {sampleNotice ? (
+                <View style={{ paddingHorizontal: 16, paddingBottom: 14 }}>
+                  <AppText variant="bodySm" tone="warning" accessibilityLiveRegion="polite">
+                    {sampleNotice}
+                  </AppText>
+                </View>
+              ) : null}
             </SettingsChapter>
           </RevealItem>
 
@@ -253,5 +372,58 @@ export default function TTSSettingsScreen() {
         width={300}
       />
     </Screen>
+  );
+}
+
+/**
+ * The sample for one voice: its own sentence, and a 44px control that says it.
+ *
+ * The sentence is tagged with its language, so a Persian sample renders right to
+ * left and a screen reader reads it in Persian. A missing voice disables only
+ * this control, and the chapter names the reason in words.
+ */
+function SampleLine({
+  code,
+  sample,
+  playLabel,
+  disabled,
+  onPress,
+  last = false,
+}: {
+  code: string;
+  sample: string;
+  playLabel: string;
+  disabled: boolean;
+  onPress: () => void;
+  last?: boolean;
+}) {
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        paddingHorizontal: 16,
+        paddingBottom: last ? 14 : 10,
+        paddingTop: 2,
+      }}
+    >
+      <AppText
+        variant="bodySm"
+        tone="muted"
+        language={code}
+        numberOfLines={2}
+        style={{ flex: 1, minWidth: 0, textAlign: 'left' }}
+      >
+        {sample}
+      </AppText>
+      <IconButton
+        icon="play"
+        size="md"
+        accessibilityLabel={playLabel}
+        disabled={disabled}
+        onPress={onPress}
+      />
+    </View>
   );
 }

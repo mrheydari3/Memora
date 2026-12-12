@@ -37,6 +37,7 @@ import {
 import { resolveBudget } from './backend';
 import { hydrateLearningState, readStoredV4Root, type LearningStorage } from './persistence';
 import { readRecoveryInfo } from './recovery';
+import { answersAfterSwitch } from '../settings/schedulerAnswers';
 
 export type ActivationOutcome =
   | {
@@ -255,12 +256,9 @@ export async function deactivateStoredEngine(input: {
   }
 
   const activatedAt = state.engine.migratedAt ?? null;
-  const since = activatedAt ? Date.parse(activatedAt) : NaN;
-  // Inclusive: an answer recorded at the activation instant is still an answer
-  // the pre-activation snapshot does not contain.
-  const discardedAnswers = Number.isFinite(since)
-    ? (state.ledger ?? []).filter((row) => row.kind === 'answer' && Date.parse(row.at) >= since).length
-    : 0;
+  // One definition, shared with the confirmation Settings shows before this
+  // runs: the number the learner was told is the number this restores.
+  const discardedAnswers = answersAfterSwitch(state) ?? 0;
 
   const undone = await undoEngineMigration({
     storage: input.storage,

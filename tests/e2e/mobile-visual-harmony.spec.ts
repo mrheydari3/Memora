@@ -93,7 +93,7 @@ test('three statistics share one row at 320 instead of leaving an orphan', async
   await settle(page);
 
   const tops = await page.evaluate(() => {
-    const labels = ['Words started', 'Mastered', 'Ready to review'];
+    const labels = ['Words started', 'Mastered', 'Day streak'];
     const found = labels.map((label) => {
       const node = [...document.querySelectorAll('*')].find(
         (candidate) =>

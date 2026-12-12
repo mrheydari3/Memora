@@ -19,6 +19,9 @@ test('a 1,000-word / 2,000-review history renders without rewriting it', async (
   await page.goto('/statistics');
   await waitForLaunch(page);
   await expect(page.getByText('Your record')).toBeVisible();
+  // Statistics opens on the last seven days; this history reaches back further,
+  // so the all-time total is the figure the test means.
+  await page.getByRole('button', { name: /Show the All time range/ }).click();
   await expect(page.getByText('2,000', { exact: true })).toBeVisible();
 
   const root = await readRoot<{
