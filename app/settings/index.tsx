@@ -246,6 +246,9 @@ export default function SettingsScreen() {
   const nowValue = useToday();
   const now = useMemo(() => new Date(nowValue), [nowValue]);
   const [dataNotice, setDataNotice] = useState<string | null>(null);
+  // A restore that failed keeps its sheet open and says why inside it: the
+  // library and the chosen file are both untouched (plan §3.9.3 step 6).
+  const [restoreError, setRestoreError] = useState<string | null>(null);
   // A3: the receipt the reloaded page was opened with. It is read once from the
   // URL, so a restore that worked still says so after its own reload.
   const [receipt, setReceipt] = useState<RestoreReceipt | null>(null);
@@ -330,8 +333,10 @@ export default function SettingsScreen() {
       // The v4 root owns the learning state. Hydrate chunked progress before
       // writing the file so the backup is complete rather than a shell.
       const backup = await createV4Backup({ appVersion: APP_VERSION });
-      await exportJson('Memora backup', backup);
-      setDataNotice('Backup exported.');
+      const fileName = await exportJson('Memora backup', backup);
+      // The state names the file it produced: a success line with no file name
+      // cannot be checked against the downloads folder (plan §3.9.2).
+      setDataNotice(`Backup exported. ${fileName}`);
     } catch (error) {
       setDataNotice(error instanceof Error ? error.message : 'The backup could not be exported.');
     }
@@ -353,6 +358,7 @@ export default function SettingsScreen() {
       }
       const summary = inspectV4Backup(picked.text);
       setDataNotice(null);
+      setRestoreError(null);
       setPending({ kind: 'restore', raw: picked.text, summary });
     } catch (error) {
       setPending(null);
@@ -365,6 +371,7 @@ export default function SettingsScreen() {
   const applyPending = async () => {
     if (!pending || dataBusy) return;
     setDataBusy(true);
+    setRestoreError(null);
     try {
       const result =
         pending.kind === 'restore' ? await restoreV4Backup(pending.raw) : await recoverSnapshot();
@@ -406,14 +413,16 @@ export default function SettingsScreen() {
         await refreshSnapshot();
         return;
       }
-      setDataNotice(
+      // The sheet stays open with the reason: a failed restore is a fact about
+      // this file, and closing the panel would hide it (plan §3.9.3).
+      setRestoreError(
         result.status === 'none'
           ? 'There is no recovery snapshot on this device.'
           : result.reason
       );
       await refreshSnapshot();
     } catch (error) {
-      setDataNotice(
+      setRestoreError(
         error instanceof Error ? error.message : 'Nothing was changed on this device.'
       );
     } finally {
@@ -1039,6 +1048,25 @@ export default function SettingsScreen() {
                     {confirmText}
                   </AppText>
                 </View>
+                {restoreError ? (
+                  <View
+                    testID="restore-failure-reason"
+                    accessibilityRole="alert"
+                    style={{
+                      paddingHorizontal: 16,
+                      paddingVertical: 12,
+                      gap: 4,
+                      backgroundColor: colors.warningSoft,
+                    }}
+                  >
+                    <AppText variant="bodySm" tone="warning">
+                      {restoreError}
+                    </AppText>
+                    <AppText variant="caption" tone="tertiary">
+                      Your library and this file are unchanged.
+                    </AppText>
+                  </View>
+                ) : null}
                 <SettingsLine
                   icon="warning"
                   tone={colors.warning}
@@ -1077,6 +1105,15 @@ export default function SettingsScreen() {
                       </AppText>
                     ) : null}
                   </View>
+                  <SettingsLine
+                    icon="chart-bar"
+                    title="Open Statistics"
+                    subtitle="See the restored library as it now stands"
+                    onPress={() => {
+                      dismissReceipt();
+                      pushOnce(router, '/statistics');
+                    }}
+                  />
                   <SettingsLine
                     icon="x"
                     title="Dismiss"
