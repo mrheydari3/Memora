@@ -58,6 +58,71 @@ WIDTHS=320,390,430 ENGINES=chromium,webkit CAPTURE_PORT=3187 \
 The four places are fixed at their cause, and the list above is kept as the
 record of what 5.0.0 shipped with.
 
+## Verification after 5.0.1
+
+Three points that 5.0.0 left open were measured on the production export
+(`npm run build:web` served by `scripts/serve-dist.mjs` on 127.0.0.1:3227), in
+Chromium unless stated.
+
+### 1. Offline cold start — works
+
+The service worker does register on a plain static server; the 5.0.0 sweep
+failed because it never turned the cache on. Offline caching is **opt-in**: a
+fresh profile has it off, so nothing is cached until the switch is set.
+
+The pass, run once:
+
+1. Seed the v4 fixture (28 words started, 4 ready, 4 overdue).
+2. Open `/settings/offline`, turn **Offline cache** on, wait for **Cached on
+   this device** (the worker reaches `activated`).
+3. Load `/`, confirm `navigator.serviceWorker.controller` is set.
+4. `context.setOffline(true)`, then a cold `page.reload()`.
+
+Result: four caches — `memora-v4-shell-*` **25 entries**, `memora-v4-runtime-*`
+0, `memora-v4-manifest` 2, `memora-v4-content-*` 2. The offline reload rendered
+Today from the stored library: "4 words ready", the overdue line, the primary
+action and the daily goal, with **0 failed requests** and no storage notice
+(`verify/offline-cold-390.png`).
+
+So this is **not an app bug and not a server limit**. `serve-dist` sends
+`no-store`, which does not stop a service worker's own cache; the only reason the
+sweep saw a blank page is that it never enabled the cache. The live site behaves
+the same over HTTPS once a reader turns the cache on.
+
+### 2. Landscape rating row at 844 × 390 — fits, 44 px, clear of the home indicator
+
+A review started from Today at 844 × 390, one card revealed. The rating row was
+found by accessible name (`Again`, `Hard`, `Good`, `Easy`), not by a test id; the
+5.0.0 sweep's selector was wrong, which is why it reported none.
+
+| Tile | Width | Height | Top | Bottom |
+| --- | --- | --- | --- | --- |
+| Again | 184 px | 56 px | 300 px | 356 px |
+| Hard | 184 px | 56 px | 300 px | 356 px |
+| Good | 184 px | 56 px | 300 px | 356 px |
+| Easy | 184 px | 56 px | 300 px | 356 px |
+
+Viewport height 390 px. All four sit on one row, all four are inside the
+viewport without scrolling, the document has no horizontal overflow, and the row
+ends 34 px above the bottom — the home indicator's band. A session carries no
+dock, so nothing covers the tiles. WebKit measures the same
+(`verify/landscape-844x390-chromium.png`, `verify/landscape-844x390-webkit.png`).
+
+### 3. The `haptics-lab` contrast result — a load flake, not a colour
+
+`tests/e2e/haptics-lab.spec.ts:159` failed once inside a 15.6-minute full run and
+reported `color-contrast` on five nodes.
+
+- **Ten runs alone: 10 of 10 passed.**
+- The same test with **8 repeats and 6 workers: 6 of 8 passed, 2 failed** — it
+  reproduces only under parallel load.
+- A calm page measured with axe at load and again after 1.5 s: **no
+  `color-contrast` finding**. Six pages analysed at the same time: **all clean**.
+
+The palette has no low-contrast pair to fix: the finding appears while axe
+measures a lab tile during a loaded paint, and never in an idle page. The test
+was left exactly as it is — no assertion weakened, no timeout raised.
+
 ## What was measured on the release tree
 
 | Check | Result |
@@ -114,11 +179,11 @@ found.
   engines. The sweep's rating selector found no rating buttons, so the "four
   ratings stay 44 px" line was not measured by it; `session-chrome.spec.ts` and
   `phase13.spec.ts` cover the rating grid at the standard viewport.
-- Offline cold start on the plain `serve-dist` server (port 3227): the service
-  worker registered no cache after one warm load, so the reload was blank. The
-  offline contract is proven by `npm run test:boot` (`offline.spec.ts`), which
-  starts the export through its own server and passes. The cold-start row is
-  therefore **not verified** by this sweep.
+- Offline cold start on the plain `serve-dist` server (port 3227): in this sweep
+  the service worker registered no cache after one warm load, so the reload was
+  blank. The cause was the sweep, not the app: offline caching is opt-in and the
+  sweep never turned it on. The real cold start is verified in
+  "Verification after 5.0.1" below.
 
 ## Still need Hadi's own phone
 
