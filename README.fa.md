@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 5.0.1](https://img.shields.io/badge/version-5.0.1-blue)
+![Version 5.0.2](https://img.shields.io/badge/version-5.0.2-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -15,7 +15,7 @@ Memora یک اپلیکیشن واژگان انگلیسی به فارسی با ر
 
 | بخش | نسخه | کارش |
 | --- | --- | --- |
-| اپلیکیشن | **5.0.1** | چهار صفحه: Today، Learn، Practice، You |
+| اپلیکیشن | **5.0.2** | چهار صفحه: Today، Learn، Practice، You |
 | موتور Memory 7 | **7.0.0** | هر کارت را با FSRS-7 زمان‌بندی می‌کند |
 | Interaction Engine | **1.1.0** | حرکت، رنگ و قواعد بازخورد لمسی |
 

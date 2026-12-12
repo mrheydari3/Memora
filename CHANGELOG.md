@@ -6,6 +6,26 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 5.0.2 — 12 December 2026
+
+Fixes only. On an iPhone at 393 px, three Settings descriptions were cut at the
+right edge and the "About" heading lost its top. No redesign, and nothing stored
+changes.
+
+- **A Settings row no longer clamps its text.** The description held a
+  three-line clamp, and the row could also wrap, so the tile climbed above the
+  title, the state dropped under it, and the clamped sentence was cut mid-line
+  with no ellipsis. WebKit measures the same sentence a little wider than
+  Chromium, which is why the defect only showed on the phone. The title and the
+  description now wrap to as many lines as they need and the row grows; the
+  56 px minimum and the section look stay as they are.
+- **The state moves under the label at large text.** At 320 px with 200 % text
+  the tile, the state and the switch left 45 px for the title. The state now
+  sits under the label there, so nothing competes with the label for width.
+- **A section heading keeps its full height.** The wrapped rows made a card
+  taller than its measured box, and the overflow covered the top of the next
+  heading. With one row shape the heading sits clear again.
+
 ## 5.0.1 — 12 December 2026
 
 Fixes only. Four places clipped or under-sized their text at 320 px with 200 %

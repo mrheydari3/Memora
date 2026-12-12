@@ -275,24 +275,35 @@ export function SettingsLine({
         <Icon name={icon} size={iconSize.lg} color={tone} />
       </View>
 
-      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0 }}>
-        <AppText variant="body" weight="semibold" numberOfLines={large ? 4 : 2}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        {/* Neither line is clamped. A row's description is prose a reader may
+            need whole, and a clamp turns a long sentence into a cut with no
+            ellipsis once a narrower engine measures it. The row grows instead;
+            the 56px minimum keeps the list rhythm. */}
+        <AppText variant="body" weight="semibold">
           {title}
         </AppText>
         {subtitle && (
           <AppText
+            testID="settings-row-description"
             variant="bodySm"
             tone="muted"
-            numberOfLines={large ? 8 : 3}
             style={{ marginTop: 2 }}
           >
             {subtitle}
           </AppText>
         )}
+        {/* At large text the state moves under the label. Beside it, the tile,
+            the state and the switch left 45px for a title at 320px. */}
+        {value && large ? (
+          <AppText variant="caption" tone="tertiary" style={{ marginTop: 2 }}>
+            {value}
+          </AppText>
+        ) : null}
       </View>
 
-      {value ? (
-        <AppText variant="caption" tone="tertiary" numberOfLines={2} style={{ flexShrink: 1 }}>
+      {value && !large ? (
+        <AppText variant="caption" tone="tertiary" style={{ flexShrink: 0 }}>
           {value}
         </AppText>
       ) : null}
@@ -309,17 +320,17 @@ export function SettingsLine({
     </>
   );
 
-  // The row wraps instead of squeezing its title. At 320 px with 200 % text the
-  // fixed parts (tile, value, switch) left 45 px for the label and the label
-  // clipped. With `wrap` the value and the switch move to a second line there;
-  // at 100 % nothing moves, because one line still fits.
+  // One row, one line of structure: tile, text column, state. The row never
+  // wraps. `flexWrap` here stacked the tile above the label on a narrow engine,
+  // made each row 159px tall, and the taller rows then ran over the next
+  // section's heading. The state moves inside the text column at large text
+  // instead, so nothing competes with the label for width.
   const baseStyle = {
     minHeight: mobile ? 56 : 64,
     paddingHorizontal: 16,
     paddingVertical: mobile ? 10 : 12,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    flexWrap: 'wrap' as const,
     gap: 12,
   };
 
