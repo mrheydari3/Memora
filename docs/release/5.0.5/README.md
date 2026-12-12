@@ -5,6 +5,18 @@ but the last card now sits glued to the bottom edge of the page. This adds one
 small gap under the last card and changes nothing else. No stored data changes,
 the docked tabs do not move, and the logo is untouched.
 
+## Shipped
+
+- Branch `release/5.0.5`; PR **#76**, CI **13 of 13 green** on `e5ec19f`.
+- Merge **`3a5b5d8`** on `main`; deployment **`dpl_GJEDb4Spmips5RXhQpm439Kn5rnX`**
+  READY and promoted.
+- Live: `/` **200**, `/session` **200**, `/settings` **200**.
+- Live Settings in WebKit at 393 × 852 reads **5.0.5**, and the scroll content
+  ends **20 px** after its last card (safe-area inset 0, padding-bottom 20 px).
+- tsc 0, design 0, unit 867 passed, surfaces 16, fixtures 13, engine 169,
+  build:web 0, boot 37 passed, verify-5.0 288 runs 0 findings, cross-browser
+  spec 8 of 8, dev e2e 381 passed.
+
 ## The cause
 
 5.0.4 took the page from 136 px of empty space to exactly none:
