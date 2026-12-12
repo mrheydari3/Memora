@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 /**
  * A settings row's description is prose, not a label, so it must reach its last
@@ -17,6 +18,82 @@ import { expect, test } from '@playwright/test';
  */
 
 const WIDTHS = [320, 393];
+
+/**
+ * The tail of a page that draws no floating dock: the safe-area inset plus one
+ * gutter step, so the last card keeps the breathing space the page uses inside
+ * itself instead of touching the edge.
+ *
+ * The step is `spacing.screen` (20px) from the app's own scale. One equality
+ * guards both ends of the defect: 5.0.4 ended such a page on the inset alone, so
+ * the last card was glued to the edge, and 5.0.3 ended it with a 136px block. A
+ * gap of 0 fails this rule, and so does a gap of 136.
+ */
+const TAIL_GAP = 20;
+
+type PageEnd = {
+  gap: number;
+  safeArea: number;
+  cardBottomInView: number;
+  viewportBottom: number;
+};
+
+/** Scroll a page to its end and measure the space under its last block. */
+async function measurePageEnd(page: Page): Promise<PageEnd | null> {
+  // Scroll to the end, and keep doing it while the page still grows: the
+  // entrance reveal runs, and /settings/tts draws a "no voice installed" row
+  // once the voice catalogue answers. The gap below is measured inside the
+  // scroll content, so it does not depend on where the page is scrolled; only
+  // the "last card is in view" check on Settings does, and that page settles
+  // at once.
+  let lastSignature = '';
+  for (let pass = 0; pass < 10; pass += 1) {
+    const signature = await page.evaluate(() => {
+      const scroller = document.querySelector<HTMLElement>('[data-testid="screen-scroll"]');
+      if (!scroller) return 'missing';
+      scroller.scrollTop = scroller.scrollHeight;
+      return `${scroller.scrollHeight}:${scroller.clientHeight}`;
+    });
+    if (signature === lastSignature) break;
+    lastSignature = signature;
+    await page.waitForTimeout(250);
+  }
+  return page.evaluate(() => {
+    const scroller = document.querySelector<HTMLElement>('[data-testid="screen-scroll"]');
+    if (!scroller) return null;
+    // The last block of the content, not the last settings row: a dev build
+    // draws one more chapter after About, and the page must end after it too.
+    const lastCard = scroller.firstElementChild?.lastElementChild as HTMLElement | null;
+    if (!lastCard) return null;
+    const scrollRect = scroller.getBoundingClientRect();
+    // The platform's own inset, read from CSS rather than assumed: 0 in a
+    // browser tab, 34px on a phone with a home indicator.
+    const probe = document.createElement('div');
+    probe.style.paddingBottom = 'env(safe-area-inset-bottom)';
+    document.body.appendChild(probe);
+    const safeArea = Number.parseFloat(getComputedStyle(probe).paddingBottom) || 0;
+    probe.remove();
+    return {
+      gap: Math.round(
+        scroller.scrollHeight - (lastCard.getBoundingClientRect().bottom - scrollRect.top + scroller.scrollTop)
+      ),
+      safeArea,
+      cardBottomInView: Math.round(lastCard.getBoundingClientRect().bottom),
+      viewportBottom: Math.round(scrollRect.bottom),
+    };
+  });
+}
+
+/** The one rule every page without the dock must meet. */
+function expectTail(end: PageEnd | null, where: string) {
+  expect(end, `${where}: the scrolling body was not found`).not.toBeNull();
+  if (!end) return;
+  const expected = end.safeArea + TAIL_GAP;
+  expect(
+    Math.abs(end.gap - expected),
+    `${where}: the page ends ${end.gap}px after its last card; the safe-area inset (${end.safeArea}px) plus one ${TAIL_GAP}px gap is ${expected}px`
+  ).toBeLessThanOrEqual(2);
+}
 
 type RowFinding = {
   row: string;
@@ -110,47 +187,14 @@ for (const width of WIDTHS) {
     expect(bodyText).not.toContain('Return to the previous scheduler');
     expect(bodyText).toContain('New scheduler');
 
-    // The page ends after its last card plus the safe-area inset, and nothing
-    // else. 5.0.2 left 136px of blank page there: Settings asked Screen for the
-    // floating dock's band (112px) although no dock floats over this route, and
-    // the page added its own 24px tail.
-    await page.evaluate(() => {
-      const scroller = document.querySelector<HTMLElement>('[data-testid="screen-scroll"]');
-      if (scroller) scroller.scrollTop = scroller.scrollHeight;
-    });
-    await page.waitForTimeout(200);
-    const end = await page.evaluate(() => {
-      const scroller = document.querySelector<HTMLElement>('[data-testid="screen-scroll"]');
-      if (!scroller) return null;
-      // The last block of the content, not the last settings row: a dev build
-      // draws one more chapter after About, and the page must end after it too.
-      const lastCard = scroller.firstElementChild?.lastElementChild as HTMLElement | null;
-      if (!lastCard) return null;
-      const scrollRect = scroller.getBoundingClientRect();
-      // The platform's own inset, read from CSS rather than assumed: 0 in a
-      // browser tab, 34px on a phone with a home indicator.
-      const probe = document.createElement('div');
-      probe.style.paddingBottom = 'env(safe-area-inset-bottom)';
-      document.body.appendChild(probe);
-      const safeArea = Number.parseFloat(getComputedStyle(probe).paddingBottom) || 0;
-      probe.remove();
-      return {
-        gap: Math.round(
-          scroller.scrollHeight - (lastCard.getBoundingClientRect().bottom - scrollRect.top + scroller.scrollTop)
-        ),
-        safeArea,
-        cardBottomInView: Math.round(lastCard.getBoundingClientRect().bottom),
-        viewportBottom: Math.round(scrollRect.bottom),
-      };
-    });
-
+    // The page ends after its last card, the safe-area inset and one gutter
+    // step — and nothing else. 5.0.2 left 136px of blank page there: Settings
+    // asked Screen for the floating dock's band (112px) although no dock floats
+    // over this route, and the page added its own 24px tail.
     const where = `${testInfo.project.name} at ${width}px`;
-    expect(end, `${where}: the scrolling body was not found`).not.toBeNull();
+    const end = await measurePageEnd(page);
+    expectTail(end, `${where} on /settings`);
     if (end) {
-      expect(
-        Math.abs(end.gap - end.safeArea),
-        `${where}: the page ends ${end.gap}px after its last card, and the safe-area inset is ${end.safeArea}px`
-      ).toBeLessThanOrEqual(2);
       expect(
         end.cardBottomInView,
         `${where}: the last card must not sit under the tab bar or past the viewport`
@@ -162,5 +206,34 @@ for (const width of WIDTHS) {
     expect(headingBox.height, `${where}: the About heading lost its height`).toBeGreaterThanOrEqual(
       headingBox.fontSize
     );
+  });
+}
+
+/**
+ * The other routes that draw no dock. They share the shell's one tail rule, so
+ * none of them may end with more space than Settings: a page that adds a pad of
+ * its own shows up here as a bigger gap.
+ */
+const NO_DOCK_ROUTES: { path: string; ready: string }[] = [
+  { path: '/settings/offline', ready: 'How it works' },
+  { path: '/settings/tts', ready: 'Sound check' },
+  { path: '/level/A1', ready: 'bundled pack' },
+];
+
+for (const width of WIDTHS) {
+  test(`every page without the dock ends on its inset plus one gap at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 852 });
+    const where = `${testInfo.project.name} at ${width}px`;
+    for (const route of NO_DOCK_ROUTES) {
+      await page.goto(route.path);
+      await expect(
+        page.getByText(route.ready, { exact: false }).first(),
+        `${where}: ${route.path} did not draw its content`
+      ).toBeVisible({ timeout: 30_000 });
+      const end = await measurePageEnd(page);
+      expectTail(end, `${where} on ${route.path}`);
+    }
   });
 }
