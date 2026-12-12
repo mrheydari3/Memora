@@ -220,6 +220,8 @@ type LineProps = {
   /** Disclosure state for a row that opens a menu or a dialog. */
   ariaExpanded?: boolean;
   ariaHasPopup?: 'menu' | 'dialog';
+  /** A stable handle for geometry checks; the row shape itself is unchanged. */
+  testID?: string;
 };
 
 /**
@@ -245,6 +247,7 @@ export function SettingsLine({
   accessibilityLabel,
   ariaExpanded,
   ariaHasPopup,
+  testID,
 }: LineProps) {
   const [hovered, setHovered] = useState(false);
   const { largeText: large } = useTextScale();
@@ -255,6 +258,7 @@ export function SettingsLine({
       {/* Both glyphs are decoration: hidden from the tree, they cannot leak
           into the row's visible text and break its accessible name. */}
       <View
+        testID="settings-tile"
         aria-hidden
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
@@ -318,6 +322,7 @@ export function SettingsLine({
     <View>
       {onPress ? (
         <Pressable
+          testID={testID}
           onPress={onPress}
           onHoverIn={() => setHovered(true)}
           onHoverOut={() => setHovered(false)}
@@ -335,6 +340,7 @@ export function SettingsLine({
         // to be one. When it carries a label it is one labelled group, so a
         // screen reader reads the fact once instead of three fragments.
         <View
+          testID={testID}
           style={baseStyle}
           {...(accessibilityLabel
             ? { accessible: true, accessibilityLabel, accessibilityRole: 'text' as const }

@@ -45,6 +45,8 @@ export type V4SeedOptions = {
   newToday?: number;
   /** Give this many words lapses/misses so practice is recommended. */
   weak?: number;
+  /** Study-log entries, so the time figure has something to measure. */
+  study?: { daysAgo: number; ms: number }[];
   offline?: boolean;
   lastResult?: SeededResult | null;
 };
@@ -187,7 +189,12 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
       session: null,
       newByDay: options.newToday ? { [dayKey]: options.newToday } : {},
       simulatedOffline: options.offline ?? false,
-      studyLog: [],
+      studyLog: (options.study ?? []).map((entry) => ({
+        at: new Date(now - entry.daysAgo * DAY).toISOString(),
+        kind: 'lesson',
+        ms: entry.ms,
+        items: 0,
+      })),
       lastResult:
         options.lastResult === undefined
           ? null

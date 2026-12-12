@@ -13,7 +13,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { defaultEngineMarker, ensureDefaultEngine } from './engineDefault';
-import { deactivateStoredEngine } from './engineActivation';
+import { activateStoredEngineAllOrNothing, deactivateStoredEngine } from './engineActivation';
 import { bootEngine } from '../memory-engin/bootstrap';
 import {
   installSchedulingEngine,
@@ -212,4 +212,35 @@ test('returning to the previous scheduler survives the next launch', async (t) =
     assert.equal(record.stabilityFast, undefined, 'no word is put back on FSRS-7');
   }
   t.diagnostic(`opt-out honoured at launch: ${relaunch.status}`);
+});
+
+test('a cancel before the write phase leaves the library byte-for-byte unchanged', async (t) => {
+  const storage = await load('F3');
+  const boot = await bootEngine();
+  assert.equal(boot.ok, true);
+  if (!boot.ok) return;
+  const before = storage.digest();
+  const controller = new AbortController();
+  const phases: string[] = [];
+
+  const outcome = await activateStoredEngineAllOrNothing({
+    storage,
+    engine: boot.engine,
+    now: NOW,
+    budgetBytes: 256 * 1024 * 1024,
+    signal: controller.signal,
+    onPhase: (phase) => {
+      phases.push(phase);
+      // The learner taps Stop while the library is being rebuilt, before any
+      // new schedule is written.
+      if (phase === 'replaying') controller.abort();
+    },
+  });
+
+  assert.equal(outcome.status, 'aborted', JSON.stringify(outcome).slice(0, 300));
+  assert.deepEqual(phases, ['reading', 'replaying'], 'the write phase was never reached');
+  assert.equal(storage.digest(), before, 'a cancel before the write changes no byte');
+  const state = await hydrate(storage);
+  assert.equal(state.engine?.id, undefined, 'no activation marker is left behind');
+  t.diagnostic(`cancelled after ${phases.join(' → ')}`);
 });

@@ -157,8 +157,10 @@ test('speech is silent when muted and names a missing Persian voice', async ({ p
   await speech.click();
   await expect(speech).toBeChecked();
   await page.getByRole('button', { name: /Preview voices/ }).click();
+  // The Voices chapter states the missing voice before any tap, and the preview
+  // adds the controller's own sentence after one: the same fact, twice on screen.
   await expect(
-    page.getByText('No Persian (fa-IR) voice is installed on this device.')
+    page.getByText('No Persian (fa-IR) voice is installed on this device.').first()
   ).toBeVisible();
   const heard = await spoken(page);
   expect(heard).toHaveLength(1);
