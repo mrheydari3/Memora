@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 5.0.1](https://img.shields.io/badge/version-5.0.1-blue)
+![Version 5.0.2](https://img.shields.io/badge/version-5.0.2-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -15,7 +15,7 @@ are files and code on the device.
 
 | Part | Version | What it does |
 | --- | --- | --- |
-| App | **5.0.1** | The four screens: Today, Learn, Practice, You |
+| App | **5.0.2** | The four screens: Today, Learn, Practice, You |
 | Memory 7 engine | **7.0.0** | Schedules each card with FSRS-7 |
 | Interaction Engine | **1.1.0** | Motion, colour and the touch feedback rules |
 
