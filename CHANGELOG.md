@@ -6,6 +6,47 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 5.0.0 — 12 December 2026
+
+Memora 5.0.0 is the mobile-first redesign in `docs/ui-redesign-5.0.md`. It ships
+in six phases, and it changes no stored data: same keys, same chunking, same v4
+root, same backup object, no migration. The scheduler, the lesson composition,
+the nine practice modes and the review limit are untouched. Phases 2 to 6 are
+also recorded in this file as 4.5.2 through 4.5.5 on their own branches; 5.0.0 is
+their sum.
+
+### Today and the shell
+
+The Today hero carries one figure and one action, with the review pill in the bar
+on a review day. Learn shows the path, the level, the unit and the lesson. The
+dock holds four destinations at 44 px, becomes the rail at 1440, and every stack
+screen keeps its own back control.
+
+### The session and the review
+
+One card, one dock. Answering moves nothing, the four ratings sit 2 × 2 at large
+text, each echoes its interval, and Undo restores the card and the schedule. The
+exit names its outcome, and the keyboard keeps **Check answer** in the visual
+viewport.
+
+### Words
+
+The dictionary keeps its query through a refresh, pages past 60, and saves with
+one toast and one **Undo**. `/saved` names the run it starts.
+
+### Settings and trust
+
+Export names its file; restore leaves a receipt in the URL and names a failure
+without changing anything; a refused write has **Try again**; the storage levels
+have their own surfaces. One install row appears after the third session, one
+update bar sits above the dock, the 404 says "We can't find that page", `/` and
+`/library` hold a skeleton, and the labs carry a **Developer build** tag.
+
+### Verification
+
+Every gate in the plan's order passes. The environment sweep, the screenshot set
+and the four checks that need a real phone are in `docs/release/5.0.0/README.md`.
+
 ## 4.5.1 — 11 December 2026
 
 Version only: the "Choose the Persian meaning" label was already removed in 4.4.4 (`998b615`), and the app has no code change in 4.5.1.

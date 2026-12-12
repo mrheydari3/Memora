@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 4.5.1](https://img.shields.io/badge/version-4.5.1-blue)
+![Version 5.0.0](https://img.shields.io/badge/version-5.0.0-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -15,7 +15,7 @@ are files and code on the device.
 
 | Part | Version | What it does |
 | --- | --- | --- |
-| App | **4.5.1** | The four screens: Today, Learn, Practice, You |
+| App | **5.0.0** | The four screens: Today, Learn, Practice, You |
 | Memory 7 engine | **7.0.0** | Schedules each card with FSRS-7 |
 | Interaction Engine | **1.1.0** | Motion, colour and the touch feedback rules |
 
@@ -30,6 +30,38 @@ difficult words, and Settings.
 The interface is **Nocturne Focus**: an ink canvas, one blue accent, and surfaces
 separated by tone rather than borders. The type is English; the cards are Persian
 and read right to left.
+
+## 5.0.0 — Mobile-first redesign
+
+5.0.0 ships the plan in `docs/ui-redesign-5.0.md` in six phases. The Memory 7
+engine, the storage keys, the v4 root, the curriculum, the logo and Nocturne Focus
+are unchanged; what changes is what the four screens show and how a phone uses
+them.
+
+- **Today holds one decision.** The hero carries the review figure and one
+  primary action. On a review day the bar carries one pill beside it, and nothing
+  below the hero competes with either.
+- **The session is one card, one dock.** Answering moves nothing. The exit names
+  its outcome before it acts, and the keyboard lifts the shell so the field,
+  **Check answer** and the verdict stay visible.
+- **Four ratings, 2 × 2 at large text.** Each rating echoes the interval it
+  writes, and **Undo** restores the card and the schedule.
+- **The review is reachable.** The pill in the bar, the Today action and Learn's
+  next lesson all start the same queue.
+- **Dictionary, saved and difficult** are one shelf: a query survives a refresh
+  through the URL, paging goes past 60, and a save shows one toast with one
+  **Undo**.
+- **Settings changes behaviour and manages the library.** Export names its file,
+  a restore leaves a receipt, an engine switch runs a four-step rail, and a
+  refused write says so in its own row with **Try again**.
+- **Trust surfaces.** One install row on Today after the third session, one
+  update bar above the dock with no reload during a session, a 404 that says
+  "We can't find that page" with **Go to Today** and **Search words**, and a
+  skeleton on `/` and `/library` while they redirect.
+
+Phase 7 measured the release across 320, 390 and 430 px in Chromium and WebKit at
+100 % and 200 % text, plus landscape and an offline cold start. The numbers, and
+the four checks that need a real phone, are in `docs/release/5.0.0/README.md`.
 
 ## 4.5.0 — Stabilisation
 
