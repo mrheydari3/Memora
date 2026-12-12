@@ -31,9 +31,24 @@ export function useTextScale() {
     // the shell must learn about large text the moment it becomes large.
     const observer = new MutationObserver(update);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
+    // A root font-size change the app did not make itself (a browser's
+    // "text only" zoom, a reader's minimum-font setting) can land in a shadow
+    // root or a user stylesheet, where no attribute of `html` changes. The body
+    // grows as the text does, so its box is the second witness: when the body
+    // resizes, the scale is read again. Without it a 200 % reader stays on the
+    // small-text branch, and that branch clamps the wordmark.
+    const box = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    box?.observe(document.body);
+    // WebKit reports neither a mutation nor a body resize for a text-only zoom
+    // applied from outside the app, so the root font size is also read on a slow
+    // tick. Two computed-style reads a second cost nothing next to a layout, and
+    // they are the only witness Safari gives.
+    const tick = window.setInterval(update, 1000);
     return () => {
       window.removeEventListener('resize', update);
       observer.disconnect();
+      box?.disconnect();
+      window.clearInterval(tick);
     };
   }, []);
 

@@ -78,16 +78,21 @@ targets under 44 px, focus-ring misses on six Tab stops and document overflow. A
 | WebKit | 430 | 0 findings | 0 findings |
 
 Totals across 288 runs: **0 axe violations, 0 focus-ring misses, 0 horizontal
-overflow, 2 undersized targets, 3 clipped text runs.** All five findings are at
-320 px with 200 % text, and none is at 100 %:
+overflow, 2 undersized targets, 3 clipped text runs.** All five findings were at
+320 px with 200 % text, none at 100 %. **All four places are fixed in 5.0.1** (see
+the section below); the list stays here as the record of what the 5.0.0 sweep
+found.
 
-1. **WebKit, `/home` and `/session`** — the app bar wordmark ("Memora") clips to
-   "Me…" at 320 px with 200 % text. Open.
-2. **Chromium, `/settings`** — the "Reduce motion" row label clips 11 px inside
-   its 45 px box. Open.
-3. **Both engines, `/level/A1`** — a lesson row measures 37 px wide inside a
-   597 px tall link. The row is full width to the eye; the number comes from the
-   stretched link's box. To confirm or fix.
+1. **WebKit, `/home` and `/session`** — the app bar wordmark ("Memora") clipped to
+   "Me…" at 320 px with 200 % text. **Fixed in 5.0.1**: the bar hides the visible
+   wordmark once the text scale is large, and the scale is now read from a
+   mutation, a body resize and a one-second read, so Safari sees a text-only zoom.
+2. **Chromium, `/settings`** — the "Reduce motion" row label clipped 11 px inside
+   a 45 px box. **Fixed in 5.0.1**: the row wraps, and the value and the switch
+   move to a second line at that size.
+3. **Both engines, `/level/A1`** — the lesson-row link measured 37 px wide.
+   **Fixed in 5.0.1**: the link holds a 44 px minimum and the Start button drops
+   to a second line in the tight case.
 
 ## Landscape and offline
 

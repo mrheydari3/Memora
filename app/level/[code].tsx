@@ -163,7 +163,16 @@ export default function LevelScreen() {
                     return (
                       <View
                         key={lesson.id}
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 12,
+                          minHeight: 52,
+                          // At 320 px with 200 % text the Start button left the
+                          // row's link 37 px wide. The link keeps a 44 px hit
+                          // area, and the button moves to a second line there.
+                          flexWrap: 'wrap',
+                        }}
                       >
                         {/* The row is named by the lesson, so it opens the
                             lesson; the button beside it names the verb and
@@ -193,7 +202,7 @@ export default function LevelScreen() {
                           accessibilityLabel={`Open ${lesson.name} Words ${lesson.range} · ${introduced}/${lesson.wordIds.length} started`}
                           style={({ pressed }) => ({
                             flex: 1,
-                            minWidth: 0,
+                            minWidth: 44,
                             minHeight: 52,
                             flexDirection: 'row',
                             alignItems: 'center',

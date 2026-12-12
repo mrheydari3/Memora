@@ -6,6 +6,27 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 5.0.1 — 12 December 2026
+
+Fixes only. Four places clipped or under-sized their text at 320 px with 200 %
+browser text, and each is fixed at its cause. No redesign, no new feature, and
+nothing stored changes.
+
+- **The wordmark no longer clips.** On a tab page the bar hides the visible
+  "Memora" wordmark once the text scale is large, and leaves the mark plus the
+  hidden h1. The scale is now read from three witnesses, not one: a mutation of
+  the root element, a resize of the body, and a one-second read of the root font
+  size, because Safari reports neither of the first two for a text-only zoom. A
+  single word cannot wrap at a space, so on the web it may also break inside the
+  word while the bar is still measuring.
+- **A Settings row wraps instead of squeezing its title.** At 320 px with 200 %
+  text the fixed parts left 45 px for the label, and "Reduce motion" clipped.
+  The row wraps, so the value and the switch move to a second line there. At
+  100 % nothing moves.
+- **A lesson row keeps a 44 px hit area.** On `/level/[code]` the Start button
+  left the row's link 37 px wide. The link holds a 44 px minimum, and the button
+  drops to a second line in the tight case.
+
 ## 5.0.0 — 12 December 2026
 
 Memora 5.0.0 is the mobile-first redesign in `docs/ui-redesign-5.0.md`. It ships
