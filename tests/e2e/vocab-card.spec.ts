@@ -28,6 +28,7 @@ const SPEECH_INIT = () => {
     text: string;
     lang = 'en-US';
     rate = 1;
+    volume = 1;
     voice: unknown = null;
     onend: (() => void) | null = null;
     onerror: ((event?: unknown) => void) | null = null;
@@ -43,7 +44,11 @@ const SPEECH_INIT = () => {
     getVoices: () => [{ voiceURI: 'test-en-us', name: 'Test English', lang: 'en-US' }],
     speak: (utterance: FakeUtterance) => {
       current = utterance;
-      state.spoken.push({ text: utterance.text, rate: utterance.rate, lang: utterance.lang });
+      // Volume 0 is the silent utterance that opens the engine on a tap; the
+      // spoken log is what the learner heard, so it does not hold it.
+      if (utterance.volume !== 0) {
+        state.spoken.push({ text: utterance.text, rate: utterance.rate, lang: utterance.lang });
+      }
       synth.speaking = true;
     },
     cancel: () => {
@@ -190,24 +195,37 @@ test('three independent controls, one voice at a time, silenced on the next card
 
   const word = page.getByRole('button', { name: /^Play pronunciation/ });
   const example = page.getByRole('button', { name: 'Play Example 01' });
-  await expect(word).toBeEnabled();
-  await expect(example).toBeEnabled();
 
-  // The headword speaks first, with the learner's rate.
-  await word.click();
+  // The card read itself as it opened, with the learner's rate, before any
+  // press: one utterance, the first thing heard, and the headword control is
+  // the voice that can stop it.
   await expect.poll(async () => (await speech(page)).spoken.length).toBe(1);
   let record = await speech(page);
   expect(record.spoken[0].text).toBe('hello');
   expect(record.spoken[0].lang).toBe('en-US');
   expect(record.spoken[0].rate).toBe(0.9);
+  const stopWord = page.getByRole('button', { name: 'Stop pronunciation' });
+  await expect(stopWord).toBeVisible();
+
+  // Stopping it leaves the control ready to read the word again.
+  await stopWord.click();
+  await expect(word).toBeEnabled();
+  await expect(example).toBeEnabled();
+
+  // The headword button reads it again, and says so on the control.
+  await word.click();
+  await expect.poll(async () => (await speech(page)).spoken.length).toBe(2);
+  record = await speech(page);
+  expect(record.spoken[1].text).toBe('hello');
+  expect(record.spoken[1].rate).toBe(0.9);
   await expect(page.getByRole('button', { name: 'Stop pronunciation' })).toBeVisible();
 
   // Starting the example stops the headword rather than talking over it.
   await example.click();
-  await expect.poll(async () => (await speech(page)).spoken.length).toBe(2);
+  await expect.poll(async () => (await speech(page)).spoken.length).toBe(3);
   record = await speech(page);
   expect(record.cancelled).toBeGreaterThanOrEqual(1);
-  expect(record.spoken[1].text).toContain('Hello');
+  expect(record.spoken[2].text).toContain('Hello');
   await expect(page.getByRole('button', { name: 'Stop Example 01' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Stop pronunciation' })).toHaveCount(0);
 
@@ -215,12 +233,12 @@ test('three independent controls, one voice at a time, silenced on the next card
   await page.getByRole('button', { name: 'Stop Example 01' }).click();
   const cancelled = (await speech(page)).cancelled;
   await expect(page.getByRole('button', { name: 'Play Example 01' })).toBeVisible();
-  expect((await speech(page)).spoken).toHaveLength(2);
+  expect((await speech(page)).spoken).toHaveLength(3);
   expect(cancelled).toBeGreaterThanOrEqual(2);
 
   // Advancing to the next card silences the card that was speaking.
   await word.click();
-  await expect.poll(async () => (await speech(page)).spoken.length).toBe(3);
+  await expect.poll(async () => (await speech(page)).spoken.length).toBe(4);
   const beforeLeaving = (await speech(page)).cancelled;
   await page.getByRole('button', { name: 'Easy' }).click();
   await expect(page).toHaveURL(/\/results$/, { timeout: 10_000 });

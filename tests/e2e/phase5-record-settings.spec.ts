@@ -74,7 +74,11 @@ async function installSpeech(page: Page, languages: string[]): Promise<void> {
       value: {
         getVoices: () => voices.slice(),
         speak(utterance: SpeechSynthesisUtterance) {
-          spoken.push({ text: utterance.text, lang: utterance.lang });
+          // A zero-volume utterance is the silent one that opens the engine: the
+          // learner hears nothing, so the log of what was heard does not hold it.
+          if ((utterance.volume ?? 1) !== 0) {
+            spoken.push({ text: utterance.text, lang: utterance.lang });
+          }
           setTimeout(() => utterance.onend?.(new Event('end') as SpeechSynthesisEvent), 5);
         },
         cancel: () => {},

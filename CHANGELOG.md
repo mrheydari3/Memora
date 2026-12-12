@@ -6,6 +6,27 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 5.0.6 — 12 December 2026
+
+A card now reads itself aloud as it opens, on the iPhone, in the installed app.
+No stored data changes, no word is scheduled differently, and nothing on the
+screen moves.
+
+- **The card speaks when it opens.** The session card had a speaker button and
+  no automatic read, so a learner with speech on heard nothing on a new word.
+  The card now reads its English word as it appears — once per card, never when
+  the answer is revealed, and never twice for one card.
+- **The first tap opens the speech engine.** iOS Safari refuses speech that
+  does not start inside a touch, and an opening card is not a touch. The first
+  tap anywhere in the app — Start, Continue, a rating, a switch — speaks one
+  silent utterance that opens the engine for the rest of the session. Every
+  card after that tap is read as it opens.
+- **Speech stays the learner's choice.** Speech is still off until the switch
+  in Settings is turned on; a muted profile reads no card and asks the engine
+  for nothing. The first turn-on is itself a tap, so it also opens the engine.
+- **One voice at a time.** A new card stops the old one before it speaks, and
+  the silent unlock is never cancelled by the word that follows it.
+
 ## 5.0.5 — 12 December 2026
 
 The last card of Settings breathes again. 5.0.4 removed the empty block but left

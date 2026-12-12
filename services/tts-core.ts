@@ -51,6 +51,17 @@ export type TtsAdapter = {
     }
   ) => void;
   stop: () => Promise<void> | void;
+  /**
+   * Make the engine ready for speech that does not start inside a tap.
+   *
+   * iOS Safari refuses every utterance until the page has spoken once inside a
+   * real gesture, and then allows later ones from a timer or a state update. A
+   * card that reads itself as it opens has no gesture to lean on, so the first
+   * tap of the session calls this: one silent utterance, and the engine stays
+   * open for the rest of the page's life. A platform that needs no unlock omits
+   * it, and the controller then treats the engine as already open.
+   */
+  unlock?: () => void;
 };
 
 type ControllerOptions = {
@@ -133,6 +144,10 @@ export function createTtsController({
 }: ControllerOptions) {
   let generation = 0;
   let cachedVoices: TtsVoice[] | null = null;
+  // Whether a real tap has opened the engine for speech that starts on its own.
+  // One per controller (one per page), because the unlock is a fact about this
+  // document, not about a card or a screen.
+  let unlocked = false;
 
   /** The catalogue without waiting, when the platform can answer now. */
   const readyVoices = (): TtsVoice[] => {
@@ -317,6 +332,25 @@ export function createTtsController({
     speakCard,
     prime,
     installedLanguages,
+    /**
+     * Open the engine from inside a real tap, once.
+     *
+     * Deliberately independent of the settings: the utterance it speaks is
+     * silent, so a learner who has never turned speech on hears nothing. That
+     * is what lets the first turn-on be the gesture — the switch's own tap
+     * unlocks, and the card after it speaks.
+     */
+    unlock: (): boolean => {
+      if (unlocked) return false;
+      unlocked = true;
+      try {
+        adapter.unlock?.();
+      } catch {
+        // A platform without an unlock must not turn a tap into an error.
+      }
+      return true;
+    },
+    isUnlocked: (): boolean => unlocked,
     stop: (): Promise<void> => {
       stopInternal();
       return Promise.resolve();
