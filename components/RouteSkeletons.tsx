@@ -33,7 +33,7 @@ export const HERO_BOX: Record<RouteSkeletonName, { wide: number; narrow: number 
   level: { wide: 296, narrow: 330 },
   unit: { wide: 162, narrow: 197 },
   lesson: { wide: 339, narrow: 359 },
-  review: { wide: 154, narrow: 174 },
+  review: { wide: 174, narrow: 174 },
   saved: { wide: 20, narrow: 20 },
   achievements: { wide: 308, narrow: 308 },
   profile: { wide: 236, narrow: 265 },
