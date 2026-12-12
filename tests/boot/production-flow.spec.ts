@@ -69,7 +69,7 @@ test('fresh install opens Today, starts a lesson and survives a reload', async (
     'aria-selected',
     'true'
   );
-  const start = page.getByRole('button', { name: /Continue learning|Start lesson|Start a short lesson/ });
+  const start = page.getByRole('button', { name: /Continue learning|Start lesson|Start a short lesson|Start Lesson 1/ });
   await expect(start).toBeVisible();
   await shot(page, '01-onboarding-home-390');
 
@@ -110,7 +110,7 @@ test('review, Statistics, Settings and a cold deep link render from the export',
   await page.goto(`${base}/home`, { waitUntil: 'domcontentloaded' });
   await waitForLaunch(page);
 
-  await page.getByRole('button', { name: 'Review 4 words', exact: true }).click();
+  await page.getByRole('button', { name: 'Start review', exact: true }).click();
   await expect(page).toHaveURL(/\/session$/);
   await page.getByRole('button', { name: 'Show answer', exact: true }).click();
   await page.getByRole('button', { name: /^Good/ }).click();

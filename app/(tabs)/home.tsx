@@ -9,7 +9,7 @@ import { pushOnce } from '../../services/navigation';
 import { LEVELS, getLesson, levelIndex } from '../../services/engines/curriculum';
 import { useContentPrefetch } from '../../services/content/useContentPrefetch';
 import { count, greeting } from '../../services/engines/format';
-import { recommend } from '../../services/engines/recommendation';
+import { isFirstRun, recommend } from '../../services/engines/recommendation';
 import { nextLessonId, pickNextLesson, weakWordIds } from '../../services/engines/session';
 import { goalCopy, levelProgress, overview } from '../../services/engines/stats';
 import {
@@ -18,7 +18,6 @@ import {
   Button,
   Eyebrow,
   HeaderIcon,
-  Icon,
   Meter,
   Pane,
   ProgressRail,
@@ -33,12 +32,12 @@ import {
   V4Screen,
   colors,
   fills,
-  iconSize,
   radii,
   spacing,
   useWide,
 } from '../../components/v4';
-import { MiniBarChart } from '../../components/MiniBarChart';
+import { ReviewPill } from '../../components/ReviewPill';
+import { NoticeLine } from '../../components/NoticeLine';
 
 /**
  * Today — one action, then the rest of the app in one quiet row.
@@ -128,6 +127,12 @@ export default function HomeScreen() {
   const levelDone = progress.lessons > 0 && progress.completedLessons === progress.lessons;
   const weakCount = useMemo(() => weakWordIds(state, 60).length, [state]);
   const { largeText } = useTextScale();
+  // A learner who has studied nothing gets the first-lesson plan, and the goal
+  // pane waits until there is history to report (plan §3.2).
+  const newLearner = isFirstRun(state, view);
+  const hasCompletedLesson = Object.values(state.lessons).some((entry) =>
+    Boolean(entry.completedAt)
+  );
 
   const wordOfDay = useMemo(() => {
     const day = Math.floor(now.getTime() / 86_400_000);
@@ -169,10 +174,8 @@ export default function HomeScreen() {
    * keeps that detail.
    */
   const openNextLesson = () => {
-    if (state.session) {
-      pushOnce(router, '/session');
-      return;
-    }
+    // The row is shown only when no session exists (plan §1.3 B12), so it can
+    // never open a session it does not name.
     if (lesson && startLesson(lesson.id)) pushOnce(router, '/session');
     else if (lesson) pushOnce(router, `/lesson/${lesson.id}`);
     else pushOnce(router, nextLevel ? `/level/${nextLevel.code}` : '/practice');
@@ -211,6 +214,10 @@ export default function HomeScreen() {
 
   const reviewFigure =
     rec.kind === 'review' || rec.kind === 'overdue' || rec.kind === 'offline-review';
+  // One number on Today (plan §1.3 B2): the figure states it and the pill repeats
+  // it as its own action, so the hero's button names the action without a third
+  // copy of the count.
+  const heroCta = reviewFigure && rec.kind !== 'offline-review' ? 'Start review' : rec.cta;
   // The hero already says the lesson when it recommends one; the row below is
   // for the times it recommends a review instead.
   const heroIsLesson = rec.action === 'lesson';
@@ -220,7 +227,7 @@ export default function HomeScreen() {
     <QuietLinks
       links={[
         {
-          label: view.due > 0 ? `Words to review (${count(view.due)})` : 'Words to review',
+          label: 'Words to review',
           onPress: () => pushOnce(router, '/review'),
           testID: 'today-review-link',
         },
@@ -245,6 +252,16 @@ export default function HomeScreen() {
       tabClearance
       actions={
         <>
+          {/* At 200 % text on a phone the body has no room for a second row above
+              the fold, so the pill rides in the bar, where the leading row already
+              exists (A4 keeps the quiet review link on the first screen). */}
+          {largeText && view.reviewSessionSize > 0 ? (
+            <ReviewPill
+              count={view.reviewSessionSize}
+              testID="today-review-pill"
+              onPress={() => pushOnce(router, '/review')}
+            />
+          ) : null}
           <HeaderIcon
             icon="magnifying-glass"
             label="Open dictionary"
@@ -259,37 +276,30 @@ export default function HomeScreen() {
       }
     >
       <View style={{ paddingTop: 8, gap: largeText ? spacing.tight : spacing.section }}>
-        {state.simulatedOffline ? (
-          <View
-            accessibilityRole="alert"
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 10,
-              padding: 12,
-              borderRadius: radii.control,
-              backgroundColor: colors.warningSoft,
-            }}
-          >
-            {/* On a phone the icon is decoration, not a control: the notice is
-                already the alert and an inert 44px button beside it was a stop
-                with nothing to do. The wide layout keeps the 4.4.1 header icon. */}
-            {mobile ? (
-              <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                <Icon name="wifi-slash" size={iconSize.lg} color={colors.warning} />
-              </View>
-            ) : (
-              <HeaderIcon icon="wifi-slash" label="Offline" onPress={() => {}} />
-            )}
-            <AppText variant="bodySm" tone="warning" style={{ flex: 1 }}>
-              Offline. Your curriculum, queue and progress are stored on this device.
-            </AppText>
-          </View>
-        ) : null}
-
-        <AppText variant="bodySm" tone="tertiary">
-          {greeting(now)} · {positionLevel.code} {positionLevel.name}
-        </AppText>
+        {/* The greeting keeps the row, and the Review pill shares it: the count
+            and its action are one control, on the first screen at any text size
+            (plan §3.2, A4). Count 0 draws nothing, so a learner with an empty
+            queue sees the greeting alone. */}
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+          }}
+        >
+          <AppText variant="bodySm" tone="tertiary">
+            {greeting(now)} · {positionLevel.code} {positionLevel.name}
+          </AppText>
+          {view.reviewSessionSize > 0 && !largeText ? (
+            <ReviewPill
+              count={view.reviewSessionSize}
+              testID="today-review-pill"
+              onPress={() => pushOnce(router, '/review')}
+            />
+          ) : null}
+        </View>
 
         <TwoColumn>
           <View style={{ gap: spacing.section }}>
@@ -304,14 +314,6 @@ export default function HomeScreen() {
                 }}
               >
                 {largeText && mobile ? null : <Eyebrow>{rec.eyebrow}</Eyebrow>}
-                {/* Overdue work is stated once, in the reason line, when the hero
-                    is already a review. When it is not, the tag is the only place
-                    it appears and it stays. */}
-                {view.overdue > 0 && !reviewFigure ? (
-                  <Tag tone="warning" icon="calendar-check">
-                    {view.overdue} overdue
-                  </Tag>
-                ) : null}
               </View>
 
               {reviewFigure ? (
@@ -400,7 +402,7 @@ export default function HomeScreen() {
               />
               )}
 
-              <Button label={rec.cta} onPress={begin} />
+              <Button label={heroCta} onPress={begin} />
               {/* The recommendation's reason: one line, and the only place it
                   is said. It is why the button says Resume. */}
               {largeText && mobile ? null : (
@@ -410,8 +412,19 @@ export default function HomeScreen() {
               )}
             </Pane>
 
+            {/* One quiet line, not a banner (plan §1.4 C9): the same sentence,
+                stated once, in the page flow under the hero. */}
+            {state.simulatedOffline ? (
+              <NoticeLine icon="wifi-slash" testID="today-offline">
+                Offline. Your curriculum, queue and progress are stored on this device.
+              </NoticeLine>
+            ) : null}
+
             {largeText ? quietLinks : null}
 
+            {/* A new learner has no goal history yet: the goal waits until the
+                first lesson ends (plan §3.2 states table). */}
+            {newLearner ? null : (
             <Pane style={{ gap: spacing.tight }}>
               {/* Not "Today": on a wide screen the app bar already says Today as
                   the page's h1, and two headings with one word read as a repeat. */}
@@ -437,8 +450,11 @@ export default function HomeScreen() {
                 {view.goalComplete ? goal.hint : `${view.streak} day streak · longest ${view.longestStreak}`}
               </AppText>
             </Pane>
+            )}
 
-            {lesson && !heroIsLesson ? (
+            {/* Shown only when no session exists, so its purpose cannot change
+                under the label (plan §1.3 B12). */}
+            {lesson && !heroIsLesson && !state.session ? (
               <Row
                 icon="book-open-text"
                 title={`Next lesson · ${lesson.name}`}
@@ -466,7 +482,9 @@ export default function HomeScreen() {
           </View>
 
           <View style={{ gap: spacing.section }}>
-            {wordOfDay ? (
+            {/* Only after a completed lesson: before that it is a detour at the
+                moment the learner has decided to start (plan §1.3 B3). */}
+            {wordOfDay && hasCompletedLesson ? (
               <Pane style={{ gap: 10 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Eyebrow>Word of the day</Eyebrow>
@@ -518,24 +536,6 @@ export default function HomeScreen() {
               </Pane>
             ) : null}
 
-            <Pane style={{ gap: spacing.tight }}>
-              <SectionTitle
-                meta={`${view.activity.reduce((sum, day) => sum + day.count, 0)} ${
-                  view.activity.reduce((sum, day) => sum + day.count, 0) === 1 ? 'review' : 'reviews'
-                }`}
-              >
-                This week
-              </SectionTitle>
-              <MiniBarChart
-                data={view.activity.map((day, index) => ({
-                  value: day.count,
-                  label: day.label,
-                  highlight: index === view.activity.length - 1,
-                }))}
-                height={76}
-                emptyLabel="No reviews yet — your first session starts the chart."
-              />
-            </Pane>
           </View>
         </TwoColumn>
       </View>

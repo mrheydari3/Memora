@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { STORAGE_KEYS } from '../data/storageKeys';
 import type { Settings } from '../data/types';
 import * as repo from '../data/repository';
 import { createSerialQueue } from '../services/storage/serialQueue';
@@ -55,6 +56,36 @@ const settingsWrites = createSerialQueue();
  */
 let baseline: Settings | null = null;
 
+/**
+ * Web only: make an edit durable in the same tick.
+ *
+ * Every write is a promise, so a page that is closed or reloaded right after a
+ * switch can go away before the write lands, and the learner loses the change
+ * (the race `tests/e2e/phase6.spec.ts` hit under a loaded parallel run).
+ * localStorage is synchronous, so the same snapshot is stored here first; the
+ * queued write still runs and reconciles other tabs' fields from its baseline.
+ * A blocked or full storage throws here and the queued write reports it.
+ */
+function writeThrough(next: Settings, previous: Settings | null): void {
+  // Only the web has a synchronous key-value store; native keeps the queue.
+  if (typeof localStorage === 'undefined') return;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.settings);
+    const stored = raw ? (JSON.parse(raw) as Partial<Settings>) : null;
+    if (!stored) {
+      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(next));
+      return;
+    }
+    const changed: Record<string, unknown> = {};
+    for (const key of Object.keys(next) as (keyof Settings)[]) {
+      if (!previous || next[key] !== previous[key]) changed[key] = next[key];
+    }
+    localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify({ ...stored, ...changed }));
+  } catch {
+    // Storage refused the write; the queued write surfaces the error.
+  }
+}
+
 export const useSettingsStore = create<SettingsStore>((set, get) => ({
   settings: defaultSettings,
   loaded: false,
@@ -91,6 +122,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   update: async (partial) => {
     const settings = { ...get().settings, ...partial };
     set({ settings, saveError: null });
+    writeThrough(settings, baseline);
     // Read the merged snapshot when the queued task runs, not when it is
     // enqueued: a second edit made before this write starts is included.
     const save = settingsWrites(async () => {

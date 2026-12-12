@@ -48,6 +48,17 @@ export type Recommendation = {
   reason: string;
 };
 
+/**
+ * Nothing has ever been studied: no word introduced, no new word today, no
+ * review, no session. The first screen must not ask a learner to continue
+ * something they have not begun (plan §1.3 B1).
+ */
+export function isFirstRun(state: AppState, view: Overview): boolean {
+  return (
+    !state.session && view.introduced === 0 && view.newToday === 0 && view.totalReviews === 0
+  );
+}
+
 export function recommend(state: AppState, view: Overview): Recommendation {
   const session = state.session;
   if (session) {
@@ -97,7 +108,9 @@ export function recommend(state: AppState, view: Overview): Recommendation {
       kind: 'overdue',
       eyebrow: "Today's focus",
       title: `${view.reviewSessionSize} words ready`,
-      meta: `${view.overdue} overdue · start with the oldest`,
+      // The number is the hero's figure; this line says the state, not a second
+      // copy of the count (plan §1.3 B2).
+      meta: 'Overdue · start with the oldest',
       cta: `Review ${view.reviewSessionSize} ${view.reviewSessionSize === 1 ? 'word' : 'words'}`,
       action: 'review',
       reason: 'Overdue reviews are prioritised: memory decays fastest when reviews slip.',
@@ -130,6 +143,22 @@ export function recommend(state: AppState, view: Overview): Recommendation {
   }
 
   if (lessonId) {
+    // First run: nothing has started, so "Continue" is false and the goal has
+    // no history to report. One lesson is the whole plan (plan §1.3 B1).
+    if (isFirstRun(state, view)) {
+      const words = lesson?.wordIds.length ?? 0;
+      const minutes = Math.max(1, Math.round(words * 0.35));
+      return {
+        kind: 'learn',
+        eyebrow: 'Start here',
+        title: 'Your first lesson',
+        meta: `${lesson?.level ?? 'A1'} · ${lesson?.name ?? 'Lesson 1'}${words > 0 ? ` · ${words} words` : ''} · about ${minutes} min`,
+        cta: `Start ${lesson?.name ?? 'Lesson 1'}`,
+        action: 'lesson',
+        lessonId,
+        reason: 'Nothing has been studied yet, so the whole plan today is one lesson.',
+      };
+    }
     // The daily new-word goal is a target, not a gate: once it is met the next
     // lesson is still the recommendation, framed as extra rather than required.
     return {

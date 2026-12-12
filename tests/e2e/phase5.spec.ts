@@ -17,11 +17,10 @@ test('overdue work is included in Home, Review and the Today forecast', async ({
 
   await expect(page.getByRole('heading', { name: '24' })).toBeVisible();
   await expect(page.getByText('words ready', { exact: true })).toBeVisible();
-  await expect(page.getByText('16 overdue · start with the oldest')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Review 24 words' })).toBeVisible();
+  await expect(page.getByText('Overdue · start with the oldest')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start review' })).toBeVisible();
 
   await openV4(page, '/review');
-  await expect(page.getByRole('heading', { name: '24' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Review 24 words' })).toBeVisible();
 
   await openV4(page, '/statistics');

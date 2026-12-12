@@ -15,7 +15,6 @@ import {
   EmptyPanel,
   Eyebrow,
   Icon,
-  Meter,
   Pane,
   SectionTitle,
   Tag,
@@ -25,7 +24,6 @@ import {
   iconSize,
   spacing,
 } from '../components/v4';
-import { typePx } from '../theme/tokens';
 import { SessionConflict, type SessionConflictAction } from '../components/SessionConflict';
 import { HapticPressable } from '../components/haptics/HapticPressable';
 import { useRouteSkeletonTest } from '../hooks/useRouteSkeletonTest';
@@ -119,40 +117,27 @@ export default function ReviewScreen() {
     <V4Screen
       title="Words to review"
       back
-      actions={<Tag tone={overdue > 0 ? 'warning' : 'quiet'}>{overdue > 0 ? `${overdue} overdue` : 'On schedule'}</Tag>}
+      actions={<Tag tone={overdue > 0 ? 'warning' : 'quiet'}>{overdue > 0 ? 'Overdue' : 'On schedule'}</Tag>}
     >
       <View style={{ paddingTop: 8, gap: spacing.section }}>
         {conflict && state.session ? (
           <SessionConflict session={state.session} onAction={resolveConflict} startLabel="Start review" />
         ) : null}
+        {/* Queue, one action, the record (plan §3.2). The figure is gone: the
+            button carries the one number this page prints, and the app-bar tag
+            states the overdue condition without a second copy of the count. */}
         <Pane tone="scene" testID="route-hero" style={{ gap: spacing.tight, minHeight: heroBox }}>
           <Eyebrow>Ready today</Eyebrow>
           {ready > 0 ? (
             <>
-              <View style={{ gap: 4 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
-                  <AppText variant="display" headingLevel={2} style={typePx('metric')}>
-                    {count(ready)}
-                  </AppText>
-                  <AppText variant="headline" tone="muted" style={{ paddingBottom: 7 }}>
-                    {ready === 1 ? 'word ready' : 'words ready'}
-                  </AppText>
-                </View>
-                <AppText variant="body" tone="muted">
-                  {overdue > 0
-                    ? `${overdue} overdue · ${plan.used} of ${plan.limit} reviews done today.`
-                    : `${plan.used} of ${plan.limit} reviews done today · recall first, then rate.`}
-                </AppText>
-              </View>
-              <Meter
-                value={Math.min(1, plan.used / Math.max(1, plan.limit))}
-                label="Reviews done today"
-              />
               <Button
                 label={`Review ${count(ready)} ${ready === 1 ? 'word' : 'words'}`}
                 icon="play"
                 onPress={begin}
               />
+              <AppText variant="bodySm" tone="muted">
+                {plan.used} of {plan.limit} reviews done today · recall first, then rate.
+              </AppText>
               {notice ? (
                 <AppText variant="bodySm" tone="warning" accessibilityRole="alert">
                   {notice}
@@ -178,7 +163,7 @@ export default function ReviewScreen() {
 
         {preview.length > 0 ? (
           <View style={{ gap: 2 }}>
-            <SectionTitle meta={due > ready ? `${due} waiting` : undefined}>Next in the queue</SectionTitle>
+            <SectionTitle>Next in the queue</SectionTitle>
             {preview.map((word) => (
               <WordRow
                 key={word.id}

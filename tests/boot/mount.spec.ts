@@ -80,7 +80,9 @@ test('the first tab mounts under 4× CPU and the splash leaves', async ({ page, 
   // The route body is what never appeared: without it the splash has nothing
   // to hand over to, so this is the assertion that matters.
   await expect.poll(() => bodyText(page), { timeout: 30_000, intervals: [250] }).not.toBe('');
-  expect(await bodyText(page)).toContain('Word of the day');
+  // A fresh install: the first-lesson hero, not the word of the day (Phase 2
+  // shows that aside only after a completed lesson).
+  expect(await bodyText(page)).toContain('Your first lesson');
 
   await expect.poll(() => splashCount(page), { timeout: 20_000, intervals: [250] }).toBe(0);
 });

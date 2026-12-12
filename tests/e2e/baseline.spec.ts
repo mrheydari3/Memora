@@ -341,7 +341,7 @@ test.describe('behaviour baseline · 4.5.1', () => {
     // move a different word into each interval and the file could not compare.
     await seedBaseline(page, { introduced: 40, due: 1, overdue: 1, reviews: 28 });
     await openV4(page, '/home');
-    await page.getByRole('button', { name: /^Review 1 word/ }).click();
+    await page.getByRole('button', { name: /^Start review$/ }).click();
     await expect(page).toHaveURL(/\/session$/);
     await runSession(page);
     await expect(page).toHaveURL(/\/results$/);

@@ -254,7 +254,9 @@ test('the header carries the dock filter and the dock wash on every route', asyn
 });
 
 test('content scrolling under the band is frosted, not cut off', async ({ page }) => {
-  await page.goto(`${base}/home`, { waitUntil: 'domcontentloaded' });
+  // Learn, not Today: since Phase 2 a fresh Today fits one screen, so the page
+  // that must scroll here is the longest one on the same shell.
+  await page.goto(`${base}/learn`, { waitUntil: 'domcontentloaded' });
   await waitForLaunch(page);
 
   const state = await page.evaluate(async () => {
@@ -291,7 +293,7 @@ test('content scrolling under the band is frosted, not cut off', async ({ page }
     };
   });
 
-  expect(state, 'home must render a scroll body, the bar and its glass').not.toBeNull();
+  expect(state, 'learn must render a scroll body, the bar and its glass').not.toBeNull();
   expect(state!.scrolled, 'the body did not scroll').toBeGreaterThan(0);
   expect(state!.straddling, 'no content passed under the band, so nothing was frosted').toBe(true);
   expect(state!.glassCoversBand, 'the glass does not cover the whole band').toBe(true);

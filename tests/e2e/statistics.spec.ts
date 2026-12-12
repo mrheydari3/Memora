@@ -34,7 +34,7 @@ test('populated totals and the seven-day chart come from stored reviews', async 
 test('a finished review session raises the totals and activity', async ({ page }) => {
   await seedV4(page, { reviews: 28, due: 4, overdue: 4 });
   await openV4(page, '/home');
-  await page.getByRole('button', { name: 'Review 4 words' }).click();
+  await page.getByRole('button', { name: 'Start review' }).click();
   await finishReview(page);
 
   await openV4(page, '/statistics');
