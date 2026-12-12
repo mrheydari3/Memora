@@ -44,6 +44,20 @@ WIDTHS=320,390,430 ENGINES=chromium,webkit CAPTURE_PORT=3187 \
   node --import ./scripts/ts-resolve.mjs scripts/capture-quiet-focus.mjs release /tmp/5.0.0
 ```
 
+## 5.0.1 — the four fixes are live
+
+| What | Value |
+| --- | --- |
+| Merge commit on `main` | `e737cee156ef4119d69c5283c2b40cac8c635b1f` (PR #72, squash) |
+| Vercel deployment | `dpl_7wBPAwWqUhWUsitngBsPuVqie65e` — READY, `readySubstate` PROMOTED |
+| `/`, `/session`, `/settings` | 200, 200, 200 |
+| Version shown by Settings on the live site | 5.0.1 |
+| Sweep, after the fix | `scripts/verify-5.0.mjs`: 288 route runs, **0 findings** in all twelve configurations |
+| Gate, after the fix | tsc 0, check:design 0, unit 862 passed, surfaces 0, fixtures 0, engine 0, build:web 0, boot 0; dev e2e 376 passed, 1 failed (`haptics-lab` `color-contrast`, a flake: it passes on repeat, and CI's dev-server job is green) |
+
+The four places are fixed at their cause, and the list above is kept as the
+record of what 5.0.0 shipped with.
+
 ## What was measured on the release tree
 
 | Check | Result |
