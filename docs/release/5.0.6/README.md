@@ -1,5 +1,15 @@
 # 5.0.6 — the card reads itself aloud
 
+| | |
+| --- | --- |
+| Branch | `release/5.0.6` |
+| PR | **#77**, CI **13 of 13 green** on `71d0351` |
+| Merge | `36c3785` (merge commit, `main`) |
+| Deployment | `dpl_25qhs8EUa47GZRCBUKNHjU5iA8n4`, production, READY and promoted |
+| Live status | `/`, `/session`, `/settings` all **200** |
+| Live version | WebKit at 393 × 852 on the live Settings reads **5.0.6** |
+| Gates | tsc 0 · design 0 · unit **877** · surfaces 16 · fixtures 13 · engine 169 · build 0 · boot 37 · sweep **288 route runs, 0 findings** · dev e2e **383** |
+
 Hadi tested 5.0.5 on his iPhone. The page end is right. The sound is not: with
 speech on, a card never speaks by itself. He said the word must play at the
 moment the card **opens** — not after the answer is shown, and not after a tap
