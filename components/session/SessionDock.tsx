@@ -13,6 +13,16 @@
  * `sessionAction`, `sessionPromise`), and they are minimums: at 200% text a line
  * may wrap and the dock grows with it instead of clipping the words.
  *
+ * Two callers change the frame, and both say why:
+ *
+ * - `actionMinHeight` — a rating step reserves the height of the grid that is
+ *   coming (four tiles, or 2 × 2 at large text), not the height of the single
+ *   button that is on screen before the reveal. The note therefore stays put
+ *   when "Show answer" turns into four ratings.
+ * - `compact` — a typed step puts its field and its "Check answer" in the
+ *   stage, under the prompt, so the dock keeps only the note and the promise.
+ *   That is what leaves room above the keyboard for both (A2).
+ *
  * It paints no surface of its own. The feedback block used to sit on a raised
  * fill that read as a second card over the page; the dock now leaves the canvas
  * bare behind the note, the action and the reserved promise line. Every slot
@@ -26,6 +36,8 @@ export function SessionDock({
   action,
   promise,
   noteAlert = false,
+  actionMinHeight,
+  compact = false,
   testID = 'session-footer',
   maxWidth = 760,
 }: {
@@ -37,6 +49,10 @@ export function SessionDock({
   promise?: React.ReactNode;
   /** Mark the note as a live result, so a screen reader announces it. */
   noteAlert?: boolean;
+  /** Taller reserve for a multi-row action (the 2 × 2 rating grid). */
+  actionMinHeight?: number;
+  /** Note and promise only: the step keeps its own action in the stage. */
+  compact?: boolean;
   testID?: string;
   maxWidth?: number;
 }) {
@@ -44,7 +60,7 @@ export function SessionDock({
     <View
       testID={testID}
       style={{
-        minHeight: heights.sessionDock,
+        minHeight: compact ? undefined : heights.sessionDock,
         paddingHorizontal: spacing.screen,
         paddingTop: 8,
         paddingBottom: 8,
@@ -68,7 +84,16 @@ export function SessionDock({
         >
           {note}
         </View>
-        <View style={{ minHeight: heights.sessionAction, justifyContent: 'center' }}>{action}</View>
+        {compact ? null : (
+          <View
+            style={{
+              minHeight: Math.max(heights.sessionAction, actionMinHeight ?? 0),
+              justifyContent: 'center',
+            }}
+          >
+            {action}
+          </View>
+        )}
         <View
           testID="session-promise"
           style={{ minHeight: heights.sessionPromise, justifyContent: 'center' }}

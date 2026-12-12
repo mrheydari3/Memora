@@ -260,6 +260,12 @@ export type SessionResult = {
   label: string;
   lessonId?: string;
   mode?: PracticeMode;
+  /**
+   * The practice scope the run studied (a level, or every level). Copied from
+   * the session when it finishes, so the result can name the same scope the
+   * session header named (B6). Absent on results written before 5.0.
+   */
+  scope?: LevelCode | 'ALL';
   total: number;
   correct: number;
   durationMs: number;

@@ -1222,6 +1222,7 @@ function finishSession(state: AppState, session: ActiveSession, now: Date = new 
     label: session.label,
     ...(session.lessonId ? { lessonId: session.lessonId } : {}),
     ...(session.mode ? { mode: session.mode } : {}),
+    ...(session.scope ? { scope: session.scope } : {}),
     total: session.total,
     correct,
     durationMs,
@@ -1288,6 +1289,29 @@ export function pickNextLesson(state: AppState, code?: LevelCode): string | null
   const level = code ?? state.prefs.level;
   const lessons: Lesson[] = getLevel(level)?.lessons ?? [];
   return lessons.find((lesson) => !state.lessons[lesson.id]?.completedAt)?.id ?? null;
+}
+
+/**
+ * What a session is studying, in words the header and the result can print.
+ *
+ * The chosen scope used to live only on the session object: two runs of "Quick
+ * Recall" (A1 and every level) looked identical while they ran and afterwards
+ * (B6). This is the one place that turns the stored value into the line both
+ * screens show, so they can never disagree.
+ */
+export function sessionScopeLabel(input: {
+  kind: ActiveSession['kind'];
+  label: string;
+  scope?: LevelCode | 'ALL';
+}): string {
+  if (input.kind === 'practice') {
+    return input.scope && input.scope !== 'ALL' ? input.scope : 'All levels';
+  }
+  // A review draws from every due word, whatever level it came from.
+  if (input.kind === 'review') return 'All levels';
+  // A lesson's label is "<level> · <lesson name>", so the level is its scope.
+  const level = input.label.split(' · ')[0]?.trim() ?? '';
+  return /^[ABC][12]$/.test(level) ? level : 'All levels';
 }
 
 export function nextLessonId(state: AppState, code?: LevelCode): string | null {
