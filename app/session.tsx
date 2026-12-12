@@ -28,7 +28,6 @@ import {
   SkeletonBlock,
   SkeletonGroup,
   SkeletonText,
-  Tag,
   colors,
   fills,
   iconSize,
@@ -615,6 +614,11 @@ export default function SessionScreen() {
       // A rating step reserves the grid it is about to show, so the note keeps
       // its place when the reveal replaces one button with four tiles.
       actionMinHeight={step.kind === 'rate' ? ratings.reserved : undefined}
+      // A revealed rating card has nothing to say above its rating row, so its
+      // note slot collapses and the card takes that room (5.0.7). Every other
+      // step keeps the slot, because that is where its verdict or guidance
+      // lands.
+      reserveNote={!(step.kind === 'rate' && session.revealed)}
       // A typed step keeps its action in the stage; the dock then holds only
       // the note and the promise, which is the room the keyboard does not take.
       compact={isTypedStep}
@@ -656,11 +660,37 @@ export default function SessionScreen() {
       }}
     >
         <View style={{ gap: 6 }} testID="session-progress">
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-            {/* Kind and scope on the one line that describes the run (C12,
-                B6): "Scheduled review · A1" says what state the session is in
-                and what it is studying, and the result screen prints the same
-                scope from the same helper. */}
+          {/*
+           * One row, one line (5.0.7).
+           *
+           * The kind and scope, the restored marker and the counter were three
+           * boxes of three heights: the marker carried chip padding, so it stood
+           * 10 px taller than the captions and its text sat lower than theirs,
+           * and the row itself had no vertical rule, so nothing agreed. They are
+           * now three caption lines on one centre line with one gap between
+           * them, and the marker is a wash behind its own text rather than a
+           * taller chip.
+           *
+           * The row never wraps. The label takes the squeeze and truncates with
+           * an ellipsis, while the counter keeps its width, so "10 of 34" is
+           * whole at 320 px and the header stays one line.
+           */}
+          <View
+            testID="session-headline"
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              // At large text there is no one line to keep: the words are the
+              // content, so the row is allowed to take the next line instead of
+              // cutting them off (WCAG 1.4.4). At every normal size it is one
+              // line, and the scope shortens.
+              flexWrap: largeText ? 'wrap' : 'nowrap',
+            }}
+          >
+            {/* "Scheduled review · A1" says what state the session is in and
+                what it is studying (C12, B6), and the result screen prints the
+                same scope from the same helper. */}
             <View
               style={{
                 flex: 1,
@@ -668,25 +698,33 @@ export default function SessionScreen() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 4,
-                // At 200 % the two runs wrap onto a second line rather than
-                // being cut: a scope the learner cannot read is not a scope.
-                flexWrap: 'wrap',
+                flexWrap: largeText ? 'wrap' : 'nowrap',
               }}
             >
-              <AppText variant="caption" tone="tertiary" style={{ flexShrink: 1 }}>
+              <AppText
+                testID="session-kind"
+                variant="caption"
+                tone="tertiary"
+                numberOfLines={largeText ? undefined : 1}
+                // The kind keeps its words where it can: the scope gives way
+                // first, so the row reads "Scheduled review · All le…" rather
+                // than cutting the name of the run.
+                style={{ flexShrink: largeText ? 1 : 0 }}
+              >
                 {session.kind === 'lesson'
                   ? 'Lesson session'
                   : session.kind === 'review'
                     ? 'Scheduled review'
                     : 'Practice session'}
               </AppText>
-              <AppText variant="caption" tone="tertiary">
+              <AppText variant="caption" tone="tertiary" style={{ flexShrink: 0 }}>
                 ·
               </AppText>
               <AppText
                 testID="session-scope"
                 variant="caption"
                 tone="muted"
+                numberOfLines={largeText ? undefined : 1}
                 style={{ flexShrink: 1 }}
               >
                 {scope}
@@ -694,8 +732,33 @@ export default function SessionScreen() {
             </View>
             {/* Restoration is a real state, so it says so once — beside the
                 progress it describes, not in a row of chips over the card. */}
-            {resumed ? <Tag>Resumed</Tag> : null}
-            <AppText variant="caption" tone="tertiary">
+            {resumed ? (
+              <View
+                testID="session-resumed"
+                style={{
+                  backgroundColor: fills.tile,
+                  borderRadius: radii.pill,
+                  paddingHorizontal: 8,
+                  justifyContent: 'center',
+                }}
+              >
+                <AppText
+                  variant="caption"
+                  weight="semibold"
+                  tone="muted"
+                  numberOfLines={largeText ? undefined : 1}
+                >
+                  Resumed
+                </AppText>
+              </View>
+            ) : null}
+            <AppText
+              testID="session-count"
+              variant="caption"
+              tone="tertiary"
+              numberOfLines={largeText ? undefined : 1}
+              style={{ flexShrink: 0 }}
+            >
               {session.done} of {session.total}
             </AppText>
           </View>
