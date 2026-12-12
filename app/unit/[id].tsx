@@ -107,7 +107,7 @@ export default function UnitScreen() {
           </View>
           <Meter value={introduced / Math.max(1, words.length)} label="Unit progress" />
           {next ? (
-            <Button label={`Continue · ${next.name}`} onPress={() => pushOnce(router, `/lesson/${next.id}`)} />
+            <Button label={`Continue · ${next.name}`} onPress={() => beginLesson(next.id)} />
           ) : null}
         </Pane>
 
@@ -136,7 +136,9 @@ export default function UnitScreen() {
                     seen={seen}
                     total={lesson.wordIds.length}
                     done={done}
-                    onPress={() => beginLesson(lesson.id)}
+                    /* A row named by a lesson opens the lesson. The hero above
+                       is the control that starts a run (5.0 rule 2). */
+                    onPress={() => pushOnce(router, `/lesson/${lesson.id}`)}
                   />
                 );
               })}
@@ -220,8 +222,9 @@ function LessonRow({
   // A screen reader must hear the action, not only the two lines it sees. The
   // label keeps both visible runs word for word, so WCAG 2.5.3 (label in name)
   // still holds; the status pill therefore sits outside the pressable, where its
-  // glyph cannot break the match.
-  const action = done ? 'Practise this lesson' : seen > 0 ? 'Resume this lesson' : 'Start this lesson';
+  // glyph cannot break the match. The row opens the lesson, so the action is
+  // "Open": no row on this page starts a session any more.
+  const action = 'Open this lesson';
   return (
     <Animated.View style={press.style}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

@@ -39,6 +39,7 @@ export function V4Screen({
   children,
   tabClearance = false,
   footer,
+  overlay,
   maxWidth = PAGE_MAX,
 }: {
   title?: string;
@@ -48,6 +49,8 @@ export function V4Screen({
   children: React.ReactNode;
   tabClearance?: boolean;
   footer?: React.ReactNode;
+  /** A receipt that floats over the page (the toast), never inside the scroll. */
+  overlay?: React.ReactNode;
   maxWidth?: number;
 }) {
   return (
@@ -58,6 +61,7 @@ export function V4Screen({
       contentMaxWidth={maxWidth}
       header={<PageHeader title={title} brand={brand} back={back} actions={actions} maxWidth={maxWidth} />}
       footer={footer}
+      overlay={overlay}
       animate
     >
       {children}
@@ -519,11 +523,18 @@ export function WordRow({
   saved,
   master,
   showStatus = true,
+  onSave,
   onPress,
 }: {
   word: VocabWord;
   memory?: Memory;
   saved?: boolean;
+  /**
+   * Save or unsave this word from the row itself (5.0, B14). It is a second
+   * control beside the row button, never inside it: two 44 px targets, and the
+   * row's own name stays its visible content.
+   */
+  onSave?: () => void;
   /**
    * Whether the row ends with its memory-state tag. A list that is already
    * about one state (a due queue, a saved list) leaves it off: the same word
@@ -547,7 +558,8 @@ export function WordRow({
       : isDue(memory)
         ? 'Due'
         : memory.state;
-  return (
+  const bookmarkGlyph = saved && !onSave;
+  const row = (
     <Row
       testID="word-row"
       title={word.en}
@@ -555,9 +567,9 @@ export function WordRow({
       subtitleLanguage="fa"
       onPress={onPress}
       right={
-        showStatus || saved ? (
+        showStatus || bookmarkGlyph ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            {saved ? (
+            {bookmarkGlyph ? (
               <Icon name="bookmark-simple" size={iconSize.sm} color={colors.primary} weight="fill" />
             ) : null}
             {showStatus ? (
@@ -569,6 +581,20 @@ export function WordRow({
         ) : undefined
       }
     />
+  );
+  if (!onSave) return row;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>{row}</View>
+      <IconButton
+        icon="bookmark-simple"
+        // Fill is the one state weight in the pack: a saved word reads solid.
+        iconWeight={saved ? 'fill' : 'regular'}
+        size="md"
+        accessibilityLabel={saved ? `Remove ${word.en} from saved` : `Save ${word.en}`}
+        onPress={onSave}
+      />
+    </View>
   );
 }
 

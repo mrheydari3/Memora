@@ -43,6 +43,7 @@ import type {
   Memory,
   MemoryState,
   PracticeMode,
+  PracticeScope,
   Rating,
   SessionResult,
   Step,
@@ -114,7 +115,7 @@ function sessionBase(input: {
   now: Date;
   mode?: PracticeMode;
   lessonId?: string;
-  scope?: LevelCode | 'ALL';
+  scope?: PracticeScope;
 }): ActiveSession {
   const total = Math.max(
     1,
@@ -235,15 +236,23 @@ export function buildReviewSession(state: AppState, now: Date = new Date()): Act
   });
 }
 
-function scopePool(scope: LevelCode | 'ALL'): VocabWord[] {
+/**
+ * The words a scope names. `SAVED` reads the bookmark shelf the library already
+ * holds, so a saved run needs no new stored field and no migration.
+ */
+function scopePool(scope: PracticeScope, state: AppState): VocabWord[] {
   if (scope === 'ALL') return ALL_WORDS;
+  if (scope === 'SAVED') return wordsByIds(state.bookmarks);
   return getLevel(scope)?.words ?? ALL_WORDS;
 }
 
 /** Practise what has been introduced; fall back to the level's words when new. */
-function practicePool(state: AppState, mode: PracticeMode, scope: LevelCode | 'ALL'): VocabWord[] {
+function practicePool(state: AppState, mode: PracticeMode, scope: PracticeScope): VocabWord[] {
   if (mode === 'difficult') return wordsByIds(weakWordIds(state, PRACTICE_SIZE));
-  const base = scopePool(scope);
+  const base = scopePool(scope, state);
+  // A saved shelf is a deliberate choice, not a level to fill up: practise the
+  // words the learner kept, introduced or not.
+  if (scope === 'SAVED') return base;
   const introduced = base.filter((word) => state.memory[word.id]?.introducedAt);
   return introduced.length >= 4 ? introduced : base;
 }
@@ -265,7 +274,7 @@ export function buildPracticeSession(
   state: AppState,
   mode: PracticeMode,
   now: Date = new Date(),
-  scope: LevelCode | 'ALL' = 'ALL'
+  scope: PracticeScope = 'ALL'
 ): ActiveSession | null {
   const rng = makeRng(now.getTime() % 2_147_483_647);
   const pool = practicePool(state, mode, scope);
@@ -274,7 +283,8 @@ export function buildPracticeSession(
   // A weak-word pool can be too small for three distinct distractors (for
   // example hi/hello share the same Persian gloss). Keep the questions weak,
   // but draw their distractors from the whole mode scope.
-  const distractorPool = scopePool(scope);
+  const distractorPool =
+    scope === 'SAVED' && pool.length < PRACTICE_SIZE ? ALL_WORDS : scopePool(scope, state);
 
   let steps: Step[] = [];
   switch (mode) {
@@ -339,7 +349,9 @@ export function buildPracticeSession(
     kind: 'practice',
     mode,
     scope,
-    label: PRACTICE_LABELS_TITLE[mode],
+    // A saved run says what it studied, in the session header and in the
+    // result, so the shelf stays the subject after the last card (B15).
+    label: scope === 'SAVED' ? 'Saved words' : PRACTICE_LABELS_TITLE[mode],
     steps,
     now,
   });
@@ -1302,9 +1314,12 @@ export function pickNextLesson(state: AppState, code?: LevelCode): string | null
 export function sessionScopeLabel(input: {
   kind: ActiveSession['kind'];
   label: string;
-  scope?: LevelCode | 'ALL';
+  scope?: PracticeScope;
 }): string {
   if (input.kind === 'practice') {
+    // The saved shelf is a place, not a level code: it prints its own name
+    // rather than the stored 'SAVED' token (B15).
+    if (input.scope === 'SAVED') return 'Saved words';
     return input.scope && input.scope !== 'ALL' ? input.scope : 'All levels';
   }
   // A review draws from every due word, whatever level it came from.

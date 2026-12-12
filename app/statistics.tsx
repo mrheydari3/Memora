@@ -184,14 +184,27 @@ export default function StatisticsScreen() {
           {view.weakness.length > 0 ? (
             view.weakness.map((entry) => {
               const word = findEntry(entry.word.id) ?? entry.word;
+              // The gloss and the reasons are separate runs: a Persian word
+              // inside an English reason line has its order decided by bidi, so
+              // the two never share a string (5.0, B16).
               return (
-                <Row
-                  key={entry.word.id}
-                  title={word.en}
-                  subtitle={`${word.fa} · ${entry.reasons.join(' · ')}`}
-                  onPress={() => pushOnce(router, `/word/${word.id}`)}
-                  right={<Tag tone="warning">{entry.reasons[0] ?? 'Needs work'}</Tag>}
-                />
+                <View key={entry.word.id} style={{ gap: 4, paddingBottom: 6 }}>
+                  <Row
+                    title={word.en}
+                    subtitle={word.fa}
+                    subtitleLanguage="fa"
+                    onPress={() => pushOnce(router, `/word/${word.id}`)}
+                  />
+                  {entry.reasons.length > 0 ? (
+                    <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                      {entry.reasons.map((reason) => (
+                        <Tag key={reason} tone="warning">
+                          {reason}
+                        </Tag>
+                      ))}
+                    </View>
+                  ) : null}
+                </View>
               );
             })
           ) : (
