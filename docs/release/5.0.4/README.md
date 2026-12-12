@@ -4,6 +4,16 @@ Hadi sent a second screenshot of the live Settings page with "remove" over the
 blank block under the About card. This takes the block away and changes nothing
 else. No stored data changes, no other page moves, and the logo is untouched.
 
+## Shipped
+
+- Branch `fix/5.0.4-settings-bottom-gap`; PR **#75**, CI **13 of 13 green** on `6b790dd`.
+- Merge **`7045641`** on `main`; deployment **`dpl_DSbUm2SMxk8xubrEvT8ZR2Ekzgop`** READY and promoted.
+- Live: `/` **200**, `/session` **200**, `/settings` **200**.
+- Live Settings in WebKit and Chromium at 393 × 852 reads **5.0.4**, and the gap
+  from the last block to the end of the scroll content is **0 px** in both.
+- tsc 0, design 0, unit 867 passed, surfaces 0, fixtures 0, engine 0, build:web
+  0, boot 37 passed, verify-5.0 288 runs 0 findings, dev e2e green in CI.
+
 ## The cause
 
 Two numbers added up to 136 px of empty page, and neither was needed on this
