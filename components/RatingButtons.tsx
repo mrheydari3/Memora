@@ -1,7 +1,8 @@
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
 import { HapticPressable } from './haptics/HapticPressable';
+import { useTextScale } from '../hooks/useTextScale';
 import type { Rating } from '../services/engines/types';
 import { alpha, colors, grammarColors, iconSize, radii } from '../theme/tokens';
 
@@ -15,8 +16,13 @@ import { alpha, colors, grammarColors, iconSize, radii } from '../theme/tokens';
  * Again, lightest for Good) and lets the Haptic Lab press the real control
  * instead of a replica.
  *
- * Appearance is unchanged: same 56px tile, same fill, same two text steps. The
- * press wash now comes from the pressed state the shared layer already reports.
+ * 5.0 adds the second layout the row always needed (B8). Four tiles across a
+ * 280 px column give each one 56 px of inner width, which is narrower than a
+ * single word at 200 % text; the interval then truncates and the row grows past
+ * the slot the dock reserved for it. So at large text, or on a narrower column,
+ * the row becomes 2 × 2: the same four controls, twice the width each, one line
+ * per label and one line per interval. The accessible name carries the interval
+ * in both layouts, so a screen reader never depends on the visible line.
  */
 
 export const RATING_LABELS: Record<Rating, string> = {
@@ -41,6 +47,32 @@ export const RATING_ICONS: Record<Rating, React.ComponentProps<typeof Icon>['nam
 };
 
 export type RatingPreview = { rating: Rating; label: string };
+
+/** Below this width four tiles cannot hold one word at a 100 % text size. */
+export const RATING_ROW_MIN_WIDTH = 340;
+export const RATING_GAP = 8;
+/** 56 px: the height the dock has always reserved for the single action. */
+export const RATING_TILE_HEIGHT = 56;
+/** 84 px: two lines of 200 % text, so the tile grows for the words, not the box. */
+export const RATING_TILE_HEIGHT_LARGE = 84;
+
+/**
+ * How the four tiles are arranged, and how much room the dock must reserve.
+ *
+ * The session asks this before the card is revealed, so the note above the row
+ * keeps its position when "Show answer" turns into four ratings: the slot is
+ * reserved for the grid that is coming, not for the button that is there.
+ */
+export function ratingLayout(width: number, largeText: boolean) {
+  const stacked = largeText || width < RATING_ROW_MIN_WIDTH;
+  return {
+    stacked,
+    tileHeight: stacked ? RATING_TILE_HEIGHT_LARGE : RATING_TILE_HEIGHT,
+    reserved: stacked
+      ? RATING_TILE_HEIGHT_LARGE * 2 + RATING_GAP
+      : RATING_TILE_HEIGHT,
+  };
+}
 
 /**
  * One quiet tint per rating: Again red, Hard amber, Good green, Easy violet.
@@ -82,8 +114,19 @@ export function RatingButtons({
   disabled?: boolean;
   testID?: string;
 }) {
+  const { width } = useWindowDimensions();
+  const { largeText } = useTextScale();
+  const layout = ratingLayout(width, largeText);
+
   return (
-    <View testID={testID} style={{ flexDirection: 'row', gap: 8 }}>
+    <View
+      testID={testID}
+      style={{
+        flexDirection: 'row',
+        flexWrap: layout.stacked ? 'wrap' : 'nowrap',
+        gap: RATING_GAP,
+      }}
+    >
       {([1, 2, 3, 4] as Rating[]).map((value) => {
         const preview = previews.find((entry) => entry.rating === value);
         return (
@@ -100,31 +143,46 @@ export function RatingButtons({
             accessibilityRole="button"
             accessibilityLabel={`${RATING_LABELS[value]}${preview ? `, ${preview.label}` : ''}`}
             style={({ pressed }) => ({
-              flex: 1,
-              minHeight: 56,
+              // Four across share the row; 2 × 2 lets each tile grow to half of
+              // it, which is the whole point of the second layout.
+              flexGrow: 1,
+              flexShrink: 1,
+              flexBasis: layout.stacked ? '40%' : 0,
+              minHeight: layout.tileHeight,
               borderRadius: radii.control,
               backgroundColor: pressed ? RATING_TINTS_HELD[value] : RATING_TINTS[value],
               alignItems: 'center',
               justifyContent: 'center',
               gap: 2,
               paddingHorizontal: 4,
+              paddingVertical: 6,
             })}
           >
-            <AppText variant="caption" tone="tertiary" numberOfLines={1}>
+            <AppText variant="caption" tone="tertiary">
               {preview?.label ?? ''}
             </AppText>
-            {/* At 320px four chips leave about 60px each: the icon and label
-                have to wrap rather than run past the edge, which the three-width
-                sweep reports as clipped text. */}
+            {/* No clamp on either line: a label that cannot fit is a layout the
+                tile has to grow for, never a word with an ellipsis in it. */}
             <View
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap', justifyContent: 'center' }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                justifyContent: 'center',
+                maxWidth: '100%',
+              }}
             >
               <Icon
                 name={RATING_ICONS[value]}
                 size={iconSize.sm}
                 color={colors.onSurfaceVariant}
               />
-              <AppText variant="bodySm" weight="semibold" style={{ flexShrink: 1, textAlign: 'center' }}>
+              <AppText
+                testID={`${testID}-${value}-label`}
+                variant="bodySm"
+                weight="semibold"
+                style={{ flexShrink: 1, textAlign: 'center' }}
+              >
                 {RATING_LABELS[value]}
               </AppText>
             </View>

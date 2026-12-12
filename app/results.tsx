@@ -6,7 +6,7 @@ import { pushOnce, goBackOr } from '../services/navigation';
 import { findEntry } from '../services/content/vocabulary';
 import { count, durationLabel, percent } from '../services/engines/format';
 import { PRACTICE_LABELS } from '../services/engines/exercises';
-import { nextLessonId } from '../services/engines/session';
+import { nextLessonId, sessionScopeLabel } from '../services/engines/session';
 import {
   AppText,
   Button,
@@ -185,9 +185,13 @@ export default function ResultsScreen() {
           </Pane>
         ) : null}
 
-        <AppText variant="caption" tone="tertiary">
+        {/* The scope is part of the result, not only of the run that made it
+            (B6): a level-scoped practice run and an all-level one end here with
+            the same mode name, and this line is what tells them apart. */}
+        <AppText variant="caption" tone="tertiary" testID="results-label">
           {result.mode ? `${PRACTICE_LABELS[result.mode]?.title ?? result.mode} · ` : ''}
-          Finished {new Date(result.finishedAt).toLocaleString()}.
+          {sessionScopeLabel(result)} · Finished{' '}
+          {new Date(result.finishedAt).toLocaleString()}.
         </AppText>
       </View>
     </V4Screen>

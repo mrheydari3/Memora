@@ -191,7 +191,9 @@ export function buildLessonSteps(lessonWordIds: readonly string[], rng: Rng = Ma
 export const PRACTICE_LABELS: Record<string, { title: string; blurb: string; icon: string }> = {
   quick: {
     title: 'Quick Recall',
-    blurb: 'See the English word, choose the Persian meaning.',
+    // Quick has no clock of any kind, per card or in total (B7). The blurb says
+    // so, and Speed's blurb answers it with the one clock the app does show.
+    blurb: 'See the English word, choose the Persian meaning. No clock.',
     icon: 'bolt',
   },
   reverse: {
@@ -221,7 +223,9 @@ export const PRACTICE_LABELS: Record<string, { title: string; blurb: string; ico
   },
   speed: {
     title: 'Speed Challenge',
-    blurb: 'Six quick questions, no timer.',
+    // One clock for the whole run, in the header. Not a timer per card: the
+    // learner chose speed, not a stopwatch on every question.
+    blurb: 'Six quick questions against one clock for the whole run.',
     icon: 'speed',
   },
   difficult: {
