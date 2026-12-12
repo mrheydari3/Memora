@@ -38,6 +38,7 @@ import {
 } from '../../components/v4';
 import { ReviewPill } from '../../components/ReviewPill';
 import { NoticeLine } from '../../components/NoticeLine';
+import { TodayInstallRow, TodayUpdateBar } from '../../components/TodayTrust';
 
 /**
  * Today — one action, then the rest of the app in one quiet row.
@@ -250,6 +251,7 @@ export default function HomeScreen() {
       title={wide ? 'Today' : undefined}
       maxWidth={980}
       tabClearance
+      overlay={<TodayUpdateBar />}
       actions={
         <>
           {/* At 200 % text on a phone the body has no room for a second row above
@@ -474,6 +476,13 @@ export default function HomeScreen() {
                 onPress={() => pushOnce(router, nextLevel ? `/level/${nextLevel.code}` : '/practice')}
               />
             ) : null}
+
+            {/* The one ask, once: after the third session and never while a
+                session is open (plan §3.9.6). It sits under the day's action. */}
+            <TodayInstallRow
+              sessions={state.studyLog.length}
+              inSession={Boolean(state.session)}
+            />
 
             {/* One quiet row: every door that is not the day's action, in text,
                 at a 44px target. The dictionary and statistics stay in the app

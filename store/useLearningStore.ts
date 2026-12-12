@@ -122,6 +122,8 @@ type LearningStore = {
   pause: () => void;
   resume: () => void;
   discard: () => void;
+  /** Write the current state again, after a refused save. */
+  retrySave: () => Promise<LearningSaveResult>;
   toggleBookmark: (wordId: string) => Promise<BookmarkResult>;
   setLevel: (level: LevelCode) => void;
   setPrefs: (patch: Partial<AppState['prefs']>) => void;
@@ -478,6 +480,9 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     pause: () => run((state) => (state.session ? pauseSession(state) : state)),
     resume: () => run((state) => (state.session ? resumeSession(state) : state)),
     discard: () => run((state) => discardSession(state)),
+
+    /** The write-failure row's Try again: one more attempt, same state. */
+    retrySave: () => persist(get().state),
 
     toggleBookmark: async (wordId) => {
       const before = get().state;

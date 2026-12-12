@@ -15,6 +15,11 @@ import { useInstallStore } from '../store/useInstallStore';
 import { isIosSafari, isStandaloneDisplay } from './offline-core';
 
 const IOS_HINT_KEY = 'memora:install:ios-hint-dismissed';
+/**
+ * The Today row is asked once per learner. Its own key records "Not now", so the
+ * row is not a nag and the Offline page keeps the detailed modes.
+ */
+const TODAY_ROW_KEY = 'memora:install:today-row-dismissed';
 let installListenerStarted = false;
 
 function readHintDismissed(): boolean {
@@ -99,3 +104,23 @@ export function dismissIosInstallHint(): void {
 }
 
 /** The only browser state in which an in-page prompt button is honest. */
+
+/** Whether the Today install row was already answered with "Not now". */
+export function readTodayInstallRowDismissed(): boolean {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(TODAY_ROW_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Answer the Today install row with "Not now". */
+export function dismissTodayInstallRow(): void {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(TODAY_ROW_KEY, '1');
+  } catch {
+    // A refused write must not hide the row only until the next reload.
+  }
+}
