@@ -6,6 +6,21 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 5.0.4 — 12 December 2026
+
+The empty block at the end of Settings is gone. No stored data changes and no
+other page moves.
+
+- **Settings ends after its last card.** The page asked the shared shell for the
+  floating dock's band, but no dock floats over Settings: that request left
+  112 px of empty page, and the page added 24 px of its own. Both are gone, and
+  the body now ends with the safe-area inset alone — 0 px in a browser, the home
+  indicator's height on a phone.
+- **Routes without the dock share the rule.** Settings and its children now end
+  at their last card plus the inset instead of a fixed 40 px pad. The tab routes
+  are unchanged: they still reserve the dock, its offset and the indicator, so
+  no row scrolls under the bar.
+
 ## 5.0.3 — 12 December 2026
 
 One row removed. Settings no longer offers "Return to the previous scheduler" in

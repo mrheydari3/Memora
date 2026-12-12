@@ -110,7 +110,52 @@ for (const width of WIDTHS) {
     expect(bodyText).not.toContain('Return to the previous scheduler');
     expect(bodyText).toContain('New scheduler');
 
+    // The page ends after its last card plus the safe-area inset, and nothing
+    // else. 5.0.2 left 136px of blank page there: Settings asked Screen for the
+    // floating dock's band (112px) although no dock floats over this route, and
+    // the page added its own 24px tail.
+    await page.evaluate(() => {
+      const scroller = document.querySelector<HTMLElement>('[data-testid="screen-scroll"]');
+      if (scroller) scroller.scrollTop = scroller.scrollHeight;
+    });
+    await page.waitForTimeout(200);
+    const end = await page.evaluate(() => {
+      const scroller = document.querySelector<HTMLElement>('[data-testid="screen-scroll"]');
+      if (!scroller) return null;
+      // The last block of the content, not the last settings row: a dev build
+      // draws one more chapter after About, and the page must end after it too.
+      const lastCard = scroller.firstElementChild?.lastElementChild as HTMLElement | null;
+      if (!lastCard) return null;
+      const scrollRect = scroller.getBoundingClientRect();
+      // The platform's own inset, read from CSS rather than assumed: 0 in a
+      // browser tab, 34px on a phone with a home indicator.
+      const probe = document.createElement('div');
+      probe.style.paddingBottom = 'env(safe-area-inset-bottom)';
+      document.body.appendChild(probe);
+      const safeArea = Number.parseFloat(getComputedStyle(probe).paddingBottom) || 0;
+      probe.remove();
+      return {
+        gap: Math.round(
+          scroller.scrollHeight - (lastCard.getBoundingClientRect().bottom - scrollRect.top + scroller.scrollTop)
+        ),
+        safeArea,
+        cardBottomInView: Math.round(lastCard.getBoundingClientRect().bottom),
+        viewportBottom: Math.round(scrollRect.bottom),
+      };
+    });
+
     const where = `${testInfo.project.name} at ${width}px`;
+    expect(end, `${where}: the scrolling body was not found`).not.toBeNull();
+    if (end) {
+      expect(
+        Math.abs(end.gap - end.safeArea),
+        `${where}: the page ends ${end.gap}px after its last card, and the safe-area inset is ${end.safeArea}px`
+      ).toBeLessThanOrEqual(2);
+      expect(
+        end.cardBottomInView,
+        `${where}: the last card must not sit under the tab bar or past the viewport`
+      ).toBeLessThanOrEqual(end.viewportBottom - end.safeArea + 2);
+    }
     expect(findings.clipped, `${where}: ${JSON.stringify(findings.clipped, null, 2)}`).toEqual([]);
     expect(findings.rowsBelowMinimum, `${where}: a settings row lost its 56px minimum`).toEqual([]);
     expect(headingBox.gapAbove, `${where}: the card above covers the About heading`).toBeGreaterThanOrEqual(0);

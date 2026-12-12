@@ -286,7 +286,11 @@ export function Screen({
               focusable
               contentContainerStyle={{
                 paddingTop: headerHeight + spacing.screen,
-                paddingBottom: tabClearance ? dockClearance : spacing.screenBottom,
+                // A route with the floating dock still reserves the bar, its
+                // offset and the indicator. A route without it — Settings and
+                // its children — ends after its last card plus the indicator
+                // alone: a fixed 40px pad was empty space nobody could use.
+                paddingBottom: tabClearance ? dockClearance : viewport.bottom,
                 ...(gutter ? { paddingHorizontal: spacing.screen } : {}),
                 ...(fill ? { flexGrow: 1 } : null),
                 width: '100%',
