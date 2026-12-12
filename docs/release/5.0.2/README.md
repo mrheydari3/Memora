@@ -5,6 +5,17 @@ live 5.0.1 site, three Settings descriptions were cut at the right edge and the
 "About" heading lost its top. Nothing stored changes, no screen is redesigned,
 and no test is weakened.
 
+## Shipped
+
+- PR **#73**, CI **13 of 13 green** on `d0e225f`.
+- Merge **`2e4129d`** on `main`; deployment **`dpl_9faJG3YihiiEHB1KCknr1iVA1A8H`** READY and promoted.
+- Live: `/` **200**, `/session` **200**, `/settings` **200**.
+- Live Settings in WebKit and Chromium at 393 × 852 reads **5.0.2**, with every
+  row description whole and unclamped.
+- tsc 0, design 0, unit 867 passed, surfaces 0, fixtures 0, engine 0,
+  build:web 0, boot 37 passed, dev e2e 378 passed / 1 failed (`haptics-lab`
+  `color-contrast`, the known load-dependent flake, test unchanged).
+
 ## What Hadi saw
 
 On `https://memora-hazel-nine.vercel.app/settings`, scrolled to Offline storage
