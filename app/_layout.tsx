@@ -2,7 +2,7 @@
 import '../global.css';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -223,6 +223,8 @@ export default function RootLayout() {
   const splashReady = storesReady && contentLoaded && (Platform.OS === 'web' || fontsReady);
 
   const [splashDone, setSplashDone] = useState(false);
+  // The unrecoverable screen's long advice, disclosed on request (plan §3.9.5).
+  const [showRecoveryAdvice, setShowRecoveryAdvice] = useState(false);
   // The route body is laid out, but hidden until this flips. Revealing it under
   // the still-opaque splash keeps the skeleton-to-page change out of the frame
   // after the hand-off.
@@ -295,12 +297,35 @@ export default function RootLayout() {
               <AppText variant="body" tone="muted" align="center" className="mt-2">
                 {startupError ?? 'Your saved library is still on this device. Nothing was overwritten.'}
               </AppText>
-              <AppText variant="bodySm" tone="tertiary" align="center" className="mt-2">
-                Try again without clearing site data. If this keeps happening, reload the page in a
-                normal browser window; your progress has not been replaced.
-              </AppText>
-              <View style={{ marginTop: 20, width: 200 }}>
+              {/* The old third paragraph is a disclosure now: the immediate
+                  question is "what do I press", and the longer advice is one
+                  press away instead of three more lines (plan §3.9.5). */}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setShowRecoveryAdvice((open) => !open)}
+                style={{ minHeight: 44, justifyContent: 'center', marginTop: 8 }}
+              >
+                <AppText variant="bodySm" weight="semibold" tone="accent" align="center">
+                  {showRecoveryAdvice ? 'Hide what to try' : 'What can I try?'}
+                </AppText>
+              </Pressable>
+              {showRecoveryAdvice ? (
+                <AppText variant="bodySm" tone="tertiary" align="center" className="mt-2">
+                  Try again without clearing site data. If this keeps happening, reload the page in a
+                  normal browser window; your progress has not been replaced.
+                </AppText>
+              ) : null}
+              <View style={{ marginTop: 20, gap: 10, width: 220 }}>
                 <PrimaryButton label="Try again" icon="arrow-clockwise" onPress={retryLoad} />
+                {/* The second door out: a fresh tab, so a broken worker or cache
+                    in this one cannot decide the learner's library is gone. */}
+                <PrimaryButton
+                  label="Reload in a new tab"
+                  variant="quiet"
+                  onPress={() => {
+                    if (typeof window !== 'undefined') window.open(window.location.href, '_blank');
+                  }}
+                />
               </View>
             </View>
           )}

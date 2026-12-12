@@ -13,7 +13,7 @@
  * test id and its own line, so a full-storage notice and the move's message are
  * both visible instead of one hiding the other.
  */
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useViewportInsets } from '../hooks/useViewportInsets';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
@@ -103,6 +103,28 @@ export function StorageNotice({ variant = 'overlay' }: { variant?: 'overlay' | '
       <AppText variant="caption" style={{ flex: 1 }}>
         {notice.message}
       </AppText>
+      {/* A write failure offers one retry in the row itself. The warning levels
+          keep the same surface; only the control is added (plan §3.9.5). */}
+      {notice.kind === 'quota' || notice.kind === 'unavailable' ? (
+        <Pressable
+          testID="storage-notice-retry"
+          accessibilityRole="button"
+          onPress={() => {
+            void useLearningStore.getState().retrySave();
+          }}
+          style={({ pressed }) => ({
+            minHeight: 44,
+            minWidth: 44,
+            justifyContent: 'center',
+            paddingHorizontal: 4,
+            opacity: pressed ? 0.8 : 1,
+          })}
+        >
+          <AppText variant="caption" weight="semibold" tone="accent">
+            Try again
+          </AppText>
+        </Pressable>
+      ) : null}
     </View>
   ));
 
