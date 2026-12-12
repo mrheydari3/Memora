@@ -204,7 +204,9 @@ export default function OfflineScreen() {
         <PageHeader title="Offline" back onBack={() => goBackOr(router, '/settings')} />
       }
     >
-      <View style={{ paddingBottom: 24 }}>
+      {/* No tail of its own: the shell ends a route that has no dock with the
+          safe-area inset plus one gutter step, and a page must not add a second. */}
+      <View>
         <View style={{ gap: 28 }}>
           <RevealItem index={0}>
             <SettingsHero

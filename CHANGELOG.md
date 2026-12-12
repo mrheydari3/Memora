@@ -6,6 +6,24 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 5.0.5 — 12 December 2026
+
+The last card of Settings breathes again. 5.0.4 removed the empty block but left
+the card touching the bottom edge; a page that draws no floating dock now ends
+with the safe-area inset plus one 20 px gap. No stored data changes, the docked
+tabs do not move, and the logo is untouched.
+
+- **One gutter step under the last card.** A route without the dock ends with
+  `viewport.bottom + spacing.screen` instead of the inset alone, so the page
+  still looks finished instead of empty. The safe-area inset is still paid once:
+  0 px in a browser tab, the home indicator's height on a phone.
+- **The docked routes are unchanged.** Today, Learn, Practice and You still
+  reserve the dock, its offset and the indicator. The 112 px band and the 24 px
+  wrapper do not come back.
+- **Every no-dock route shares the rule.** Settings, `/settings/offline`,
+  `/settings/tts` and `/level/[code]` end on the same gap; the two child pages
+  no longer add a 24 px tail of their own.
+
 ## 5.0.4 — 12 December 2026
 
 The empty block at the end of Settings is gone. No stored data changes and no

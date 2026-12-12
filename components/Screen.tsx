@@ -102,9 +102,10 @@ type ScreenProps = {
  * shadows, so the page costs one paint and then nothing at all.
  *
  * It owns the three numbers every screen used to re-declare inline: the top
- * gap, the side gutter and the bottom clearance (104 under the tab capsule, 40
- * otherwise). It also owns the page entrance, so navigation motion is a property
- * of the shell rather than a line each screen has to remember.
+ * gap, the side gutter and the bottom clearance (the dock's band under the tab
+ * capsule, the safe-area inset plus one gutter step otherwise). It also owns the
+ * page entrance, so navigation motion is a property of the shell rather than a
+ * line each screen has to remember.
  */
 export function Screen({
   children,
@@ -289,8 +290,13 @@ export function Screen({
                 // A route with the floating dock still reserves the bar, its
                 // offset and the indicator. A route without it — Settings and
                 // its children — ends after its last card plus the indicator
-                // alone: a fixed 40px pad was empty space nobody could use.
-                paddingBottom: tabClearance ? dockClearance : viewport.bottom,
+                // and one gutter step. That step is the page's own breathing
+                // space, not a band: without it the last card sat glued to the
+                // edge in 5.0.4, and the fixed 40px pad it replaced was empty
+                // space nobody could use.
+                paddingBottom: tabClearance
+                  ? dockClearance
+                  : viewport.bottom + spacing.screen,
                 ...(gutter ? { paddingHorizontal: spacing.screen } : {}),
                 ...(fill ? { flexGrow: 1 } : null),
                 width: '100%',

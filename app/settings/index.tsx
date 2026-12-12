@@ -604,7 +604,8 @@ export default function SettingsScreen() {
   return (
     // No `tabClearance`: Settings is not one of the tab routes, so no dock
     // floats over it. Asking for the dock's band left 112px of empty page
-    // under the About card, on top of this page's own 24px.
+    // under the About card. The shell ends the page with the safe-area inset
+    // plus one gutter step, so the last card keeps its breathing space.
     <Screen scroll gutter header={header}>
       <View>
         <View style={{ gap: 28 }}>
