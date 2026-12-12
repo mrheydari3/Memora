@@ -94,3 +94,18 @@ After — one line in the header, and the card one block gap above the rating ba
 With the two source files reverted to 5.0.6, the spec fails 4 of 5 — both header
 widths and both gap checks — and passes the level-session case, which was already
 correct. No existing test was removed, skipped or loosened.
+
+## Shipped
+
+| | |
+| --- | --- |
+| Branch | `release/5.0.7` |
+| PR | [#78](https://github.com/mrheydari3/Memora/pull/78) — CI run 240, 12 of 12 jobs green |
+| Merge | `dc541cd` on `main` |
+| Deployment | `dpl_HWGyBJwHKMisdk18iJJjMaV444vx`, promoted to production, READY |
+| Status | `/` 200, `/session` 200, `/settings` 200 |
+| Live version | 5.0.7 |
+
+Read on the live site in WebKit at 393 × 852: all three header items at top 72,
+height 17, glyphs 73.2–87.8, 12 px font, 17 px line height; on a revealed review
+card the card ends at 750 and the rating bar starts at 762 — 12 px, the block gap.
