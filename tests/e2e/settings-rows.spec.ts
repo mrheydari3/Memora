@@ -102,6 +102,14 @@ for (const width of WIDTHS) {
       };
     });
 
+    // 5.0.3 removed the way back to the previous scheduler. The string must not
+    // reach the rendered page at any of these widths or engines, in a row, a
+    // heading or a confirmation card.
+    await expect(page.getByText('Return to the previous scheduler')).toHaveCount(0);
+    const bodyText = await page.locator('body').innerText();
+    expect(bodyText).not.toContain('Return to the previous scheduler');
+    expect(bodyText).toContain('New scheduler');
+
     const where = `${testInfo.project.name} at ${width}px`;
     expect(findings.clipped, `${where}: ${JSON.stringify(findings.clipped, null, 2)}`).toEqual([]);
     expect(findings.rowsBelowMinimum, `${where}: a settings row lost its 56px minimum`).toEqual([]);

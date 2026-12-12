@@ -48,6 +48,8 @@ export type V4SeedOptions = {
   /** Study-log entries, so the time figure has something to measure. */
   study?: { daysAgo: number; ms: number }[];
   offline?: boolean;
+  /** The learner chose the previous scheduler: launch keeps that choice. */
+  engineOptOut?: boolean;
   lastResult?: SeededResult | null;
 };
 
@@ -189,6 +191,9 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
       session: null,
       newByDay: options.newToday ? { [dayKey]: options.newToday } : {},
       simulatedOffline: options.offline ?? false,
+      ...(options.engineOptOut
+        ? { engineOptOut: { at: new Date(now - DAY).toISOString(), from: 'FSRS-7' as const } }
+        : {}),
       studyLog: (options.study ?? []).map((entry) => ({
         at: new Date(now - entry.daysAgo * DAY).toISOString(),
         kind: 'lesson',

@@ -238,30 +238,27 @@ test('settings rows are 56 px with a 34 px tile, one chapter per group', async (
   await expect(page.getByText(/Replaces this device's progress/)).toBeVisible();
 });
 
-test('the return confirmation names the exact number of lost answers', async ({ page }) => {
+test('the memory engine chapter offers only the new scheduler', async ({ page }) => {
   await seedV4(page, { introduced: 4, due: 4, reviews: 40 });
   await openV4(page, '/settings');
 
-  await page.getByRole('button', { name: /Return to the previous scheduler/ }).click();
-  await expect(page.getByTestId('engine-return-count')).toContainText(
-    'No answer has been given since the switch, so nothing is lost.'
-  );
+  // 5.0.3 removed the way back. Its confirmation card cannot open, and the
+  // library it would have restored is still stored and still on FSRS-7.
+  await expect(page.getByText('New scheduler', { exact: true })).toBeVisible();
+  await expect(page.getByText('Return to the previous scheduler')).toHaveCount(0);
+  await expect(page.getByTestId('engine-return-count')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Stay on the new scheduler' })).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Stay on the new scheduler' }).click();
   const stored = await readRoot<{ learning: { engine?: { id?: string } } }>(page);
   expect(stored.learning.engine?.id).toBe('FSRS-7');
 });
 
 test('the engine run names four steps and its current step', async ({ page }) => {
-  await seedV4(page, { introduced: 4, due: 4, reviews: 40 });
+  // A library whose learner kept the previous scheduler has the switch row to
+  // run. 5.0.3 removed the control that used to get here, so the state is
+  // seeded instead.
+  await seedV4(page, { introduced: 4, due: 4, reviews: 40, engineOptOut: true });
   await openV4(page, '/settings');
-
-  // Back to the previous scheduler first: a library already on FSRS-7 has no
-  // switch row to run.
-  await page.getByRole('button', { name: /Return to the previous scheduler/ }).click();
-  await page.getByRole('button', { name: /Go back and drop what came after/ }).click();
-  await expect(page.getByTestId('engine-result')).toBeVisible({ timeout: 30_000 });
-  await page.getByRole('button', { name: /Done/ }).click();
 
   await watchEngineRail(page);
   await page.getByRole('button', { name: /Switch to the new scheduler/ }).click();

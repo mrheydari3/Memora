@@ -6,6 +6,20 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 5.0.3 — 12 December 2026
+
+One row removed. Settings no longer offers "Return to the previous scheduler" in
+the Memory engine chapter. Nothing stored changes: the copy saved before the
+switch, every word and every answer stay on the device, and a library that is
+already on the previous scheduler is still recognised as one.
+
+- **The Memory engine chapter reports the scheduler once.** A library on FSRS-7
+  shows the "New scheduler" row alone; a library that kept the previous
+  scheduler still shows "Switch to the new scheduler". Same rows, same order,
+  same look.
+- **No migration, no deletion.** The store, its snapshot and the engine default
+  code are untouched; only the control that opened the confirmation is gone.
+
 ## 5.0.2 — 12 December 2026
 
 Fixes only. On an iPhone at 393 px, three Settings descriptions were cut at the

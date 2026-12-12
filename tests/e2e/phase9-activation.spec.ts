@@ -52,7 +52,9 @@ test('a stored library arrives on the new scheduler, and Settings says On', asyn
   await expect(schedulerRow.getByText('On', { exact: true })).toBeVisible();
   // The opt-in row is gone: there is nothing left to switch on.
   await expect(page.getByRole('button', { name: /Switch to the new scheduler/ })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Return to the previous scheduler/ })).toBeVisible();
+  // 5.0.3 removed the way back from this page. The stored copy stays; the
+  // control that opened it is gone.
+  await expect(page.getByRole('button', { name: /Return to the previous scheduler/ })).toHaveCount(0);
 
   // The claim is about the stored library, not the screen's memory of a call.
   const stored = await readRoot<StoredEngine>(page);
@@ -62,41 +64,52 @@ test('a stored library arrives on the new scheduler, and Settings says On', asyn
   for (const record of records) expect(typeof record.stabilityFast).toBe('number');
 });
 
-test('returning to the previous scheduler restores the copy and says what it costs', async ({ page }) => {
+test('the way back is not on the page, at 320 and at 393', async ({ page }) => {
   await seedV4(page, { introduced: 4, due: 4, reviews: 40 });
-  await openV4(page, '/settings');
 
-  await page.getByRole('button', { name: /Return to the previous scheduler/ }).click();
-  await expect(page.getByText(/only way back/)).toBeVisible();
-  await expect(page.getByText(/answers\s+given after the switch are not in it/)).toBeVisible();
-
-  await page.getByRole('button', { name: /Go back and drop what came after/ }).click();
-  await expect(page.getByTestId('engine-result')).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId('engine-result')).toContainText(/no longer counted|nothing was lost/);
-
-  const restored = await readRoot<StoredEngine>(page);
-  expect(restored.learning.engine?.id).toBeUndefined();
-  for (const record of Object.values(restored.learning.memory)) {
-    expect((record as { stabilityFast?: unknown }).stabilityFast).toBeUndefined();
+  // The control is gone at both widths, and nothing else took its place: the
+  // chapter reports the scheduler once and offers no second row.
+  for (const width of [320, 393]) {
+    await page.setViewportSize({ width, height: 852 });
+    await openV4(page, '/settings');
+    await expect(page.getByText(/FSRS-7 · 4 of 4 words use it/)).toBeVisible();
+    await expect(page.getByText('Return to the previous scheduler')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Return to the previous scheduler/ })).toHaveCount(0);
+    await expect(page.getByTestId('engine-return-count')).toHaveCount(0);
+    const chapterRows = await page
+      .getByRole('heading', { name: 'Memory engine', exact: true })
+      .locator('xpath=..')
+      .getByTestId('settings-row')
+      .count();
+    expect(chapterRows, `${width}px: the Memory engine chapter holds one row`).toBe(1);
   }
+
+  // Removing the control changed no stored word: the library is still on the new
+  // scheduler, with its own record for every word.
+  const stored = await readRoot<StoredEngine>(page);
+  expect(stored.learning.engine?.id).toBe('FSRS-7');
+  const records = Object.values(stored.learning.memory) as { stabilityFast?: unknown }[];
+  expect(records.length).toBe(4);
+  for (const record of records) expect(typeof record.stabilityFast).toBe('number');
 });
 
-test('the return to the previous scheduler is not undone by a reload', async ({ page }) => {
-  await seedV4(page, { introduced: 4, due: 4, reviews: 40 });
+test('a learner already on the previous scheduler keeps that choice across launch', async ({
+  page,
+}) => {
+  // The state the removed control used to leave behind, written directly: the
+  // choice is stored, so launch must not migrate the library again and Settings
+  // must offer the switch instead of claiming it is already on.
+  await seedV4(page, { introduced: 4, due: 4, reviews: 40, engineOptOut: true });
   await openV4(page, '/settings');
 
-  await page.getByRole('button', { name: /Return to the previous scheduler/ }).click();
-  await page.getByRole('button', { name: /Go back and drop what came after/ }).click();
-  await expect(page.getByTestId('engine-result')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: /Switch to the new scheduler/ })).toBeVisible();
+  await expect(page.getByText(/FSRS-7 ·/)).toHaveCount(0);
+  await expect(page.getByText('Return to the previous scheduler')).toHaveCount(0);
 
   await page.reload();
   await waitForLaunch(page);
 
-  // The choice survives launch: the library is not migrated back, and Settings
-  // offers the switch instead of claiming it is already on.
   await expect(page.getByRole('button', { name: /Switch to the new scheduler/ })).toBeVisible();
-  await expect(page.getByText(/FSRS-7 ·/)).toHaveCount(0);
-
   const stored = await readRoot<StoredEngine>(page);
   expect(stored.learning.engine?.id).toBeUndefined();
   expect(stored.learning.engineOptOut?.at).toBeTruthy();
