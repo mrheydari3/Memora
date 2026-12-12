@@ -350,6 +350,32 @@ export function Tag({
   );
 }
 
+/**
+ * The developer-build pill (plan 5.8, `LabTag`).
+ *
+ * It exists on the two lab routes only. A lab is a bench, not a product screen,
+ * and a tester who landed there needs one sign that says so before the controls
+ * under test. It carries no role: it is a label, not a control.
+ */
+export function LabTag({ label = 'Developer build' }: { label?: string }) {
+  return (
+    <View
+      testID="lab-tag"
+      style={{
+        borderRadius: radii.pill,
+        paddingHorizontal: 10,
+        height: 24,
+        justifyContent: 'center',
+        backgroundColor: colors.warningSoft,
+      }}
+    >
+      <AppText variant="caption" weight="semibold" style={{ color: colors.warning }}>
+        {label}
+      </AppText>
+    </View>
+  );
+}
+
 export function LevelBadge({ code }: { code: LevelCode }) {
   const tone = {
     A1: colors.success,
