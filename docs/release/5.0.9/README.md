@@ -3,7 +3,18 @@
 | | |
 | --- | --- |
 | Gates | tsc 0 · design 0 · unit **877** · surfaces 16 · fixtures 13 · engine 169 · build 0 · boot 37 · sweep **288 route runs, 0 findings** · cross-browser 6 (Chromium + WebKit on the export) · dev e2e **392** |
-| Live | https://memora-hazel-nine.vercel.app |
+| Branch | `release/5.0.9` |
+| PR | #80 — 13 checks green after the lockfile fix below |
+| Merge | `f6f2c41` — *Merge release/5.0.9: the storage row moves into the dock* |
+| Deployment | `dpl_iJ1rdvuftKeFw2DgsNvnQXiygFZh` — **READY**, promoted to production |
+| Live | https://memora-hazel-nine.vercel.app — `/`, `/session`, `/settings` all 200; Settings reads **Version 5.0.9** in WebKit at 393 × 852 |
+
+## The lockfile, and why the first CI run was red
+
+The version bump rewrote every `5.0.8` in `package-lock.json`, including the
+`y18n` dependency, so `npm ci` asked for a tarball that does not exist and all
+twelve jobs failed on the install step. Only the package's own two version fields
+change now; `y18n` is back at 5.0.8. `npm ci` runs clean locally and in CI.
 
 5.0.8 found this fault and left it for Hadi, because the first fix broke a rule
 that was already in the product. Hadi said to decide. This is the decision.
