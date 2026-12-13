@@ -21,7 +21,8 @@ test('the route stays unmounted until both stores finish hydrating', async ({ pa
 
   await waitForLaunch(page);
   await expect(page.getByRole('heading', { name: 'Practice' })).toBeVisible();
-  await expect(page.getByText('Choose an exercise', { exact: true })).toBeVisible();
+  // The page opens on its first mode row (5.0.10: the hero is gone).
+  await expect(page.getByRole('button', { name: /^Quick Recall/ })).toBeVisible();
 });
 
 test('every progress route waits for learning hydration before painting', async ({ page }) => {
@@ -31,7 +32,7 @@ test('every progress route waits for learning hydration before painting', async 
   });
 
   for (const [path, title, body] of [
-    ['/practice', 'Practice', 'Choose an exercise'],
+    ['/practice', 'Practice', 'Quick Recall'],
     ['/review', 'Words to review', 'Ready today'],
     ['/profile', 'You', 'Your level'],
     ['/saved', 'Saved words', 'saved for later'],

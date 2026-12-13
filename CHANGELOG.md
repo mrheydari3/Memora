@@ -6,6 +6,20 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 5.0.10 — 13 December 2026
+
+The Practice screen is back to the layout Hadi had before 5.0. The tile grid and
+the hero card above it are gone.
+
+- **Nine rows, one under the other.** The big "Choose an exercise" card is
+  removed; the page title and the count are the header again. The one wide
+  recommended card and the 2 × 5 tile grid are gone. Quick Recall, Reverse
+  Recall, Spelling, Listening, Word Matching, Fill in the Blank, Speed
+  Challenge, Difficult Words and Mixed Practice are nine full-width rows, each
+  one tap target with its icon on the left, its title, and its one-line
+  instruction under the title. The words, icons, colours and the scope chips are
+  the same.
+
 ## 5.0.9 — 13 December 2026
 
 One row moves house. Nothing else changes.

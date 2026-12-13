@@ -24,7 +24,6 @@ import {
   iconSize,
   radii,
   spacing,
-  useWide,
 } from '../../components/v4';
 import { Chip } from '../../components/Chip';
 import { HapticPressable } from '../../components/haptics/HapticPressable';
@@ -57,25 +56,21 @@ const MODES: PracticeMode[] = [
   'mixed',
 ];
 
-/** The mode the phone shows first, as a full-width card. */
-const RECOMMENDED: PracticeMode = 'quick';
-
 /**
  * Practice — nine modes, one scope, one screen.
  *
- * Nine 116 px cards plus the hero made choosing a mode a scroll rather than a
- * choice: the fifth mode and its state sat below the fold (B5). The nine modes
- * are now a 2 × 5 grid — the recommended one full width, the other eight as
- * compact tiles — so every mode, and every mode's state, is on the screen
- * without a scroll at 390 × 844. Titles, modes and behaviour are unchanged.
+ * The modes are nine full-width rows, one under the other (5.0.10 restored this
+ * from 4.4; Hadi asked for the layout he had before the 5.0 tile grid). Each row
+ * is one tap target: its icon on the left, its title, and its own instruction
+ * under the title. The page title carries the count, the scope chips sit under
+ * it, and Recent sessions closes the page.
  *
  * Listening plays its prompt through speech synthesis. With Text-to-Speech off
- * it cannot be performed, so its own tile says so and one press opens Speech
+ * it cannot be performed, so its row says so and one press opens Speech
  * settings: not a dead tap, and not a warning that hides the other eight modes.
  */
 export default function PracticeScreen() {
   const router = useRouter();
-  const wide = useWide();
   const nowValue = useToday();
   const now = useMemo(() => new Date(nowValue), [nowValue]);
   const state = useLearningStore((store) => store.state);
@@ -115,7 +110,7 @@ export default function PracticeScreen() {
 
   const begin = (mode: PracticeMode) => {
     // Listening plays the prompt through speech synthesis. With TTS off the
-    // exercise cannot be performed at all, so its tile says why and goes to the
+    // exercise cannot be performed at all, so its row says why and goes to the
     // switch that fixes it (STAB-022, 5.0 Phase 4).
     if (mode === 'listening' && !ttsEnabled) {
       pushOnce(router, '/settings/tts' as never);
@@ -142,42 +137,34 @@ export default function PracticeScreen() {
   };
 
   const skeletonForced = useRouteSkeletonTest();
-  const heroBox = useRouteHeroBox('practice');
+  const scopeBox = useRouteHeroBox('practice');
 
   if (!loaded || skeletonForced) {
     return <PracticeSkeleton />;
   }
 
-  const others = MODES.filter((mode) => mode !== RECOMMENDED);
-
   return (
     <V4Screen title="Practice" tabClearance actions={<Tag>{count(weakTotal)} to work on</Tag>}>
       <View style={{ paddingTop: 8, gap: spacing.tight }}>
-        <Pane tone="scene" testID="route-hero" style={{ gap: 6, minHeight: heroBox }}>
-          <AppText variant="title" headingLevel={2}>
-            Choose an exercise
-          </AppText>
-          <AppText variant="bodySm" tone="muted">
-            Words on this device. Practice never changes the schedule.
-          </AppText>
-        </Pane>
-
-        <View style={{ flexDirection: 'row', gap: spacing.chip, flexWrap: 'wrap' }}>
-          <Chip
-            label="All"
-            accessibilityLabel="All levels"
-            active={activeScope === 'ALL'}
-            onPress={() => setScope('ALL')}
-          />
-          {LEVELS.map((level) => (
+        {/* The scope row is the page's first box, so the skeleton reserves it. */}
+        <View testID="route-hero" style={{ minHeight: scopeBox, justifyContent: 'center' }}>
+          <View style={{ flexDirection: 'row', gap: spacing.chip, flexWrap: 'wrap' }}>
             <Chip
-              key={level.code}
-              label={level.code}
-              compact
-              active={activeScope === level.code}
-              onPress={() => setScope(level.code)}
+              label="All"
+              accessibilityLabel="All levels"
+              active={activeScope === 'ALL'}
+              onPress={() => setScope('ALL')}
             />
-          ))}
+            {LEVELS.map((level) => (
+              <Chip
+                key={level.code}
+                label={level.code}
+                compact
+                active={activeScope === level.code}
+                onPress={() => setScope(level.code)}
+              />
+            ))}
+          </View>
         </View>
 
         {conflict && state.session ? (
@@ -204,23 +191,14 @@ export default function PracticeScreen() {
         ) : null}
 
         <View style={{ gap: 8 }}>
-          <ModeTile
-            mode={RECOMMENDED}
-            wide
-            needsSpeech={false}
-            onPress={() => begin(RECOMMENDED)}
-          />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {others.map((mode) => (
-              <ModeTile
-                key={mode}
-                mode={mode}
-                wide={false}
-                needsSpeech={mode === 'listening' && !ttsEnabled}
-                onPress={() => begin(mode)}
-              />
-            ))}
-          </View>
+          {MODES.map((mode) => (
+            <ModeRow
+              key={mode}
+              mode={mode}
+              needsSpeech={mode === 'listening' && !ttsEnabled}
+              onPress={() => begin(mode)}
+            />
+          ))}
         </View>
 
         {recent.length > 0 ? (
@@ -243,41 +221,27 @@ export default function PracticeScreen() {
 }
 
 /**
- * One practice mode: a glyph, a title, and the mode's own state.
+ * One practice mode, one row, one tap target.
  *
- * The recommended mode is a full-width card and keeps its one-line
- * instruction. The other eight are compact tiles whose title is the whole
- * label; the instruction arrives in the session, where it is needed. A tile
- * that cannot run says so inside itself rather than in a banner above the grid.
+ * Icon on the left, the title with its one-line instruction under it, and a
+ * chevron only where the row opens something else (Listening without speech opens
+ * Speech settings). Every other row starts the mode in place, so it carries no
+ * chevron and no second control: the whole row is the button.
  */
-function ModeTile({
+function ModeRow({
   mode,
-  wide,
   needsSpeech,
   onPress,
 }: {
   mode: PracticeMode;
-  wide: boolean;
   needsSpeech: boolean;
   onPress: () => void;
 }) {
   const meta = PRACTICE_LABELS[mode];
   const press = usePressFeedback({ scale: 0.99 });
-  const unavailable = needsSpeech;
+  const isWeak = mode === 'difficult';
   return (
-    <Animated.View
-      style={[
-        press.style,
-        wide
-          ? { width: '100%' }
-          : {
-              flexGrow: 1,
-              flexBasis: '46%',
-              flexShrink: 0,
-              minWidth: 0,
-            },
-      ]}
-    >
+    <Animated.View style={[press.style, { width: '100%' }]}>
       <HapticPressable
         intent="none"
         onPress={onPress}
@@ -286,47 +250,39 @@ function ModeTile({
         accessibilityRole="button"
         /* The title starts the name; the state that changes the destination
            follows it, in words. */
-        accessibilityHint={unavailable ? 'Opens Speech settings' : undefined}
-        style={({ pressed }) => ({ minHeight: 44, opacity: pressed ? 0.9 : 1 })}
+        accessibilityHint={needsSpeech ? 'Opens Speech settings' : undefined}
+        style={({ pressed }) => ({ width: '100%', minHeight: 56, opacity: pressed ? 0.9 : 1 })}
       >
         <Pane
           style={{
-            gap: 4,
-            minHeight: wide ? 64 : 60,
+            minHeight: 56,
             paddingVertical: 10,
-            justifyContent: 'center',
+            paddingHorizontal: 12,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Icon
-              name={MODE_ICONS[mode]}
-              size={iconSize.md}
-              color={mode === 'difficult' ? colors.warning : colors.primary}
-            />
-            <AppText
-              variant="bodySm"
-              weight="semibold"
-              style={{ flex: 1, minWidth: 0 }}
-            >
+          <Icon
+            name={MODE_ICONS[mode]}
+            size={iconSize.md}
+            color={isWeak ? colors.warning : colors.primary}
+          />
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <AppText variant="bodySm" weight="semibold">
               {meta.title}
             </AppText>
-            {wide ? <Icon name="caret-right" size={iconSize.sm} color={colors.outline} /> : null}
+            {/* The state belongs to the row it blocks: the learner reads why
+                before the tap, and the tap is the fix, not a refusal. */}
+            <AppText variant="caption" tone={needsSpeech ? 'warning' : 'tertiary'}>
+              {needsSpeech ? 'Text-to-Speech is off · opens Speech settings' : meta.blurb}
+            </AppText>
           </View>
-          {wide ? (
-            <AppText variant="caption" tone="tertiary">
-              {meta.blurb}
-            </AppText>
-          ) : null}
-          {unavailable ? (
-            // The state belongs to the tile it blocks: the learner reads why
-            // before the tap, and the tap is the fix, not a refusal.
-            <AppText variant="caption" tone="warning">
-              Text-to-Speech is off · opens Speech settings
-            </AppText>
+          {needsSpeech ? (
+            <Icon name="caret-right" size={iconSize.sm} color={colors.outline} />
           ) : null}
         </Pane>
       </HapticPressable>
     </Animated.View>
   );
 }
-
