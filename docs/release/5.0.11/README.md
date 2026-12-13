@@ -63,6 +63,13 @@ is, and the label on the deck sort already says so.
   New `curriculumRank(id)` answers "where is this word in the course".
 - `services/engines/session.ts` — `reviewQueue` breaks a due tie with
   `curriculumRank`, never with the text or the key order.
+- `services/content/useContentPrefetch.ts` — the offline cache asked for one run
+  of at most five 24-card resources per page, which covered the 100-card target
+  because the target used to be one block of a level. A lesson now mixes
+  starting letters, so its words sit in several ranges: the 100 ranked cards
+  span 22 resources (129 KB, measured). The page asks for at most six runs in a
+  row instead, idly, and stops when nothing is wanted. The run's own budget (five
+  resources, 64 KB) is unchanged.
 - Nothing else. No word is renumbered, no record is rewritten, no due date, no
   count and no scheduler changes.
 
@@ -126,6 +133,13 @@ reason — they protected the flow, not the words in it:
 The three new tests that fail on 5.0.10 were run against the old behaviour by
 putting `const taught = words` and the due-only sort back for one run: 3 failed.
 All pass here.
+
+Two cross-browser e2e tests failed on the first CI run of this branch, and they
+were right: *a pressed-down quota sweeps in order* and *the count follows the
+store* both wait for the store to hold 100 cards after one idle run, and it held
+60. That is the prefetch fill above — the tests were correct and the product
+changed, not the tests. With the fill in place both pass on Chromium and WebKit,
+and so does the cross-browser audit (48 routes, 0 findings in both engines).
 
 ## Screenshots
 
