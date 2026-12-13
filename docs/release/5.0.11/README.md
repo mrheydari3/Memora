@@ -155,4 +155,24 @@ the seed's own state, not this change.
 
 ## Shipped
 
-(filled in after the merge)
+| | |
+| --- | --- |
+| Branch | `release/5.0.11` |
+| PR | [#82](https://github.com/mrheydari3/Memora/pull/82) — 13 of 13 checks green on `76e1fab` |
+| Merge | `ab7d261` (merge commit, `main`) |
+| Deployment | `dpl_J7BzFxED9ajuSedJ1e1mHTWpwN25` — READY, PROMOTED to production |
+| Routes | `/` `/practice` `/session` `/settings` — 200 |
+| Live version | Settings, WebKit, 393 × 852: "5.0.11" |
+
+### Gates after the prefetch fix
+
+tsc 0 · design 0 · unit **877** · surfaces 16 · fixtures 13 · engine 169 · build
+0 · boot 37 · sweep **288 route runs, 0 findings** · cross-browser specs **20 of
+20 on Chromium and WebKit**, audit **48 routes, 0 findings in both engines**.
+
+One number is not local: the full Chromium suite runs about 27 minutes here and
+the run was cut twice by the session's time budget, at 263 of 392 with no
+failure. Both CI e2e jobs — *e2e (dev server)* and *e2e (production export)* —
+ran the same 392 tests green on `76e1fab`, which is the commit that merged. The
+local suite also passed 392 of 392 on `c284530`, the commit before the prefetch
+fix.
