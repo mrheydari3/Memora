@@ -32,7 +32,6 @@ const NOW = new Date('2026-12-06T12:34:56.789Z');
 
 function scheduled(overrides: Partial<EngineRecord> = {}): EngineRecord {
   return {
-    wordId: 'en-a1-0001',
     introducedAt: '2026-12-01T08:00:00.000Z',
     lastReviewAt: '2026-12-02T08:00:00.000Z',
     dueAt: '2026-12-09T08:00:00.000Z',
@@ -53,11 +52,11 @@ test('no record is never-studied; an unrated record is introduced', () => {
   assert.equal(classifyRecord(undefined), 'never-studied');
   assert.equal(classifyRecord(null), 'never-studied');
 
-  const created = createRecord({ wordId: 'en-a1-0001', now: NOW, identity: IDENTITY });
+  const created = createRecord({ now: NOW, identity: IDENTITY });
   assert.equal(created.introducedAt, null);
   assert.equal(classifyRecord(created), 'never-studied');
 
-  const introduced = createRecord({ wordId: 'en-a1-0001', now: NOW, introducedAt: NOW, identity: IDENTITY });
+  const introduced = createRecord({ now: NOW, introducedAt: NOW, identity: IDENTITY });
   assert.equal(introduced.introducedAt, '2026-12-06T12:34:56.789Z');
   assert.equal(classifyRecord(introduced), 'introduced');
   assert.equal(introduced.state, null);
@@ -73,7 +72,7 @@ test('the model states stay distinct', () => {
 });
 
 test('timestamps round-trip exactly, including milliseconds', () => {
-  const introduced = createRecord({ wordId: 'w', now: NOW, introducedAt: NOW, identity: IDENTITY });
+  const introduced = createRecord({ now: NOW, introducedAt: NOW, identity: IDENTITY });
   assert.equal(introduced.introducedAt, NOW.toISOString());
   assert.equal(new Date(introduced.introducedAt as string).getTime(), NOW.getTime());
   assert.equal(toTimestamp('2026-01-01T00:00:00.000Z'), '2026-01-01T00:00:00.000Z');
@@ -116,7 +115,7 @@ test('a record with a bad field is invalid, with the field named', () => {
 });
 
 test('an introduced card cannot smuggle a due date or a review time', () => {
-  const introduced = createRecord({ wordId: 'w', now: NOW, introducedAt: NOW, identity: IDENTITY });
+  const introduced = createRecord({ now: NOW, introducedAt: NOW, identity: IDENTITY });
   const withDue = validateRecord({ ...introduced, dueAt: NOW.toISOString() });
   assert.equal(withDue.ok, false);
   if (!withDue.ok) assert.equal(withDue.issues[0].field, 'dueAt');

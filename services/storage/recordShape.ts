@@ -18,7 +18,6 @@ export function isEngineRecordShape(value: unknown): value is EngineRecord {
   return (
     !!value &&
     typeof value === 'object' &&
-    'wordId' in value &&
     'model' in value &&
     ('state' in value || 'reps' in value)
   );

@@ -18,6 +18,7 @@ import { bootEngine, resetEngineBoot } from '../../services/memory/model/bootstr
 import type { SchedulerAdapter } from '../../services/memory/model/adapter';
 import type { EngineRecord, ModelIdentity } from '../../services/memory/model/types';
 import { FSRS7_GOLDEN, FSRS7_GOLDEN_META } from '../fixtures/fsrs7-golden';
+const WORD_UNDER_TEST = 'en-a1-0001';
 
 let adapter: SchedulerAdapter;
 let identity: ModelIdentity;
@@ -70,7 +71,7 @@ for (const goldenCase of FSRS7_GOLDEN) {
     let beforeLast = null;
 
     for (const step of goldenCase.steps) {
-      const result = adapter.rate(record, step.rating, new Date(step.at));
+      const result = adapter.rate(WORD_UNDER_TEST, record, step.rating, new Date(step.at));
       assert.equal(result.ok, true, result.ok ? '' : `${step.at}: ${JSON.stringify(result.error)}`);
       if (!result.ok) return;
 
@@ -81,7 +82,7 @@ for (const goldenCase of FSRS7_GOLDEN) {
         `${step.at} intervalDays ${result.intervalDays} != ${step.intervalDays}`,
       );
 
-      const validation = adapter.validate(result.record);
+      const validation = adapter.validate(WORD_UNDER_TEST, result.record);
       assert.equal(validation.ok, true, `${step.at}: ${JSON.stringify(validation.ok ? null : validation.issues)}`);
 
       beforeLast = record;
@@ -90,7 +91,7 @@ for (const goldenCase of FSRS7_GOLDEN) {
     }
 
     if (goldenCase.rollback && lastLog) {
-      const back = adapter.rollback(record, lastLog);
+      const back = adapter.rollback(WORD_UNDER_TEST, record, lastLog);
       assert.equal(back.ok, true, back.ok ? '' : JSON.stringify(back.error));
       if (!back.ok) return;
       assert.deepEqual(stateOf(back.record), goldenCase.rollback.restored, 'rolled back record');

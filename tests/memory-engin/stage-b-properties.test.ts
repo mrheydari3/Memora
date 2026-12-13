@@ -34,6 +34,7 @@ import type { ActiveSession, AppState, Step } from '../../services/engines/types
 import type { StoredV4Record } from '../../services/memory/model/legacyStore';
 import { ALL_WORDS } from '../../services/engines/curriculum';
 import { recordOf } from './fixtures';
+const WORD_UNDER_TEST = 'en-a1-0001';
 
 const NOW = new Date('2026-12-07T09:00:00.000Z');
 const WORD = ALL_WORDS[0];
@@ -169,7 +170,7 @@ async function reviewRecord(at: Date): Promise<EngineRecord> {
   const engine = await scheduler();
   let record = await createdRecord(at);
   for (const rating of [3, 3, 3] as EngineRating[]) {
-    const rated = engine.adapter.rate(record, rating, at);
+    const rated = engine.adapter.rate(WORD_UNDER_TEST, record, rating, at);
     assert.equal(rated.ok, true);
     if (!rated.ok) throw new Error('rate failed');
     record = rated.record;
@@ -185,8 +186,8 @@ test('B-1 the same record, rating and instant produce byte-identical results', a
   const engine = await scheduler();
   const record = await reviewRecord(NOW);
 
-  const first = engine.adapter.rate(record, 3, NOW);
-  const second = engine.adapter.rate(record, 3, NOW);
+  const first = engine.adapter.rate(WORD_UNDER_TEST, record, 3, NOW);
+  const second = engine.adapter.rate(WORD_UNDER_TEST, record, 3, NOW);
 
   assert.equal(first.ok && second.ok, true);
   if (!first.ok || !second.ok) return;
@@ -194,8 +195,8 @@ test('B-1 the same record, rating and instant produce byte-identical results', a
   assert.equal(json(first.event), json(second.event), 'events differ between identical runs');
   assert.equal(json(first.log), json(second.log), 'logs differ between identical runs');
 
-  const previewOne = engine.adapter.preview(record, NOW);
-  const previewTwo = engine.adapter.preview(record, NOW);
+  const previewOne = engine.adapter.preview(WORD_UNDER_TEST, record, NOW);
+  const previewTwo = engine.adapter.preview(WORD_UNDER_TEST, record, NOW);
   assert.equal(previewOne.ok && previewTwo.ok, true);
   if (!previewOne.ok || !previewTwo.ok) return;
   assert.equal(json(previewOne.items), json(previewTwo.items), 'previews are not deterministic');
@@ -211,7 +212,7 @@ test('B-2 exact millisecond time survives the day DST changes', async () => {
   const record = await reviewRecord(lastReview);
   assert.equal(record.lastReviewAt, lastReview.toISOString());
 
-  const measured = engine.adapter.retrievability(record, nextMorning);
+  const measured = engine.adapter.retrievability(WORD_UNDER_TEST, record, nextMorning);
   assert.equal(measured.ok, true);
   if (!measured.ok) return;
   assert.ok(
@@ -219,7 +220,7 @@ test('B-2 exact millisecond time survives the day DST changes', async () => {
     `expected exactly 23 hours of elapsed time, measured ${measured.elapsedDays} days`,
   );
 
-  const previewed = engine.adapter.preview(record, nextMorning);
+  const previewed = engine.adapter.preview(WORD_UNDER_TEST, record, nextMorning);
   assert.equal(previewed.ok, true);
   if (!previewed.ok) return;
   for (const item of previewed.items) {
@@ -227,7 +228,7 @@ test('B-2 exact millisecond time survives the day DST changes', async () => {
     assert.ok(item.intervalDays > 0, 'every preview must schedule into the future');
   }
 
-  const rated = engine.adapter.rate(record, 3, nextMorning);
+  const rated = engine.adapter.rate(WORD_UNDER_TEST, record, 3, nextMorning);
   assert.equal(rated.ok, true);
   if (!rated.ok) return;
   assert.equal(rated.record.lastReviewAt, nextMorning.toISOString(), 'the exact instant must be recorded');
@@ -239,7 +240,7 @@ test('B-2 exact millisecond time survives the day DST changes', async () => {
 
   // A ten-minute learning step is fractional days, not one calendar day.
   const fresh = await createdRecord(lastReview);
-  const firstRating = engine.adapter.rate(fresh, 3, lastReview);
+  const firstRating = engine.adapter.rate(WORD_UNDER_TEST, fresh, 3, lastReview);
   assert.equal(firstRating.ok, true);
   if (!firstRating.ok) return;
   assert.ok(
@@ -256,7 +257,7 @@ test('B-3 a card at the interval ceiling still previews and rates, finitely', as
   let intervalDays = 0;
 
   for (let round = 0; round < 40; round += 1) {
-    const previewed = engine.adapter.preview(record, at);
+    const previewed = engine.adapter.preview(WORD_UNDER_TEST, record, at);
     assert.equal(previewed.ok, true, `preview failed at round ${round}`);
     if (!previewed.ok) return;
     for (const item of previewed.items) {
@@ -264,7 +265,7 @@ test('B-3 a card at the interval ceiling still previews and rates, finitely', as
       assert.equal(item.intervalDays <= ceiling, true, `preview promised ${item.intervalDays} > ${ceiling}`);
     }
 
-    const rated = engine.adapter.rate(record, 4, at);
+    const rated = engine.adapter.rate(WORD_UNDER_TEST, record, 4, at);
     assert.equal(rated.ok, true, `rate failed at round ${round}`);
     if (!rated.ok) return;
     intervalDays = rated.intervalDays;
@@ -292,8 +293,8 @@ test('B-4 NaN, Infinity and garbage are refused or repaired, never written as no
   ];
 
   for (const corruption of corruptions) {
-    const rated = engine.adapter.rate(corruption.record, 3, NOW);
-    const previewed = engine.adapter.preview(corruption.record, NOW);
+    const rated = engine.adapter.rate(WORD_UNDER_TEST, corruption.record, 3, NOW);
+    const previewed = engine.adapter.preview(WORD_UNDER_TEST, corruption.record, NOW);
     assert.equal(rated.ok, false, `${corruption.label} must not be rescheduled`);
     assert.equal(previewed.ok, false, `${corruption.label} must not be previewed`);
     if (!rated.ok) assert.equal(rated.error.code, 'invalid-record', corruption.label);

@@ -17,7 +17,7 @@ const TEST_IDENTITY = {
 };
 
 function blankRecord(now: Date): EngineRecord {
-  return createRecord({ wordId: 'en-a1-0001', now, identity: TEST_IDENTITY });
+  return createRecord({ now, identity: TEST_IDENTITY });
 }
 
 
@@ -60,6 +60,7 @@ function reviewAt(wordId: string, at: Date, source: ReviewEvent['source'] = 'rev
   return {
     id: `review-${wordId}-${at.getTime()}-${source}`,
     wordId,
+
     at: at.toISOString(),
     rating: 3,
     correct: true,

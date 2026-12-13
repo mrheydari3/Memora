@@ -229,7 +229,7 @@ function isSchedule(value: unknown): boolean {
 /** The one stored record, since 5.1.0. */
 function isEngineRecordShape(value: unknown): boolean {
   if (!isRecord(value)) return false;
-  if (!isRecordId(value.wordId)) return false;
+  // The word is the map key; a record does not repeat it.
   if (
     !isNullableIso(value.introducedAt) ||
     !isNullableIso(value.lastReviewAt) ||
@@ -390,11 +390,11 @@ function isStep(value: unknown): value is Step {
   if (!isRecord(value) || typeof value.kind !== 'string' || !STEP_KINDS.has(value.kind)) {
     return false;
   }
-  if (!isRecordId(value.wordId)) return false;
   switch (value.kind) {
     case 'intro':
     case 'rate':
-      return true;
+      // A step names its word; a memory record does not (the map key does).
+      return isRecordId(value.wordId);
     case 'choice': {
       if (value.direction !== 'en-fa' && value.direction !== 'fa-en') return false;
       if (!isBoundedString(value.prompt)) return false;

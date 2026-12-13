@@ -19,6 +19,7 @@ import { bootEngine, resetEngineBoot } from '../../services/memory/model/bootstr
 import { installSchedulingEngine } from '../../services/memory/model/live';
 import { previewsFor, scheduleAnswer } from '../../services/memory/policy/schedule';
 import { recordStateName } from '../../services/memory/model/record';
+const WORD_UNDER_TEST = 'en-a1-0001';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
 const DAY = 86_400_000;
@@ -34,11 +35,11 @@ test('the FSRS-7 adapter previews and rates a card when the clock steps back', a
   const created = adapter.create({ wordId: 'en-a1-0001', now: new Date(NOW.getTime() - DAY) });
   assert.equal(created.ok, true);
   if (!created.ok) return;
-  const rated = adapter.rate(created.record, 3, NOW);
+  const rated = adapter.rate(WORD_UNDER_TEST, created.record, 3, NOW);
   assert.equal(rated.ok, true);
   if (!rated.ok) return;
 
-  const preview = adapter.preview(rated.record, EARLIER);
+  const preview = adapter.preview(WORD_UNDER_TEST, rated.record, EARLIER);
   assert.equal(preview.ok, true, preview.ok ? '' : JSON.stringify(preview.error));
   if (preview.ok) {
     assert.equal(preview.items.length, 4);
@@ -48,7 +49,7 @@ test('the FSRS-7 adapter previews and rates a card when the clock steps back', a
     }
   }
 
-  const again = adapter.rate(rated.record, 3, EARLIER);
+  const again = adapter.rate(WORD_UNDER_TEST, rated.record, 3, EARLIER);
   assert.equal(again.ok, true, again.ok ? '' : JSON.stringify(again.error));
   if (!again.ok) return;
   // The scheduler runs at the last review instant, never before it, so the

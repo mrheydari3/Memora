@@ -18,7 +18,7 @@ const TEST_IDENTITY = {
 };
 
 function blankRecord(now: Date): EngineRecord {
-  return createRecord({ wordId: 'en-a1-0001', now, identity: TEST_IDENTITY });
+  return createRecord({ now, identity: TEST_IDENTITY });
 }
 
 
@@ -43,6 +43,7 @@ const PREFS: Prefs = {
 const review = (wordId: string, daysAgo: number, rating = 3): ReviewEvent => ({
   id: `review-${wordId}-${daysAgo}`,
   wordId,
+
   at: iso(-daysAgo),
   rating: rating as ReviewEvent['rating'],
   correct: rating >= 3,

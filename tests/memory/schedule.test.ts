@@ -33,6 +33,7 @@ import { countsOf, LEGACY_IDENTITY } from '../../services/memory/model/legacySto
 import { attemptRating, revealAnswer } from '../../services/engines/session';
 import type { AppState, Prefs } from '../../services/engines/types';
 import type { EngineRecord } from '../../services/memory/model/types';
+const WORD_UNDER_TEST = 'en-a1-0001';
 
 const NOW = new Date('2026-12-13T12:00:00.000Z');
 const WORD = 'en-a1-0001';
@@ -182,7 +183,6 @@ test('an answer refused by the engine keeps the answer as evidence, not a schedu
   assert.ok(installedSchedulingEngine());
   // A record with a schedule but no FSRS-7 state is never converted.
   const legacy: EngineRecord = {
-    wordId: WORD,
     introducedAt: new Date(NOW.getTime() - 5 * 86_400_000).toISOString(),
     lastReviewAt: new Date(NOW.getTime() - 86_400_000).toISOString(),
     dueAt: NOW.toISOString(),
@@ -208,7 +208,7 @@ test('previews equal what the adapter answers', () => {
   assert.ok(engine);
   const card = scheduledCard();
   const previews = previewsFor({ wordId: WORD, record: card, now: NOW });
-  const direct = engine.adapter.preview(card, NOW);
+  const direct = engine.adapter.preview(WORD_UNDER_TEST, card, NOW);
   assert.equal(direct.ok, true);
   if (!direct.ok) return;
 
@@ -228,7 +228,7 @@ test('retrievability is null for a card that has never been rated', () => {
   assert.equal(
     retrievabilityFor({
       wordId: WORD,
-      record: createRecord({ wordId: WORD, now: NOW, identity }),
+      record: createRecord({ now: NOW, identity }),
       now: NOW,
     }),
     null

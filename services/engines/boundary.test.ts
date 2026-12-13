@@ -122,7 +122,6 @@ function choiceStep(): Step {
 // record now, and a review card without them is refused rather than converted.
 function reviewMemory(): EngineRecord {
   return {
-    wordId: 'en-a1-0001',
     introducedAt: NOW.toISOString(),
     lastReviewAt: new Date(NOW.getTime() - 3 * 86_400_000).toISOString(),
     dueAt: new Date(NOW.getTime() - 86_400_000).toISOString(),

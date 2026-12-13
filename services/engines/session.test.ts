@@ -210,7 +210,6 @@ test('the scored counter never exceeds the denominator', () => {
 test('a review step must be revealed before it can be rated, and undo restores it', () => {
   const past = new Date(NOW.getTime() - 3 * DAY);
   const base: EngineRecord = {
-    wordId: 'en-a1-0001',
     introducedAt: past.toISOString(),
     lastReviewAt: past.toISOString(),
     dueAt: new Date(NOW.getTime() - DAY).toISOString(),
@@ -457,7 +456,7 @@ test('due counts ignore words that were never introduced', async () => {
     const neverIntroduced = state({
       memory: {
         'en-a1-0001': {
-          ...createRecord({ wordId: 'en-a1-0001', now: NOW, identity: FIXTURE_IDENTITY }),
+          ...createRecord({ now: NOW, identity: FIXTURE_IDENTITY }),
           dueAt: new Date(NOW.getTime() - DAY).toISOString(),
         },
       },
@@ -489,7 +488,7 @@ const FIXTURE_IDENTITY: ModelIdentity = {
 /** An introduced record with no schedule: the shape a lesson writes first. */
 function recordFor(wordId: string): EngineRecord {
   return createRecord({
-    wordId,
+
     now: NOW,
     introducedAt: NOW,
     identity: FIXTURE_IDENTITY,
@@ -499,7 +498,6 @@ function recordFor(wordId: string): EngineRecord {
 /** A card FSRS-7 rated recently, due at the instant given. */
 function dueMemory(due: Date): EngineRecord {
   return {
-    wordId: 'en-a1-0001',
     introducedAt: new Date(NOW.getTime() - 10 * DAY).toISOString(),
     lastReviewAt: new Date(NOW.getTime() - 3 * DAY).toISOString(),
     dueAt: due.toISOString(),
@@ -681,7 +679,7 @@ test('practice preserves the schedule of an introduced word', () => {
     ids.map((id) => {
       const rated = scheduleAnswer({
         wordId: id,
-        record: { ...dueMemory(new Date(NOW.getTime() - DAY)), wordId: id },
+        record: { ...dueMemory(new Date(NOW.getTime() - DAY)) },
         rating: 3,
         now: NOW,
       });

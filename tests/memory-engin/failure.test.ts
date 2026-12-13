@@ -12,6 +12,7 @@ import { DefaultScheduler } from 'ts-fsrs';
 import { bootEngine, resetEngineBoot, type RawScheduler } from '../../services/memory/model/bootstrap';
 import { classifyRecord } from '../../services/memory/model/record';
 import type { EngineRecord, ReviewEvent } from '../../services/memory/model/types';
+const WORD_UNDER_TEST = 'en-a1-0001';
 
 const T0 = new Date('2026-01-01T00:00:00.000Z');
 
@@ -45,7 +46,7 @@ test('a failing review leaves the record byte-identical and emits no event', asy
   const store: { record: EngineRecord; events: ReviewEvent[] } = { record: created.record, events: [] };
   const before = JSON.stringify(store);
 
-  const result = boot.engine.adapter.rate(store.record, 3, T0);
+  const result = boot.engine.adapter.rate(WORD_UNDER_TEST, store.record, 3, T0);
   assert.equal(result.ok, false);
   if (result.ok) return;
   assert.equal(result.error.code, 'scheduler-failed');
@@ -69,7 +70,7 @@ test('a failing review on a scheduled card keeps its stability and due date', as
   const created = healthy.engine.adapter.create({ wordId: 'en-a1-0002', now: T0, introducedAt: T0 });
   assert.equal(created.ok, true);
   if (!created.ok) return;
-  const first = healthy.engine.adapter.rate(created.record, 3, T0);
+  const first = healthy.engine.adapter.rate(WORD_UNDER_TEST, created.record, 3, T0);
   assert.equal(first.ok, true);
   if (!first.ok) return;
 
@@ -84,7 +85,7 @@ test('a failing review on a scheduled card keeps its stability and due date', as
   if (!boot.ok) return;
 
   const before = JSON.stringify(first.record);
-  const result = boot.engine.adapter.rate(first.record, 1, new Date('2026-01-02T00:00:00.000Z'));
+  const result = boot.engine.adapter.rate(WORD_UNDER_TEST, first.record, 1, new Date('2026-01-02T00:00:00.000Z'));
   assert.equal(result.ok, false);
   assert.equal(JSON.stringify(first.record), before);
   assert.equal(first.record.stability, first.record.stability);
@@ -110,15 +111,15 @@ test('a failing preview and a failing retrievability are typed too', async () =>
   const created = boot.engine.adapter.create({ wordId: 'en-a1-0003', now: T0, introducedAt: T0 });
   assert.equal(created.ok, true);
   if (!created.ok) return;
-  const rated = boot.engine.adapter.rate(created.record, 3, T0);
+  const rated = boot.engine.adapter.rate(WORD_UNDER_TEST, created.record, 3, T0);
   assert.equal(rated.ok, true);
   if (!rated.ok) return;
 
-  const preview = boot.engine.adapter.preview(rated.record, T0);
+  const preview = boot.engine.adapter.preview(WORD_UNDER_TEST, rated.record, T0);
   assert.equal(preview.ok, false);
   if (!preview.ok) assert.equal(preview.error.code, 'scheduler-failed');
 
-  const retrievability = boot.engine.adapter.retrievability(rated.record, new Date(rated.record.dueAt as string));
+  const retrievability = boot.engine.adapter.retrievability(WORD_UNDER_TEST, rated.record, new Date(rated.record.dueAt as string));
   assert.equal(retrievability.ok, false);
   if (!retrievability.ok) assert.equal(retrievability.error.code, 'scheduler-failed');
 });
@@ -144,14 +145,14 @@ test('a corrupt record is refused instead of being treated as new', async () => 
   } as EngineRecord;
 
   const before = JSON.stringify(corrupted);
-  const result = boot.engine.adapter.rate(corrupted, 3, T0);
+  const result = boot.engine.adapter.rate(WORD_UNDER_TEST, corrupted, 3, T0);
   assert.equal(result.ok, false);
   if (!result.ok) assert.equal(result.error.code, 'invalid-record');
   assert.equal(JSON.stringify(corrupted), before);
   assert.equal(classifyRecord(corrupted), 'invalid');
 
-  const due = boot.engine.adapter.due(corrupted, T0);
+  const due = boot.engine.adapter.due(WORD_UNDER_TEST, corrupted, T0);
   assert.equal(due.ok, false);
-  const preview = boot.engine.adapter.preview(corrupted, T0);
+  const preview = boot.engine.adapter.preview(WORD_UNDER_TEST, corrupted, T0);
   assert.equal(preview.ok, false);
 });

@@ -35,7 +35,7 @@ const TEST_IDENTITY = {
 };
 
 function blankRecord(now: Date): EngineRecord {
-  return createRecord({ wordId: 'en-a1-0001', now, identity: TEST_IDENTITY });
+  return createRecord({ now, identity: TEST_IDENTITY });
 }
 
 import { bootEngine, type BootedEngine } from '../memory/model/bootstrap';

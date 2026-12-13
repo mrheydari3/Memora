@@ -58,7 +58,6 @@ test.before(async () => {
 /** A record that a scheduler has rated: every field is already believable. */
 function validRecord(): EngineRecord {
   return {
-    wordId: WORD,
     introducedAt: '2026-11-01T08:00:00.000Z',
     lastReviewAt: '2026-12-13T08:00:00.000Z',
     dueAt: '2026-12-20T08:00:00.000Z',
@@ -77,7 +76,6 @@ function validRecord(): EngineRecord {
 
 function scheduledRecord(): EngineRecord {
   return {
-    wordId: WORD,
     introducedAt: '2026-12-01T08:00:00.000Z',
     lastReviewAt: '2026-12-02T08:00:00.000Z',
     dueAt: '2026-12-09T08:00:00.000Z',
@@ -96,7 +94,6 @@ function scheduledRecord(): EngineRecord {
 /** A saved record that needs no repair: the shape `validateRecord` accepts. */
 function storedRecord(): EngineRecord {
   return {
-    wordId: WORD,
     introducedAt: '2026-12-01T08:00:00.000Z',
     lastReviewAt: '2026-12-13T08:00:00.000Z',
     dueAt: '2026-12-20T08:00:00.000Z',
@@ -187,7 +184,7 @@ test('an unreadable due date stays reachable instead of stranding the card', () 
 
   const future: EngineRecord = { ...validRecord(), dueAt: '2027-01-01T00:00:00.000Z' };
   assert.equal(recordIsDue(future, NOW), false);
-  const fresh = createRecord({ wordId: WORD, now: NOW, identity: IDENTITY });
+  const fresh = createRecord({ now: NOW, identity: IDENTITY });
   assert.equal(recordIsDue(fresh, NOW), false, 'a new card is not due');
 });
 
@@ -317,7 +314,8 @@ test('the six record kinds stay apart', () => {
     [{ ...base, state: 'learning' }, 'learning'],
     [base, 'review'],
     [{ ...base, state: 'relearning' }, 'relearning'],
-    [{ ...base, wordId: '' }, 'invalid'],
+    // A record never repeats its word: the map key is the one place it lives.
+    [{ ...base, wordId: 'en-a1-0001' } as never, 'invalid'],
   ];
   for (const [record, kind] of kinds) {
     assert.equal(classifyRecord(record as never), kind, JSON.stringify(record));
@@ -342,7 +340,7 @@ test('a 5.0.10 store opens with every count exactly as it was saved', () => {
 
   for (const [wordId, flat] of Object.entries(stored)) {
     const record = fromV4Record(wordId, flat);
-    assert.equal(record.wordId, wordId);
+    assert.equal(classifyRecord(record) !== 'invalid', true);
 
     // Scheduling state is copied, not recomputed.
     assert.equal(record.introducedAt, flat.introducedAt);

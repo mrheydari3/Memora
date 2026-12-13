@@ -214,6 +214,7 @@ function scheduleStateOf(state: MemoryState): 'learning' | 'review' | 'relearnin
  * give them back through `fromV4Record`.
  */
 function memoryRecord(
+  wordId: string,
   index: number,
   now: number,
   options: MemoryOptions = {}
@@ -224,7 +225,6 @@ function memoryRecord(
   const introducedDaysAgo = options.introducedDaysAgo ?? 30 + (index % 120);
   const scheduled = state !== 'New';
   return {
-    wordId,
     introducedAt:
       scheduled && introducedDaysAgo !== null
         ? new Date(now - introducedDaysAgo * DAY).toISOString()

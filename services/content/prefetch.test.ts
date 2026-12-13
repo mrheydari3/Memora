@@ -69,7 +69,7 @@ const SEED_IDENTITY = {
 /** A card FSRS-7 rated once, due the given number of days from now. */
 function seededRecord(wordId: string, dueInDays: number): EngineRecord {
   return {
-    wordId,
+
     introducedAt: new Date(NOW - 30 * DAY).toISOString(),
     lastReviewAt: new Date(NOW - 2 * DAY).toISOString(),
     dueAt: new Date(NOW + dueInDays * DAY).toISOString(),

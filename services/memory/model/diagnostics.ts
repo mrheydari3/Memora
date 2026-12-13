@@ -110,7 +110,7 @@ export function installEngineDiagnostics(
         return { ok: false, error: retrievability.error };
       }
       const record: EngineRecord = rated.record;
-      const checked = adapter.validate(record);
+      const checked = adapter.validate('engine-probe', record);
       if (!checked.ok) {
         status = 'failed';
         return {

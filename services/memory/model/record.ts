@@ -100,6 +100,12 @@ export function validateRecord(record: unknown): RecordValidation {
 
   const value = record as Partial<EngineRecord>;
 
+  // The word is the map key. A record that repeats it would drift from the key
+  // the moment a word is renamed, so the repeat is refused, not ignored.
+  if ('wordId' in (value as Record<string, unknown>)) {
+    issues.push(issue('wordId', 'repeated-word', 'A record is stored under its word and does not repeat it.'));
+  }
+
 
   for (const field of ['introducedAt', 'lastReviewAt', 'dueAt'] as const) {
     const timestamp = value[field];

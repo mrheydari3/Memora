@@ -42,7 +42,6 @@ const RECORD_IDENTITY: ModelIdentity = {
 
 function memoryRecord(offset = 0): EngineRecord {
   return {
-    wordId: 'en-a1-0001',
     introducedAt: new Date(NOW.getTime() - 4 * DAY).toISOString(),
     lastReviewAt: new Date(NOW.getTime() - DAY).toISOString(),
     dueAt: new Date(NOW.getTime() + offset * DAY).toISOString(),

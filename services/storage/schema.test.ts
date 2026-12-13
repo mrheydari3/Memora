@@ -34,7 +34,6 @@ const NOW = new Date('2026-12-05T12:00:00.000Z');
 
 function memoryRecord(): EngineRecord {
   return {
-    wordId: 'en-a1-0001',
     introducedAt: NOW.toISOString(),
     lastReviewAt: NOW.toISOString(),
     dueAt: NOW.toISOString(),

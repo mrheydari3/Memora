@@ -90,7 +90,6 @@ const RECORD_IDENTITY = {
 function memoryRecord(index: number): EngineRecord {
   const due = new Date(NOW.getTime() + index * 86_400_000).toISOString();
   return {
-    wordId: `en-a1-${String(index + 1).padStart(4, '0')}`,
     introducedAt: due,
     lastReviewAt: due,
     dueAt: due,

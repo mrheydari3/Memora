@@ -213,7 +213,7 @@ export type SchedulerAdapter = {
   rate(wordId: string, record: EngineRecord, rating: EngineRating, now: Date): RateOutcome;
   preview(wordId: string, record: EngineRecord, now: Date): PreviewOutcome;
   retrievability(wordId: string, record: EngineRecord, now: Date): RetrievabilityOutcome;
-  validate(record: unknown): RecordValidation;
+  validate(wordId: string, record: unknown): RecordValidation;
   due(wordId: string, record: EngineRecord, now: Date): DueOutcome;
   replay(input: ReplayInput): ReplayOutcome;
   rollback(wordId: string, record: EngineRecord, log: ReviewLog): RollbackOutcome;
