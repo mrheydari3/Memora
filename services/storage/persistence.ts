@@ -40,7 +40,7 @@ import { STORAGE_KEYS } from '../../data/storageKeys';
 import { writerId } from './writer';
 import type { AppState, LedgerEvent, ReviewEvent } from '../engines/types';
 import type { EngineRecord } from '../memory/model/types';
-import { asEngineRecord, normalizeState } from './recordShape';
+import { asEngineRecord, decodeStoredRecord, encodeStoredRecord, normalizeState, storeStampOf } from './recordShape';
 
 export const V4_ROOT_TEMP_KEY = 'memory:v4:root:tmp';
 export const V4_PROGRESS_PREFIX = 'memory:v4:progress:';
@@ -544,7 +544,12 @@ export function planChunkSaveFromRefs(
     records?: V4RecordsRefs | null;
   }
 ): { descriptor: V4ProgressDescriptorV2; writes: ChunkWrite[]; reused: number; chunkBytes: number } {
-  const memoryChunks = chunkItems(Object.entries(state.memory));
+  const storeStamp = storeStampOf(state);
+  const memoryChunks = chunkItems(
+    Object.entries(state.memory).map(
+      ([wordId, record]) => [wordId, encodeStoredRecord(record, storeStamp)] as const
+    )
+  );
   const reviewChunks = chunkItems(state.reviews);
   const memory = planChunks('memory', previous.memory, memoryChunks, digestMemoryChunk);
   const reviews = planChunks('reviews', previous.reviews, reviewChunks, digestReviewChunk);
@@ -1894,6 +1899,9 @@ export async function hydrateLearningState(
       ? progress.reviews.keys
       : Array.from({ length: progress.reviews.chunks }, (_, index) => `${progress.reviews.prefix}${index}`);
 
+  // The store header carries the stamp once; a record that agrees with it was
+  // stored without one, so it is put back here before any reader sees it.
+  const storeStamp = storeStampOf(root.learning);
   const memory: Record<string, EngineRecord> = {};
   let memoryCount = 0;
   for (let index = 0; index < memoryKeys.length; index += 1) {
@@ -1902,7 +1910,11 @@ export async function hydrateLearningState(
       if (!Array.isArray(item) || item.length !== 2 || typeof item[0] !== 'string') {
         throw new Error(`Saved memory chunk ${index} has an invalid entry.`);
       }
-      memory[item[0]] = asEngineRecord(item[0], item[1]);
+      const value =
+        item[1] && typeof item[1] === 'object'
+          ? decodeStoredRecord(item[1] as Record<string, unknown>, storeStamp)
+          : item[1];
+      memory[item[0]] = asEngineRecord(item[0], value);
       memoryCount += 1;
     }
   }

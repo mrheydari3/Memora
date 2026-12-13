@@ -198,6 +198,11 @@ function isIdentity(value: unknown): boolean {
 
 /** The four counters a 5.0.10 store kept in the record. */
 function isLegacyCounters(value: unknown): boolean {
+  // Stored as four numbers in order: [exposures, correct, wrong, lastRating].
+  if (Array.isArray(value)) {
+    if (value.length !== 4) return false;
+    return value.every((entry) => entry === null || isInt(entry));
+  }
   if (!isRecord(value)) return false;
   return (
     (value.exposures === undefined || isInt(value.exposures)) &&
@@ -233,7 +238,8 @@ function isEngineRecordShape(value: unknown): boolean {
     return false;
   }
   if (!isInt(value.reps) || !isInt(value.lapses)) return false;
-  if (!isIdentity(value.model)) return false;
+  // A record may leave its stamp to the store header; hydration puts it back.
+  if (value.model !== undefined && !isIdentity(value.model)) return false;
   if (value.legacy !== undefined && !isLegacyCounters(value.legacy)) return false;
   if (value.state === null) {
     // A card without a schedule has never been rated and has no due date.
