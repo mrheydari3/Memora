@@ -25,10 +25,14 @@ import {
   radii,
   spacing,
 } from '../../components/v4';
+import { typography } from '../../theme/tokens';
 import { Chip } from '../../components/Chip';
 import { HapticPressable } from '../../components/haptics/HapticPressable';
 import { usePressFeedback } from '../../motion';
 import { useRouteSkeletonTest } from '../../hooks/useRouteSkeletonTest';
+import { useTabBarHeight } from '../../hooks/useTabBarHeight';
+import { useViewportInsets } from '../../hooks/useViewportInsets';
+import { dockClearance } from '../../services/viewport';
 import { useRouteHeroBox } from '../../components/RouteSkeletons';
 import { PracticeSkeleton } from '../../components/RouteSkeletons';
 
@@ -43,6 +47,11 @@ const MODE_ICONS: Record<PracticeMode, React.ComponentProps<typeof Icon>['name']
   difficult: 'lightning',
   mixed: 'sparkle',
 };
+
+/** Two caption lines: the height every row reserves for its instruction. */
+const CAPTION_TWO_LINES = typography.caption.lineHeight * 2;
+/** The shortest a row may be with one reserved title line and two caption lines. */
+const ROW_MIN_HEIGHT = 56;
 
 const MODES: PracticeMode[] = [
   'quick',
@@ -139,12 +148,27 @@ export default function PracticeScreen() {
   const skeletonForced = useRouteSkeletonTest();
   const scopeBox = useRouteHeroBox('practice');
 
+  // The page's own tail: the dock as it is drawn, plus the home indicator, plus
+  // one gutter step. The shell's figure reads the dock token; on a phone the bar
+  // sits above the indicator, so the token alone left the last row under it.
+  const viewport = useViewportInsets();
+  const barHeight = useTabBarHeight();
+  const tail = useMemo(
+    () => dockClearance(barHeight, viewport.bottom, spacing.screen),
+    [barHeight, viewport.bottom]
+  );
+
   if (!loaded || skeletonForced) {
     return <PracticeSkeleton />;
   }
 
   return (
-    <V4Screen title="Practice" tabClearance actions={<Tag>{count(weakTotal)} to work on</Tag>}>
+    <V4Screen
+      title="Practice"
+      tabClearance
+      bottomClearance={tail}
+      actions={<Tag>{count(weakTotal)} to work on</Tag>}
+    >
       <View style={{ paddingTop: 8, gap: spacing.tight }}>
         {/* The scope row is the page's first box, so the skeleton reserves it. */}
         <View testID="route-hero" style={{ minHeight: scopeBox, justifyContent: 'center' }}>
@@ -255,7 +279,7 @@ function ModeRow({
       >
         <Pane
           style={{
-            minHeight: 56,
+            minHeight: ROW_MIN_HEIGHT,
             paddingVertical: 10,
             paddingHorizontal: 12,
             flexDirection: 'row',
@@ -263,18 +287,35 @@ function ModeRow({
             gap: 10,
           }}
         >
-          <Icon
-            name={MODE_ICONS[mode]}
-            size={iconSize.md}
-            color={isWeak ? colors.warning : colors.primary}
-          />
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          {/* A fixed box, centred on the row: a two-line instruction makes the
+              row taller, and the icon follows the row, not the first line. */}
+          <View
+            style={{
+              width: iconSize.md,
+              height: iconSize.md,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon
+              name={MODE_ICONS[mode]}
+              size={iconSize.md}
+              color={isWeak ? colors.warning : colors.primary}
+            />
+          </View>
+          <View style={{ flex: 1, minWidth: 0, gap: 2, justifyContent: 'center' }}>
             <AppText variant="bodySm" weight="semibold">
               {meta.title}
             </AppText>
-            {/* The state belongs to the row it blocks: the learner reads why
-                before the tap, and the tap is the fix, not a refusal. */}
-            <AppText variant="caption" tone={needsSpeech ? 'warning' : 'tertiary'}>
+            {/* Two lines are reserved on every row, so nine descriptions of
+                different lengths still make nine rows of one height. A longer
+                one is clamped at a line boundary, never cut mid-line. */}
+            <AppText
+              variant="caption"
+              tone={needsSpeech ? 'warning' : 'tertiary'}
+              numberOfLines={2}
+              style={{ minHeight: CAPTION_TWO_LINES }}
+            >
               {needsSpeech ? 'Text-to-Speech is off · opens Speech settings' : meta.blurb}
             </AppText>
           </View>

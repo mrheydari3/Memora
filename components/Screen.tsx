@@ -35,6 +35,14 @@ type ScreenProps = {
   gutter?: boolean;
   /** Reserve room for the floating tab capsule. */
   tabClearance?: boolean;
+  /**
+   * A route's own minimum for the room under its last row.
+   *
+   * The shell's figure comes from the dock token; a page that measures the dock
+   * it actually gets — Practice does — passes a larger number on a phone, where
+   * the home indicator lifts the bar. It can only add room, never take it away.
+   */
+  bottomClearance?: number;
   /** Let a single scroll child fill the viewport instead of packing at the top. */
   fill?: boolean;
   contentClassName?: string;
@@ -116,6 +124,7 @@ export function Screen({
   scroll = false,
   gutter = false,
   tabClearance = false,
+  bottomClearance = 0,
   fill = false,
   contentClassName = '',
   contentMaxWidth = v3.layout.contentMaxWidth,
@@ -295,7 +304,7 @@ export function Screen({
                 // edge in 5.0.4, and the fixed 40px pad it replaced was empty
                 // space nobody could use.
                 paddingBottom: tabClearance
-                  ? dockClearance
+                  ? Math.max(dockClearance, bottomClearance)
                   : viewport.bottom + spacing.screen,
                 ...(gutter ? { paddingHorizontal: spacing.screen } : {}),
                 ...(fill ? { flexGrow: 1 } : null),

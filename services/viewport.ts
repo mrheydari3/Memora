@@ -105,6 +105,22 @@ export function resolveViewportInsets(
 }
 
 /**
+ * Room a scrolling page with the floating dock must leave at its end.
+ *
+ * The dock's height is measured, not read from a token: the rendered bar is a
+ * little taller than `tabBar.height` (a 1 px rim on each edge), and the body has
+ * to clear the whole thing. The safe area is added because a phone draws the
+ * dock above the home indicator, so the bar sits that much higher on the screen.
+ * One gutter step follows the last row.
+ *
+ * A page that reserved less than this left its last row under the bar on a
+ * phone: the token plus an offset is a fixed number, and the indicator is not.
+ */
+export function dockClearance(barHeight: number, safeArea: number, gap: number): number {
+  return Math.round(Math.max(0, barHeight)) + Math.round(Math.max(0, safeArea)) + Math.round(Math.max(0, gap));
+}
+
+/**
  * Read the numbers the decision is made from.
  *
  * `visualViewport` is recorded here and used by `resolveKeyboardBox`, which is

@@ -6,6 +6,24 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 5.0.12 — 13 December 2026
+
+The nine Practice rows are one height, their icons sit on the row, and the last
+row clears the tab bar on a phone.
+
+- **One height for nine rows.** A row with a two-line instruction was 76 px and
+  a row with a one-line one was 59 px. Every row now reserves two caption lines
+  (2 × 17 px) and a longer instruction is clamped at a line boundary, so nothing
+  is cut mid-line and no row is taller than the next.
+- **The icon follows the row.** The leading icon sits in a fixed box centred on
+  the row, not in the text flow beside the first line, so a two-line row holds
+  its icon in the middle exactly as a one-line row does.
+- **The last row clears the bar.** The page's tail is now the dock's measured
+  height plus the safe area plus one gutter step, instead of the dock's token
+  height plus a fixed offset. On a phone the bar sits above the home indicator,
+  which is why the token was short and the last row finished under the bar. No
+  other screen changes: the shell's figure is a floor, and Practice raises it.
+
 ## 5.0.11 — 13 December 2026
 
 New words and review cards no longer arrive in alphabet order.

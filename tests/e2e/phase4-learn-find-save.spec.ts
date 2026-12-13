@@ -153,6 +153,84 @@ test('Practice: nine modes are full-width rows in one column', async ({ page }) 
   }
 });
 
+/**
+ * The three Practice row defects Hadi reported (5.0.12).
+ *
+ * A two-line instruction made its row taller than a one-line row, the leading
+ * icon then sat against the text block instead of the row, and the last row
+ * could finish under the floating dock. Each of the three is measured here, at
+ * 393 × 852, with the shipped blurbs (Quick Recall, Reverse Recall, Listening
+ * and Speed Challenge are the two-line ones).
+ */
+test('Practice rows: one height, centred icons, and a last row that clears the dock', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await seedV4(page, { introduced: 40 });
+  await openV4(page, '/practice');
+  await settle(page);
+
+  const measure = async () =>
+    page.evaluate(() => {
+      const rows = [...document.querySelectorAll('[role="button"]')]
+        .filter((element) => {
+          const width = element.getBoundingClientRect().width;
+          return width > 0 && /^(Quick Recall|Reverse Recall|Spelling|Listening|Word Matching|Fill in the Blank|Speed Challenge|Difficult Words|Mixed Practice)/.test((element.textContent ?? '').trim());
+        })
+        .map((element) => {
+          const rect = element.getBoundingClientRect();
+          const icon = element.querySelector('svg')?.getBoundingClientRect();
+          return {
+            label:
+              (element.textContent ?? '').trim().match(/^(Quick Recall|Reverse Recall|Spelling|Listening|Word Matching|Fill in the Blank|Speed Challenge|Difficult Words|Mixed Practice)/)?.[0] ?? '',
+            top: rect.top,
+            bottom: rect.bottom,
+            height: rect.height,
+            centre: rect.top + rect.height / 2,
+            iconCentre: icon ? icon.top + icon.height / 2 : null,
+          };
+        });
+      const bar = document.querySelector('[role="tablist"]')?.getBoundingClientRect();
+      return { rows, dockTop: bar ? bar.top : null };
+    });
+
+  const { rows, dockTop } = await measure();
+  expect(rows.length, 'nine mode rows').toBe(9);
+  expect(dockTop, 'the floating dock is on screen').not.toBeNull();
+
+  // 1. Every row is the same height: two lines of instruction are reserved in
+  //    all nine, so a two-line row and a one-line row are one height.
+  const heights = rows.map((row) => row.height);
+  expect(
+    Math.max(...heights) - Math.min(...heights),
+    `rows share one height: ${rows.map((row) => `${row.label} ${Math.round(row.height)}`).join(', ')}`
+  ).toBeLessThanOrEqual(1);
+  const twoLine = rows.filter((row) => ['Quick Recall', 'Reverse Recall', 'Listening'].includes(row.label));
+  expect(twoLine.length, 'the fixture has two-line instructions').toBeGreaterThanOrEqual(2);
+
+  // 2. The leading icon is centred on its row, not on the first text line.
+  for (const row of rows) {
+    expect(row.iconCentre, `${row.label} has an icon`).not.toBeNull();
+    expect(
+      Math.abs((row.iconCentre ?? 0) - row.centre),
+      `${row.label}: icon centre ${Math.round(row.iconCentre ?? 0)} vs row centre ${Math.round(row.centre)}`
+    ).toBeLessThanOrEqual(1);
+  }
+
+  // 3. Scrolled to the end, the last row finishes above the dock: the tail pads
+  //    the dock's drawn height, the safe area and one gutter step.
+  await page.evaluate(() => {
+    const scroll = document.querySelector('[data-testid="screen-scroll"]');
+    if (scroll) scroll.scrollTop = scroll.scrollHeight;
+  });
+  await page.waitForTimeout(400);
+  const atEnd = await measure();
+  const last = atEnd.rows[atEnd.rows.length - 1];
+  expect(last.bottom, `the last row (${last.label}) clears the dock`).toBeLessThanOrEqual(
+    (atEnd.dockTop ?? 0) - 8
+  );
+});
+
 test('Mode state: Listening with TTS off explains itself and opens Speech settings in one press', async ({
   page,
 }) => {
