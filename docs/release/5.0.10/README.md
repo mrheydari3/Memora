@@ -79,6 +79,18 @@ Screenshots (WebKit, whole page): `before.png` (5.0.9 in production, 393 × 852)
 fixed, so a whole-page capture shows it where it sits on the first screen; the
 rows continue under it.
 
+## Shipped
+
+| | |
+| --- | --- |
+| Branch | `release/5.0.10` |
+| PR | [#81](https://github.com/mrheydari3/Memora/pull/81) — 13 of 13 checks green (`b57b6ee`) |
+| Merge | `7625910` (merge commit, `main`) |
+| Deployment | `dpl_7w6BoGuLWtN2cUYVWkTzvxrF688V` — READY, PROMOTED to production |
+| Routes | `/` `/practice` `/session` `/settings` — 200 |
+| Live read | Settings, WebKit, 393 × 852: "5.0.10" |
+| Live layout | `/practice`, WebKit: 9 mode buttons, one width (353 px of 353), no "Choose an exercise" text |
+
 ## Also here
 
 The engine message at the top of the screenshots is the seeded test library's
