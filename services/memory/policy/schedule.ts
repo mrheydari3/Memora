@@ -65,7 +65,7 @@ export function scheduleAnswer(input: {
   if (!engine) return { ok: false, reason: 'engine-unavailable' };
 
   const current =
-    input.record ?? createRecord({ wordId: input.wordId, now: input.now, identity: engine.identity });
+    input.record ?? createRecord({ now: input.now, identity: engine.identity });
 
   // Corruption is noticed before sanitising, because sanitising is what hides
   // it: the repaired record has a valid shape, and history would be the only
@@ -79,7 +79,7 @@ export function scheduleAnswer(input: {
     return { ok: false, reason: 'invalid-record' };
   }
 
-  const rated = engine.adapter.rate(clean, input.rating, input.now);
+  const rated = engine.adapter.rate(input.wordId, clean, input.rating, input.now);
   if (!rated.ok) return { ok: false, reason: rated.error.code as SchedulingRefusal };
 
   // The counters a pre-5.1.0 store kept belong to the learner, not to the model:
@@ -124,10 +124,10 @@ export function previewsFor(input: {
 
   if (!engine) return noPromise;
   const current =
-    input.record ?? createRecord({ wordId: input.wordId, now, identity: engine.identity });
+    input.record ?? createRecord({ now, identity: engine.identity });
   if (current.state !== null && !hasEngine7State(current)) return noPromise;
 
-  const previewed = engine.adapter.preview(current, now);
+  const previewed = engine.adapter.preview(input.wordId, current, now);
   if (!previewed.ok) return noPromise;
   return previewed.items
     .map((item) => ({ rating: item.rating, label: formatDueIn(item.dueAt, now), due: item.dueAt }))
@@ -144,8 +144,8 @@ export function retrievabilityFor(input: {
   const engine = installedSchedulingEngine();
   if (!engine) return null;
   const current =
-    input.record ?? createRecord({ wordId: input.wordId, now, identity: engine.identity });
+    input.record ?? createRecord({ now, identity: engine.identity });
   if (current.state === null || !hasEngine7State(current)) return null;
-  const measured = engine.adapter.retrievability(current, now);
+  const measured = engine.adapter.retrievability(input.wordId, current, now);
   return measured.ok ? measured.value : null;
 }

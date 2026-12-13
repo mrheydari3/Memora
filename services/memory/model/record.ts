@@ -100,9 +100,6 @@ export function validateRecord(record: unknown): RecordValidation {
 
   const value = record as Partial<EngineRecord>;
 
-  if (typeof value.wordId !== 'string' || value.wordId.trim() === '') {
-    issues.push(issue('wordId', 'missing-word', 'wordId must be a non-empty string.'));
-  }
 
   for (const field of ['introducedAt', 'lastReviewAt', 'dueAt'] as const) {
     const timestamp = value[field];
@@ -262,13 +259,11 @@ export function recordBytes(record: EngineRecord): number {
 }
 
 export function createRecord(input: {
-  wordId: string;
   now: Date;
   introducedAt?: Date | null;
   identity: ModelIdentity;
 }): EngineRecord {
   return Object.freeze({
-    wordId: input.wordId,
     introducedAt: input.introducedAt ? toTimestamp(input.introducedAt) : null,
     lastReviewAt: null,
     dueAt: null,
@@ -345,7 +340,6 @@ export function sanitizeRecord(record: EngineRecord): EngineRecord {
 
   if (record.state === null) {
     return {
-      wordId: record.wordId,
       introducedAt,
       lastReviewAt: null,
       dueAt: null,
@@ -364,7 +358,6 @@ export function sanitizeRecord(record: EngineRecord): EngineRecord {
 
   if (isCorruptRecord(record)) {
     return {
-      wordId: record.wordId,
       introducedAt,
       lastReviewAt: null,
       dueAt: null,

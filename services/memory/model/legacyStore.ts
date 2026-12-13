@@ -104,7 +104,6 @@ export function fromV4Record(wordId: string, stored: StoredV4Record): EngineReco
       : undefined;
 
   return {
-    wordId,
     introducedAt: stored.introducedAt,
     lastReviewAt: stored.lastReview,
     dueAt: stored.state === 'New' ? null : stored.due,

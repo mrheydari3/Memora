@@ -106,6 +106,9 @@ export type LegacyCounters = {
 /**
  * One word's scheduling state, as stored.
  *
+ * The word is the map key, so the record does not repeat it. A record that
+ * leaves the store — an export, a backup — gets the word written back into it.
+ *
  * `introducedAt` is the first exposure (lesson or practice reveal).
  * `lastReviewAt` is the last *rated* answer, never a practice exposure.
  * `dueAt` is the model's due timestamp; null until the first rating.
@@ -113,7 +116,6 @@ export type LegacyCounters = {
  * them (see `LegacyCounters`).
  */
 export type EngineRecord = {
-  readonly wordId: string;
   readonly introducedAt: string | null;
   readonly lastReviewAt: string | null;
   readonly dueAt: string | null;

@@ -214,7 +214,6 @@ function scheduleStateOf(state: MemoryState): 'learning' | 'review' | 'relearnin
  * give them back through `fromV4Record`.
  */
 function memoryRecord(
-  wordId: string,
   index: number,
   now: number,
   options: MemoryOptions = {}

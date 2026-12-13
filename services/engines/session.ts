@@ -957,7 +957,7 @@ export function attemptRating(
   if (!scheduled.ok) return reject(state, scheduled.reason as EngineFailure);
   const after = scheduled.record;
   const identity = identityFromStamp(after.model);
-  const before = stored ?? (identity ? createRecord({ wordId: step.wordId, now, identity }) : after);
+  const before = stored ?? (identity ? createRecord({ now, identity }) : after);
   // Hard is a successful recall, and both schedulers already counted it as one
   // (`correct = rating === 1 ? 0 : 1`). The stored row said otherwise, so
   // accuracy read from `correct` disagreed with the counters for the same event.

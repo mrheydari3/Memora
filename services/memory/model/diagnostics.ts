@@ -93,18 +93,18 @@ export function installEngineDiagnostics(
         status = 'failed';
         return { ok: false, error: created.error };
       }
-      const rated = adapter.rate(created.record, 3, PROBE_AT);
+      const rated = adapter.rate('engine-probe', created.record, 3, PROBE_AT);
       if (!rated.ok) {
         status = 'failed';
         return { ok: false, error: rated.error };
       }
       const dueAt = new Date(rated.record.dueAt as string);
-      const preview = adapter.preview(rated.record, dueAt);
+      const preview = adapter.preview('engine-probe', rated.record, dueAt);
       if (!preview.ok) {
         status = 'failed';
         return { ok: false, error: preview.error };
       }
-      const retrievability = adapter.retrievability(rated.record, dueAt);
+      const retrievability = adapter.retrievability('engine-probe', rated.record, dueAt);
       if (!retrievability.ok) {
         status = 'failed';
         return { ok: false, error: retrievability.error };

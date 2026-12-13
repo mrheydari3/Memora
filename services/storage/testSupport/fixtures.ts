@@ -19,7 +19,6 @@ export const NOW = new Date('2026-12-05T12:00:00.000Z');
 export function memoryRecord(index: number): EngineRecord {
   const due = new Date(NOW.getTime() + index * 86_400_000).toISOString();
   return {
-    wordId: `word-${index}`,
     introducedAt: due,
     lastReviewAt: due,
     dueAt: due,

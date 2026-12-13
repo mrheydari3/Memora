@@ -210,13 +210,13 @@ export type SchedulerAdapter = {
   readonly weights: WeightsProvenance;
   readonly fractionalDays: boolean;
   create(input: CreateInput): CreateOutcome;
-  rate(record: EngineRecord, rating: EngineRating, now: Date): RateOutcome;
-  preview(record: EngineRecord, now: Date): PreviewOutcome;
-  retrievability(record: EngineRecord, now: Date): RetrievabilityOutcome;
+  rate(wordId: string, record: EngineRecord, rating: EngineRating, now: Date): RateOutcome;
+  preview(wordId: string, record: EngineRecord, now: Date): PreviewOutcome;
+  retrievability(wordId: string, record: EngineRecord, now: Date): RetrievabilityOutcome;
   validate(record: unknown): RecordValidation;
-  due(record: EngineRecord, now: Date): DueOutcome;
+  due(wordId: string, record: EngineRecord, now: Date): DueOutcome;
   replay(input: ReplayInput): ReplayOutcome;
-  rollback(record: EngineRecord, log: ReviewLog): RollbackOutcome;
+  rollback(wordId: string, record: EngineRecord, log: ReviewLog): RollbackOutcome;
   parameterSets(): ParameterSets;
   elapsedDays(record: EngineRecord, now: Date): number;
   diagnostics(): AdapterDiagnostics;
@@ -280,7 +280,7 @@ function freshCard(wordId: string, at: Date): LibraryCard {
   };
 }
 
-function cardFromRecord(record: EngineRecord): LibraryCard {
+function cardFromRecord(wordId: string, record: EngineRecord): LibraryCard {
   if (record.state === null || record.dueAt === null) {
     throw new Error('A record without a schedule cannot be reviewed.');
   }
@@ -291,7 +291,7 @@ function cardFromRecord(record: EngineRecord): LibraryCard {
     throw new Error('A record without FSRS-7 state cannot be reviewed.');
   }
   return {
-    cardId: record.wordId,
+    cardId: wordId,
     state: stateCode(schedule.state),
     // The library needs a schedule status on input; the learning arm covers both
     // learning and relearning, which is what it reports for those states.
@@ -311,7 +311,6 @@ function cardFromRecord(record: EngineRecord): LibraryCard {
 function recordFromCard(
   card: LibraryCard,
   base: {
-    readonly wordId: string;
     readonly introducedAt: string | null;
     readonly identity: ModelIdentity;
     /** The counters a pre-5.1.0 store saved, carried through every answer. */
@@ -321,8 +320,7 @@ function recordFromCard(
   const code = Number(card.state);
   if (code === 0) {
     return {
-      wordId: base.wordId,
-      introducedAt: base.introducedAt,
+        introducedAt: base.introducedAt,
       lastReviewAt: null,
       dueAt: null,
       reps: nonNegative(card.reps),
@@ -340,7 +338,6 @@ function recordFromCard(
   const state = STATE_NAMES[code];
   if (!state) throw new Error(`The scheduler returned an unknown state (${String(card.state)}).`);
   return {
-    wordId: base.wordId,
     introducedAt: base.introducedAt,
     lastReviewAt: toTimestamp(card.lastReviewAt),
     dueAt: toTimestamp(card.dueAt),
@@ -422,13 +419,13 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
     return { ok: true, record: createRecord({ ...input, identity }) };
   };
 
-  const validate = (record: unknown): RecordValidation => {
+  const validate = (wordId: string, record: unknown): RecordValidation => {
     const structural = validateRecord(record);
     if (!structural.ok) return structural;
     const value = record as EngineRecord;
     if (value.state !== null) {
       try {
-        const parsed = scheduler.schema.card['~standard'].validate(cardFromRecord(value));
+        const parsed = scheduler.schema.card['~standard'].validate(cardFromRecord(wordId, value));
         if (parsed.issues && parsed.issues.length > 0) {
           return {
             ok: false,
@@ -457,7 +454,7 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
     return structural;
   };
 
-  const rate = (record: EngineRecord, rating: EngineRating, now: Date): RateOutcome => {
+  const rate = (wordId: string, record: EngineRecord, rating: EngineRating, now: Date): RateOutcome => {
     if (!isEngineRating(rating)) {
       return {
         ok: false,
@@ -472,7 +469,7 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
         error: engineFailure('invalid-input', 'A rating needs a valid review time.', { details: { field: 'now' } }),
       };
     }
-    const checked = validate(record);
+    const checked = validate(wordId, record);
     if (!checked.ok) {
       return {
         ok: false,
@@ -484,12 +481,11 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
     try {
       const at = schedulingInstant(record, now);
       const result = scheduler.review({
-        card: record.state === null ? freshCard(record.wordId, now) : cardFromRecord(record),
+        card: record.state === null ? freshCard(wordId, now) : cardFromRecord(wordId, record),
         now: at,
         grade: rating,
       });
       const next = recordFromCard(result.card, {
-        wordId: record.wordId,
         introducedAt: record.introducedAt,
         identity,
         legacy: record.legacy,
@@ -507,7 +503,7 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
       const due = new Date(next.dueAt as string);
       const event: ReviewEvent = Object.freeze({
         kind: 'review' as const,
-        wordId: record.wordId,
+        wordId,
         at: at.toISOString(),
         rating,
         dueAt: next.dueAt as string,
@@ -529,14 +525,14 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
     }
   };
 
-  const preview = (record: EngineRecord, now: Date): PreviewOutcome => {
+  const preview = (wordId: string, record: EngineRecord, now: Date): PreviewOutcome => {
     if (!isValidDate(now)) {
       return {
         ok: false,
         error: engineFailure('invalid-input', 'A preview needs a valid time.', { details: { field: 'now' } }),
       };
     }
-    const checked = validate(record);
+    const checked = validate(wordId, record);
     if (!checked.ok) {
       return {
         ok: false,
@@ -549,7 +545,7 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
       const items: PreviewItem[] = [];
       const at = schedulingInstant(record, now);
       const iterator = scheduler.preview({
-        card: record.state === null ? freshCard(record.wordId, now) : cardFromRecord(record),
+        card: record.state === null ? freshCard(wordId, now) : cardFromRecord(wordId, record),
         now: at,
       });
       for (const item of iterator) {
@@ -577,14 +573,14 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
     }
   };
 
-  const retrievability = (record: EngineRecord, now: Date): RetrievabilityOutcome => {
+  const retrievability = (wordId: string, record: EngineRecord, now: Date): RetrievabilityOutcome => {
     if (!isValidDate(now)) {
       return {
         ok: false,
         error: engineFailure('invalid-input', 'Retrievability needs a valid time.', { details: { field: 'now' } }),
       };
     }
-    const checked = validate(record);
+    const checked = validate(wordId, record);
     if (!checked.ok) {
       return {
         ok: false,
@@ -598,7 +594,7 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
       return { ok: true, value: null, elapsedDays: days };
     }
     try {
-      const value = scheduler.model.forgettingCurve(cardFromRecord(record), days);
+      const value = scheduler.model.forgettingCurve(cardFromRecord(wordId, record), days);
       if (!Number.isFinite(value)) throw new Error('The scheduler returned a non-finite retrievability.');
       return { ok: true, value: Math.min(1, Math.max(0, value)), elapsedDays: days };
     } catch (error) {
@@ -609,14 +605,14 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
     }
   };
 
-  const due = (record: EngineRecord, now: Date): DueOutcome => {
+  const due = (wordId: string, record: EngineRecord, now: Date): DueOutcome => {
     if (!isValidDate(now)) {
       return {
         ok: false,
         error: engineFailure('invalid-input', 'A due check needs a valid time.', { details: { field: 'now' } }),
       };
     }
-    const checked = validate(record);
+    const checked = validate(wordId, record);
     if (!checked.ok) {
       return {
         ok: false,
@@ -723,7 +719,6 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
       for (let index = 0; index < results.length; index += 1) {
         const step = results[index];
         record = recordFromCard(step.card, {
-          wordId: input.wordId,
           introducedAt: input.introducedAt ? toTimestamp(input.introducedAt) : null,
           identity,
         });
@@ -759,8 +754,8 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
     }
   };
 
-  const rollback = (record: EngineRecord, log: ReviewLog): RollbackOutcome => {
-    const checked = validate(record);
+  const rollback = (wordId: string, record: EngineRecord, log: ReviewLog): RollbackOutcome => {
+    const checked = validate(wordId, record);
     if (!checked.ok) {
       return {
         ok: false,
@@ -785,11 +780,10 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
     }
     try {
       const back = scheduler.rollback({
-        card: cardFromRecord(record),
+        card: cardFromRecord(wordId, record),
         revlog: revlogInput(log),
       });
       const restored = recordFromCard(back, {
-        wordId: record.wordId,
         introducedAt: record.introducedAt,
         identity,
         legacy: record.legacy,

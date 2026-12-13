@@ -55,7 +55,6 @@ export function memoryFor(index: number, now: Date, overrides: Partial<EngineRec
   const offsetDays = ((index % 41) - 10) * 0.75;
   const state = (['review', 'review', 'learning', 'review', 'relearning'] as const)[index % 5];
   return {
-    wordId: `en-a1-${String(index + 1).padStart(4, '0')}`,
     introducedAt: new Date(introduced).toISOString(),
     lastReviewAt: new Date(introduced).toISOString(),
     dueAt: new Date(now.getTime() + offsetDays * DAY).toISOString(),
