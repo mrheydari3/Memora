@@ -366,10 +366,10 @@ test('a migrated monolith root keeps every review and becomes chunked', async ()
   );
   assert.equal(answered.ok, true);
   // One answer rewrites two chunks — the word's chunk and the review's — and
-  // nothing else. Since WP-05 a record is one nested object with its model
-  // stamp (measured 48,854 bytes for these two chunks, against 300,000+ for a
-  // full write), so the ceiling is 60 KB: still an incremental answer, still a
-  // sixth of the history.
+  // nothing else. Measured after WP-05's record shrink: 45,686 bytes for these
+  // two chunks, against 300,000+ for a full write. The bound stays at 60 KB
+  // because 40 KB was measured and does not hold: an answer really does rewrite
+  // more than 40 KB of chunk, and that is the size of a chunk, not a regression.
   assert.ok(
     bytesWritten(storage, after) < 60_000,
     `one answer rewrites two chunks, not the history (wrote ${bytesWritten(storage, after)} bytes)`
