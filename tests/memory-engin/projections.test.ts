@@ -183,12 +183,16 @@ test('a partly switched store derives both engines side by side, and repairs not
   installSchedulingEngine(boot.engine);
 
   await backfillLedger({ storage, engine: boot.engine, budgetBytes: BIG });
-  // Enough room for the first 1,000-word batch and not for the second: the
-  // partial state the phase has to support, produced the way it really happens.
+  // Room for part of the library and not the rest: the partial state the phase
+  // has to support, produced the way it really happens. The words that do not
+  // switch keep counters the ledger cannot rebuild for them, so the store really
+  // does hold words the migration cannot convert. The number is a test premise
+  // and not a product bound: 700_000 covered the whole library once the stamp
+  // token made each record smaller, which left no partial state to test.
   const batched = await activateStoredEngineInBatches({
     storage,
     engine: boot.engine,
-    budgetBytes: storage.bytes() + 700_000,
+    budgetBytes: storage.bytes() + 150_000,
     now: NOW,
     wordsPerBatch: 1000,
   });
@@ -233,10 +237,12 @@ test('a legacy word stays legacy after an answer, and the projection never upgra
   installSchedulingEngine(boot.engine);
 
   await backfillLedger({ storage, engine: boot.engine, budgetBytes: BIG });
+  // The same partial budget: the words left behind are the ones the migration
+  // cannot rebuild, and they stay legacy for ever.
   await activateStoredEngineInBatches({
     storage,
     engine: boot.engine,
-    budgetBytes: storage.bytes() + 700_000,
+    budgetBytes: storage.bytes() + 150_000,
     now: NOW,
     wordsPerBatch: 1000,
   });
