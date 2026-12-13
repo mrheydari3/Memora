@@ -38,6 +38,7 @@ export function V4Screen({
   actions,
   children,
   tabClearance = false,
+  bottomClearance,
   footer,
   overlay,
   maxWidth = PAGE_MAX,
@@ -48,6 +49,8 @@ export function V4Screen({
   actions?: React.ReactNode;
   children: React.ReactNode;
   tabClearance?: boolean;
+  /** A route's own minimum for the room under its last row (see Screen). */
+  bottomClearance?: number;
   footer?: React.ReactNode;
   /** A receipt that floats over the page (the toast), never inside the scroll. */
   overlay?: React.ReactNode;
@@ -58,6 +61,7 @@ export function V4Screen({
       scroll
       gutter
       tabClearance={tabClearance}
+      bottomClearance={bottomClearance}
       contentMaxWidth={maxWidth}
       header={<PageHeader title={title} brand={brand} back={back} actions={actions} maxWidth={maxWidth} />}
       footer={footer}
