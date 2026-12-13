@@ -6,9 +6,11 @@
  * then not draw its floating copy. A page cannot reach the shell's props, so it
  * announces the placement here and the shell subscribes.
  *
- * A live session (a `Screen` with `scroll={false}`) keeps the floating row: its
- * body is a fixed stage over a dock, and an in-flow row there pushed the answer
- * list under the footer, which `practice.spec.ts:446` measures.
+ * A live session (a `Screen` with `scroll={false}`) draws the row itself, in the
+ * one line its dock already reserves for a verdict (5.0.9). An in-flow row in the
+ * stage pushed the answer list under the footer, and the floating row covered the
+ * last answer; the dock's reserved slot is the one place with room and without
+ * covering anything.
  */
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 

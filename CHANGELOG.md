@@ -6,6 +6,19 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 5.0.9 — 13 December 2026
+
+One row moves house. Nothing else changes.
+
+- **The storage message sits in the dock.** When storage is full, or a save
+  fails, Memora says so in a row. In a live session that row floated above the
+  dock and covered the bottom of the fourth answer on a four-option card. It now
+  takes the line the dock already keeps for a verdict: one line, cut with an
+  ellipsis, inside space the card has already given up. The four answers stay
+  whole, the card keeps its height, and nothing is drawn over anything. A
+  verdict still owns that line while it is up, and the row returns on the next
+  step.
+
 ## 5.0.8 — 13 December 2026
 
 A bug round on the live app, done by using it rather than by reading it. One
