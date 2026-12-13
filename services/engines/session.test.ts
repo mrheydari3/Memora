@@ -224,7 +224,7 @@ test('a review step must be revealed before it can be rated, and undo restores i
     model: FIXTURE_IDENTITY,
   };
   const memory = base;
-  const second = { ...memory, wordId: 'en-a1-0002', dueAt: new Date(NOW.getTime() - 2 * DAY).toISOString() };
+  const second = { ...memory, dueAt: new Date(NOW.getTime() - 2 * DAY).toISOString() };
   let current = state({ memory: { 'en-a1-0001': memory, 'en-a1-0002': second } });
   const session = buildReviewSession(current, NOW);
   assert.ok(session);
@@ -639,10 +639,7 @@ test('learning steps do not consume the daily review allowance', () => {
 test('a rating records the state it replaced', () => {
   const wordId = 'en-a1-0001';
   const memory = {
-    [wordId]: {
-      ...dueMemory(new Date(NOW.getTime() - DAY)),
-      wordId,
-    },
+    [wordId]: dueMemory(new Date(NOW.getTime() - DAY)),
   };
   const started = state({ memory });
   const session = buildReviewSession(started, NOW);
