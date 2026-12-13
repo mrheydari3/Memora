@@ -92,6 +92,17 @@ export type StoredMigrationOutcome =
 
 const PRESERVED_FIELDS = ['dueAt', 'lastReviewAt', 'reps', 'lapses', 'introducedAt'] as const;
 
+/** The saved counters of a record, without the migration label. */
+function countersOf(record: { legacy?: { exposures?: number; correct?: number; wrong?: number; lastRating?: number | null } }): string {
+  const legacy = record.legacy ?? {};
+  return JSON.stringify([
+    legacy.exposures ?? null,
+    legacy.correct ?? null,
+    legacy.wrong ?? null,
+    legacy.lastRating ?? null,
+  ]);
+}
+
 function formatMb(bytes: number): string {
   return `${Math.max(0, bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
@@ -119,8 +130,10 @@ function preservedFieldsEqual(before: AppState, after: AppState): boolean {
       if (old[field] !== next[field]) return false;
     }
     // The four counters are legacy data now: they travel with the record and
-    // must come out of the migration exactly as they went in.
-    if (JSON.stringify(old.legacy ?? null) !== JSON.stringify(next.legacy ?? null)) return false;
+    // must come out of the migration exactly as they went in. The label that
+    // says a word could not be rebuilt is migration metadata, not a counter, so
+    // it is not compared: adding it is the migration doing its job.
+    if (countersOf(old) !== countersOf(next)) return false;
   }
   const plain = (value: unknown) => JSON.stringify(value ?? null);
   return (
