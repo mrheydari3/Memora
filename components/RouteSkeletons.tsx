@@ -37,9 +37,9 @@ export const HERO_BOX: Record<RouteSkeletonName, { wide: number; narrow: number 
   saved: { wide: 20, narrow: 20 },
   achievements: { wide: 308, narrow: 308 },
   profile: { wide: 236, narrow: 265 },
-  // 5.0 Phase 4: the Practice hero is the title and one line now; the modes
-  // begin under it, so the reserved box no longer holds an eyebrow and a count.
-  practice: { wide: 122, narrow: 152 },
+  // 5.0.10: Practice has no hero. Its first box is the scope chip row, so the
+  // skeleton reserves the chip row's height and the page does not move.
+  practice: { wide: 44, narrow: 94 },
 };
 
 /** The reserved height of a route's first box at the current width. */
@@ -275,12 +275,22 @@ export function ProfileSkeleton() {
 export function PracticeSkeleton() {
   return (
     <V4Screen title="Practice" tabClearance>
-      <View style={{ paddingTop: space.xs }}>
-        <SkeletonGroup label="Reading your practice history" gap={space['2xl']}>
-          <HeroBox name="practice" gap={space.sm}>
-            <Line width="58%" height={20} />
-            <Line width="86%" height={14} />
-          </HeroBox>
+      <View style={{ paddingTop: 8 }}>
+        <SkeletonGroup label="Reading your practice history" gap={space.sm}>
+          {/*
+           * The scope chips are the first box of the loaded page (5.0.10). It is
+           * a bare row, not a pane, so the reserved box is a bare row too: the
+           * chip height, and the second line the chips take at 320 px.
+           */}
+          <View
+            testID="route-hero"
+            style={{ minHeight: useRouteHeroBox('practice'), flexDirection: 'row', gap: space.sm }}
+          >
+            <Line width={52} height={32} />
+            <Line width={36} height={32} />
+            <Line width={36} height={32} />
+            <Line width={36} height={32} />
+          </View>
         </SkeletonGroup>
       </View>
     </V4Screen>
