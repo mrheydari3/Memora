@@ -6,6 +6,18 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 5.0.8 — 13 December 2026
+
+A bug round on the live app, done by using it rather than by reading it. One
+fault is fixed here; the other is a layout decision that goes to Hadi with
+screenshots. Nothing moves to a new place, and no word, rating or schedule
+changes.
+
+- **A meter says where it is.** The session progress bar, the daily goal bar and
+  every level meter gave a screen reader their name and nothing else: on web the
+  value was dropped before it reached the page. They now report a value from 0 to
+  100, so "Session progress, 1 of 3" can be heard as a position, not just a bar.
+
 ## 5.0.7 — 12 December 2026
 
 Two places on the session screen were drawn with the wrong spacing. Hadi marked
