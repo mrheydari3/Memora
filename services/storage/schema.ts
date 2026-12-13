@@ -240,6 +240,9 @@ function isEngineRecordShape(value: unknown): boolean {
   if (!isInt(value.reps) || !isInt(value.lapses)) return false;
   // A record may leave its stamp to the store header; hydration puts it back.
   if (value.model !== undefined && !isIdentity(value.model)) return false;
+  // `dueAt` is the 5.1.0 name; a 5.0.10 record carries `due` instead and is read
+  // by `isFlatMemory`.
+  if (!('dueAt' in value)) return false;
   if (value.legacy !== undefined && !isLegacyCounters(value.legacy)) return false;
   if (value.state === null) {
     // A card without a schedule has never been rated and has no due date.

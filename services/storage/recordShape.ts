@@ -19,7 +19,11 @@ export function isEngineRecordShape(value: unknown): value is EngineRecord {
     !!value &&
     typeof value === 'object' &&
     'model' in value &&
-    ('state' in value || 'reps' in value)
+    // `dueAt` and `introducedAt` are the 5.1.0 names. A 5.0.10 record has `due`,
+    // `lastReview` and `learningSteps`, and may carry `introducedAt` and a
+    // `model` too — so the due date is what tells the two shapes apart.
+    'dueAt' in value &&
+    'introducedAt' in value
   );
 }
 
