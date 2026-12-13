@@ -10,8 +10,8 @@
  *   record      FSRS-7 stability, stabilityFast, difficulty, exact timestamps,
  *               counters and the model/weights/policy stamp
  *
- * Nothing outside `bootstrap.ts` may import `ts-fsrs` at runtime. The app still
- * schedules with `ts-fsrs@5.4.1` through the `ts-fsrs-v5` alias until Phase 2.
+ * Nothing outside `bootstrap.ts` may import `ts-fsrs` at runtime. It is the one
+ * scheduler in the tree, and `policy/schedule.ts` is the one caller of it.
  */
 
 export * from './types';

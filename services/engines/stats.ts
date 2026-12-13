@@ -8,8 +8,9 @@
 
 import { LEVELS, WORDS_PER_LESSON, getLevel, getWord } from './curriculum';
 import { addDays, localDateKey, startOfDay } from './format';
-import { isDue, isMastered, retrievability } from './memory';
+import { isDue } from '../memory/model/record';
 import { introducedToday, reviewPlan, weakWordIds } from './session';
+import { retrievabilityFor } from '../memory/policy/schedule';
 import { computeStreakStatsForDays, normalizeStreakSkips } from '../../data/streak';
 import { libraryTotals, masteryOf } from '../memory/model/projections';
 import type { AppState, LevelCode, Memory, VocabWord } from './types';
@@ -285,7 +286,7 @@ function computeOverview(state: AppState, now: Date): Overview {
   ).length;
   // One definition (Phase 9): the word's own evidence, falling back to its record
   // only when there is no evidence to read.
-  const mastered = entries.filter(([wordId]) => masteryOf(state, wordId, isMastered).mastered).length;
+  const mastered = entries.filter(([wordId]) => masteryOf(state, wordId).mastered).length;
   const plan = reviewPlan(state, now);
   const due = plan.due;
   const overdue = plan.overdue;
@@ -307,8 +308,9 @@ function computeOverview(state: AppState, now: Date): Overview {
   const practiceCorrect = state.practice.reduce((sum, result) => sum + result.correct, 0);
   const practiceAccuracy = practiceTotal > 0 ? practiceCorrect / practiceTotal : 0;
 
-  const retentions = introducedMemories
-    .map((memory) => retrievability(memory, now))
+  const retentions = entries
+    .filter(([, memory]) => memory.introducedAt !== null)
+    .map(([wordId, memory]) => retrievabilityFor({ wordId, memory, now }))
     .filter((value): value is number => value !== null);
   const estimatedRetention =
     retentions.length > 0 ? retentions.reduce((sum, value) => sum + value, 0) / retentions.length : 0;

@@ -23,7 +23,7 @@
  */
 
 import { auditEventLedger, ledgerHead, type EventLedgerAudit } from '../../engines/ledger';
-import { isMastered } from '../../engines/memory';
+import { masteryOf as recordMastery } from './record';
 import type { AppState, Memory, Rating } from '../../engines/types';
 import { checksumOf } from './checksum';
 import { installedSchedulingEngine } from './live';
@@ -680,7 +680,7 @@ export function masterySignals(state: AppState): Map<string, MasterySignals> {
 export function masteryOf(
   state: AppState,
   wordId: string,
-  recordFallback: (memory: Memory) => boolean = isMastered
+  recordFallback: (memory: Memory) => boolean = recordMastery
 ): MasteryVerdict {
   const memory = state.memory[wordId];
   if (!memory || !memory.introducedAt) {

@@ -25,7 +25,7 @@ import {
   revealAnswer,
 } from '../../services/engines/session';
 import { appendLedger, auditEventLedger, ledgerHead, undoLedger } from '../../services/engines/ledger';
-import { emptyMemory } from '../../services/engines/memory';
+import { emptyMemory } from '../../services/memory/model/record';
 import { bootEngine } from '../../services/memory/model/bootstrap';
 import { installSchedulingEngine } from '../../services/memory/model/live';
 import { mergeLearningStates } from '../../services/storage/merge';

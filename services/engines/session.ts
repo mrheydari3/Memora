@@ -32,7 +32,7 @@ import {
 } from './exercises';
 import { eventId, localDateKey, startOfDay } from './format';
 import { appendLedger, undoLedger, type LedgerAnswer } from './ledger';
-import { emptyMemory, isDue, isOverdue, sanitizeMemory } from './memory';
+import { emptyMemory, isDue, isOverdue, sanitizeMemory } from '../memory/model/record';
 import { scheduleAnswer } from '../memory/policy/schedule';
 import { answerMatches } from './persian';
 import type {

@@ -13,7 +13,7 @@ import {
   classifyRecord,
   createRecord,
   elapsedDays,
-  isDue,
+  recordIsDue,
   recordBytes,
   toTimestamp,
   validateRecord,
@@ -136,9 +136,9 @@ test('fractional days are measured from exact milliseconds', () => {
 
 test('due is an exact timestamp comparison', () => {
   const record = scheduled({ dueAt: '2026-12-09T08:00:00.000Z' });
-  assert.equal(isDue(record, new Date('2026-12-09T07:59:59.999Z')), false);
-  assert.equal(isDue(record, new Date('2026-12-09T08:00:00.000Z')), true);
-  assert.equal(isDue(record, new Date('2026-12-10T00:00:00.000Z')), true);
+  assert.equal(recordIsDue(record, new Date('2026-12-09T07:59:59.999Z')), false);
+  assert.equal(recordIsDue(record, new Date('2026-12-09T08:00:00.000Z')), true);
+  assert.equal(recordIsDue(record, new Date('2026-12-10T00:00:00.000Z')), true);
 });
 
 test('a stored record stays small enough to write per word', () => {

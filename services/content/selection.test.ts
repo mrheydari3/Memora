@@ -21,7 +21,7 @@ import {
   LESSONS_PER_UNIT,
   WORDS_PER_LESSON,
 } from '../engines/curriculum';
-import { seededMemory } from '../engines/memory';
+import { seededMemory } from '../memory/model/record';
 import type { Memory, Prefs } from '../engines/types';
 import {
   DEFAULT_OFFLINE_TARGET,

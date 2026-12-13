@@ -69,6 +69,16 @@ export function memoryFor(index: number, now: Date, overrides: Partial<Memory> =
     wrong: index % 4,
     introducedAt: new Date(introduced).toISOString(),
     lastRating: (1 + (index % 4)) as 1 | 2 | 3 | 4,
+    // The shipped library is FSRS-7: every rated card carries the fast trace and
+    // the model stamp, exactly as an answer writes them.
+    stabilityFast: (4.2 + (index % 300) / 10) * 0.7,
+    model: {
+      engine: '7.0.0',
+      model: 'FSRS-7',
+      library: 'ts-fsrs@6.0.1',
+      weights: 's:library',
+      policy: 'plibrary',
+    },
     ...overrides,
   };
 }

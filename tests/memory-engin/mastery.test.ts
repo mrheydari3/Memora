@@ -26,7 +26,7 @@ import { backfillLedger } from '../../services/storage/ledgerBackfill';
 import { hydrateLearningState } from '../../services/storage/persistence';
 import type { LearningStorage } from '../../services/storage/persistence';
 import { V4_ROOT_KEY } from '../../services/storage/migrate';
-import { isMastered } from '../../services/engines/memory';
+import { masteryOf as recordMastery } from '../../services/memory/model/record';
 import { overview } from '../../services/engines/stats';
 import { buildFixture, emptyState, type FixtureId } from './fixtures';
 import type { AppState, LedgerEvent } from '../../services/engines/types';
@@ -103,7 +103,7 @@ const record = (overrides: Partial<AppState['memory'][string]> = {}) => ({
 test('a store with no ledger keeps the numbers and the meaning it had', async (t) => {
   const { state } = await load('F4');
   const ids = Object.keys(state.memory);
-  const oldRule = ids.filter((wordId) => isMastered(state.memory[wordId])).length;
+  const oldRule = ids.filter((wordId) => recordMastery(state.memory[wordId])).length;
 
   let mastered = 0;
   const sources = new Set<string>();
@@ -131,7 +131,7 @@ test('a ledger-covered store decides mastery from answers, and the counts move w
   const live = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
 
   const ids = Object.keys(live.memory);
-  const oldRule = ids.filter((wordId) => isMastered(live.memory[wordId])).length;
+  const oldRule = ids.filter((wordId) => recordMastery(live.memory[wordId])).length;
   let mastered = 0;
   for (const wordId of ids) if (masteryOf(live, wordId).mastered) mastered += 1;
 
@@ -163,7 +163,7 @@ test('one recall per word is not mastery, however the records were seeded', asyn
   const live = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
 
   const ids = Object.keys(live.memory);
-  const oldRule = ids.filter((wordId) => isMastered(live.memory[wordId])).length;
+  const oldRule = ids.filter((wordId) => recordMastery(live.memory[wordId])).length;
   const mastered = ids.filter((wordId) => masteryOf(live, wordId).mastered).length;
   t.diagnostic(
     `F3 (one recall per word): ${mastered} mastered from evidence, ${oldRule} by the stored record`
@@ -178,7 +178,7 @@ test('a lapse after the qualifying recall revokes mastery; a stored record canno
     { w: record() }
   );
   const verdict = masteryOf(lapsed, 'w');
-  assert.equal(isMastered(lapsed.memory.w), true, 'the stored record still says mastered');
+  assert.equal(recordMastery(lapsed.memory.w), true, 'the stored record still says mastered');
   assert.equal(verdict.mastered, false);
   assert.equal(verdict.reason, 'lapsed');
 });
@@ -187,7 +187,7 @@ test('a long gap is mastery even when the record says Learning', () => {
   const recalled = stateWith([answer('w', 60), answer('w', 35), answer('w', 1)], {
     w: record({ state: 'Learning', stability: 4, reps: 3 }),
   });
-  assert.equal(isMastered(recalled.memory.w), false, 'the record does not meet the old rule');
+  assert.equal(recordMastery(recalled.memory.w), false, 'the record does not meet the old rule');
   const verdict = masteryOf(recalled, 'w');
   assert.equal(verdict.mastered, true);
   assert.equal(verdict.reason, 'recalled-after-long-interval');

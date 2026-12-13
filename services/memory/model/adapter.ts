@@ -22,7 +22,7 @@ import type { PolicyOrigin, ResolvedPolicy } from './policy';
 import {
   createRecord,
   elapsedDays,
-  isDue,
+  recordIsDue,
   isExactTimestamp,
   toTimestamp,
   validateRecord,
@@ -617,7 +617,7 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
     return {
       ok: true,
       kind: checked.kind,
-      due: isDue(record, now),
+      due: recordIsDue(record, now),
       dueAt: record.dueAt,
       elapsedDays: elapsedDays(record, now),
     };

@@ -15,7 +15,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { defaultFSRSState } from '../../data/fsrs-params';
+import { defaultV3CardState } from '../../data/v3Card';
 import type { Deck, Flashcard } from '../../data/types';
 import { ALL_ENTRIES, entriesByIds, findEntry, resolveCards, resolveEntries } from '../content/vocabulary';
 import type { AppState, Memory, ReviewEvent } from '../engines/types';
@@ -267,7 +267,7 @@ test('a v3 card the pack does not hold migrates with its schedule', () => {
     back: { text: 'یک واژه', direction: 'rtl' },
     createdAt: NOW.getTime() - 10 * DAY,
     fsrs: {
-      ...defaultFSRSState(),
+      ...defaultV3CardState(),
       due: new Date(NOW.getTime() + 2 * DAY).toISOString(),
       stability: 12.5,
       difficulty: 6.2,

@@ -15,7 +15,7 @@ import assert from 'node:assert/strict';
 
 import { ALL_WORDS } from '../engines/curriculum';
 import type { AppState } from '../engines/types';
-import { defaultFSRSState } from '../../data/fsrs-params';
+import { defaultV3CardState } from '../../data/v3Card';
 import { sampleCards, sampleDecks } from '../../data/seed';
 import type { FSRSCardState, ReviewLogEntry, Settings } from '../../data/types';
 import {
@@ -196,7 +196,7 @@ const SETTINGS: Settings = {
 };
 
 const reviewedCard: FSRSCardState = {
-  ...defaultFSRSState(),
+  ...defaultV3CardState(),
   due: new Date(NOW.getTime() + 3 * DAY).toISOString(),
   stability: 31.5,
   difficulty: 5.2,
@@ -230,7 +230,7 @@ function legacySnapshot(): StorageV3Snapshot {
         {
           ...source[1],
           fsrs: {
-            ...defaultFSRSState(),
+            ...defaultV3CardState(),
             due: new Date(NOW.getTime() + DAY).toISOString(),
             stability: 0.4,
             difficulty: 6.1,

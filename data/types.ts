@@ -118,7 +118,7 @@ export type Deck = {
   masteredIntervalMultiplier: number; // default 2.5 (SM-2 only)
   /**
    * FSRS-6 parameters. Optional so decks saved before this existed keep
-   * working; data/fsrs-params.ts resolves the defaults (Anki-compatible).
+   * working; data/deckDefaults.ts carries the v3 defaults.
    */
   requestRetention?: number; // desired retention, 0.70–0.97
   maximumInterval?: number; // days

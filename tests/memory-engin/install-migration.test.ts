@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bootEngine } from '../../services/memory/model/bootstrap';
 import { installSchedulingEngine } from '../../services/memory/model/live';
-import { previewsFor, scheduleAnswer } from '../../services/memory/policy/schedule';
+import { previewsFor } from '../../services/memory/policy/schedule';
 import {
   activateStoredEngine,
   activateStoredEngineInBatches,
@@ -30,8 +30,9 @@ import {
 } from '../../services/storage/persistence';
 import type { LearningStorage } from '../../services/storage/persistence';
 import { V4_ROOT_KEY } from '../../services/storage/migrate';
-import { intervalPreviews as legacyPreviews, rateMemory, emptyMemory } from '../../services/engines/memory';
-import { migrationReport, reportLines, spaceRefusalLines } from '../../services/memory/model/migration-report';
+import { emptyMemory } from '../../services/memory/model/record';
+import { scheduleAnswer } from '../../services/memory/policy/schedule';
+import { spaceRefusalLines } from '../../services/memory/model/migration-report';
 import type { AppState, Memory } from '../../services/engines/types';
 import { buildFixture, type FixtureId } from './fixtures';
 
@@ -305,56 +306,4 @@ test('undo on a batched activation reports that it is only partial', async () =>
     5_746,
     'every word is accounted for'
   );
-});
-
-// ---- The learner-facing report ----------------------------------------------
-
-test('the report on a realistic library states counts, ranges and the new-word change', async (t) => {
-  const { storage } = await load('F2');
-  const boot = await engine();
-  const before = await hydrate(storage);
-  const activated = await activateStoredEngine({ storage, engine: boot, budgetBytes: BIG, now: NOW });
-  assert.equal(activated.status, 'activated');
-  installSchedulingEngine(boot);
-  const after = await hydrate(storage);
-
-  const fresh = emptyMemory(NOW);
-  const firstEasyBefore = (Date.parse(rateMemory(fresh, 4, NOW).memory.due) - NOW.getTime()) / 86_400_000;
-  const freshAfter = scheduleAnswer({ wordId: 'report-fresh', memory: undefined, rating: 4, now: NOW });
-  assert.equal(freshAfter.ok, true);
-  const firstEasyAfter = freshAfter.ok ? (Date.parse(freshAfter.memory.due) - NOW.getTime()) / 86_400_000 : 0;
-
-  const report = migrationReport({
-    before,
-    after,
-    previewsBefore: (_wordId, memory: Memory) => legacyPreviews(memory, NOW),
-    previewsAfter: (wordId, memory: Memory) => previewsFor({ wordId, memory, now: NOW }),
-    firstEasy: { before: firstEasyBefore, after: firstEasyAfter },
-  });
-
-  t.diagnostic(
-    `F2 report: ${report.wordsMigrating}/${report.words} migrating, ${report.wordsWithoutHistory} without history · ` +
-      `Good moves ≥1d ${report.good.moved1}, ≥7d ${report.good.moved7}, ≥30d ${report.good.moved30} ` +
-      `(sooner ${report.good.sooner}, later ${report.good.later}, median ${report.good.medianDays}d, ` +
-      `p90 ${report.good.p90Days}d, ${report.good.minDays}…${report.good.maxDays}d) · ` +
-      `Easy ≥7d ${report.easy.moved7}, p90 ${report.easy.p90Days}d · ` +
-      `first Easy ${firstEasyBefore.toFixed(1)}d → ${firstEasyAfter.toFixed(1)}d`
-  );
-
-  const lines = reportLines(report);
-  t.diagnostic(`copy: ${lines.join(' | ')}`);
-
-  assert.equal(report.words, 600);
-  assert.equal(report.wordsMigrating, 600);
-  assert.equal(report.wordsWithoutHistory, 0);
-  assert.ok(report.good.moved7 > 0, 'a realistic library does move');
-  assert.ok(report.good.minDays < 0 && report.good.maxDays > 0, 'movement goes both ways');
-  assert.ok(firstEasyAfter > 45 && firstEasyBefore < 15, 'the first Easy really does change');
-
-  const text = lines.join(' ');
-  assert.match(text, /600 of 600 words will move/);
-  assert.match(text, /do not change today/);
-  assert.match(text, /Rating Good:/);
-  assert.match(text, /as published, not a setting/);
-  assert.ok(!/typical library|average user/i.test(text), 'no borrowed numbers');
 });

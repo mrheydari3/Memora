@@ -10,7 +10,7 @@ import {
 import { hydrateLearningState, readStoredV4Root } from '../../services/storage/persistence';
 import type { LearningStorage } from '../../services/storage/persistence';
 import { readRecoveryInfo, V4_SNAPSHOT_KEY } from '../../services/storage/recovery';
-import { emptyMemory } from '../../services/engines/memory';
+import { emptyMemory } from '../../services/memory/model/record';
 import { buildFixture, emptyState, type FixtureId } from './fixtures';
 
 const NOW = new Date('2026-03-01T09:00:00.000Z');

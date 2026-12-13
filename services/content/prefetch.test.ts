@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import { ALL_ENTRIES, findEntry, grammarFor } from './vocabulary';
 import { cardFor } from './card';
 import { ALL_WORDS } from '../engines/curriculum';
-import { seededMemory } from '../engines/memory';
+import { seededMemory } from '../memory/model/record';
 import type { Memory, Prefs } from '../engines/types';
 import { MANIFEST_PATH, buildContentPlan, deliveredCard } from '../../scripts/ace-content.mjs';
 import { createContentDelivery, type ContentManifest } from './delivery';

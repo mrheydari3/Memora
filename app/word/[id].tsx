@@ -5,7 +5,8 @@ import { useLearningStore } from '../../store/useLearningStore';
 import { pushOnce } from '../../services/navigation';
 import { findEntry } from '../../services/content/vocabulary';
 import { count, percent } from '../../services/engines/format';
-import { formatDueIn, isDue } from '../../services/engines/memory';
+import { isDue } from '../../services/memory/model/record';
+import { formatDueIn } from '../../services/view/labels';
 import { masteryOf } from '../../services/memory/model/projections';
 import { retrievabilityFor } from '../../services/memory/policy/schedule';
 import {

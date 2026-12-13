@@ -12,8 +12,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runBench, BUDGETS } from '../../scripts/memory-bench.mjs';
 
-test('the bench reports every metric on a small library', () => {
-  const report = runBench({ words: 300, answers: 300, samples: 3 });
+test('the bench reports every metric on a small library', async () => {
+  const report = await runBench({ words: 300, answers: 300, samples: 3 });
   assert.equal(report.words, 300);
   assert.equal(report.answers, 300);
   const names = report.metrics.map((metric) => metric.name);
@@ -29,8 +29,8 @@ test('the bench reports every metric on a small library', () => {
   }
 });
 
-test('the cached overview is the same object as the cold one', () => {
-  const report = runBench({ words: 200, answers: 200, samples: 1 });
+test('the cached overview is the same object as the cold one', async () => {
+  const report = await runBench({ words: 200, answers: 200, samples: 1 });
   const cached = report.metrics.find((metric) => metric.name === 'overview.cached');
   assert.ok(cached);
   assert.equal(cached.same, true, 'the second read rebuilt the overview');
@@ -44,16 +44,16 @@ test('every budget in the harness is a positive number', () => {
   }
 });
 
-test('the offline ranking keeps exactly the requested number', () => {
-  const report = runBench({ words: 400, answers: 400, samples: 1 });
+test('the offline ranking keeps exactly the requested number', async () => {
+  const report = await runBench({ words: 400, answers: 400, samples: 1 });
   const offline = report.metrics.find((metric) => metric.name === 'offline.rank');
   assert.ok(offline);
   assert.equal(offline.kept, 100);
 });
 
-test('two runs over the same library produce the same counts', () => {
-  const first = runBench({ words: 250, answers: 250, samples: 1 });
-  const second = runBench({ words: 250, answers: 250, samples: 1 });
+test('two runs over the same library produce the same counts', async () => {
+  const first = await runBench({ words: 250, answers: 250, samples: 1 });
+  const second = await runBench({ words: 250, answers: 250, samples: 1 });
   assert.equal(first.words, second.words);
   assert.equal(first.answers, second.answers);
   const bytes = (report: typeof first) => report.metrics.find((metric) => metric.name === 'state.bytes')?.bytes;

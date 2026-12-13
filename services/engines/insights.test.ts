@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { overview } from './stats';
 import { recommend } from './recommendation';
 import { weakWordIds } from './session';
-import { emptyMemory } from './memory';
+import { emptyMemory } from '../memory/model/record';
 import { ALL_LESSONS } from './curriculum';
 import type { AppState, MistakeEvent, Prefs, ReviewEvent } from './types';
 

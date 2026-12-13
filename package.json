@@ -28,7 +28,6 @@
     "react-native-worklets": "0.13.0",
     "tailwindcss": "^3.4.19",
     "ts-fsrs": "6.0.1",
-    "ts-fsrs-v5": "npm:ts-fsrs@5.4.1",
     "zustand": "^5.0.15"
   },
   "devDependencies": {
@@ -41,7 +40,7 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "test": "node --import ./scripts/ts-resolve.mjs --test \"data/**/*.test.ts\" \"services/**/*.test.ts\" \"tests/ui/icons.test.ts\" \"tests/ui/icon-usage.test.ts\" \"tests/ui/icon-pack.test.ts\" \"tests/ui/header-glass.test.ts\" \"tests/ui/motion.test.ts\" \"tests/ui/native-interaction.test.ts\" \"scripts/dev-port.test.ts\" \"tests/ui/served-copy.test.ts\" \"tests/ui/type-scale.test.ts\" \"tests/ui/phase1b-components.test.ts\" \"tests/perf/*.test.ts\" \"tests/memory/*.test.ts\" && node --test scripts/service-worker-build.test.mjs",
+    "test": "node --import ./scripts/ts-resolve.mjs --test \"data/**/*.test.ts\" \"services/**/*.test.ts\" \"tests/ui/icons.test.ts\" \"tests/ui/icon-usage.test.ts\" \"tests/ui/icon-pack.test.ts\" \"tests/ui/header-glass.test.ts\" \"tests/ui/motion.test.ts\" \"tests/ui/native-interaction.test.ts\" \"scripts/dev-port.test.ts\" \"tests/ui/served-copy.test.ts\" \"tests/ui/type-scale.test.ts\" \"tests/ui/phase1b-components.test.ts\" \"tests/perf/*.test.ts\" \"tests/memory/*.test.ts\" \"tests/architecture/*.test.ts\" && node --test scripts/service-worker-build.test.mjs",
     "test:surfaces": "node --import ./scripts/ts-resolve.mjs --test tests/ui/route-parity.test.ts",
     "test:fixtures": "node --import ./scripts/ts-resolve.mjs --test tests/ui/fixtures.test.ts",
     "perf": "node --import ./scripts/ts-resolve.mjs scripts/phase9-perf.mjs --runs=3",

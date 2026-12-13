@@ -15,6 +15,7 @@
  */
 
 import type { EngineRecord, ModelIdentity, RecordKind, ScheduledCardState } from './types';
+import type { Memory, MemoryState, Rating } from '../../engines/types';
 
 export const SCHEDULED_STATES: readonly ScheduledCardState[] = Object.freeze([
   'learning',
@@ -186,7 +187,7 @@ export function elapsedDays(record: EngineRecord, now: Date): number {
 }
 
 /** Exact comparison: the adapter knows nothing about local calendar days. */
-export function isDue(record: EngineRecord, now: Date): boolean {
+export function recordIsDue(record: EngineRecord, now: Date): boolean {
   if (record.dueAt === null) return false;
   return new Date(record.dueAt).getTime() <= now.getTime();
 }
@@ -212,4 +213,209 @@ export function createRecord(input: {
     schedule: null,
     model: input.identity,
   });
+}
+
+
+/* ------------------------------------------------------------------------- *
+ * The stored memory record
+ *
+ * The calls below used to live with the FSRS-6 scheduler, which is deleted.
+ * They are about the record, not about any model: a card is empty, a card is
+ * corrupt, a card is due, a card is mastered. Nothing here schedules.
+ * ------------------------------------------------------------------------- */
+
+export function emptyMemory(now: Date = new Date()): Memory {
+  return {
+    due: now.toISOString(),
+    stability: 0,
+    difficulty: 0,
+    elapsedDays: 0,
+    scheduledDays: 0,
+    reps: 0,
+    lapses: 0,
+    state: 'New',
+    lastReview: null,
+    learningSteps: 0,
+    exposures: 0,
+    correct: 0,
+    wrong: 0,
+    introducedAt: null,
+    lastRating: null,
+  };
+}
+
+const MEMORY_STATES: MemoryState[] = ['New', 'Learning', 'Review', 'Relearning'];
+
+function finite(value: unknown, fallback = 0): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function nonNegativeInt(value: unknown, fallback = 0): number {
+  return Math.max(0, Math.round(finite(value, fallback)));
+}
+
+function validDate(value: unknown): Date | null {
+  if (typeof value !== 'string') return null;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date : null;
+}
+
+/**
+ * Coerce a persisted record into something a scheduler can accept. Valid
+ * historical parameters pass through unchanged; only corrupt fields are
+ * repaired.
+ */
+export function sanitizeMemory(memory: Memory, now: Date = new Date()): Memory {
+  let state: MemoryState = MEMORY_STATES.includes(memory.state) ? memory.state : 'New';
+  let stability = Math.max(0, finite(memory.stability));
+  let difficulty = Math.max(0, finite(memory.difficulty));
+  let due = validDate(memory.due) ?? now;
+  let lastReview = validDate(memory.lastReview);
+  let learningSteps = nonNegativeInt(memory.learningSteps);
+
+  // A non-New card without a positive stability/difficulty cannot be fed to a
+  // scheduler. It is not a valid historical record; start it as a New card.
+  if (state !== 'New' && (stability <= 0 || difficulty <= 0)) {
+    state = 'New';
+    stability = 0;
+    difficulty = 0;
+    due = now;
+    lastReview = null;
+    learningSteps = 0;
+  }
+  if (state === 'New') {
+    stability = 0;
+    difficulty = 0;
+    due = now;
+    lastReview = null;
+    learningSteps = 0;
+  } else {
+    difficulty = Math.min(10, Math.max(1, difficulty));
+  }
+
+  const lastRating =
+    memory.lastRating === 1 || memory.lastRating === 2 || memory.lastRating === 3 || memory.lastRating === 4
+      ? (memory.lastRating as Rating)
+      : null;
+  const introducedAt = validDate(memory.introducedAt);
+
+  const next: Memory = {
+    ...memory,
+    due: due.toISOString(),
+    stability,
+    difficulty,
+    elapsedDays: nonNegativeInt(memory.elapsedDays),
+    scheduledDays: nonNegativeInt(memory.scheduledDays),
+    reps: nonNegativeInt(memory.reps),
+    lapses: nonNegativeInt(memory.lapses),
+    state,
+    lastReview: lastReview ? lastReview.toISOString() : null,
+    learningSteps,
+    exposures: nonNegativeInt(memory.exposures),
+    correct: nonNegativeInt(memory.correct),
+    wrong: nonNegativeInt(memory.wrong),
+    introducedAt: introducedAt ? introducedAt.toISOString() : null,
+    lastRating,
+  };
+  // A record forced back to New must not keep FSRS-7 fields: `stabilityFast`
+  // plus a model stamp is exactly what `hasEngine7State` reads, so leaving them
+  // produced a hybrid record that a later reader would trust (STAB-036).
+  if (state === 'New') {
+    delete next.stabilityFast;
+    delete next.model;
+  }
+  return next;
+}
+
+/**
+ * A stored schedule that cannot be believed: a state this build does not know,
+ * or a non-New record without the stability/difficulty a scheduler needs.
+ * `sanitizeMemory` repairs it; callers use this to notice the repair instead of
+ * losing the learner's counters with it.
+ */
+export function isCorruptSchedule(memory: Memory): boolean {
+  if (!MEMORY_STATES.includes(memory.state)) return true;
+  return memory.state !== 'New' && (finite(memory.stability) <= 0 || finite(memory.difficulty) <= 0);
+}
+
+/**
+ * Mastery — transparent, conservative, and deliberately not "proficiency".
+ *
+ * A word counts as mastered when a scheduler put it in the Review state with at
+ * least 21 days of stability after at least three successful reviews. This
+ * measures recall of one word pair; it is not a CEFR certificate.
+ */
+export const MASTERY_STABILITY_DAYS = 21;
+export const MASTERY_MIN_REPS = 3;
+
+export function masteryOf(memory: Memory | undefined): boolean {
+  if (!memory) return false;
+  return memory.state === 'Review' && memory.stability >= MASTERY_STABILITY_DAYS && memory.reps >= MASTERY_MIN_REPS;
+}
+
+export function isDue(memory: Memory | undefined, now: Date = new Date()): boolean {
+  if (!memory || memory.state === 'New') return false;
+  const due = new Date(memory.due).getTime();
+  // An unreadable due date belongs to a card that was scheduled once and can
+  // still be answered. Treating it as "not due" made it unreachable forever;
+  // treating it as due lets the next answer repair the record.
+  if (!Number.isFinite(due)) return true;
+  return due <= now.getTime();
+}
+
+export function isOverdue(memory: Memory | undefined, now: Date = new Date()): boolean {
+  if (!memory || memory.state === 'New') return false;
+  const due = new Date(memory.due).getTime();
+  return Number.isFinite(due) && due < startOfLocalDay(now);
+}
+
+export function startOfLocalDay(value: Date | number): number {
+  const date = new Date(value);
+  date.setHours(0, 0, 0, 0);
+  return date.getTime();
+}
+
+export function addDays(value: Date | number, days: number): Date {
+  const date = new Date(value);
+  date.setDate(date.getDate() + days);
+  return date;
+}
+
+/**
+ * Seed a plausible memory record without replaying history.
+ *
+ * Used only to build demo scenarios and fixtures; a seeded card behaves like a
+ * real one from its first answer, because the first answer schedules it.
+ */
+export function seededMemory(input: {
+  state: MemoryState;
+  stability: number;
+  difficulty: number;
+  dueInDays: number;
+  reps?: number;
+  lapses?: number;
+  now?: Date;
+  lastRating?: Rating;
+}): Memory {
+  const now = input.now ?? new Date();
+  const due = addDays(now, input.dueInDays);
+  const reps = input.reps ?? (input.state === 'Review' ? 6 : input.state === 'New' ? 0 : 2);
+  return {
+    due: due.toISOString(),
+    stability: input.stability,
+    difficulty: input.difficulty,
+    elapsedDays: Math.max(0, Math.round(-input.dueInDays + input.stability * 0.8)),
+    scheduledDays: Math.max(0, Math.round(input.stability)),
+    reps,
+    lapses: input.lapses ?? 0,
+    state: input.state,
+    lastReview:
+      input.state === 'New' ? null : addDays(now, -Math.max(1, Math.round(input.stability * 0.6))).toISOString(),
+    learningSteps: 0,
+    exposures: reps,
+    correct: Math.max(0, reps - (input.lapses ?? 0)),
+    wrong: input.lapses ?? 0,
+    introducedAt: input.state === 'New' ? null : addDays(now, -30).toISOString(),
+    lastRating: input.lastRating ?? 3,
+  };
 }

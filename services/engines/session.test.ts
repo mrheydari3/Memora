@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { attemptRating, buildReviewSession, dueCount, reviewPlan, reviewQueue } from './session';
-import { emptyMemory, rateMemory } from './memory';
+import { emptyMemory } from '../memory/model/record';
+import { scheduleAnswer } from '../memory/policy/schedule';
 import {
   buildLessonSession,
   buildPracticeSession,
@@ -644,7 +645,17 @@ test('practice over unseen words changes exposure but not introduction or FSRS s
 test('practice preserves the schedule of an introduced word', () => {
   const ids = Array.from({ length: 12 }, (_, index) => `en-a1-${String(index + 1).padStart(4, '0')}`);
   const memory = Object.fromEntries(
-    ids.map((id) => [id, rateMemory(dueMemory(new Date(NOW.getTime() - DAY)), 3, NOW).memory])
+    ids.map((id) => {
+      const rated = scheduleAnswer({
+        wordId: id,
+        memory: dueMemory(new Date(NOW.getTime() - DAY)),
+        rating: 3,
+        now: NOW,
+      });
+      assert.equal(rated.ok, true, 'the fixture card schedules');
+      if (!rated.ok) throw new Error('fixture did not schedule');
+      return [id, rated.memory];
+    })
   );
   const started = state({ memory });
   const session = buildPracticeSession(started, 'quick', NOW, 'A1');

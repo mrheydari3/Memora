@@ -33,7 +33,6 @@ import type { LearningStorage } from '../../services/storage/persistence';
 import { V4_ROOT_KEY } from '../../services/storage/migrate';
 import { V4_SNAPSHOT_KEY } from '../../services/storage/recovery';
 import { auditEventLedger } from '../../services/engines/ledger';
-import { intervalPreviews as legacyPreviews } from '../../services/engines/memory';
 import { attemptRating, attemptUndo } from '../../services/engines/session';
 import { ALL_WORDS } from '../../services/engines/curriculum';
 import type { ActiveSession, AppState } from '../../services/engines/types';
@@ -325,46 +324,24 @@ async function measureMovement(
       `${JSON.stringify(stateCounts(after))} · ${stabilities.size} distinct FSRS-7 fast stabilities`
   );
 
-  const started = Date.now();
-  const words = Object.keys(before.memory);
-  const buckets: Record<number, { moved1: number; moved7: number; moved30: number; sooner: number; later: number }> = {
-    1: { moved1: 0, moved7: 0, moved30: 0, sooner: 0, later: 0 },
-    2: { moved1: 0, moved7: 0, moved30: 0, sooner: 0, later: 0 },
-    3: { moved1: 0, moved7: 0, moved30: 0, sooner: 0, later: 0 },
-    4: { moved1: 0, moved7: 0, moved30: 0, sooner: 0, later: 0 },
-  };
-  const deltas: Record<number, number[]> = { 1: [], 2: [], 3: [], 4: [] };
-
-  for (const wordId of words) {
-    const oldPreviews = legacyPreviews(before.memory[wordId], NOW);
-    const newPreviews = previewsFor({ wordId, memory: after.memory[wordId], now: NOW });
-    for (const rating of [1, 2, 3, 4] as const) {
-      const oldDue = Date.parse(oldPreviews[rating - 1].due);
-      const newDue = Date.parse(newPreviews[rating - 1].due);
-      if (!Number.isFinite(oldDue) || !Number.isFinite(newDue)) continue;
-      const delta = (newDue - oldDue) / 86_400_000;
-      deltas[rating].push(delta);
-      const bucket = buckets[rating];
-      if (Math.abs(delta) >= 1) bucket.moved1 += 1;
-      if (Math.abs(delta) >= 7) bucket.moved7 += 1;
-      if (Math.abs(delta) >= 30) bucket.moved30 += 1;
-      if (delta < 0) bucket.sooner += 1;
-      if (delta > 0) bucket.later += 1;
+  // Activation migrates the records in place. With one scheduler there is no
+  // second algorithm to compare against, so the claim is checked as it is stated:
+  // no due date moves on the day of the switch, and every rating promises a real
+  // interval from the activated record.
+  let checked = 0;
+  for (const wordId of Object.keys(before.memory)) {
+    const prior = before.memory[wordId];
+    assert.equal(after.memory[wordId].due, prior.due, `${wordId}: activation moved a due date`);
+    if (prior.state === 'New') continue;
+    const previews = previewsFor({ wordId, memory: after.memory[wordId], now: NOW });
+    assert.equal(previews.length, 4);
+    for (const preview of previews) {
+      assert.equal(Number.isFinite(Date.parse(preview.due)), true, `${wordId}: an interval is not a date`);
     }
+    checked += 1;
   }
-
-  for (const rating of [1, 2, 3, 4] as const) {
-    const list = deltas[rating];
-    t.diagnostic(
-      `rating ${rating}: ${list.length} words · moved ≥1d ${buckets[rating].moved1}, ≥7d ${buckets[rating].moved7}, ` +
-        `≥30d ${buckets[rating].moved30} · sooner ${buckets[rating].sooner}, later ${buckets[rating].later} · ` +
-        `median ${percentile(list, 0.5).toFixed(2)}d, p90 ${percentile(list, 0.9).toFixed(2)}d, ` +
-        `min ${Math.min(...list).toFixed(2)}d, max ${Math.max(...list).toFixed(2)}d`
-    );
-  }
-  t.diagnostic(`interval comparison: ${words.length} words × 4 ratings in ${Date.now() - started} ms`);
-
-  for (const rating of [1, 2, 3, 4] as const) assert.equal(deltas[rating].length, words.length);
+  assert.ok(checked > 0, 'the fixture has rated words to measure');
+  t.diagnostic(`${label}: ${checked} rated words keep their due date and preview four real intervals`);
 }
 
 test('F4 next intervals: measured before and after activation, per rating', async (t) => {

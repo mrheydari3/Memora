@@ -16,7 +16,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { bootEngine, resetEngineBoot } from '../../services/memory/model/bootstrap';
-import { emptyMemory, intervalPreviews, rateMemory } from '../../services/engines/memory';
+import { emptyMemory } from '../../services/memory/model/record';
+import { installSchedulingEngine } from '../../services/memory/model/live';
+import { previewsFor, scheduleAnswer } from '../../services/memory/policy/schedule';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
 const DAY = 86_400_000;
@@ -55,19 +57,39 @@ test('the FSRS-7 adapter previews and rates a card when the clock steps back', a
   assert.equal(again.record.reps, rated.record.reps + 1);
 });
 
-test('the legacy scheduler clamps instead of resetting the card', () => {
-  const first = rateMemory(emptyMemory(new Date(NOW.getTime() - DAY)), 4, NOW).memory;
-  assert.equal(first.state, 'Review');
-  assert.equal(first.lastReview, NOW.toISOString());
+test('the answer path clamps instead of resetting the card', async () => {
+  resetEngineBoot();
+  const boot = await bootEngine();
+  assert.equal(boot.ok, true);
+  if (!boot.ok) return;
+  installSchedulingEngine(boot.engine);
 
-  const next = rateMemory(first, 3, EARLIER);
+  const first = scheduleAnswer({
+    wordId: 'en-a1-0001',
+    memory: emptyMemory(new Date(NOW.getTime() - DAY)),
+    rating: 4,
+    now: NOW,
+  });
+  assert.equal(first.ok, true);
+  if (!first.ok) return;
+  assert.equal(first.memory.state, 'Review');
+  assert.equal(first.memory.lastReview, NOW.toISOString());
+
+  // The learner rates an hour earlier than the review they just recorded: the
+  // boundary schedules at the later instant, so the card is not reset and its
+  // history stays monotonic.
+  const next = scheduleAnswer({ wordId: 'en-a1-0001', memory: first.memory, rating: 3, now: EARLIER });
+  assert.equal(next.ok, true);
+  if (!next.ok) return;
   assert.equal(next.repaired, false);
   assert.notEqual(next.memory.state, 'New');
-  assert.equal(next.memory.lastReview, first.lastReview);
-  assert.equal(next.memory.reps, first.reps + 1);
+  assert.equal(next.memory.lastReview, first.memory.lastReview);
+  assert.equal(next.memory.reps, first.memory.reps + 1);
 
-  for (const preview of intervalPreviews(first, EARLIER)) {
+  for (const preview of previewsFor({ wordId: 'en-a1-0001', memory: first.memory, now: EARLIER })) {
     assert.equal(Number.isFinite(Date.parse(preview.due)), true);
     assert.notEqual(preview.label, '—');
   }
+
+  installSchedulingEngine(null);
 });

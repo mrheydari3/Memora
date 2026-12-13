@@ -20,7 +20,8 @@ import test from 'node:test';
 import { bootEngine, resetEngineBoot, type BootedEngine } from '../../services/memory/model/bootstrap';
 import { installSchedulingEngine } from '../../services/memory/model/live';
 import type { EngineRating, EngineRecord } from '../../services/memory/model/types';
-import { emptyMemory, rateMemory } from '../../services/engines/memory';
+import { emptyMemory } from '../../services/memory/model/record';
+import { scheduleAnswer } from '../../services/memory/policy/schedule';
 import {
   attemptAnswer,
   attemptRating,
@@ -294,13 +295,17 @@ test('B-4 NaN, Infinity and garbage are refused or repaired, never written as no
     if (!rated.ok) assert.equal(rated.error.code, 'invalid-record', corruption.label);
   }
 
-  // The legacy FSRS-6 path repairs instead of refusing: whatever it does, the
-  // record it returns must carry a real date.
-  const repaired = rateMemory(
-    scheduledMemory({ stability: NaN, difficulty: Infinity, due: 'not-a-date' }),
-    3,
-    NOW,
-  );
+  // The answer path repairs a corrupt stored schedule instead of refusing it, and
+  // the record it returns carries real dates.
+  const repaired = scheduleAnswer({
+    wordId: 'corrupt-card',
+    memory: scheduledMemory({ stability: NaN, difficulty: Infinity, due: 'not-a-date' }),
+    rating: 3,
+    now: NOW,
+  });
+  assert.equal(repaired.ok, true);
+  if (!repaired.ok) return;
+  assert.equal(repaired.repaired, true, 'the repair is reported, not silent');
   assert.equal(Number.isFinite(Date.parse(repaired.memory.due)), true, 'repaired due must be a real date');
   assert.equal(Number.isFinite(repaired.memory.stability), true);
   assert.equal(Number.isFinite(repaired.memory.difficulty), true);

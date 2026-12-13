@@ -22,7 +22,7 @@ import {
   submitAnswer,
 } from './session';
 import { buildLessonSession } from './session';
-import { emptyMemory, sanitizeMemory } from './memory';
+import { emptyMemory, sanitizeMemory } from '../memory/model/record';
 import type { ActiveSession, AppState, Prefs, Step } from './types';
 import { bootEngine, type BootedEngine } from '../memory/model/bootstrap';
 import {

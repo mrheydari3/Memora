@@ -37,7 +37,7 @@ import type { LearningStorage } from '../../services/storage/persistence';
 import { readAppState } from '../../services/storage/schema';
 import { V4_ROOT_KEY } from '../../services/storage/migrate';
 import { auditEventLedger } from '../../services/engines/ledger';
-import { emptyMemory } from '../../services/engines/memory';
+import { emptyMemory } from '../../services/memory/model/record';
 import { ALL_WORDS } from '../../services/engines/curriculum';
 import type { AppState, LedgerEvent } from '../../services/engines/types';
 import { buildFixture, emptyState, FixtureStorage, type FixtureId } from './fixtures';

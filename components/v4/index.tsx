@@ -26,7 +26,7 @@ import { useResponsive } from '../../hooks/useResponsive';
 import { primeSpeech, speak, speakCard, stopSpeaking } from '../../services/tts';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import type { LevelCode, Memory, VocabWord } from '../../services/engines/types';
-import { isMastered, isDue } from '../../services/engines/memory';
+import { masteryOf, isDue } from '../../services/memory/model/record';
 
 /** Prototype page measure: 760px, with Home allowed the 980px wide canvas. */
 export const PAGE_MAX = 760;
@@ -553,7 +553,7 @@ export function WordRow({
 }) {
   const status = !memory?.introducedAt
     ? 'New'
-    : (master ?? isMastered(memory))
+    : (master ?? masteryOf(memory))
       ? 'Mastered'
       : isDue(memory)
         ? 'Due'

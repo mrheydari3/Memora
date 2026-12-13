@@ -24,7 +24,8 @@ import { buildLibraryState } from '../tests/fixtures/library';
 import { memoryFor } from '../tests/fixtures/library';
 import { overview } from '../services/engines/stats';
 import { reviewPlan } from '../services/engines/session';
-import { rateMemory } from '../services/engines/memory';
+import { installSchedulingEngine } from '../services/memory/model/live';
+import { scheduleAnswer } from '../services/memory/policy/schedule';
 import { rankOfflineCards } from '../services/content/offlineSelection';
 
 /** Budgets from docs/plans/5.1.0-fsrs7-unified.md §11, in milliseconds. */
@@ -51,7 +52,7 @@ function timed(fn) {
  *
  * @param {{ words?: number, answers?: number, samples?: number }} options
  */
-export function runBench(options = {}) {
+export async function runBench(options = {}) {
   const words = options.words ?? undefined;
   const answers = options.answers ?? undefined;
   const samples = Math.max(1, options.samples ?? 20);
@@ -71,8 +72,13 @@ export function runBench(options = {}) {
   };
 
   resetEngineBoot();
-  const boot = timed(() => bootEngine());
-  const booted = boot.value;
+  // The engine is booted and installed first: every number below is measured on
+  // the path the app runs, not on a promise nobody awaited.
+  const bootStarted = now();
+  const booted = await bootEngine();
+  const bootMs = now() - bootStarted;
+  installSchedulingEngine(booted.ok ? booted.engine : null);
+  const boot = { value: booted, ms: bootMs };
 
   const build = timed(() => buildLibraryState({ words, answers }));
   const state = build.value;
@@ -93,7 +99,8 @@ export function runBench(options = {}) {
   const record = memoryFor(0, at);
   let ratingMs = 0;
   for (let index = 0; index < samples; index += 1) {
-    const run = timed(() => rateMemory(record, 3, at));
+    const run = timed(() => scheduleAnswer({ wordId: 'en-a1-0001', memory: record, rating: 3, now: at }));
+    if (!run.value.ok) throw new Error(`the benchmark answer was refused: ${run.value.reason}`);
     ratingMs += run.ms;
   }
   push('answer.rate', ratingMs / samples, { samples });
@@ -130,7 +137,7 @@ const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv
 if (isMain) {
   const args = process.argv.slice(2);
   const arg = (name) => args.find((entry) => entry.startsWith(`--${name}=`))?.split('=').slice(1).join('=');
-  const report = runBench({
+  const report = await runBench({
     words: arg('words') ? Number(arg('words')) : undefined,
     answers: arg('answers') ? Number(arg('answers')) : undefined,
   });

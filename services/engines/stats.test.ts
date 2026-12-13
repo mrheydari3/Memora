@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { emptyMemory } from './memory';
+import { emptyMemory } from '../memory/model/record';
 import { achievements, overview } from './stats';
 import { reviewPlan } from './session';
 import { recommend } from './recommendation';

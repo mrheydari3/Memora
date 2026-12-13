@@ -18,13 +18,9 @@
  * `EngineRecord`. WP-05 makes `EngineRecord` the stored shape and deletes both.
  */
 
-import {
-  emptyMemory,
-  formatDueIn,
-  isCorruptSchedule,
-  sanitizeMemory,
-  type Preview,
-} from '../../engines/memory';
+import { emptyMemory, isCorruptSchedule, sanitizeMemory } from '../model/record';
+import { formatDueIn } from '../../view/labels';
+import type { Preview } from '../../view/labels';
 import type { Memory, MemoryState, Rating } from '../../engines/types';
 import type { EngineRecord, ModelIdentity, ScheduledCardState } from '../model/types';
 import {

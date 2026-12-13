@@ -1,3 +1,4 @@
+import { V3_DECK_DEFAULTS } from './deckDefaults';
 import type {
   Deck,
   DeckFolder,
@@ -8,7 +9,6 @@ import type {
   ReviewLogEntry,
   Settings,
 } from './types';
-import { FSRS_DEFAULTS } from './fsrs-params';
 
 /**
  * Developer fixture — a deterministic test library.
@@ -111,7 +111,7 @@ function makeDeck(id: string, name: string, now: number, overrides: Partial<Deck
     adaptiveOrdering: true,
     learningSteps: ['12 hours', '1 day', '2 days', '3 days'],
     masteredIntervalMultiplier: 2.5,
-    ...FSRS_DEFAULTS,
+    ...V3_DECK_DEFAULTS,
     createdAt: now - 5 * DAY,
     archivedAt: null,
     folderId: null,

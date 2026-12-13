@@ -25,7 +25,7 @@ import {
   scheduleAnswer,
   toEngineRecord,
 } from '../../services/memory/policy/schedule';
-import { emptyMemory } from '../../services/engines/memory';
+import { emptyMemory } from '../../services/memory/model/record';
 import { attemptRating, revealAnswer } from '../../services/engines/session';
 import type { AppState, Memory, Prefs } from '../../services/engines/types';
 

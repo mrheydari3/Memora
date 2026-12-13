@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { defaultFSRSState } from '../../data/fsrs-params';
+import { defaultV3CardState } from '../../data/v3Card';
 import { STORAGE_KEYS } from '../../data/storageKeys';
 import { sampleCards, sampleDecks } from '../../data/seed';
 import type { FSRSCardState, ReviewLogEntry, Settings } from '../../data/types';
@@ -54,7 +54,7 @@ const SETTINGS: Settings = {
 };
 
 const reviewed: FSRSCardState = {
-  ...defaultFSRSState(),
+  ...defaultV3CardState(),
   due: iso(3),
   stability: 31.5,
   difficulty: 5.2,
@@ -67,7 +67,7 @@ const reviewed: FSRSCardState = {
 };
 
 const learning: FSRSCardState = {
-  ...defaultFSRSState(),
+  ...defaultV3CardState(),
   due: iso(0),
   stability: 0.4,
   difficulty: 6.1,

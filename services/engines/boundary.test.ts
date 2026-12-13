@@ -25,7 +25,7 @@ import {
   submitMatchRound,
   undoLastReview,
 } from './session';
-import { emptyMemory } from './memory';
+import { emptyMemory } from '../memory/model/record';
 import { auditLedger, overview } from './stats';
 import { bootEngine } from '../memory/model/bootstrap';
 import { installSchedulingEngine } from '../memory/model/live';
