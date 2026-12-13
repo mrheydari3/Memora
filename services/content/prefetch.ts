@@ -42,7 +42,11 @@ import {
 import type { ContentRepository } from './repository';
 import { PRESSURE_FREE_BYTES } from './budget';
 
-/** Five 24-card resources cover the 100-card target with room to spare. */
+/**
+ * Five 24-card resources per run. The 100-card target spans about 22 of them
+ * now that a lesson mixes starting letters, so the page asks for a few runs in
+ * a row (`PREFETCH_FILL_RUNS`) instead of one large one.
+ */
 export const PREFETCH_RESOURCES = 5;
 /** Declared bytes of resources in one run: five resources are ~31 KB raw. */
 export const PREFETCH_BYTES = 64 * 1024;

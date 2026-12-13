@@ -25,6 +25,8 @@ import type { ActiveSession, AppState, Memory, Prefs, Step } from './types';
 import { bootEngine } from '../memory-engin/bootstrap';
 import { installSchedulingEngine } from '../memory-engin/live';
 import { localDateKey } from './format';
+import { buildLessonSteps } from './exercises';
+import { curriculumRank } from './curriculum';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
 
@@ -782,4 +784,56 @@ test('closing a practice run changes no schedule, and Review still opens immedia
   const review = buildReviewSession(closed, NOW);
   assert.ok(review);
   assert.notEqual(review.steps.length, 0);
+});
+
+// ---- Ordering: new words and the review queue -------------------------------
+
+test('the due queue returns the earliest-due word first, whatever its text', () => {
+  // The word that waited longest sorts last by its text on purpose: the queue
+  // must read the due date, never the letters.
+  const late = { id: 'en-a1-0002', due: new Date(NOW.getTime() - 2 * DAY) }; // "about"
+  const early = { id: 'en-a1-0929', due: new Date(NOW.getTime() - 60_000) }; // the level's last word
+  const memory = {
+    [early.id]: dueMemory(early.due),
+    [late.id]: dueMemory(late.due),
+  };
+  const queue = reviewQueue(state({ memory }), NOW);
+  assert.deepEqual(queue, [late.id, early.id]);
+});
+
+test('a due-date tie falls to curriculum order, not to the id or the store order', () => {
+  // Lesson 1 of A1 ends with "land" (en-a1-0417). Lesson 3 begins with "about"
+  // (en-a1-0002). The id says "about" first; the course says "land" first. The
+  // same due second must keep the course's answer, whichever order the stored
+  // object happens to hold.
+  const earlierInCourse = 'en-a1-0417';
+  const laterInCourse = 'en-a1-0002';
+  assert.ok(
+    (curriculumRank(earlierInCourse) ?? Infinity) < (curriculumRank(laterInCourse) ?? -1),
+    'the fixture words are in course order'
+  );
+  assert.ok(earlierInCourse > laterInCourse, 'and the ids run the other way');
+  const due = new Date(NOW.getTime() - 3 * DAY);
+  const memory = {
+    [laterInCourse]: dueMemory(due),
+    [earlierInCourse]: dueMemory(due),
+  };
+  const queue = reviewQueue(state({ memory }), NOW);
+  assert.deepEqual(queue, [earlierInCourse, laterInCourse]);
+
+  // Reversed insertion gives the same queue: nothing reads the key order.
+  const reversed = {
+    [earlierInCourse]: dueMemory(due),
+    [laterInCourse]: dueMemory(due),
+  };
+  assert.deepEqual(reviewQueue(state({ memory: reversed }), NOW), queue);
+});
+
+test('a lesson introduces its words in lesson order even when their ids read alphabetically', () => {
+  // A fixture whose ids ascend with the text but whose lesson order is reversed:
+  // the stream must follow the lesson, not the id.
+  const lessonOrder = ['en-a1-0003', 'en-a1-0002', 'en-a1-0001'];
+  const steps = buildLessonSteps(lessonOrder);
+  const intros = steps.filter((step) => step.kind === 'intro').map((step) => step.wordId);
+  assert.deepEqual(intros, lessonOrder);
 });

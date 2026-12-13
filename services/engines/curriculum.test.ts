@@ -86,3 +86,41 @@ test('only a level tail may hold fewer than twelve words', () => {
     }
   }
 });
+
+test('a level opens with a spread of starting letters, not one letter twelve times', () => {
+  // The pack is filed alphabetically and its ids were minted from the text, so a
+  // lesson cut straight from the pack was twelve words on the same letter: a
+  // fresh device met 51 A1 words beginning with "a" before its first "b".
+  for (const level of LEVELS) {
+    const first = level.lessons[0];
+    assert.ok(first, `${level.code} has a first lesson`);
+    const letters = new Set(first.wordIds.map((id) => (getWord(id)?.en ?? ' ').charAt(0).toLowerCase()));
+    assert.ok(letters.size >= 6, `${level.code} lesson 1 holds ${letters.size} starting letters`);
+  }
+  const a1First = new Set(
+    LEVELS[0].lessons[0].wordIds.map((id) => (getWord(id)?.en ?? ' ').charAt(0).toLowerCase())
+  );
+  assert.ok(a1First.size > 1, 'A1 lesson 1 is not only "a"');
+});
+
+test('the teaching order changes the lessons only: every word keeps its id and its place in the pack', () => {
+  // The fix is an order, not a rewrite: the same 5,746 words, the same ids, the
+  // same one-lesson-per-word rule, and `level.words` still the pack order the
+  // dictionary and every stored record read.
+  for (const level of LEVELS) {
+    const packIds = level.words.map((word) => word.id);
+    const lessonIds = level.lessons.flatMap((lesson) => lesson.wordIds);
+    assert.deepEqual([...lessonIds].sort(), [...packIds].sort(), `${level.code} keeps every word`);
+    assert.equal(new Set(lessonIds).size, packIds.length, `${level.code} has no duplicate word`);
+    assert.deepEqual(
+      packIds,
+      [...packIds].sort(),
+      `${level.code} pack order is unchanged, so the dictionary reads as before`
+    );
+  }
+  // And the lessons are no longer alphabetical slices: A1's first lesson is not
+  // the pack's first twelve words, which is the whole point.
+  const a1 = LEVELS[0];
+  const packFirstLesson = a1.words.slice(0, WORDS_PER_LESSON).map((word) => word.id);
+  assert.notDeepEqual(a1.lessons[0].wordIds, packFirstLesson);
+});

@@ -15,8 +15,14 @@
  *   - **never outlive the tab.** The scheduled callback is cancelled on unmount,
  *     and the run checks `alive` between resources, so a tab that closes stops
  *     asking for more.
- *   - **once per page.** A failed run is not retried here: the next cold start is
- *     a fresh attempt. The loader still makes its own one retry per body.
+ *   - **no retry, but a fill.** A failed run is not retried: the next cold start
+ *     is a fresh attempt, and the loader still makes its own one retry per body.
+ *     A run that *succeeded* and still left ranked cards unheld is followed by
+ *     another, because one run spends at most five resources: the ranked target
+ *     used to be one contiguous block of a level, and a lesson now mixes
+ *     starting letters, so its words sit in several ranges. The page therefore
+ *     fills its cache in at most `PREFETCH_FILL_RUNS` runs, idly, and stops as
+ *     soon as nothing is wanted.
  *
  * Nothing here blocks or reports: the result is a value nobody renders.
  */
@@ -34,6 +40,14 @@ import { useLearningStore } from '../../store/useLearningStore';
 export const PREFETCH_IDLE_MS = 2_000;
 /** Fallback delay when `requestIdleCallback` is missing (Safari, native). */
 const PREFETCH_TIMER_MS = 1_500;
+/**
+ * Runs one page may spend filling the ranked list.
+ *
+ * One run is at most `PREFETCH_RESOURCES` resources, and the 100 ranked cards
+ * now span about 22 of them, so a page needs a few runs to hold the list. The
+ * bound is what keeps a slow connection from asking for ever.
+ */
+export const PREFETCH_FILL_RUNS = 6;
 
 type Connection = { saveData?: boolean; effectiveType?: string };
 
@@ -67,16 +81,24 @@ export function useContentPrefetch(options: { delayMs?: number } = {}): void {
       // The budget manager is loaded when it is first needed, not with the entry
       // chunk: an idle prefetch is the first thing that needs it.
       const { contentBudget } = await import('./contentBudget');
-      const result = await prefetchOfflineCards(state, {
-        delivery: contentDelivery,
-        repository: contentRepository,
-        // The budget manager's measurement, not a second estimate call.
-        freeBytes: () => contentBudget.freeBytes(),
-        shouldContinue: () => alive,
-      });
-      // A run that wrote content is the first successful content read: ask to
-      // persist once, then let the manager check the room it wrote into.
-      if (result.status === 'ready') await contentBudget.afterContentRead();
+      for (let attempt = 0; attempt < PREFETCH_FILL_RUNS; attempt += 1) {
+        if (!alive) return;
+        const current = useLearningStore.getState().state;
+        if (current.session) return;
+        const result = await prefetchOfflineCards(current, {
+          delivery: contentDelivery,
+          repository: contentRepository,
+          // The budget manager's measurement, not a second estimate call.
+          freeBytes: () => contentBudget.freeBytes(),
+          shouldContinue: () => alive,
+        });
+        // A run that wrote content is the first successful content read: ask to
+        // persist once, then let the manager check the room it wrote into.
+        if (result.status === 'ready') await contentBudget.afterContentRead();
+        // Only a run that finished with nothing left to fetch is the last one;
+        // a skip (a full cache, a tight quota, a close) ends the fill.
+        if (result.status !== 'ready' || result.wanted === 0) return;
+      }
     };
 
     let cancel: () => void;

@@ -14,6 +14,7 @@
 
 import {
   ALL_WORDS,
+  curriculumRank,
   getLevel,
   getLesson,
   getWord,
@@ -167,14 +168,33 @@ function dueOrder(due: string): number {
   return Number.isFinite(parsed) ? parsed : Number.NEGATIVE_INFINITY;
 }
 
-/** Every introduced word that is due, soonest first. */
+/**
+ * The order a due-date tie falls back to: the course's own order.
+ *
+ * Two words can share a due second — a lesson introduces twelve of them in a
+ * row, at two-minute steps — and the queue then used the store's key order,
+ * which is the word id, which is the word text. That is why the first cards of
+ * the day all began with the same letter. The tie now follows the curriculum:
+ * level, lesson, and the place inside the lesson. A word the pack no longer
+ * holds keeps its place after every word it knows.
+ */
+function dueTieRank(wordId: string): number {
+  return curriculumRank(wordId) ?? Number.MAX_SAFE_INTEGER;
+}
+
+/** Every introduced word that is due, soonest first, ties in course order. */
 export function reviewQueue(state: AppState, now: Date = new Date()): string[] {
   return Object.entries(state.memory)
     .filter(
       ([wordId, memory]) =>
         Boolean(getWord(wordId)) && memory.introducedAt !== null && isDue(memory, now)
     )
-    .sort((a, b) => dueOrder(a[1].due) - dueOrder(b[1].due))
+    .sort(
+      (a, b) =>
+        dueOrder(a[1].due) - dueOrder(b[1].due) ||
+        dueTieRank(a[0]) - dueTieRank(b[0]) ||
+        (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)
+    )
     .map(([wordId]) => wordId);
 }
 

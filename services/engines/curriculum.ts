@@ -77,12 +77,57 @@ const LEVEL_META: Record<LevelCode, { name: string; blurb: string; tone: Level['
 
 const LEVEL_ORDER: LevelCode[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
 
+/** The starting letter a word is grouped by, folded to lower case. */
+function letterOf(word: VocabWord): string {
+  const first = word.en.trim().charAt(0).toLocaleLowerCase();
+  return /^[a-z]$/.test(first) ? first : '#';
+}
+
+/**
+ * The order a level is taught in.
+ *
+ * The pack is filed alphabetically: ids were minted from the word text, so the
+ * array is sorted by id and a lesson cut straight from it is twelve words on one
+ * letter. A fresh device therefore met "a, about, above…" for four lessons —
+ * 51 A1 words begin with "a" — and its review cards for the first days all
+ * began with "a" too.
+ *
+ * This keeps every word, every id and every lesson, and changes only the order
+ * the lessons are cut in: one word per starting letter per turn, letters in
+ * alphabetical order. Lesson 1 of a level now holds a spread of letters instead
+ * of one letter twelve times. `level.words` stays in pack order, so the
+ * dictionary and every id-indexed lookup still read the same list.
+ *
+ * Deterministic: no clock, no random source, and the same words always give the
+ * same order.
+ */
+export function learningOrder(words: readonly VocabWord[]): VocabWord[] {
+  const groups = new Map<string, VocabWord[]>();
+  for (const word of words) {
+    const letter = letterOf(word);
+    const bucket = groups.get(letter);
+    if (bucket) bucket.push(word);
+    else groups.set(letter, [word]);
+  }
+  const buckets = [...groups.keys()].sort().map((letter) => groups.get(letter) ?? []);
+  const longest = buckets.reduce((max, bucket) => Math.max(max, bucket.length), 0);
+  const ordered: VocabWord[] = [];
+  for (let turn = 0; turn < longest; turn += 1) {
+    for (const bucket of buckets) {
+      const word = bucket[turn];
+      if (word) ordered.push(word);
+    }
+  }
+  return ordered;
+}
+
 function buildLevel(code: LevelCode, words: VocabWord[]): Level {
   const meta = LEVEL_META[code];
   const lessons: Lesson[] = [];
+  const taught = learningOrder(words);
 
-  for (let start = 0; start < words.length; start += WORDS_PER_LESSON) {
-    const slice = words.slice(start, start + WORDS_PER_LESSON);
+  for (let start = 0; start < taught.length; start += WORDS_PER_LESSON) {
+    const slice = taught.slice(start, start + WORDS_PER_LESSON);
     const index = lessons.length + 1;
     const unitIndex = Math.floor((index - 1) / LESSONS_PER_UNIT) + 1;
     const pad = String(index).padStart(2, '0');
@@ -160,6 +205,13 @@ export const CURRICULUM_TOTALS = {
 const WORD_LEVEL = new Map<string, LevelCode>();
 const LESSON_INDEX = new Map<string, Lesson>();
 
+/**
+ * A word's position in the course: level, then lesson, then the order inside
+ * the lesson. The review queue breaks a due-date tie with this, never with the
+ * word's text or its id.
+ */
+const CURRICULUM_RANK = new Map<string, number>();
+
 let built = false;
 
 /** True once the course structure exists for a loaded pack. */
@@ -178,6 +230,7 @@ export function buildCurriculum(): void {
   ALL_LESSONS.length = 0;
   WORD_LEVEL.clear();
   LESSON_INDEX.clear();
+  CURRICULUM_RANK.clear();
 
   LEVELS.push(...rawToLevels());
   for (const level of LEVELS) {
@@ -185,7 +238,10 @@ export function buildCurriculum(): void {
     ALL_LESSONS.push(...level.lessons);
     for (const word of level.words) WORD_LEVEL.set(word.id, level.code);
   }
-  for (const lesson of ALL_LESSONS) LESSON_INDEX.set(lesson.id, lesson);
+  for (const lesson of ALL_LESSONS) {
+    LESSON_INDEX.set(lesson.id, lesson);
+    for (const wordId of lesson.wordIds) CURRICULUM_RANK.set(wordId, CURRICULUM_RANK.size);
+  }
 
   CURRICULUM_TOTALS.fixture = ALL_WORDS.length;
   CURRICULUM_TOTALS.full = ALL_WORDS.length;
@@ -222,6 +278,15 @@ export function levelOfWord(id: string): LevelCode | undefined {
 
 export function levelIndex(code: LevelCode): number {
   return LEVEL_ORDER.indexOf(code);
+}
+
+/**
+ * A word's place in the course: 0 for the first word of the first lesson, and
+ * larger for every word after it. `null` when the pack does not hold the id, so
+ * a stored record for a dropped word still has an answer.
+ */
+export function curriculumRank(id: string): number | null {
+  return CURRICULUM_RANK.get(id) ?? null;
 }
 
 /** The palette role a level tone uses; every level reuses an existing colour. */

@@ -130,6 +130,16 @@ test('a store that already holds the ranked cards costs one read and no request'
   const first = await prefetchOfflineCards(state, { delivery, repository: repo, now: () => NOW });
   assert.equal(first.status, 'ready');
 
+  // One run fetches only `PREFETCH_RESOURCES` resources. The ranked cards are
+  // the next lesson's words, and a lesson mixes starting letters since 5.0.11,
+  // so its words sit in several resource ranges and one run cannot hold them
+  // all. Fill the device in bounded runs; the last one must read nothing.
+  for (let run = 0; run < 20; run += 1) {
+    const next = await prefetchOfflineCards(state, { delivery, repository: repo, now: () => NOW });
+    if (next.status === 'skipped') break;
+    assert.equal(next.status, 'ready', 'a run either fills more of the list or stops');
+  }
+
   calls.length = 0;
   const again = await prefetchOfflineCards(state, { delivery, repository: repo, now: () => NOW });
   assert.deepEqual(again, { status: 'skipped', reason: 'already-held' });
@@ -137,7 +147,11 @@ test('a store that already holds the ranked cards costs one read and no request'
 });
 
 test('a resource that fails stops the run before the write, so the store is untouched', async () => {
-  const target = MANIFEST.levels[0].resources[1].path;
+  // The second resource the run will actually request: the ranked cards decide
+  // which resources those are, not the level's first one.
+  const planned = planResources(MANIFEST, ranked().ids).resources;
+  assert.ok(planned.length >= 2, 'the ranking names at least two resources');
+  const target = planned[1].path;
   const { repo, delivery } = setup({
     script: (path) => (path === target ? new Response('missing', { status: 404 }) : 'default'),
   });
