@@ -79,9 +79,13 @@ function normalize(root: Root, now: number, mode: 'full' | 'practice' = 'full'):
     const schedule: Record<string, string | number> = {
       state: String(row.state),
       dueInDays: Number(((Date.parse(row.due) - anchor) / DAY).toFixed(2)),
-      stability: Number(row.stability),
-      difficulty: Number(row.difficulty),
-      scheduledDays: Number(row.scheduledDays),
+      // FSRS-7 reads the time elapsed since the last review, and in a browser run
+      // that interval is wall-clock. The stored numbers differ in their last
+      // digits between two runs, so they are compared at the precision the model
+      // promises; dates, states and counters stay exact.
+      stability: Number(Number(row.stability).toFixed(2)),
+      difficulty: Number(Number(row.difficulty).toFixed(2)),
+      scheduledDays: Number(Number(row.scheduledDays).toFixed(4)),
       reps: Number(row.reps),
       lapses: Number(row.lapses),
       lastRating: Number(row.lastRating),

@@ -45,9 +45,35 @@ export type V4SeedOptions = {
   newToday?: number;
   /** Give this many words lapses/misses so practice is recommended. */
   weak?: number;
+  /**
+   * Give every introduced word at least one review event.
+   *
+   * A real store cannot contain a word that was introduced and never answered:
+   * the answer that introduces it is also the review that records it. Seeds that
+   * leave words unanswered are not stores the app can produce, and since 5.1.0
+   * launch cannot rebuild such a word into FSRS-7 state.
+   */
+  coverIntroduced?: boolean;
   offline?: boolean;
   lastResult?: SeededResult | null;
 };
+
+/**
+ * The identity every seeded card carries.
+ *
+ * The e2e seeds are 5.1.0 stores: their cards were written by FSRS-7, so they
+ * carry the fast trace and the model stamp, and the root carries the marker.
+ * A seed without them would be a pre-5.1.0 store, which launch has to rebuild
+ * from answers — and a hand-written seed's answers do not reproduce its own due
+ * dates, so the screens would show numbers the seed never set.
+ */
+const SEED_IDENTITY = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:b5bdeec7',
+  policy: 'pf207e78b',
+} as const;
 
 function memoryRecord(now: number, due: number, weak: boolean) {
   return {
@@ -58,6 +84,8 @@ function memoryRecord(now: number, due: number, weak: boolean) {
     scheduledDays: 10,
     reps: 4,
     lapses: weak ? 2 : 0,
+    stabilityFast: 14,
+    model: SEED_IDENTITY,
     state: 'Review',
     lastReview: new Date(now - DAY).toISOString(),
     learningSteps: 0,
@@ -122,6 +150,24 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
       : []),
   ];
 
+  // A word that was introduced was answered. Seeds that need every word to be
+  // rebuildable ask for the missing answers explicitly instead of relying on a
+  // review count that leaves some words without one.
+  if (options.coverIntroduced) {
+    const answered = new Set(reviewEvents.map((event) => event.wordId));
+    ids.forEach((id, index) => {
+      if (answered.has(id)) return;
+      reviewEvents.push({
+        id: `seed-review-cover-${index}`,
+        wordId: id,
+        at: new Date(now - (reviewDaysAgo + 3) * DAY).toISOString(),
+        rating: 3,
+        correct: true,
+        source: 'lesson',
+      });
+    });
+  }
+
   const lessons = Object.fromEntries(
     Array.from({ length: 8 }, (_, index) => {
       const number = String(index + 1).padStart(2, '0');
@@ -169,6 +215,12 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
         onboardingComplete: true,
       },
       memory,
+      engine: {
+        id: 'FSRS-7',
+        ...SEED_IDENTITY,
+        migratedAt: new Date(now - DAY).toISOString(),
+        from: 'FSRS-6',
+      },
       reviews: reviewEvents,
       mistakes: [],
       bookmarks: ids.slice(0, 9),
