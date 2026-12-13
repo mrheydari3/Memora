@@ -247,7 +247,7 @@ test('an FSRS-7 record without a fast trace is invalid, and never filled in', ()
   if (checked.ok) return;
   assert.equal(checked.kind, 'invalid');
   assert.ok(
-    checked.issues.some((issue) => issue.field === 'schedule.stabilityFast'),
+    checked.issues.some((issue) => issue.field === 'stabilityFast'),
     JSON.stringify(checked.issues),
   );
 
@@ -281,9 +281,37 @@ test('the six record kinds stay apart', () => {
   const base = scheduledRecord();
   const kinds: [unknown, string][] = [
     [undefined, 'never-studied'],
-    [{ ...base, introducedAt: null, schedule: null, dueAt: null, lastReviewAt: null, reps: 0, lapses: 0 }, 'never-studied'],
     [
-      { ...base, state: null, stability: null, stabilityFast: null, difficulty: null, scheduledDays: null, learningStep: null, dueAt: null, lastReviewAt: null, reps: 0, lapses: 0 },
+      {
+        ...base,
+        introducedAt: null,
+        state: null,
+        stability: null,
+        stabilityFast: null,
+        difficulty: null,
+        scheduledDays: null,
+        learningStep: null,
+        dueAt: null,
+        lastReviewAt: null,
+        reps: 0,
+        lapses: 0,
+      },
+      'never-studied',
+    ],
+    [
+      {
+        ...base,
+        state: null,
+        stability: null,
+        stabilityFast: null,
+        difficulty: null,
+        scheduledDays: null,
+        learningStep: null,
+        dueAt: null,
+        lastReviewAt: null,
+        reps: 0,
+        lapses: 0,
+      },
       'introduced',
     ],
     [{ ...base, state: 'learning' }, 'learning'],
@@ -332,7 +360,7 @@ test('a 5.0.10 store opens with every count exactly as it was saved', () => {
 
     // No model is invented: FSRS-6 wrote it, and there is no fast trace to copy.
     assert.equal(stampModelName(record.model), 'FSRS-6');
-    assert.equal(record.stabilityFast, undefined);
+    assert.equal(record.stabilityFast, null);
 
     // The four counters survive, though the store has no ledger to re-derive
     // them from, and they are what a surface shows.

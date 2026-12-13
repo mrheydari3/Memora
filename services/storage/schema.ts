@@ -252,7 +252,8 @@ function isEngineRecordShape(value: unknown): boolean {
   if (value.difficulty !== null && !isNumber(value.difficulty)) return false;
   if (value.scheduledDays !== null && !isNumber(value.scheduledDays)) return false;
   if (!isInt(value.learningStep)) return false;
-  if (!MEMORY_STATES.has(String(value.state)) || value.state === 'New') return false;
+  // The record's own state names, not the 5.0.10 'New'/'Review' labels.
+  if (value.state !== 'learning' && value.state !== 'review' && value.state !== 'relearning') return false;
   return value.dueAt !== null && value.lastReviewAt !== null;
 }
 

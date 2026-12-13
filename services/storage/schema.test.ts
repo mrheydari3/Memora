@@ -151,8 +151,8 @@ const MALFORMED: { name: string; value: unknown }[] = [
   },
   // The state and the stability live inside `schedule` now, so the guard is
   // tested where they are: the same two malformed values, at their new place.
-  { name: 'a memory record with an unknown state', value: withLearning((l) => { const schedule = (l.memory as Record<string, { schedule: Record<string, unknown> }>)[ALL_WORDS[0].id].schedule; schedule.state = 'Bogus'; }) },
-  { name: 'a memory record with a string stability', value: withLearning((l) => { const schedule = (l.memory as Record<string, { schedule: Record<string, unknown> }>)[ALL_WORDS[0].id].schedule; schedule.stability = 'high'; }) },
+  { name: 'a memory record with an unknown state', value: withLearning((l) => { const record = (l.memory as Record<string, { state: string }>)[ALL_WORDS[0].id]; record.state = 'Bogus'; }) },
+  { name: 'a memory record with a string stability', value: withLearning((l) => { const record = (l.memory as Record<string, { stability: unknown }>)[ALL_WORDS[0].id]; record.stability = 'high'; }) },
   { name: 'a memory record keyed by a blank id', value: withLearning((l) => { l.memory = { '': memoryRecord() }; }) },
   { name: 'a review rating outside 1..4', value: withLearning((l) => { (l.reviews as Record<string, unknown>[])[0].rating = 9; }) },
   { name: 'a review whose word id contains a space', value: withLearning((l) => { (l.reviews as Record<string, unknown>[])[0].wordId = 'en-a1 0001'; }) },

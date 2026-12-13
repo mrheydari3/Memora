@@ -303,13 +303,9 @@ test('a corrupt memory field is handed to the engine untouched, not silently res
   const chunkKey = `${root.progress.memory.prefix}0`;
   const chunk = JSON.parse(storage.map.get(chunkKey)!) as { items: [string, Record<string, unknown>][] };
   const [corruptId, corrupt] = chunk.items[0];
-  // The schedule is where stability lives now; zeroing it there is the same
-  // corruption the flat field used to hold, and the loader must still pass it
-  // through untouched.
-  chunk.items[0] = [
-    corruptId,
-    { ...corrupt, schedule: { ...(corrupt.schedule as Record<string, unknown>), stability: 0 } },
-  ];
+  // Stability is a field of the record; zeroing it is the corruption the loader
+  // must pass through untouched.
+  chunk.items[0] = [corruptId, { ...corrupt, stability: 0 }];
   storage.map.set(chunkKey, JSON.stringify(chunk));
 
   const reloaded = await hydrate(storage);

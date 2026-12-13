@@ -122,7 +122,7 @@ test('a library with no room is left exactly as it was, and says the bytes', asy
   const state = await hydrate(storage);
   assert.equal(state.engine?.id, undefined, 'the marker is not written on a refusal');
   for (const record of Object.values(state.memory)) {
-    assert.equal(record.stabilityFast, undefined);
+    assert.equal(record.stabilityFast, null);
   }
 });
 
