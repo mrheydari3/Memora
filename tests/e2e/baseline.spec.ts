@@ -325,7 +325,10 @@ test.describe('behaviour baseline · 4.5.1', () => {
     page,
   }) => {
     await seedBaseline(page, { introduced: 40, due: 4, overdue: 4, reviews: 28 });
-    await openV4(page, '/lesson/l-a1-09');
+    // A lesson the seeded 40 words are not part of: a pre-seeded word brings a
+    // 20-day stability with it, and FSRS fuzzes an interval above 2.5 days, so
+    // the same flow would store a different day count on every run.
+    await openV4(page, '/lesson/l-a1-10');
     await page.getByRole('button', { name: 'Start lesson' }).click();
     await runSession(page);
     await expect(page).toHaveURL(/\/results$/);

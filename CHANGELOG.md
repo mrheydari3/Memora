@@ -6,6 +6,29 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 5.0.11 — 13 December 2026
+
+New words and review cards no longer arrive in alphabet order.
+
+- **The cause.** The word list is filed alphabetically, and the ids were minted
+  from the word text, so every lesson was twelve words on one letter. A1 holds
+  51 words that begin with "a", which is four lessons: a fresh device met
+  "a, about, above…" for days, and its review queue followed the same order.
+  The code that picks the next lesson and builds a lesson's steps already
+  followed the course; the course itself was alphabetical.
+- **Lessons spread the letters.** The course keeps every word, every id and
+  every lesson; only the order the lessons are cut in changes. A lesson now
+  takes one word per starting letter per turn, so Lesson 1 of A1 is "a, baby,
+  cafe, dad, each, face, game, hair, I, jacket, keep, land" instead of twelve
+  "a" words. The dictionary still reads alphabetically.
+- **A due-date tie follows the course.** Two words can share a due second — a
+  lesson introduces twelve of them in a row. The queue then used the stored key
+  order, which is the word id, which is the word text. It now falls to the
+  course's own order: level, lesson, place inside the lesson.
+- **Nothing else moves.** No word is renumbered, no record is rewritten, no due
+  date changes and no count changes. An existing device keeps its due dates;
+  its queue only changes its order.
+
 ## 5.0.10 — 13 December 2026
 
 The Practice screen is back to the layout Hadi had before 5.0. The tile grid and

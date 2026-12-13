@@ -520,7 +520,7 @@
       "wrong": 0,
       "exposures": 6
     },
-    "en-a1-0097": {
+    "en-a1-0453": {
       "state": "Learning",
       "dueInDays": 0.01,
       "stability": 2.3065,
@@ -533,7 +533,7 @@
       "wrong": 0,
       "exposures": 1
     },
-    "en-a1-0098": {
+    "en-a1-0504": {
       "state": "Learning",
       "dueInDays": 0.01,
       "stability": 2.3065,
@@ -546,7 +546,7 @@
       "wrong": 0,
       "exposures": 1
     },
-    "en-a1-0099": {
+    "en-a1-0531": {
       "state": "Learning",
       "dueInDays": 0.01,
       "stability": 2.3065,
@@ -559,7 +559,7 @@
       "wrong": 0,
       "exposures": 1
     },
-    "en-a1-0100": {
+    "en-a1-0558": {
       "state": "Learning",
       "dueInDays": 0.01,
       "stability": 2.3065,
@@ -572,7 +572,7 @@
       "wrong": 0,
       "exposures": 1
     },
-    "en-a1-0101": {
+    "en-a1-0621": {
       "state": "Learning",
       "dueInDays": 0.01,
       "stability": 2.3065,
@@ -585,7 +585,7 @@
       "wrong": 0,
       "exposures": 1
     },
-    "en-a1-0102": {
+    "en-a1-0627": {
       "state": "Learning",
       "dueInDays": 0.01,
       "stability": 2.3065,
@@ -598,7 +598,7 @@
       "wrong": 0,
       "exposures": 1
     },
-    "en-a1-0103": {
+    "en-a1-0654": {
       "state": "Learning",
       "dueInDays": 0.01,
       "stability": 2.3065,
@@ -611,7 +611,7 @@
       "wrong": 0,
       "exposures": 1
     },
-    "en-a1-0104": {
+    "en-a1-0750": {
       "state": "Learning",
       "dueInDays": 0.01,
       "stability": 2.3065,
@@ -624,7 +624,7 @@
       "wrong": 0,
       "exposures": 1
     },
-    "en-a1-0105": {
+    "en-a1-0822": {
       "state": "Learning",
       "dueInDays": 0.01,
       "stability": 2.3065,
@@ -637,7 +637,7 @@
       "wrong": 0,
       "exposures": 1
     },
-    "en-a1-0106": {
+    "en-a1-0834": {
       "state": "Learning",
       "dueInDays": 0.01,
       "stability": 2.3065,
@@ -650,7 +650,7 @@
       "wrong": 0,
       "exposures": 1
     },
-    "en-a1-0107": {
+    "en-a1-0841": {
       "state": "Learning",
       "dueInDays": 0.01,
       "stability": 2.3065,
@@ -663,7 +663,7 @@
       "wrong": 0,
       "exposures": 1
     },
-    "en-a1-0108": {
+    "en-a1-0888": {
       "state": "Learning",
       "dueInDays": 0.01,
       "stability": 2.3065,
@@ -875,84 +875,84 @@
       "inDays": 6
     },
     {
-      "wordId": "en-a1-0097",
+      "wordId": "en-a1-0453",
       "rating": 3,
       "correct": true,
       "source": "lesson",
       "inDays": 0
     },
     {
-      "wordId": "en-a1-0098",
+      "wordId": "en-a1-0504",
       "rating": 3,
       "correct": true,
       "source": "lesson",
       "inDays": 0
     },
     {
-      "wordId": "en-a1-0099",
+      "wordId": "en-a1-0531",
       "rating": 3,
       "correct": true,
       "source": "lesson",
       "inDays": 0
     },
     {
-      "wordId": "en-a1-0100",
+      "wordId": "en-a1-0558",
       "rating": 3,
       "correct": true,
       "source": "lesson",
       "inDays": 0
     },
     {
-      "wordId": "en-a1-0101",
+      "wordId": "en-a1-0621",
       "rating": 3,
       "correct": true,
       "source": "lesson",
       "inDays": 0
     },
     {
-      "wordId": "en-a1-0102",
+      "wordId": "en-a1-0627",
       "rating": 3,
       "correct": true,
       "source": "lesson",
       "inDays": 0
     },
     {
-      "wordId": "en-a1-0103",
+      "wordId": "en-a1-0654",
       "rating": 3,
       "correct": true,
       "source": "lesson",
       "inDays": 0
     },
     {
-      "wordId": "en-a1-0104",
+      "wordId": "en-a1-0750",
       "rating": 3,
       "correct": true,
       "source": "lesson",
       "inDays": 0
     },
     {
-      "wordId": "en-a1-0105",
+      "wordId": "en-a1-0822",
       "rating": 3,
       "correct": true,
       "source": "lesson",
       "inDays": 0
     },
     {
-      "wordId": "en-a1-0106",
+      "wordId": "en-a1-0834",
       "rating": 3,
       "correct": true,
       "source": "lesson",
       "inDays": 0
     },
     {
-      "wordId": "en-a1-0107",
+      "wordId": "en-a1-0841",
       "rating": 3,
       "correct": true,
       "source": "lesson",
       "inDays": 0
     },
     {
-      "wordId": "en-a1-0108",
+      "wordId": "en-a1-0888",
       "rating": 3,
       "correct": true,
       "source": "lesson",
@@ -1038,19 +1038,19 @@
     "l-a1-06": [],
     "l-a1-07": [],
     "l-a1-08": [],
-    "l-a1-09": [
-      "en-a1-0097",
-      "en-a1-0098",
-      "en-a1-0099",
-      "en-a1-0100",
-      "en-a1-0101",
-      "en-a1-0102",
-      "en-a1-0103",
-      "en-a1-0104",
-      "en-a1-0105",
-      "en-a1-0106",
-      "en-a1-0107",
-      "en-a1-0108"
+    "l-a1-10": [
+      "en-a1-0453",
+      "en-a1-0504",
+      "en-a1-0531",
+      "en-a1-0558",
+      "en-a1-0621",
+      "en-a1-0627",
+      "en-a1-0654",
+      "en-a1-0750",
+      "en-a1-0822",
+      "en-a1-0834",
+      "en-a1-0841",
+      "en-a1-0888"
     ]
   },
   "lastResult": {
@@ -1060,51 +1060,51 @@
     "newWords": 12,
     "words": [
       {
-        "wordId": "en-a1-0097",
+        "wordId": "en-a1-0453",
         "correct": true
       },
       {
-        "wordId": "en-a1-0098",
+        "wordId": "en-a1-0504",
         "correct": true
       },
       {
-        "wordId": "en-a1-0099",
+        "wordId": "en-a1-0531",
         "correct": true
       },
       {
-        "wordId": "en-a1-0100",
+        "wordId": "en-a1-0558",
         "correct": true
       },
       {
-        "wordId": "en-a1-0101",
+        "wordId": "en-a1-0621",
         "correct": true
       },
       {
-        "wordId": "en-a1-0102",
+        "wordId": "en-a1-0627",
         "correct": true
       },
       {
-        "wordId": "en-a1-0103",
+        "wordId": "en-a1-0654",
         "correct": true
       },
       {
-        "wordId": "en-a1-0104",
+        "wordId": "en-a1-0750",
         "correct": true
       },
       {
-        "wordId": "en-a1-0105",
+        "wordId": "en-a1-0822",
         "correct": true
       },
       {
-        "wordId": "en-a1-0106",
+        "wordId": "en-a1-0834",
         "correct": true
       },
       {
-        "wordId": "en-a1-0107",
+        "wordId": "en-a1-0841",
         "correct": true
       },
       {
-        "wordId": "en-a1-0108",
+        "wordId": "en-a1-0888",
         "correct": true
       }
     ]
