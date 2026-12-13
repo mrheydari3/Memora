@@ -41,7 +41,7 @@ test('a brand-new install is on the new scheduler from its first screen', async 
 
 test('a stored library arrives on the new scheduler, and Settings says On', async ({ page }) => {
   // Every word in this store has answers, so every word can be rebuilt.
-  await seedV4(page, { introduced: 4, due: 4, reviews: 40 });
+  await seedV4(page, { introduced: 4, due: 4, reviews: 40, legacy: true });
   await openV4(page, '/settings');
 
   await expect(page.getByText(/FSRS-7 · 4 of 4 words use it/)).toBeVisible();
@@ -63,7 +63,7 @@ test('a stored library arrives on the new scheduler, and Settings says On', asyn
 });
 
 test('returning to the previous scheduler restores the copy and says what it costs', async ({ page }) => {
-  await seedV4(page, { introduced: 4, due: 4, reviews: 40 });
+  await seedV4(page, { introduced: 4, due: 4, reviews: 40, legacy: true });
   await openV4(page, '/settings');
 
   await page.getByRole('button', { name: /Return to the previous scheduler/ }).click();
@@ -82,7 +82,7 @@ test('returning to the previous scheduler restores the copy and says what it cos
 });
 
 test('the return to the previous scheduler is not undone by a reload', async ({ page }) => {
-  await seedV4(page, { introduced: 4, due: 4, reviews: 40 });
+  await seedV4(page, { introduced: 4, due: 4, reviews: 40, legacy: true });
   await openV4(page, '/settings');
 
   await page.getByRole('button', { name: /Return to the previous scheduler/ }).click();
@@ -108,7 +108,7 @@ test('the return to the previous scheduler is not undone by a reload', async ({ 
 test('a library that cannot move wholly stays on the old record and says why', async ({ page }) => {
   // 40 words, 28 answers: some words carry a record but no history, which cannot
   // be rebuilt. The launch move must put the library back, not split it.
-  await seedV4(page, { introduced: 40, due: 4, reviews: 28 });
+  await seedV4(page, { introduced: 40, due: 4, reviews: 28, legacy: true });
   await openV4(page, '/settings');
 
   // The reason reaches the page, in words that name the words at fault: a count

@@ -185,7 +185,7 @@ test('a storage notice takes its own room in the page at 320', async ({ page }) 
   // the scheduler says why. The row used to float above the dock; at 320 its
   // seven lines covered the very page it was about.
   await page.setViewportSize({ width: 320, height: 568 });
-  await seedV4(page, { introduced: 40, due: 4, reviews: 28 });
+  await seedV4(page, { introduced: 40, due: 4, reviews: 28, legacy: true });
   await openV4(page, '/settings');
   await settle(page);
 

@@ -54,6 +54,14 @@ export type V4SeedOptions = {
    * launch cannot rebuild such a word into FSRS-7 state.
    */
   coverIntroduced?: boolean;
+  /**
+   * Write a pre-5.1.0 store instead of a 5.1.0 one: no engine marker, no FSRS-7
+   * state on the cards.
+   *
+   * Only the activation specs ask for this, because a store that has already
+   * moved cannot demonstrate the move.
+   */
+  legacy?: boolean;
   offline?: boolean;
   lastResult?: SeededResult | null;
 };
@@ -75,8 +83,9 @@ const SEED_IDENTITY = {
   policy: 'pf207e78b',
 } as const;
 
-function memoryRecord(now: number, due: number, weak: boolean) {
+function memoryRecord(now: number, due: number, weak: boolean, legacy = false) {
   return {
+    ...(legacy ? {} : { stabilityFast: 14, model: SEED_IDENTITY }),
     due: new Date(due).toISOString(),
     stability: 20,
     difficulty: 5,
@@ -84,8 +93,6 @@ function memoryRecord(now: number, due: number, weak: boolean) {
     scheduledDays: 10,
     reps: 4,
     lapses: weak ? 2 : 0,
-    stabilityFast: 14,
-    model: SEED_IDENTITY,
     state: 'Review',
     lastReview: new Date(now - DAY).toISOString(),
     learningSteps: 0,
@@ -117,7 +124,7 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
     let dueAt = now + (index + 2) * DAY;
     if (index < overdue) dueAt = now - (index + 1) * DAY;
     else if (index < due) dueAt = now - 5 * 60_000;
-    memory[id] = memoryRecord(now, dueAt, index < weak);
+    memory[id] = memoryRecord(now, dueAt, index < weak, options.legacy ?? false);
   });
 
   const todayReviewEvents = Array.from({ length: todayReviews }, (_, index) => ({
@@ -215,12 +222,16 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
         onboardingComplete: true,
       },
       memory,
-      engine: {
-        id: 'FSRS-7',
-        ...SEED_IDENTITY,
-        migratedAt: new Date(now - DAY).toISOString(),
-        from: 'FSRS-6',
-      },
+      ...(options.legacy
+        ? {}
+        : {
+            engine: {
+              id: 'FSRS-7',
+              ...SEED_IDENTITY,
+              migratedAt: new Date(now - DAY).toISOString(),
+              from: 'FSRS-6',
+            },
+          }),
       reviews: reviewEvents,
       mistakes: [],
       bookmarks: ids.slice(0, 9),
