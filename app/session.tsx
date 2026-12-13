@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { engineMessage, useLearningStore } from '../store/useLearningStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useAnswerSounds } from '../hooks/useAnswerSounds';
@@ -34,6 +34,9 @@ import {
   radii,
 } from '../components/v4';
 import { Screen } from '../components/Screen';
+import { StorageNotice, useStorageNoticeCount } from '../components/StorageNotice';
+import { usePageDrawsNotice } from '../components/noticePlacement';
+import { useResponsive } from '../hooks/useResponsive';
 import { BottomSheetModal } from '../components/BottomSheetModal';
 import { RatingButtons, RATING_LABELS, ratingLayout, type RatingPreview } from '../components/RatingButtons';
 import { HapticPressable } from '../components/haptics/HapticPressable';
@@ -69,6 +72,14 @@ export default function SessionScreen() {
 
   const session = state.session;
   const step = session ? currentStep(session) : null;
+  // The storage rows belong to the dock on a phone (5.0.9): its note line is
+  // already reserved, so the row costs the card nothing and covers nothing.
+  // The shell's floating row stands down because this screen draws the row.
+  const { mobile } = useResponsive();
+  const focused = useIsFocused();
+  const noticeCount = useStorageNoticeCount();
+  const dockNotice = mobile && noticeCount > 0;
+  usePageDrawsNotice(dockNotice && focused);
   // The device's store answers first, the bundle second. Both carry the same
   // card — same entry, same two examples, same spans — so what the screen shows
   // does not change; only the path the text came from does.
@@ -600,6 +611,7 @@ export default function SessionScreen() {
 
   const dock = (
     <SessionDock
+      notice={dockNotice ? <StorageNotice variant="dock" /> : undefined}
       note={
         typeof note === 'string' ? (
           <AppText variant="caption" tone="tertiary" align="center" numberOfLines={2}>
@@ -618,7 +630,9 @@ export default function SessionScreen() {
       // note slot collapses and the card takes that room (5.0.7). Every other
       // step keeps the slot, because that is where its verdict or guidance
       // lands.
-      reserveNote={!(step.kind === 'rate' && session.revealed)}
+      // A row needs the slot even on a revealed rating card, whose note would
+      // otherwise collapse: the row is the one thing that must not float.
+      reserveNote={dockNotice || !(step.kind === 'rate' && session.revealed)}
       // A typed step keeps its action in the stage; the dock then holds only
       // the note and the promise, which is the room the keyboard does not take.
       compact={isTypedStep}

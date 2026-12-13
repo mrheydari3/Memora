@@ -8,13 +8,23 @@
  * takes its own space instead of sitting on top of the content. It disappears on
  * the first successful save.
  *
+ * A live session is the third case (5.0.9). Its body is a fixed stage over a
+ * dock, so it has no in-flow room to give, and the floating row covered the
+ * bottom of the last practice answer. The dock already reserves one line for a
+ * verdict (`heights.sessionNote`), so the row is drawn in that slot instead:
+ * one line, truncated with an ellipsis, inside space the dock always holds. The
+ * card is not shrunk, the answer list still fills the body, and nothing floats
+ * over the page.
+ *
  * The scheduler adds a second source of rows: the one-time move onto FSRS-7 says
  * what it is doing, and says why it could not finish. That row keeps its own
  * test id and its own line, so a full-storage notice and the move's message are
- * both visible instead of one hiding the other.
+ * both visible instead of one hiding the other. In the dock the first row — the
+ * engine message, the loudest — takes the slot.
  */
 import { Pressable, View } from 'react-native';
 import { useViewportInsets } from '../hooks/useViewportInsets';
+import { useTextScale } from '../hooks/useTextScale';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
 import { useLearningStore } from '../store/useLearningStore';
@@ -55,9 +65,14 @@ export function useStorageNoticeCount(): number {
   return useNotices().length;
 }
 
-export function StorageNotice({ variant = 'overlay' }: { variant?: 'overlay' | 'page' }) {
+export function StorageNotice({
+  variant = 'overlay',
+}: {
+  variant?: 'overlay' | 'page' | 'dock';
+}) {
   const notices = useNotices();
   const viewport = useViewportInsets();
+  const { largeText } = useTextScale();
   if (notices.length === 0) return null;
 
   /**
@@ -78,30 +93,58 @@ export function StorageNotice({ variant = 'overlay' }: { variant?: 'overlay' | '
               ? 'database'
               : 'cloud-slash';
 
-  const rows = notices.map((notice) => (
+  /**
+   * The one-line form of a row, for the dock at large text.
+   *
+   * At 200 % a caption line is about 24 px and the dock's line holds roughly
+   * 200 px beside the icon and the retry, so the full sentence cannot fit and
+   * must not be cut — the shell treats a clipped word as a fault. The fact is
+   * the same; only its label is shorter. The full sentence stays the row's
+   * accessible name, so a screen reader still hears all of it.
+   */
+  const shortMessage = (notice: Notice) =>
+    notice.id === 'engine-setup-notice'
+      ? 'Scheduler message'
+      : notice.kind === 'repaired'
+        ? 'Schedule repaired'
+        : notice.kind === 'trimmed'
+          ? 'Old data trimmed'
+          : 'Storage is full';
+
+  const rowFor = (notice: Notice, compact = false, oneLine: true | 'short' | false = true) => (
     <View
       key={notice.id}
       testID={notice.id}
       accessible
+      accessibilityLabel={notice.message}
       role="status"
       aria-live="polite"
       accessibilityLiveRegion="polite"
       style={{
         width: '100%',
         maxWidth: 720,
-        minHeight: 44,
+        minHeight: compact ? undefined : 44,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: space.md,
-        paddingHorizontal: space.md,
-        paddingVertical: space.md,
+        gap: compact ? space.sm : space.md,
+        paddingHorizontal: compact ? space.md : space.md,
+        paddingVertical: compact ? 0 : space.md,
         borderRadius: radii.menu,
         backgroundColor: colors.surfaceContainerHighest,
       }}
     >
-      <Icon name={iconFor(notice)} size={iconSize.md} color={colors.warning} />
-      <AppText variant="caption" style={{ flex: 1 }}>
-        {notice.message}
+      <Icon
+        name={iconFor(notice)}
+        size={compact ? iconSize.sm : iconSize.md}
+        color={colors.warning}
+      />
+      <AppText
+        variant="caption"
+        style={{ flex: 1 }}
+        numberOfLines={compact ? 1 : undefined}
+        ellipsizeMode={compact ? 'tail' : undefined}
+      >
+        {compact && oneLine === 'short' ? shortMessage(notice) : notice.message}
       </AppText>
       {/* A write failure offers one retry in the row itself. The warning levels
           keep the same surface; only the control is added (plan §3.9.5). */}
@@ -109,6 +152,7 @@ export function StorageNotice({ variant = 'overlay' }: { variant?: 'overlay' | '
         <Pressable
           testID="storage-notice-retry"
           accessibilityRole="button"
+          aria-label="Try saving again"
           onPress={() => {
             void useLearningStore.getState().retrySave();
           }}
@@ -116,7 +160,7 @@ export function StorageNotice({ variant = 'overlay' }: { variant?: 'overlay' | '
             minHeight: 44,
             minWidth: 44,
             justifyContent: 'center',
-            paddingHorizontal: 4,
+            paddingHorizontal: compact ? 0 : 4,
             opacity: pressed ? 0.8 : 1,
           })}
         >
@@ -126,7 +170,26 @@ export function StorageNotice({ variant = 'overlay' }: { variant?: 'overlay' | '
         </Pressable>
       ) : null}
     </View>
-  ));
+  );
+
+  const rows = notices.map((notice) => rowFor(notice));
+
+  // In the session dock: one row, one line, in the slot the dock reserves for a
+  // verdict. Nothing floats, so nothing can be covered, and the card keeps its
+  // height. The message truncates, and the row that explains the failure the
+  // learner just hit wins the line: a write failure, then a repair, then the
+  // engine's own message.
+  if (variant === 'dock') {
+    const docked =
+      notices.find((notice) => notice.id === 'storage-save-notice') ??
+      notices.find((notice) => notice.id === 'storage-repair-notice') ??
+      notices[0];
+    // One line is the normal case (5.0.9). At large text the same line holds a
+    // shorter label: the dock must not grow (the four answers still have to fit
+    // above it) and the words must not be cut (`phase13` measures a clipped
+    // word as a fault).
+    return rowFor(docked, true, largeText ? 'short' : true);
+  }
 
   // Inside the page: the rows take their own room at the top of the scrolling
   // body, so nothing is ever drawn over. The page supplies the gutter.

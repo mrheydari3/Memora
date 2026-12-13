@@ -33,6 +33,7 @@ import { heights, spacing } from '../../theme/tokens';
 
 export function SessionDock({
   note,
+  notice,
   action,
   promise,
   noteAlert = false,
@@ -44,6 +45,16 @@ export function SessionDock({
 }: {
   /** One line of guidance or verdict. Never restates the answer. */
   note?: React.ReactNode;
+  /**
+   * A storage row, in the slot the note already holds (5.0.9).
+   *
+   * The session's body is a fixed stage over this dock, so the shell's floating
+   * row had nowhere to stand but on top of the last answer. The dock reserves
+   * this line from the first frame, so the row takes it: one line, truncated,
+   * inside space the card has already given up. While a row is up it takes the
+   * slot; the note returns when the row clears.
+   */
+  notice?: React.ReactNode;
   /** The one action for this step: a button, or the rating row. */
   action?: React.ReactNode;
   /** The session-kind promise, unchanged copy, under the action. */
@@ -102,10 +113,13 @@ export function SessionDock({
         <View
           testID="session-note"
           style={noteSlot}
-          accessibilityLiveRegion={noteAlert ? 'polite' : 'none'}
+          accessibilityLiveRegion={noteAlert || notice ? 'polite' : 'none'}
           accessibilityRole={noteAlert ? 'alert' : undefined}
         >
-          {note}
+          {/* A verdict is the reason the slot exists: it always wins. A quiet
+              storage row takes the line only while the slot holds guidance,
+              and returns on the next step — it is never drawn over anything. */}
+          {noteAlert ? note : (notice ?? note)}
         </View>
         {compact ? null : (
           <View
