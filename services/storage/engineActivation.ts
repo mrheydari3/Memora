@@ -318,7 +318,10 @@ export type BatchProgress = {
   readonly words: number;
   readonly wordsDone: number;
   readonly wordsTotal: number;
+  /** The change in stored bytes: negative when the batch made the store smaller. */
   readonly bytes: number;
+  /** What the batch really wrote: its root and its chunks, never negative. */
+  readonly written: number;
   readonly ms: number;
 };
 
@@ -421,6 +424,14 @@ export async function activateStoredEngineInBatches(input: {
     });
 
     if (outcome.status === 'activated') {
+      const written = outcome.rootBytes + outcome.chunkBytes;
+      // A batch that wrote a negative number of bytes is a planner bug, and it
+      // is what a delta measured against the old store looked like. Written
+      // bytes are a sum of two sizes, so this can only fire if that stops being
+      // true; it is kept so the failure is loud instead of a negative report.
+      if (!(written >= 0)) {
+        throw new Error(`A batch cannot write ${written} bytes; a written size is never negative.`);
+      }
       done += slice.length;
       bytes += outcome.bytes;
       progress.push({
@@ -429,8 +440,17 @@ export async function activateStoredEngineInBatches(input: {
         wordsDone: done,
         wordsTotal,
         bytes: outcome.bytes,
+        written,
         ms: outcome.ms,
       });
+      // Plan the next batch from the bytes this one really wrote, not from a
+      // count and not from an average of the whole library: a chunk costs what
+      // its own words cost.
+      if (allowSplit && slice.length > 0) {
+        const perWord = Math.max(1, Math.ceil(written / slice.length));
+        const wordsThatFit = Math.max(minWords, Math.floor((budget - written) / perWord));
+        size = Math.min(size, Math.max(minWords, wordsThatFit));
+      }
       continue;
     }
     if (outcome.status === 'nothing-to-do') {

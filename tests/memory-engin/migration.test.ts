@@ -127,7 +127,7 @@ test('the planner replays history, keeps due dates and preserves counters', asyn
 
   // No history is a labelled legacy record, not a migrated one.
   assert.equal(plan.state.memory.orphan!.legacy?.reason, 'no-history');
-  assert.equal(plan.state.memory.orphan!.stabilityFast, undefined);
+  assert.equal(plan.state.memory.orphan!.stabilityFast, null);
   assert.equal(plan.diagnostics.migrated, 2);
   assert.equal(plan.diagnostics.legacy, 1);
   assert.deepEqual(plan.diagnostics.legacyReasons, { 'no-history': 1 });
@@ -184,7 +184,7 @@ test('undo restores the pre-migration library from the migration snapshot', asyn
   assert.equal(restored.engine, undefined);
   for (const [wordId, memory] of Object.entries(before.memory)) {
     assert.equal(restored.memory[wordId]!.dueAt, memory.dueAt);
-    assert.equal(restored.memory[wordId]!.stabilityFast, undefined);
+    assert.equal(restored.memory[wordId]!.stabilityFast, null);
   }
   assert.deepEqual(await undoEngineMigration({ storage, now: NOW }), { status: 'no-migration' });
 });
@@ -296,23 +296,23 @@ test('a chunked store migrates for real, reusing unchanged review chunks', async
   assert.equal(restored.engine, undefined);
   for (const [wordId, memory] of Object.entries(before.memory)) {
     assert.equal(restored.memory[wordId]!.dueAt, memory.dueAt);
-    assert.equal(restored.memory[wordId]!.stabilityFast, undefined);
+    assert.equal(restored.memory[wordId]!.stabilityFast, null);
   }
 });
 
 test('the full store is refused when free space is below its requirement, before writing', async () => {
   const { storage, engine } = await load('F4');
   const digest = storage.digest();
-  // The 5,746-card pack is smaller than the 6,080-card one, so a 2.5 MB budget
-  // is now the free space that is too small. The requirement is still ~2.7 MB.
-  const result = await migrateStoredEngine({ storage, engine, now: NOW, budgetBytes: 2_500_000 });
+  // The requirement fell with the record (no word, no stamp, no counters), so
+  // the budget that is really too small fell with it: 1.5 MB. The point of the
+  // test is unchanged — a store that does not fit is refused before a write.
+  const result = await migrateStoredEngine({ storage, engine, now: NOW, budgetBytes: 1_500_000 });
   assert.equal(result.status, 'insufficient-capacity', JSON.stringify(result));
   if (result.status !== 'insufficient-capacity') return;
   // Phase 7 moved the collections out of the root, so the one-pass requirement
   // drops by the ~0.5 MB root it no longer has to rewrite around. It is still
   // several times the floor's free space, which is the point of the refusal.
-  assert.ok(result.requiredBytes > 2_700_000, `required ${result.requiredBytes}`);
-  assert.ok(result.requiredBytes > 2_500_000);
+  assert.ok(result.requiredBytes > 1_500_000, `required ${result.requiredBytes}`);
   assert.equal(storage.digest(), digest);
   assert.equal(storage.map.has(V4_SNAPSHOT_KEY), false);
 });

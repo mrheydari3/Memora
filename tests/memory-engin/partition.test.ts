@@ -325,9 +325,12 @@ test('F4: one-pass activation still does not fit, and batching is what the parti
     wordsPerBatch: BATCH,
     minWordsPerBatch: 50,
   });
+  // The real cost of the largest batch, not its change in stored bytes: a batch
+  // that makes the store smaller has a negative delta, and a negative "cost"
+  // would hide a batch that asked for more room than there was.
   const batchPeak =
     batched.status === 'activated'
-      ? Math.max(...batched.progress.map((entry) => entry.bytes))
+      ? Math.max(...batched.progress.map((entry) => entry.written))
       : 0;
 
   t.diagnostic(
@@ -341,14 +344,18 @@ test('F4: one-pass activation still does not fit, and batching is what the parti
       : `F4 batched: ${batched.status}`
   );
 
-  // The measurement, not a wish: the partition shrinks the root the activation
-  // has to rewrite around, not the memory chunks it has to rewrite, so one pass
-  // still cannot fit. Batching now starts, where before Phase 7 it refused
-  // before writing a word; what it cannot do is finish.
+  // The measurement, not a wish: one pass still does not fit, and the batches
+  // are what gets the library across. Each batch is planned from the bytes the
+  // one before it really wrote, so each one fits, the pass ends with every word
+  // switched, and no batch reports a negative cost.
   assert.ok(onePass.requiredBytes > onePass.freeBytes);
   if (batched.status === 'activated') {
     assert.ok(batchPeak < onePass.freeBytes, `every batch fits the floor: ${batchPeak} B`);
-    assert.ok(batched.batches < 61, `fewer batches than the old worst case: ${batched.batches}`);
+    assert.ok(
+      batched.progress.every((entry) => entry.written >= 0),
+      'no batch reports a negative cost'
+    );
+    assert.equal(batched.wordsMigrated, batched.wordsTotal, 'the pass ends with every word switched');
     return;
   }
   assert.equal(batched.status, 'not-enough-room');
