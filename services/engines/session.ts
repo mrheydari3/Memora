@@ -33,6 +33,7 @@ import {
 import { eventId, localDateKey, startOfDay } from './format';
 import { appendLedger, undoLedger, type LedgerAnswer } from './ledger';
 import { createRecord, recordIsDue, recordIsOverdue, recordStateName } from '../memory/model/record';
+import { identityFromStamp } from '../memory/model/identity';
 import type { EngineRecord } from '../memory/model/types';
 import { countsOf } from '../memory/model/legacyStore';
 import { wordEvidence } from '../memory/model/projections';
@@ -955,7 +956,8 @@ export function attemptRating(
   const scheduled = scheduleAnswer({ wordId: step.wordId, record: stored, rating, now });
   if (!scheduled.ok) return reject(state, scheduled.reason as EngineFailure);
   const after = scheduled.record;
-  const before = stored ?? createRecord({ wordId: step.wordId, now, identity: after.model });
+  const identity = identityFromStamp(after.model);
+  const before = stored ?? (identity ? createRecord({ wordId: step.wordId, now, identity }) : after);
   // Hard is a successful recall, and both schedulers already counted it as one
   // (`correct = rating === 1 ? 0 : 1`). The stored row said otherwise, so
   // accuracy read from `correct` disagreed with the counters for the same event.

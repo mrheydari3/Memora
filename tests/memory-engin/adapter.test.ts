@@ -7,6 +7,7 @@
  */
 
 import test from 'node:test';
+import { identityFromStamp } from '../../services/memory/model/identity';
 import assert from 'node:assert/strict';
 import { bootEngine, resetEngineBoot } from '../../services/memory/model/bootstrap';
 import type { SchedulerAdapter } from '../../services/memory/model/adapter';
@@ -90,17 +91,19 @@ test('rate stores FSRS-7 state with exact timestamps and a model stamp', () => {
   assert.equal(record.introducedAt, T0.toISOString());
   assert.equal(record.lastReviewAt, T0.toISOString());
   assert.match(record.dueAt ?? '', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
-  assert.equal(record.model.engine, '7.0.0');
-  assert.equal(record.model.model, 'FSRS-7');
-  assert.equal(record.model.library, 'ts-fsrs@6.0.1');
-  assert.match(record.model.weights, /^s:[0-9a-f]{8}$/);
-  assert.match(record.model.policy, /^p[0-9a-f]{8}$/);
+  const stamp = identityFromStamp(record.model);
+  assert.ok(stamp);
+  assert.equal(stamp.engine, '7.0.0');
+  assert.equal(stamp.model, 'FSRS-7');
+  assert.equal(stamp.library, 'ts-fsrs@6.0.1');
+  assert.match(stamp.weights, /^s:[0-9a-f]{8}$/);
+  assert.match(stamp.policy, /^p[0-9a-f]{8}$/);
 
   assert.equal(result.event.kind, 'review');
   assert.equal(result.event.wordId, 'en-a1-0001');
   assert.equal(result.event.rating, 3);
   assert.equal(result.event.at, T0.toISOString());
-  assert.deepEqual({ ...result.event.model }, { ...record.model });
+  assert.deepEqual(identityFromStamp(record.model), { ...result.event.model });
   assert.equal(result.log.reviewedAt, T0.toISOString());
   assert.equal(result.log.rating, 3);
   assert.equal(result.log.state, 0);
@@ -287,6 +290,6 @@ test('parameter sets and diagnostics report the running model and weights', () =
 
 test('the record stamp follows the identity the adapter reports', () => {
   const record = rated(introduced(), 3, T0).record;
-  assert.deepEqual({ ...record.model }, { ...adapter.identity });
-  assert.equal(record.model.policy, adapter.policy.id);
+  assert.deepEqual(identityFromStamp(record.model), { ...adapter.identity });
+  assert.equal(identityFromStamp(record.model)?.policy, adapter.policy.id);
 });

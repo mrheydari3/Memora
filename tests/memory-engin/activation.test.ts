@@ -14,6 +14,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { stampModelName } from '../../services/memory/model/identity';
 import { bootEngine, resetEngineBoot } from '../../services/memory/model/bootstrap';
 import {
   hasEngine7State,
@@ -142,7 +143,7 @@ test('activation switches scheduling to FSRS-7 and stamps each answer', async ()
   const after = scheduleAnswer({ wordId, record: before, rating: 3, now: NOW });
   assert.equal(after.ok, true);
   if (!after.ok) return;
-  assert.equal(after.record.model?.model, 'FSRS-7');
+  assert.equal(stampModelName(after.record.model), 'FSRS-7');
   assert.equal(typeof after.record.schedule?.stabilityFast, 'number');
   assert.ok(Number.isFinite(after.record.schedule?.stabilityFast as number));
   assert.equal(after.record.reps, before.reps + 1);
@@ -375,7 +376,7 @@ test('a real review answer on an activated store: new model, ledger aligned, und
   if (!result.ok) return;
 
   const after = result.state.memory[wordId];
-  assert.equal(after.model?.model, 'FSRS-7');
+  assert.equal(stampModelName(after.model), 'FSRS-7');
   assert.equal(after.schedule?.stabilityFast !== undefined, true);
   // Fuzz is on, so the answer lands within 10% of the button, not on it.
   const promised = Date.parse(previews[3].due);

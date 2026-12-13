@@ -17,6 +17,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { stampModelName } from '../../services/memory/model/identity';
 import { bootEngine } from '../../services/memory/model/bootstrap';
 import {
   PROJECTION_VERSION,
@@ -198,7 +199,7 @@ test('a partly switched store derives both engines side by side, and repairs not
 
   const mixed = await stored(storage);
   const switched = Object.values(mixed.memory).filter(
-    (memory) => memory.model?.model === 'FSRS-7'
+    (memory) => stampModelName(memory.model) === 'FSRS-7'
   ).length;
   assert.equal(switched, batched.wordsDone, 'the store really is part switched');
 
@@ -242,7 +243,7 @@ test('a legacy word stays legacy after an answer, and the projection never upgra
   const mixed = await stored(storage);
 
   const legacyId = Object.keys(mixed.memory).find(
-    (wordId) => !(mixed.memory[wordId].model?.model === 'FSRS-7')
+    (wordId) => stampModelName(mixed.memory[wordId].model) !== 'FSRS-7'
   );
   assert.ok(legacyId, 'a legacy word exists');
 
@@ -250,7 +251,7 @@ test('a legacy word stays legacy after an answer, and the projection never upgra
   const projection = projectWord({ state: mixed, wordId: legacyId!, now: NOW });
   assert.equal(projection.status, 'legacy-word');
   const afterProjection = await stored(storage);
-  assert.equal(afterProjection.memory[legacyId!].model?.model, undefined);
+  assert.equal(stampModelName(afterProjection.memory[legacyId!].model), 'FSRS-6');
   assert.equal(afterProjection.engine?.id, 'FSRS-7', 'the marker is not removed by reading');
 
   // An answer on it must be refused: a record that carries no FSRS-7 state is
@@ -267,7 +268,7 @@ test('a legacy word stays legacy after an answer, and the projection never upgra
 
   // And an FSRS-7 word still schedules in the same store, through one boundary.
   const switchedId = Object.keys(mixed.memory).find(
-    (wordId) => mixed.memory[wordId].model?.model === 'FSRS-7'
+    (wordId) => stampModelName(mixed.memory[wordId].model) === 'FSRS-7'
   )!;
   const switchedAnswer = scheduleAnswer({
     wordId: switchedId,

@@ -52,6 +52,17 @@ export type ModelIdentity = {
   readonly policy: string;
 };
 
+/**
+ * The stamp a record carries, in one of two stored forms.
+ *
+ * A store writes the compact token (`v1|engine|model|library|weights|policy`,
+ * 57 bytes for the shipped model) because a full object costs 111 bytes on every
+ * one of thousands of records. A stamp the token cannot express losslessly — a
+ * field with the separator in it, or an empty one — is stored as the full object
+ * instead, never guessed. `identityFromStamp` reads both.
+ */
+export type ModelStamp = ModelIdentity | string;
+
 export type ScheduleState = {
   readonly stability: number;
   /**
@@ -109,7 +120,7 @@ export type EngineRecord = {
   readonly reps: number;
   readonly lapses: number;
   readonly schedule: ScheduleState | null;
-  readonly model: ModelIdentity;
+  readonly model: ModelStamp;
   readonly legacy?: LegacyCounters;
 };
 

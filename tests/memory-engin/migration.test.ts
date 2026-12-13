@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { stampModelName } from '../../services/memory/model/identity';
 import test from 'node:test';
 import { bootEngine } from '../../services/memory/model/bootstrap';
 import { planEngineMigration } from '../../services/memory/model/engine-migration';
@@ -121,7 +122,7 @@ test('the planner replays history, keeps due dates and preserves counters', asyn
   // FSRS-7 state comes from the replay, never from the stored FSRS-6 numbers.
   assert.equal(typeof plan.state.memory.alpha!.schedule?.stabilityFast, 'number');
   assert.notEqual(plan.state.memory.alpha!.schedule?.stability, 9);
-  assert.equal(plan.state.memory.alpha!.model?.model, 'FSRS-7');
+  assert.equal(stampModelName(plan.state.memory.alpha!.model), 'FSRS-7');
   assert.equal(plan.state.reviews, state.reviews);
 
   // No history is a labelled legacy record, not a migrated one.

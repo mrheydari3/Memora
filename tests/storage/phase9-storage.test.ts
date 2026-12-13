@@ -12,6 +12,7 @@
  */
 
 import assert from 'node:assert/strict';
+import { hasEngine7State } from '../../services/memory/model/record';
 import test from 'node:test';
 import { bootEngine } from '../../services/memory/model/bootstrap';
 import { moveLibrary, BACKEND_MARKER_KEY, MOVE_BATCH_KEYS } from '../../services/storage/backend';
@@ -207,7 +208,7 @@ test('with IndexedDB room, all 6,080 words move to FSRS-7 in one commit', async 
   assert.equal(reloaded.engine?.id, 'FSRS-7');
   let withState = 0;
   for (const record of Object.values(reloaded.memory)) {
-    if (typeof record.schedule?.stabilityFast === 'number' && record.model.model === 'FSRS-7') withState += 1;
+    if (hasEngine7State(record)) withState += 1;
   }
   assert.equal(withState, 6_080, 'every stored word carries FSRS-7 state after a reload');
 });

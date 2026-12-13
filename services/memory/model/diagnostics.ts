@@ -16,6 +16,7 @@
  *   - a failure is returned as the same typed `EngineFailure` the adapter uses.
  */
 
+import { identityFromStamp, stampModelName } from './identity';
 import { type EngineFailure } from './errors';
 import { ENGINE_VERSION, LIBRARY_ID, MODEL_VERSION } from './identity';
 import type { EngineRecord } from './types';
@@ -144,8 +145,8 @@ export function installEngineDiagnostics(
           difficulty: round(record.schedule?.difficulty ?? 0),
           reps: record.reps,
           eventKind: rated.event.kind,
-          model: rated.event.model.model,
-          weights: rated.event.model.weights,
+          model: stampModelName(rated.event.model) ?? 'unknown',
+          weights: identityFromStamp(rated.event.model)?.weights ?? 'unknown',
         },
         preview: preview.items.map((item) =>
           Object.freeze({ rating: item.rating, dueAt: item.dueAt, scheduledDays: round(item.scheduledDays) }),

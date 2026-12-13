@@ -17,7 +17,7 @@
  */
 
 import { describeCause, engineFailure, type EngineFailure } from './errors';
-import { ENGINE_VERSION, LIBRARY_ID, MODEL_VERSION, type WeightsProvenance } from './identity';
+import { ENGINE_VERSION, LIBRARY_ID, MODEL_VERSION, stampOf, type WeightsProvenance } from './identity';
 import type { PolicyOrigin, ResolvedPolicy } from './policy';
 import {
   createRecord,
@@ -327,7 +327,7 @@ function recordFromCard(
       reps: nonNegative(card.reps),
       lapses: nonNegative(card.lapses),
       schedule: null,
-      model: base.identity,
+      model: stampOf(base.identity),
       ...(base.legacy ? { legacy: base.legacy } : {}),
     };
   }
@@ -348,7 +348,7 @@ function recordFromCard(
       scheduledDays: nonNegative(card.scheduledDays),
       learningStep: nonNegative(card.learningStep),
     },
-    model: base.identity,
+    model: stampOf(base.identity),
     ...(base.legacy ? { legacy: base.legacy } : {}),
   };
 }

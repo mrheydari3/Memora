@@ -14,6 +14,7 @@
  *     quietly treated as new, because that would reschedule a real card.
  */
 
+import { identityFromStamp, stampModelName, stampOf } from './identity';
 import type { EngineRecord, ModelIdentity, RecordKind, ScheduledCardState } from './types';
 import type { MemoryState } from '../../engines/types';
 
@@ -64,6 +65,13 @@ function isNonNegativeInteger(value: unknown): value is number {
 }
 
 function checkIdentity(value: unknown, issues: RecordIssue[]): void {
+  if (typeof value === 'string') {
+    // The compact stored form. A token that cannot be read back is not a stamp.
+    if (identityFromStamp(value) === null) {
+      issues.push(issue('model', 'bad-token', 'The model token cannot be read back as a stamp.'));
+    }
+    return;
+  }
   if (!value || typeof value !== 'object') {
     issues.push(issue('model', 'missing-model', 'A record must carry the model that produced it.'));
     return;
@@ -202,6 +210,7 @@ function checkLegacyCounters(value: unknown, issues: RecordIssue[]): void {
 }
 
 function identitySays7(identity: unknown): boolean {
+  if (typeof identity === 'string') return stampModelName(identity) === 'FSRS-7';
   if (!identity || typeof identity !== 'object') return false;
   return (identity as Partial<ModelIdentity>).model === 'FSRS-7';
 }
@@ -255,7 +264,7 @@ export function createRecord(input: {
     reps: 0,
     lapses: 0,
     schedule: null,
-    model: input.identity,
+    model: stampOf(input.identity),
   });
 }
 
@@ -392,7 +401,7 @@ export function recordMastery(record: EngineRecord | undefined): boolean {
 export function hasEngine7State(record: EngineRecord | null | undefined): boolean {
   if (!record || record.schedule === null) return false;
   const fast = record.schedule.stabilityFast;
-  return typeof fast === 'number' && Number.isFinite(fast) && record.model.model === 'FSRS-7';
+  return typeof fast === 'number' && Number.isFinite(fast) && stampModelName(record.model) === 'FSRS-7';
 }
 
 /** Overdue means due before the start of the local day, not merely due. */

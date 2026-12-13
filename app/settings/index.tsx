@@ -1,3 +1,4 @@
+import { hasEngine7State } from '../../services/memory/model/record';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -82,7 +83,7 @@ function countEngines(state: AppState): { words: number; withState: number; lega
   const words = Object.keys(state.memory).length;
   let withState = 0;
   for (const record of Object.values(state.memory)) {
-    if (typeof record.schedule?.stabilityFast === 'number' && record.model.model === 'FSRS-7') withState += 1;
+    if (hasEngine7State(record)) withState += 1;
   }
   return { words, withState, legacy: words - withState };
 }

@@ -22,6 +22,7 @@
 import type { AppState, Rating } from '../../engines/types';
 import type { RescheduleCard } from './bootstrap';
 import type { EngineRecord, ModelIdentity, ScheduledCardState } from './types';
+import { stampOf } from './identity';
 import { hasEngine7State, isCorruptRecord, validateRecord } from './record';
 
 export type MigrationRefusal =
@@ -263,7 +264,7 @@ export function planEngineMigration(
           ? card.learningStep
           : (record.schedule?.learningStep ?? 0),
       },
-      model: { ...input.identity },
+      model: stampOf(input.identity),
       // A migrated record keeps the counters a pre-5.1.0 store saved; only the
       // label that said it was not migrated is gone.
       legacy: countersOf(record.legacy),

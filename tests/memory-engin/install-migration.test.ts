@@ -14,6 +14,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { stampModelName } from '../../services/memory/model/identity';
 import { bootEngine } from '../../services/memory/model/bootstrap';
 import { installSchedulingEngine } from '../../services/memory/model/live';
 import { previewsFor } from '../../services/memory/policy/schedule';
@@ -128,7 +129,7 @@ test('F3 cannot activate in one pass at the floor, and does it in batches', asyn
     assert.equal(record.dueAt, before.memory[wordId].dueAt, `due date ${wordId}`);
     assert.equal(record.reps, before.memory[wordId].reps);
     assert.equal(typeof record.schedule?.stabilityFast, 'number');
-    assert.equal(record.model?.model, 'FSRS-7');
+    assert.equal(stampModelName(record.model), 'FSRS-7');
   }
 });
 
@@ -161,7 +162,7 @@ test('F4 at the floor starts batching, then stops with the numbers', async (t) =
   assert.match(outcome.message, /MB/);
   const after = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
   assert.equal(
-    Object.values(after.memory).filter((memory) => memory.model?.model === 'FSRS-7').length,
+    Object.values(after.memory).filter((memory) => stampModelName(memory.model) === 'FSRS-7').length,
     outcome.wordsDone,
     'exactly the words the report counts are switched'
   );
@@ -237,7 +238,7 @@ test('an interrupted activation resumes to the same store as an uninterrupted on
   const midway = await hydrate(storage);
   assert.equal(midway.engine?.id, 'FSRS-7', 'a completed batch is a committed state');
   const migratedMidway = Object.values(midway.memory).filter(
-    (record) => record.model?.model === 'FSRS-7'
+    (record) => stampModelName(record.model) === 'FSRS-7'
   ).length;
   assert.equal(migratedMidway, partial.wordsDone);
 
@@ -276,7 +277,7 @@ test('a quota failure between batches leaves the last committed store live', asy
 
   // Whatever it managed, the store still hydrates and is consistent.
   const state = await hydrate(storage);
-  const migrated = Object.values(state.memory).filter((record) => record.model?.model === 'FSRS-7').length;
+  const migrated = Object.values(state.memory).filter((record) => stampModelName(record.model) === 'FSRS-7').length;
   assert.equal(migrated, outcome.wordsDone, 'every committed batch is whole');
   assert.equal(Object.keys(state.memory).length, 5_746, 'no word was lost');
 });

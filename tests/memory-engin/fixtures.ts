@@ -39,6 +39,7 @@ import type {
   SessionResult,
   StudyEntry,
 } from '../../services/engines/types';
+import { stampModelName } from '../../services/memory/model/identity';
 import type { EngineRecord, ModelIdentity } from '../../services/memory/model/types';
 import { fromV4Record, LEGACY_IDENTITY, type StoredV4Record } from '../../services/memory/model/legacyStore';
 import { STORAGE_KEYS as K } from '../../data/storageKeys';
@@ -261,7 +262,7 @@ function memoryRecord(
  * state is refused by the one boundary rather than converted (ADR 0002).
  */
 export function asFsrs7Card(record: EngineRecord): EngineRecord {
-  if (record.schedule === null || record.model.model === 'FSRS-7') return record;
+  if (record.schedule === null || stampModelName(record.model) === 'FSRS-7') return record;
   return {
     ...record,
     schedule: {

@@ -20,6 +20,7 @@
  *     reader that finds no ledger evidence uses these values.
  */
 
+import { stampOf } from './identity';
 import type { EngineRecord, LegacyCounters, ModelIdentity, ScheduledCardState } from './types';
 
 /**
@@ -120,7 +121,7 @@ export function fromV4Record(wordId: string, stored: StoredV4Record): EngineReco
             scheduledDays: stored.scheduledDays,
             learningStep: stored.learningSteps,
           },
-    model,
+    model: stampOf(model),
     ...(legacy ? { legacy } : {}),
   };
 }

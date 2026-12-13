@@ -12,6 +12,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { stampModelName } from '../../services/memory/model/identity';
 import { defaultEngineMarker, ensureDefaultEngine } from './engineDefault';
 import { deactivateStoredEngine } from './engineActivation';
 import { bootEngine } from '../memory/model/bootstrap';
@@ -171,7 +172,7 @@ test('a brand-new install schedules its first card on FSRS-7', async (t) => {
     });
     assert.equal(answer.ok, true);
     if (!answer.ok) return;
-    assert.equal(answer.record.model.model, 'FSRS-7');
+    assert.equal(stampModelName(answer.record.model), 'FSRS-7');
 
     // The store writes the marker with that first answer; the next launch reads
     // the library as activated rather than new.
@@ -206,7 +207,7 @@ test('returning to the previous scheduler survives the next launch', async (t) =
   const after = await hydrate(storage);
   assert.equal(after.engine, undefined, 'no forced re-migration');
   for (const record of Object.values(after.memory)) {
-    assert.notEqual(record.model.model, 'FSRS-7', 'no word is put back on FSRS-7');
+    assert.notEqual(stampModelName(record.model), 'FSRS-7', 'no word is put back on FSRS-7');
   }
   t.diagnostic(`opt-out honoured at launch: ${relaunch.status}`);
 });

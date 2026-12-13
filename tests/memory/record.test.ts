@@ -17,6 +17,7 @@
  */
 
 import test from 'node:test';
+import { stampModelName } from '../../services/memory/model/identity';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -337,7 +338,7 @@ test('a 5.0.10 store opens with every count exactly as it was saved', () => {
     }
 
     // No model is invented: FSRS-6 wrote it, and there is no fast trace to copy.
-    assert.equal(record.model.model, 'FSRS-6');
+    assert.equal(stampModelName(record.model), 'FSRS-6');
     assert.equal(record.schedule?.stabilityFast, undefined);
 
     // The four counters survive, though the store has no ledger to re-derive

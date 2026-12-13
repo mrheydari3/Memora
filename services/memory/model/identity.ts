@@ -15,7 +15,7 @@
 
 import { checksumOf } from './checksum';
 import type { ResolvedPolicy, WeightsChoice } from './policy';
-import type { ModelIdentity } from './types';
+import type { ModelIdentity, ModelStamp } from './types';
 
 export const ENGINE_VERSION = '7.0.0';
 export const MODEL_VERSION = 'FSRS-7';
@@ -72,6 +72,56 @@ export function createIdentity(policy: ResolvedPolicy, provenance: WeightsProven
     weights: provenance.token,
     policy: policy.id,
   });
+}
+
+/** The token's version prefix. A later model can add a field as `v2`. */
+export const MODEL_TOKEN_VERSION = 'v1';
+
+const TOKEN_SEPARATOR = '|';
+
+/**
+ * The compact, lossless stamp token, or null when this stamp cannot be written
+ * as one.
+ *
+ * Lossless is the rule: every field must survive a round trip byte for byte, so
+ * an empty field or one that contains the separator returns null and the caller
+ * stores the full object instead. Nothing is escaped, truncated or guessed.
+ */
+export function modelToken(identity: ModelIdentity): string | null {
+  const fields = [identity.engine, identity.model, identity.library, identity.weights, identity.policy];
+  for (const field of fields) {
+    if (typeof field !== 'string' || field.trim() === '' || field.includes(TOKEN_SEPARATOR)) return null;
+  }
+  return [MODEL_TOKEN_VERSION, ...fields].join(TOKEN_SEPARATOR);
+}
+
+/** The stamp as it is stored: the token when it is lossless, else the object. */
+export function stampOf(identity: ModelIdentity): ModelStamp {
+  return modelToken(identity) ?? identity;
+}
+
+/** Read either stored form back as the full stamp, or null when it is unreadable. */
+export function identityFromStamp(stamp: ModelStamp | null | undefined): ModelIdentity | null {
+  if (stamp == null) return null;
+  if (typeof stamp === 'object') {
+    return typeof stamp.engine === 'string' &&
+      typeof stamp.model === 'string' &&
+      typeof stamp.library === 'string' &&
+      typeof stamp.weights === 'string' &&
+      typeof stamp.policy === 'string'
+      ? stamp
+      : null;
+  }
+  const parts = stamp.split(TOKEN_SEPARATOR);
+  if (parts.length !== 6 || parts[0] !== MODEL_TOKEN_VERSION) return null;
+  const [, engine, model, library, weights, policy] = parts;
+  if (!engine || !model || !library || !weights || !policy) return null;
+  return { engine, model, library, weights, policy };
+}
+
+/** The model name a stamp names, for the FSRS-7 checks. */
+export function stampModelName(stamp: ModelStamp | null | undefined): string | null {
+  return identityFromStamp(stamp)?.model ?? null;
 }
 
 export function sameIdentity(a: ModelIdentity, b: ModelIdentity): boolean {
