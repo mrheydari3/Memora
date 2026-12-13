@@ -384,6 +384,20 @@ type MemoryUpdate = {
   repaired?: boolean;
 };
 
+/** The saved counters plus one answer, without a grade: practice still counts. */
+function countExposure(
+  saved: EngineRecord['legacy'] | undefined,
+  correct: boolean
+): EngineRecord['legacy'] | undefined {
+  if (!saved && !correct) return saved;
+  return Object.freeze({
+    exposures: (saved?.exposures ?? 0) + 1,
+    correct: (saved?.correct ?? 0) + (correct ? 1 : 0),
+    wrong: (saved?.wrong ?? 0) + (correct ? 0 : 1),
+    lastRating: saved?.lastRating ?? null,
+  }) as EngineRecord['legacy'];
+}
+
 /**
  * Lessons and reviews reschedule the word. Practice only records the exposure:
  * a lucky guess in a casual mode must never move a due date.
@@ -399,10 +413,16 @@ function recordAnswer(
   const firstIntroduction = !memory || memory.introducedAt === null;
   if (!scored) {
     // Practice is evidence, not a schedule. Its answer is written to the ledger
-    // as an ungraded row, and the record is left exactly as it was: a practice
-    // guess must never move a due date, a state or a counter that a lesson owns.
+    // as an ungraded row, and the schedule is left exactly as it was: a practice
+    // guess must never move a due date or a state.
+    //
+    // It is still an answer the learner gave, so the counters say so. The
+    // counters belong to the learner, not to the schedule; a word that was
+    // answered often must not look untouched because the answers came from a
+    // casual mode. `lastRating` is not set: no grade was given.
+    const legacy = memory ? countExposure(memory.legacy, correct) : undefined;
     return {
-      record: memory,
+      record: memory && legacy ? { ...memory, legacy } : memory,
       firstIntroduction: false,
       scheduled: false,
       repaired: false,

@@ -207,13 +207,14 @@ test('a corrupt schedule is repaired and reported, with its counters kept', () =
   assert.equal(outcome.repaired, true, 'the repair is reported, not hidden');
   assert.ok(outcome.record.reps >= corrupt.reps + 1, 'history is kept, not reset');
   assert.equal(outcome.record.introducedAt, corrupt.introducedAt);
-  // The counters are the learner's, and an answer never rewrites them: the
-  // ledger does that. They come through the repair exactly as they were saved.
-  assert.deepEqual(
-    countsOf(outcome.record, null),
-    countsOf(corrupt, null),
-    'the saved counters survive the repair',
-  );
+  // The counters are the learner's: the repair keeps every saved crossing and
+  // the one answer behind it adds exactly one. A repair is not a reset.
+  const before = countsOf(corrupt, null);
+  const after = countsOf(outcome.record, null);
+  assert.equal(after.exposures, before.exposures + 1, 'the answer is counted');
+  assert.equal(after.correct, before.correct + 1, 'Good is a correct answer');
+  assert.equal(after.wrong, before.wrong, 'the repair invents no wrong answer');
+  assert.equal(after.lastRating, 3, 'the grade survives the repair');
 });
 
 test('a valid record is never reported as repaired', () => {

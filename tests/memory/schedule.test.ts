@@ -251,11 +251,22 @@ test('a rated card carries FSRS-7 state and one rating moves it', () => {
   assert.equal(hasEngine7State(second.record), true);
   assert.equal(second.record.reps, first.reps + 1);
   assert.notEqual(second.record.dueAt, first.dueAt);
-  // The boundary schedules; it does not write a counter. The four counts are the
-  // ledger's reading, so an answer here adds no `exposures` of its own.
-  assert.equal(
-    countsOf(second.record, null).exposures,
-    countsOf(first, null).exposures,
-    'the boundary writes no counter'
-  );
+  // The counters are the learner's. One rating is one answer, and the grade
+  // decides which side of the count it lands on.
+  const before = countsOf(first, null);
+  const after = countsOf(second.record, null);
+  assert.equal(after.exposures, before.exposures + 1, 'one more answer');
+  assert.equal(after.correct, before.correct + 1, 'Good is a correct answer');
+  assert.equal(after.wrong, before.wrong, 'Good adds no wrong answer');
+  assert.equal(after.lastRating, 4, 'the grade just given is the last rating');
+
+  // Again is the other side of the same rule: one answer, counted as wrong.
+  const again = scheduleAnswer({ wordId: WORD, record: first, rating: 1, now: NOW });
+  assert.equal(again.ok, true);
+  if (!again.ok) return;
+  const afterAgain = countsOf(again.record, null);
+  assert.equal(afterAgain.exposures, before.exposures + 1, 'Again is counted too');
+  assert.equal(afterAgain.correct, before.correct, 'Again adds no correct answer');
+  assert.equal(afterAgain.wrong, before.wrong + 1, 'Again is a wrong answer');
+  assert.equal(afterAgain.lastRating, 1, 'Again is the last rating');
 });
