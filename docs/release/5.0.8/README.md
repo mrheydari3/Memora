@@ -3,7 +3,11 @@
 | | |
 | --- | --- |
 | Gates | tsc 0 · design 0 · unit **877** · surfaces 16 · fixtures 13 · engine 169 · build 0 · boot 37 · sweep **288 route runs, 0 findings** · dev e2e **389** |
-| Live | https://memora-hazel-nine.vercel.app |
+| Branch | `release/5.0.8` |
+| PR | #79 — 13 checks green (typecheck, design tokens, unit, storage and concurrency, surfaces and fixtures, memory engine, engine integrity, production build, boot and offline, e2e dev server, e2e production export, cross-browser chromium + webkit, Vercel) |
+| Merge | `7d06123` — *Merge release/5.0.8: a progress bar with a value* |
+| Deployment | `dpl_BrsT8iXGetB21s7XoX6TKHV7QsjL` — **READY**, promoted to production |
+| Live | https://memora-hazel-nine.vercel.app — `/`, `/session`, `/settings` all 200; Settings reads **Version 5.0.8** in WebKit at 393 × 852 |
 
 A bug round over the live app: every route at 320 × 568, 393 × 852 and
 430 × 932, Chromium and WebKit, with a seeded library so the states that matter
