@@ -128,7 +128,7 @@ test('F3 cannot activate in one pass at the floor, and does it in batches', asyn
   for (const [wordId, record] of Object.entries(after.memory)) {
     assert.equal(record.dueAt, before.memory[wordId].dueAt, `due date ${wordId}`);
     assert.equal(record.reps, before.memory[wordId].reps);
-    assert.equal(typeof record.schedule?.stabilityFast, 'number');
+    assert.equal(typeof record.stabilityFast, 'number');
     assert.equal(stampModelName(record.model), 'FSRS-7');
   }
 });

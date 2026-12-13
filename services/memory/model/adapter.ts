@@ -27,6 +27,7 @@ import {
   toTimestamp,
   validateRecord,
   type RecordValidation,
+  scheduleOf,
 } from './record';
 import type {
   EngineRating,
@@ -280,10 +281,10 @@ function freshCard(wordId: string, at: Date): LibraryCard {
 }
 
 function cardFromRecord(record: EngineRecord): LibraryCard {
-  const schedule = record.schedule;
-  if (schedule === null || record.dueAt === null) {
+  if (record.state === null || record.dueAt === null) {
     throw new Error('A record without a schedule cannot be reviewed.');
   }
+  const schedule = scheduleOf(record)!;
   // A pre-5.1.0 record has a schedule and no fast trace. The boundary refuses it
   // before it gets here; if one does, it is a bug, not a card to fill in.
   if (typeof schedule.stabilityFast !== 'number') {
@@ -326,7 +327,12 @@ function recordFromCard(
       dueAt: null,
       reps: nonNegative(card.reps),
       lapses: nonNegative(card.lapses),
-      schedule: null,
+      stability: null,
+      stabilityFast: null,
+      difficulty: null,
+      state: null,
+      scheduledDays: null,
+      learningStep: null,
       model: stampOf(base.identity),
       ...(base.legacy ? { legacy: base.legacy } : {}),
     };
@@ -340,14 +346,12 @@ function recordFromCard(
     dueAt: toTimestamp(card.dueAt),
     reps: nonNegative(card.reps),
     lapses: nonNegative(card.lapses),
-    schedule: {
       stability: nonNegative(card.stability),
       stabilityFast: nonNegative(card.stabilityFast),
       difficulty: finiteNumber(card.difficulty),
       state,
       scheduledDays: nonNegative(card.scheduledDays),
       learningStep: nonNegative(card.learningStep),
-    },
     model: stampOf(base.identity),
     ...(base.legacy ? { legacy: base.legacy } : {}),
   };
@@ -422,7 +426,7 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
     const structural = validateRecord(record);
     if (!structural.ok) return structural;
     const value = record as EngineRecord;
-    if (value.schedule !== null) {
+    if (value.state !== null) {
       try {
         const parsed = scheduler.schema.card['~standard'].validate(cardFromRecord(value));
         if (parsed.issues && parsed.issues.length > 0) {
@@ -480,7 +484,7 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
     try {
       const at = schedulingInstant(record, now);
       const result = scheduler.review({
-        card: record.schedule === null ? freshCard(record.wordId, now) : cardFromRecord(record),
+        card: record.state === null ? freshCard(record.wordId, now) : cardFromRecord(record),
         now: at,
         grade: rating,
       });
@@ -545,7 +549,7 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
       const items: PreviewItem[] = [];
       const at = schedulingInstant(record, now);
       const iterator = scheduler.preview({
-        card: record.schedule === null ? freshCard(record.wordId, now) : cardFromRecord(record),
+        card: record.state === null ? freshCard(record.wordId, now) : cardFromRecord(record),
         now: at,
       });
       for (const item of iterator) {
@@ -590,7 +594,7 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
       };
     }
     const days = elapsedDays(record, now);
-    if (record.schedule === null) {
+    if (record.state === null) {
       return { ok: true, value: null, elapsedDays: days };
     }
     try {
@@ -765,7 +769,7 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
         }),
       };
     }
-    if (record.schedule === null) {
+    if (record.state === null) {
       return {
         ok: false,
         error: engineFailure('not-scheduled', 'A card with no rating has nothing to roll back.'),

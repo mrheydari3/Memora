@@ -188,13 +188,12 @@ test('an answer refused by the engine keeps the answer as evidence, not a schedu
     dueAt: NOW.toISOString(),
     reps: 3,
     lapses: 0,
-    schedule: {
-      stability: 12,
-      difficulty: 5,
-      state: 'review',
-      scheduledDays: 4,
-      learningStep: 0,
-    },
+    stability: 12,
+    stabilityFast: null,
+    difficulty: 5,
+    state: 'review',
+    scheduledDays: 4,
+    learningStep: 0,
     model: LEGACY_IDENTITY,
   };
   assert.equal(hasEngine7State(legacy), false);

@@ -120,14 +120,14 @@ test('the planner replays history, keeps due dates and preserves counters', asyn
   assert.equal(plan.state.memory.alpha!.introducedAt, '2026-01-01T08:00:00.000Z');
 
   // FSRS-7 state comes from the replay, never from the stored FSRS-6 numbers.
-  assert.equal(typeof plan.state.memory.alpha!.schedule?.stabilityFast, 'number');
-  assert.notEqual(plan.state.memory.alpha!.schedule?.stability, 9);
+  assert.equal(typeof plan.state.memory.alpha!.stabilityFast, 'number');
+  assert.notEqual(plan.state.memory.alpha!.stability, 9);
   assert.equal(stampModelName(plan.state.memory.alpha!.model), 'FSRS-7');
   assert.equal(plan.state.reviews, state.reviews);
 
   // No history is a labelled legacy record, not a migrated one.
   assert.equal(plan.state.memory.orphan!.legacy?.reason, 'no-history');
-  assert.equal(plan.state.memory.orphan!.schedule?.stabilityFast, undefined);
+  assert.equal(plan.state.memory.orphan!.stabilityFast, undefined);
   assert.equal(plan.diagnostics.migrated, 2);
   assert.equal(plan.diagnostics.legacy, 1);
   assert.deepEqual(plan.diagnostics.legacyReasons, { 'no-history': 1 });
@@ -164,7 +164,7 @@ test('a real store migrates, verifies, and is left alone on a second run', async
     assert.equal(next.introducedAt, memory.introducedAt);
     assert.equal(next.lastReviewAt, memory.lastReviewAt);
     if (spec.sentinel.notes.includes('no reviews')) continue;
-    assert.equal(typeof next.schedule?.stabilityFast, 'number', `${wordId} has no fast trace`);
+    assert.equal(typeof next.stabilityFast, 'number', `${wordId} has no fast trace`);
   }
 
   const second = await migrateStoredEngine({ storage, engine, now: NOW });
@@ -184,7 +184,7 @@ test('undo restores the pre-migration library from the migration snapshot', asyn
   assert.equal(restored.engine, undefined);
   for (const [wordId, memory] of Object.entries(before.memory)) {
     assert.equal(restored.memory[wordId]!.dueAt, memory.dueAt);
-    assert.equal(restored.memory[wordId]!.schedule?.stabilityFast, undefined);
+    assert.equal(restored.memory[wordId]!.stabilityFast, undefined);
   }
   assert.deepEqual(await undoEngineMigration({ storage, now: NOW }), { status: 'no-migration' });
 });
@@ -285,7 +285,7 @@ test('a chunked store migrates for real, reusing unchanged review chunks', async
   for (const [wordId, memory] of Object.entries(before.memory)) {
     assert.equal(after.memory[wordId]!.dueAt, memory.dueAt, `due changed for ${wordId}`);
     assert.equal(after.memory[wordId]!.reps, memory.reps);
-    assert.equal(typeof after.memory[wordId]!.schedule?.stabilityFast, 'number');
+    assert.equal(typeof after.memory[wordId]!.stabilityFast, 'number');
   }
 
   const second = await migrateStoredEngine({ storage, engine, now: NOW, budgetBytes: 64 * 1024 * 1024 });
@@ -296,7 +296,7 @@ test('a chunked store migrates for real, reusing unchanged review chunks', async
   assert.equal(restored.engine, undefined);
   for (const [wordId, memory] of Object.entries(before.memory)) {
     assert.equal(restored.memory[wordId]!.dueAt, memory.dueAt);
-    assert.equal(restored.memory[wordId]!.schedule?.stabilityFast, undefined);
+    assert.equal(restored.memory[wordId]!.stabilityFast, undefined);
   }
 });
 

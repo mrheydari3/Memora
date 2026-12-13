@@ -39,11 +39,11 @@ async function learning(page: Page): Promise<Learning> {
 function scheduling(memory: EngineRecord) {
   return {
     dueAt: memory.dueAt,
-    stability: memory.schedule?.stability ?? null,
-    difficulty: memory.schedule?.difficulty ?? null,
+    stability: memory.stability ?? null,
+    difficulty: memory.difficulty ?? null,
     reps: memory.reps,
     lapses: memory.lapses,
-    state: memory.schedule?.state ?? null,
+    state: memory.state ?? null,
     lastReviewAt: memory.lastReviewAt,
     introducedAt: memory.introducedAt,
   };

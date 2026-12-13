@@ -64,14 +64,12 @@ function validRecord(): EngineRecord {
     dueAt: '2026-12-20T08:00:00.000Z',
     reps: 4,
     lapses: 1,
-    schedule: {
       stability: 12.5,
       stabilityFast: 18.25,
       difficulty: 5.25,
       state: 'review',
       scheduledDays: 7,
       learningStep: 0,
-    },
     model: IDENTITY,
     legacy: { exposures: 9, correct: 6, wrong: 2, lastRating: 3 },
   };
@@ -85,14 +83,12 @@ function scheduledRecord(): EngineRecord {
     dueAt: '2026-12-09T08:00:00.000Z',
     reps: 3,
     lapses: 1,
-    schedule: {
       stability: 3.09973203,
       stabilityFast: 25.39237331,
       difficulty: 8.84409994,
       state: 'review',
       scheduledDays: 6.5,
       learningStep: 0,
-    },
     model: IDENTITY,
   };
 }
@@ -106,14 +102,12 @@ function storedRecord(): EngineRecord {
     dueAt: '2026-12-20T08:00:00.000Z',
     reps: 4,
     lapses: 1,
-    schedule: {
       stability: 12.5,
       stabilityFast: 7.4,
       difficulty: 5.25,
       state: 'review',
       scheduledDays: 7,
       learningStep: 0,
-    },
     model: { engine: '7.0.0', model: 'FSRS-7', library: 'ts-fsrs@6.0.1', weights: 's:test', policy: 'ptest' },
   };
 }
@@ -128,20 +122,18 @@ test('valid historical parameters pass through sanitisation unchanged', () => {
 test('a Review record with negative parameters resets to a safe introduced card', () => {
   const broken: EngineRecord = {
     ...validRecord(),
-    schedule: {
       stability: -3,
       stabilityFast: 4,
       difficulty: Number.NaN,
       state: 'review',
       scheduledDays: 7,
       learningStep: 4,
-    },
   };
   assert.equal(isCorruptRecord(broken), true);
   const safe = sanitizeRecord(broken);
   // The schedule is dropped, not repaired with invented numbers, and the card is
   // an introduced one: it has no due date and no last review to misfile.
-  assert.equal(safe.schedule, null);
+  assert.equal(safe.state, null);
   assert.equal(safe.dueAt, null);
   assert.equal(safe.lastReviewAt, null);
   assert.equal(recordStateName(safe), 'New');
@@ -155,12 +147,12 @@ test('a Review record with negative parameters resets to a safe introduced card'
 test('unknown states degrade through a whole record, never throw', () => {
   const unknown = {
     ...validRecord(),
-    schedule: { ...validRecord().schedule!, state: 'graduated' },
+    state: 'graduated',
   } as unknown as EngineRecord;
   assert.equal(isCorruptRecord(unknown), true);
 
   const safe = sanitizeRecord(unknown);
-  assert.equal(safe.schedule, null);
+  assert.equal(safe.state, null);
   assert.equal(safe.dueAt, null);
   assert.equal(recordStateName(safe), 'New');
   assert.equal(countersKept(safe), true);
@@ -203,14 +195,12 @@ test('a corrupt schedule is repaired and reported, with its counters kept', () =
   const corrupt: EngineRecord = {
     ...storedRecord(),
     legacy: { exposures: 9, correct: 6, wrong: 2, lastRating: 2 },
-    schedule: {
       stability: 0,
       stabilityFast: 4,
       difficulty: 0,
       state: 'review',
       scheduledDays: 7,
       learningStep: 0,
-    },
   };
   assert.equal(isCorruptRecord(corrupt), true);
 
@@ -247,10 +237,10 @@ test('a valid record is never reported as repaired', () => {
  * ------------------------------------------------------------------------- */
 
 test('an FSRS-7 record without a fast trace is invalid, and never filled in', () => {
-  const fast = scheduledRecord().schedule?.stabilityFast;
+  const fast = scheduledRecord().stabilityFast;
   assert.ok(typeof fast === 'number' && fast > 0, 'the fixture carries a fast trace');
-  const { stabilityFast: _dropped, ...withoutFast } = scheduledRecord().schedule!;
-  const record: EngineRecord = { ...scheduledRecord(), schedule: withoutFast };
+  const { stabilityFast: _dropped, ...withoutFast } = scheduledRecord();
+  const record: EngineRecord = { ...withoutFast, stabilityFast: null };
 
   const checked = validateRecord(record);
   assert.equal(checked.ok, false);
@@ -292,10 +282,13 @@ test('the six record kinds stay apart', () => {
   const kinds: [unknown, string][] = [
     [undefined, 'never-studied'],
     [{ ...base, introducedAt: null, schedule: null, dueAt: null, lastReviewAt: null, reps: 0, lapses: 0 }, 'never-studied'],
-    [{ ...base, schedule: null, dueAt: null, lastReviewAt: null, reps: 0, lapses: 0 }, 'introduced'],
-    [{ ...base, schedule: { ...base.schedule!, state: 'learning' } }, 'learning'],
+    [
+      { ...base, state: null, stability: null, stabilityFast: null, difficulty: null, scheduledDays: null, learningStep: null, dueAt: null, lastReviewAt: null, reps: 0, lapses: 0 },
+      'introduced',
+    ],
+    [{ ...base, state: 'learning' }, 'learning'],
     [base, 'review'],
-    [{ ...base, schedule: { ...base.schedule!, state: 'relearning' } }, 'relearning'],
+    [{ ...base, state: 'relearning' }, 'relearning'],
     [{ ...base, wordId: '' }, 'invalid'],
   ];
   for (const [record, kind] of kinds) {
@@ -329,17 +322,17 @@ test('a 5.0.10 store opens with every count exactly as it was saved', () => {
     assert.equal(record.dueAt, flat.due);
     assert.equal(record.reps, flat.reps);
     assert.equal(record.lapses, flat.lapses);
-    assert.ok(record.schedule);
-    if (record.schedule) {
-      assert.equal(record.schedule.stability, flat.stability);
-      assert.equal(record.schedule.difficulty, flat.difficulty);
-      assert.equal(record.schedule.scheduledDays, flat.scheduledDays);
-      assert.equal(record.schedule.learningStep, flat.learningSteps);
+    assert.ok(record.state !== null);
+    if (record.state !== null) {
+      assert.equal(record.stability, flat.stability);
+      assert.equal(record.difficulty, flat.difficulty);
+      assert.equal(record.scheduledDays, flat.scheduledDays);
+      assert.equal(record.learningStep, flat.learningSteps);
     }
 
     // No model is invented: FSRS-6 wrote it, and there is no fast trace to copy.
     assert.equal(stampModelName(record.model), 'FSRS-6');
-    assert.equal(record.schedule?.stabilityFast, undefined);
+    assert.equal(record.stabilityFast, undefined);
 
     // The four counters survive, though the store has no ledger to re-derive
     // them from, and they are what a surface shows.

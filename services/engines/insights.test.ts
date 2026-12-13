@@ -57,14 +57,12 @@ function seeded(): AppState {
     reps: 4,
     lapses: 1,
     lastReviewAt: iso(-2),
-    schedule: {
       stability: 4,
       stabilityFast: 2.6,
       difficulty: 5,
       state: 'review',
       scheduledDays: 4,
       learningStep: 0,
-    },
   };
   const mastered: EngineRecord = {
     ...blankRecord(NOW),
@@ -72,14 +70,12 @@ function seeded(): AppState {
     dueAt: iso(20),
     reps: 9,
     lastReviewAt: iso(-5),
-    schedule: {
       stability: 120,
       stabilityFast: 74,
       difficulty: 3,
       state: 'review',
       scheduledDays: 120,
       learningStep: 0,
-    },
   };
   return {
     version: 1,

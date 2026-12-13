@@ -48,14 +48,12 @@ function memoryRecord(offset = 0): EngineRecord {
     dueAt: new Date(NOW.getTime() + offset * DAY).toISOString(),
     reps: 2,
     lapses: 0,
-    schedule: {
       stability: 18,
       stabilityFast: 11,
       difficulty: 5,
       state: 'review',
       scheduledDays: 7,
       learningStep: 0,
-    },
     model: RECORD_IDENTITY,
     legacy: { exposures: 2, correct: 2, wrong: 0, lastRating: 3 },
   };

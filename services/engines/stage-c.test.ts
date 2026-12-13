@@ -261,17 +261,15 @@ test('STAB-036 a record whose schedule cannot be believed drops to an introducti
     lapses: 2,
     dueAt: NOW.toISOString(),
     lastReviewAt: NOW.toISOString(),
-    schedule: {
       stability: 0,
       stabilityFast: 4.2,
       difficulty: 0,
       state: 'learning',
       scheduledDays: 0,
       learningStep: 0,
-    },
   };
   const cleaned = sanitizeRecord(hybrid);
-  assert.equal(cleaned.schedule, null, 'a card that cannot be believed carries no schedule');
+  assert.equal(cleaned.state, null, 'a card that cannot be believed carries no schedule');
   assert.equal(cleaned.dueAt, null);
   assert.equal(cleaned.lastReviewAt, null);
   assert.equal(cleaned.reps, 9, 'the history is still kept');

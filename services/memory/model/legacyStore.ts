@@ -110,17 +110,12 @@ export function fromV4Record(wordId: string, stored: StoredV4Record): EngineReco
     dueAt: stored.state === 'New' ? null : stored.due,
     reps: stored.reps,
     lapses: stored.lapses,
-    schedule:
-      stored.state === 'New'
-        ? null
-        : {
-            stability: stored.stability,
-            ...(fast === undefined ? {} : { stabilityFast: fast }),
-            difficulty: stored.difficulty,
-            state: SCHEDULE_STATE[stored.state],
-            scheduledDays: stored.scheduledDays,
-            learningStep: stored.learningSteps,
-          },
+    stability: stored.state === 'New' ? null : stored.stability,
+    stabilityFast: stored.state === 'New' || fast === undefined ? null : fast,
+    difficulty: stored.state === 'New' ? null : stored.difficulty,
+    state: stored.state === 'New' ? null : SCHEDULE_STATE[stored.state],
+    scheduledDays: stored.state === 'New' ? null : stored.scheduledDays,
+    learningStep: stored.state === 'New' ? null : stored.learningSteps,
     model: stampOf(model),
     ...(legacy ? { legacy } : {}),
   };

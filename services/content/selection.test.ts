@@ -72,14 +72,12 @@ function seededRecord(wordId: string, dueInDays: number): EngineRecord {
     dueAt: new Date(NOW + dueInDays * DAY).toISOString(),
     reps: 4,
     lapses: 0,
-    schedule: {
       stability: 20,
       stabilityFast: 12,
       difficulty: 5,
       state: 'review',
       scheduledDays: 20,
       learningStep: 0,
-    },
     model: SEED_IDENTITY,
   };
 }
@@ -292,7 +290,7 @@ test('ranking leaves every scheduling field of every record byte-identical', () 
   );
 
   assert.equal(JSON.stringify(state), before);
-  const fields = ['dueAt', 'schedule', 'reps', 'lapses', 'introducedAt', 'lastReviewAt'] as const;
+  const fields = ['dueAt', 'state', 'reps', 'lapses', 'introducedAt', 'lastReviewAt'] as const;
   const frozen = JSON.parse(before).memory as Record<string, EngineRecord>;
   for (const [id, record] of Object.entries(memory)) {
     const snapshot = frozen[id];

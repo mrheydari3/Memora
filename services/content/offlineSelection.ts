@@ -78,7 +78,7 @@ function dueValue(record: EngineRecord): number {
 /** Introduced cards are the scheduler's business; everything else is context. */
 function isIntroduced(record: EngineRecord | undefined): record is EngineRecord {
   if (!record) return false;
-  return record.introducedAt !== null || record.schedule !== null;
+  return record.introducedAt !== null || record.state !== null;
 }
 
 function before(a: Candidate, b: Candidate): number {

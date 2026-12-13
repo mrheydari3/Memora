@@ -207,14 +207,12 @@ test('an overdue backlog is the actionable Today bucket, not seven zeroes', () =
         lastReviewAt: new Date(2026, 11, 2, 12).toISOString(),
         dueAt: index < 16 ? yesterday : justDue,
         reps: 3,
-        schedule: {
           stability: 10,
           stabilityFast: 6.5,
           difficulty: 5,
           state: 'review',
           scheduledDays: 10,
           learningStep: 0,
-        },
       },
     ])
   );
@@ -238,14 +236,12 @@ test('an overdue backlog is the actionable Today bucket, not seven zeroes', () =
         lastReviewAt: new Date(2026, 11, 2, 12).toISOString(),
         dueAt: yesterday,
         reps: 3,
-        schedule: {
           stability: 10,
           stabilityFast: 7,
           difficulty: 5,
           state: 'review',
           scheduledDays: 10,
           learningStep: 0,
-        },
       },
     },
   });

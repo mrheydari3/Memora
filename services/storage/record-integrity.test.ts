@@ -54,14 +54,12 @@ function memoryRecord(offset = 0): EngineRecord {
     dueAt: new Date(NOW.getTime() + offset * DAY).toISOString(),
     reps: 3,
     lapses: 0,
-    schedule: {
       stability: 21.5,
       stabilityFast: 13.3,
       difficulty: 5.1,
       state: 'review',
       scheduledDays: 9,
       learningStep: 0,
-    },
     model: RECORD_IDENTITY,
     legacy: { exposures: 3, correct: 3, wrong: 0, lastRating: 3 },
   };
@@ -308,7 +306,7 @@ test('a v3 card the pack does not hold migrates with its schedule', () => {
   };
 
   const root = buildStorageV4(snapshot, NOW);
-  assert.equal(root.learning.memory[card.id].schedule?.stability, 12.5, 'the schedule is copied, not reset');
+  assert.equal(root.learning.memory[card.id].stability, 12.5, 'the schedule is copied, not reset');
   assert.equal(root.learning.memory[card.id].reps, 4);
   assert.ok(readStorageV4(JSON.parse(JSON.stringify(root))), 'the migrated root validates');
   assert.equal(findEntry(card.id), undefined, 'the pack does not hold this card');

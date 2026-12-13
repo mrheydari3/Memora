@@ -128,14 +128,12 @@ function reviewMemory(): EngineRecord {
     dueAt: new Date(NOW.getTime() - 86_400_000).toISOString(),
     reps: 3,
     lapses: 0,
-    schedule: {
       stability: 12,
       stabilityFast: 7,
       difficulty: 5,
       state: 'review',
       scheduledDays: 3,
       learningStep: 0,
-    },
     model: {
       engine: '7.0.0',
       model: 'FSRS-7',

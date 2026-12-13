@@ -95,6 +95,6 @@ export type SchedulingMode = 'fsrs-6' | 'fsrs-7';
  */
 export function schedulingModeFor(state: AppState, record: EngineRecord | undefined): SchedulingMode {
   if (!isActivated(state)) return isNewLibrary(state) ? 'fsrs-7' : 'fsrs-6';
-  if (!record || record.schedule === null) return 'fsrs-7';
+  if (!record || record.state === null) return 'fsrs-7';
   return hasEngine7State(record) ? 'fsrs-7' : 'fsrs-6';
 }

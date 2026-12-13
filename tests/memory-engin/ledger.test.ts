@@ -647,10 +647,7 @@ test('one answer costs one row and reports its bytes', async (t) => {
         ...stored.memory,
         [wordId]: {
           ...stored.memory[wordId],
-          schedule: stored.memory[wordId].schedule && {
-            ...stored.memory[wordId].schedule,
-            stabilityFast: Math.max(0.1, (stored.memory[wordId].schedule?.stability ?? 1) * 0.6),
-          },
+          stabilityFast: Math.max(0.1, (stored.memory[wordId].stability ?? 1) * 0.6),
           model: {
             engine: '7.0.0',
             model: 'FSRS-7',

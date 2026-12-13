@@ -75,7 +75,7 @@ export function scheduleAnswer(input: {
 
   // Never convert one model's state into another. A record with a schedule but
   // no FSRS-7 state is refused; the caller keeps the answer as evidence.
-  if (clean.schedule !== null && !hasEngine7State(clean)) {
+  if (clean.state !== null && !hasEngine7State(clean)) {
     return { ok: false, reason: 'invalid-record' };
   }
 
@@ -125,7 +125,7 @@ export function previewsFor(input: {
   if (!engine) return noPromise;
   const current =
     input.record ?? createRecord({ wordId: input.wordId, now, identity: engine.identity });
-  if (current.schedule !== null && !hasEngine7State(current)) return noPromise;
+  if (current.state !== null && !hasEngine7State(current)) return noPromise;
 
   const previewed = engine.adapter.preview(current, now);
   if (!previewed.ok) return noPromise;
@@ -145,7 +145,7 @@ export function retrievabilityFor(input: {
   if (!engine) return null;
   const current =
     input.record ?? createRecord({ wordId: input.wordId, now, identity: engine.identity });
-  if (current.schedule === null || !hasEngine7State(current)) return null;
+  if (current.state === null || !hasEngine7State(current)) return null;
   const measured = engine.adapter.retrievability(current, now);
   return measured.ok ? measured.value : null;
 }

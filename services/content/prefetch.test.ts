@@ -75,14 +75,12 @@ function seededRecord(wordId: string, dueInDays: number): EngineRecord {
     dueAt: new Date(NOW + dueInDays * DAY).toISOString(),
     reps: 4,
     lapses: 0,
-    schedule: {
       stability: 20,
       stabilityFast: 12,
       difficulty: 5,
       state: 'review',
       scheduledDays: 20,
       learningStep: 0,
-    },
     model: SEED_IDENTITY,
   };
 }
@@ -313,7 +311,7 @@ test('prefetch leaves every scheduling field of every record byte-identical', as
 
   assert.equal(JSON.stringify(state), before, 'the learning state is untouched');
   const frozen = JSON.parse(before).memory as Record<string, EngineRecord>;
-  const fields = ['dueAt', 'schedule', 'reps', 'lapses'] as const;
+  const fields = ['dueAt', 'state', 'reps', 'lapses'] as const;
   for (const id of expected.ids.slice(0, 20)) {
     for (const field of fields) assert.deepEqual(memory[id][field], frozen[id][field]);
   }

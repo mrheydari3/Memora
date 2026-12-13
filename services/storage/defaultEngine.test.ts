@@ -92,7 +92,7 @@ test('a stored library is on FSRS-7 as soon as launch finishes', async (t) => {
   const state = await hydrate(storage);
   assert.equal(state.engine?.id, 'FSRS-7');
   const words = Object.values(state.memory);
-  assert.equal(words.filter((record) => typeof record.schedule?.stabilityFast === 'number').length, words.length);
+  assert.equal(words.filter((record) => typeof record.stabilityFast === 'number').length, words.length);
 });
 
 test('a second launch is a no-op', async () => {
@@ -122,7 +122,7 @@ test('a library with no room is left exactly as it was, and says the bytes', asy
   const state = await hydrate(storage);
   assert.equal(state.engine?.id, undefined, 'the marker is not written on a refusal');
   for (const record of Object.values(state.memory)) {
-    assert.equal(record.schedule?.stabilityFast, undefined);
+    assert.equal(record.stabilityFast, undefined);
   }
 });
 

@@ -235,11 +235,24 @@ function isEngineRecordShape(value: unknown): boolean {
   if (!isInt(value.reps) || !isInt(value.lapses)) return false;
   if (!isIdentity(value.model)) return false;
   if (value.legacy !== undefined && !isLegacyCounters(value.legacy)) return false;
-  if (value.schedule === null) {
+  if (value.state === null) {
     // A card without a schedule has never been rated and has no due date.
-    return value.dueAt === null && value.lastReviewAt === null;
+    if (value.dueAt !== null || value.lastReviewAt !== null) return false;
+    return (
+      value.stability === null &&
+      value.stabilityFast === null &&
+      value.difficulty === null &&
+      value.scheduledDays === null &&
+      value.learningStep === null
+    );
   }
-  if (!isSchedule(value.schedule)) return false;
+  // The schedule is flat: its six fields are the record's own.
+  if (value.stability !== null && !isNumber(value.stability)) return false;
+  if (value.stabilityFast !== null && !isNumber(value.stabilityFast)) return false;
+  if (value.difficulty !== null && !isNumber(value.difficulty)) return false;
+  if (value.scheduledDays !== null && !isNumber(value.scheduledDays)) return false;
+  if (!isInt(value.learningStep)) return false;
+  if (!MEMORY_STATES.has(String(value.state)) || value.state === 'New') return false;
   return value.dueAt !== null && value.lastReviewAt !== null;
 }
 

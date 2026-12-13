@@ -360,12 +360,12 @@ test('a cold offline start teaches A1 from the precached pack and keeps the reco
             id,
             {
               dueAt: record.dueAt,
-              stability: record.schedule?.stability ?? null,
-              difficulty: record.schedule?.difficulty ?? null,
-              state: record.schedule?.state ?? null,
+              stability: record.stability ?? null,
+              difficulty: record.difficulty ?? null,
+              state: record.state ?? null,
               reps: record.reps,
               lapses: record.lapses,
-              scheduledDays: record.schedule?.scheduledDays ?? null,
+              scheduledDays: record.scheduledDays ?? null,
             },
           ])
         );

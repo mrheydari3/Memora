@@ -242,7 +242,7 @@ test('a word whose history cannot rebuild rolls the whole switch back', async (t
   // without its review log). One such word is enough to make a full switch
   // impossible, and a full switch is the only kind this device allows.
   const wordId = Object.keys(state.memory).find(
-    (id) => state.memory[id].reps > 0 || state.memory[id].schedule !== null
+    (id) => state.memory[id].reps > 0 || state.memory[id].state !== null
   );
   assert.ok(wordId, 'the fixture has a studied word');
   const stripped = {
@@ -273,11 +273,11 @@ test('a word whose history cannot rebuild rolls the whole switch back', async (t
   const after = await hydrate(storage);
   assert.equal(after.engine?.id, undefined, 'the marker is not left behind');
   assert.equal(
-    Object.values(after.memory).filter((r) => typeof r.schedule?.stabilityFast === 'number').length,
+    Object.values(after.memory).filter((r) => typeof r.stabilityFast === 'number').length,
     0
   );
   for (const [id, record] of Object.entries(before.memory)) {
     assert.equal(after.memory[id].dueAt, record.dueAt, `due date for ${id}`);
-    assert.equal(after.memory[id].schedule?.stability, record.schedule?.stability, `stability for ${id}`);
+    assert.equal(after.memory[id].stability, record.stability, `stability for ${id}`);
   }
 });

@@ -351,7 +351,7 @@ export function projectWord(input: {
   const memory = input.state.memory[input.wordId];
   const mode = schedulingModeFor(input.state, memory);
   if (!input.state.engine) return { status: 'not-activated', reason: 'not-activated' };
-  if (mode === 'fsrs-6' && memory && memory.schedule !== null && !hasEngine7State(memory)) {
+  if (mode === 'fsrs-6' && memory && memory.state !== null && !hasEngine7State(memory)) {
     return { status: 'legacy-word', reason: 'no-engine-state' };
   }
   if (mode !== 'fsrs-7') return { status: 'not-activated', reason: 'not-activated' };
@@ -415,12 +415,12 @@ function mismatches(
   if (!record) return ['state'];
   const found: Divergence['field'][] = [];
   if (recordStateName(record) !== STATE_FROM_ADAPTER[state]) found.push('state');
-  const schedule = record.schedule;
-  if (!schedule || Math.abs(schedule.stability - stability) >= 1e-9) found.push('stability');
-  if (typeof schedule?.stabilityFast !== 'number' || Math.abs(schedule.stabilityFast - stabilityFast) >= 1e-9) {
+  const scheduled = record.state !== null;
+  if (!scheduled || Math.abs((record.stability ?? 0) - stability) >= 1e-9) found.push('stability');
+  if (typeof record.stabilityFast !== 'number' || Math.abs(record.stabilityFast - stabilityFast) >= 1e-9) {
     found.push('stability-fast');
   }
-  if (!schedule || Math.abs(schedule.difficulty - difficulty) >= 1e-9) found.push('difficulty');
+  if (!scheduled || Math.abs((record.difficulty ?? 0) - difficulty) >= 1e-9) found.push('difficulty');
   return found;
 }
 
@@ -510,9 +510,9 @@ export function reconcile(input: {
       if (examples.length < 5) {
         const field = projected.mismatches[0] ?? 'state';
         const memory = input.state.memory[wordId];
-        const stored = field === 'stability' ? memory.schedule?.stability
-          : field === 'stability-fast' ? memory.schedule?.stabilityFast
-          : field === 'difficulty' ? memory.schedule?.difficulty
+        const stored = field === 'stability' ? memory.stability
+          : field === 'stability-fast' ? memory.stabilityFast
+          : field === 'difficulty' ? memory.difficulty
           : recordStateName(memory);
         const derived = field === 'stability' ? projected.stability
           : field === 'stability-fast' ? projected.stabilityFast

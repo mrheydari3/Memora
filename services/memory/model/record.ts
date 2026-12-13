@@ -15,7 +15,7 @@
  */
 
 import { identityFromStamp, stampModelName, stampOf } from './identity';
-import type { EngineRecord, ModelIdentity, RecordKind, ScheduledCardState } from './types';
+import type { ScheduleState, EngineRecord, ModelIdentity, RecordKind, ScheduledCardState } from './types';
 import type { MemoryState } from '../../engines/types';
 
 export const SCHEDULED_STATES: readonly ScheduledCardState[] = Object.freeze([
@@ -121,7 +121,13 @@ export function validateRecord(record: unknown): RecordValidation {
   checkIdentity(value.model, issues);
   checkLegacyCounters(value.legacy, issues);
 
-  if (value.schedule == null) {
+  const state = value.state;
+  if (state === null || state === undefined) {
+    for (const field of ['stability', 'stabilityFast', 'difficulty', 'scheduledDays', 'learningStep'] as const) {
+      if (value[field] !== null && value[field] !== undefined) {
+        issues.push(issue(field, 'introduced-with-schedule', `A card without a schedule cannot carry ${field}.`));
+      }
+    }
     if (value.dueAt != null) {
       issues.push(issue('dueAt', 'introduced-with-due', 'A card without a schedule cannot have a model due date.'));
     }
@@ -130,48 +136,40 @@ export function validateRecord(record: unknown): RecordValidation {
         issue('lastReviewAt', 'introduced-with-review', 'A card without a schedule has never been rated.'),
       );
     }
-  } else if (typeof value.schedule !== 'object') {
-    issues.push(issue('schedule', 'bad-schedule', 'schedule must be an object or null.'));
+  } else if (!SCHEDULED_STATES.includes(state as ScheduledCardState)) {
+    issues.push(issue('state', 'bad-state', 'state must be learning, review or relearning.'));
   } else {
-    const schedule = value.schedule as Record<string, unknown>;
-    if (!SCHEDULED_STATES.includes(schedule.state as ScheduledCardState)) {
-      issues.push(issue('schedule.state', 'bad-state', 'schedule.state must be learning, review or relearning.'));
-    }
-    const stability = schedule.stability;
+    const stability = value.stability;
     if (typeof stability !== 'number' || !Number.isFinite(stability) || stability < 0) {
-      issues.push(issue('schedule.stability', 'bad-number', 'schedule.stability must be a finite, non-negative number.'));
+      issues.push(issue('stability', 'bad-number', 'stability must be a finite, non-negative number.'));
     }
     // A pre-5.1.0 record has a schedule and no fast trace. It is accepted, and
     // the scheduler refuses it instead of converting it. An FSRS-7 stamp that
     // promises a fast trace and does not carry one is corrupt, not legacy.
-    const fast = schedule.stabilityFast;
-    if (fast !== undefined) {
+    const fast = value.stabilityFast;
+    if (fast !== undefined && fast !== null) {
       if (typeof fast !== 'number' || !Number.isFinite(fast) || fast < 0) {
-        issues.push(issue('schedule.stabilityFast', 'bad-number', 'schedule.stabilityFast must be a finite, non-negative number.'));
+        issues.push(issue('stabilityFast', 'bad-number', 'stabilityFast must be a finite, non-negative number.'));
       }
     } else if (identitySays7(value.model)) {
       issues.push(
         issue(
-          'schedule.stabilityFast',
+          'stabilityFast',
           'missing-fast-state',
-          'A record stamped FSRS-7 must carry schedule.stabilityFast; it is never filled in.',
+          'A record stamped FSRS-7 must carry stabilityFast; it is never filled in.',
         ),
       );
     }
-    const difficulty = schedule.difficulty;
+    const difficulty = value.difficulty;
     if (typeof difficulty !== 'number' || !Number.isFinite(difficulty) || difficulty < 1 || difficulty > 10) {
-      issues.push(issue('schedule.difficulty', 'bad-difficulty', 'schedule.difficulty must be between 1 and 10.'));
+      issues.push(issue('difficulty', 'bad-difficulty', 'difficulty must be between 1 and 10.'));
     }
-    const scheduledDays = schedule.scheduledDays;
+    const scheduledDays = value.scheduledDays;
     if (typeof scheduledDays !== 'number' || !Number.isFinite(scheduledDays) || scheduledDays < 0) {
-      issues.push(
-        issue('schedule.scheduledDays', 'bad-number', 'schedule.scheduledDays must be a finite, non-negative number.'),
-      );
+      issues.push(issue('scheduledDays', 'bad-number', 'scheduledDays must be a finite, non-negative number.'));
     }
-    if (!isNonNegativeInteger(schedule.learningStep)) {
-      issues.push(
-        issue('schedule.learningStep', 'bad-number', 'schedule.learningStep must be a non-negative integer.'),
-      );
+    if (!isNonNegativeInteger(value.learningStep)) {
+      issues.push(issue('learningStep', 'bad-number', 'learningStep must be a non-negative integer.'));
     }
     if (value.dueAt == null) {
       issues.push(issue('dueAt', 'scheduled-without-due', 'A scheduled card must have a model due date.'));
@@ -216,8 +214,8 @@ function identitySays7(identity: unknown): boolean {
 }
 
 function kindOfValidRecord(record: EngineRecord): Exclude<RecordKind, 'invalid'> {
-  if (record.schedule === null) return record.introducedAt ? 'introduced' : 'never-studied';
-  return record.schedule.state;
+  if (record.state === null) return record.introducedAt ? 'introduced' : 'never-studied';
+  return record.state;
 }
 
 /** Summary only; `invalid` means "do not touch this card until it is repaired". */
@@ -225,6 +223,19 @@ export function classifyRecord(record: EngineRecord | null | undefined): RecordK
   if (record == null) return 'never-studied';
   const validation = validateRecord(record);
   return validation.ok ? validation.kind : 'invalid';
+}
+
+/** The schedule as one object, for a reader that wants the whole thing. */
+export function scheduleOf(record: EngineRecord): ScheduleState | null {
+  if (record.state === null) return null;
+  return {
+    stability: record.stability ?? 0,
+    ...(typeof record.stabilityFast === 'number' ? { stabilityFast: record.stabilityFast } : {}),
+    difficulty: record.difficulty ?? 1,
+    state: record.state,
+    scheduledDays: record.scheduledDays ?? 0,
+    learningStep: record.learningStep ?? 0,
+  };
 }
 
 /** Fractional days since the last rating, never negative. */
@@ -263,7 +274,12 @@ export function createRecord(input: {
     dueAt: null,
     reps: 0,
     lapses: 0,
-    schedule: null,
+    stability: null,
+    stabilityFast: null,
+    difficulty: null,
+    state: null,
+    scheduledDays: null,
+    learningStep: null,
     model: stampOf(input.identity),
   });
 }
@@ -280,8 +296,8 @@ export function createRecord(input: {
 
 /** The state name a surface or a report shows for a record. */
 export function recordStateName(record: EngineRecord | null | undefined): MemoryState {
-  if (!record || record.schedule === null) return 'New';
-  switch (record.schedule.state) {
+  if (!record || record.state === null) return 'New';
+  switch (record.state) {
     case 'learning':
       return 'Learning';
     case 'review':
@@ -299,15 +315,14 @@ export function recordStateName(record: EngineRecord | null | undefined): Memory
  * `sanitizeRecord` repairs it; `scheduleAnswer` reports the repair.
  */
 export function isCorruptRecord(record: EngineRecord): boolean {
-  const schedule = record.schedule;
-  if (schedule === null) {
+  if (record.state === null) {
     return record.dueAt !== null || record.lastReviewAt !== null;
   }
-  if (!SCHEDULED_STATES.includes(schedule.state)) return true;
-  if (!Number.isFinite(schedule.stability) || schedule.stability <= 0) return true;
-  if (!Number.isFinite(schedule.difficulty) || schedule.difficulty <= 0) return true;
-  if (!Number.isFinite(schedule.scheduledDays) || schedule.scheduledDays < 0) return true;
-  if (!Number.isInteger(schedule.learningStep) || schedule.learningStep < 0) return true;
+  if (!SCHEDULED_STATES.includes(record.state)) return true;
+  if (!Number.isFinite(record.stability) || (record.stability as number) <= 0) return true;
+  if (!Number.isFinite(record.difficulty) || (record.difficulty as number) <= 0) return true;
+  if (!Number.isFinite(record.scheduledDays) || (record.scheduledDays as number) < 0) return true;
+  if (!Number.isInteger(record.learningStep) || (record.learningStep as number) < 0) return true;
   if (record.dueAt === null) return true;
   return false;
 }
@@ -328,7 +343,7 @@ export function sanitizeRecord(record: EngineRecord): EngineRecord {
   const lapses = Number.isInteger(record.lapses) && record.lapses >= 0 ? record.lapses : 0;
   const introducedAt = isExactTimestamp(record.introducedAt) ? record.introducedAt : null;
 
-  if (record.schedule === null) {
+  if (record.state === null) {
     return {
       wordId: record.wordId,
       introducedAt,
@@ -336,7 +351,12 @@ export function sanitizeRecord(record: EngineRecord): EngineRecord {
       dueAt: null,
       reps,
       lapses,
-      schedule: null,
+      stability: null,
+    stabilityFast: null,
+    difficulty: null,
+    state: null,
+    scheduledDays: null,
+    learningStep: null,
       model: record.model,
       ...(record.legacy ? { legacy: record.legacy } : {}),
     };
@@ -350,28 +370,30 @@ export function sanitizeRecord(record: EngineRecord): EngineRecord {
       dueAt: null,
       reps,
       lapses,
-      schedule: null,
+      stability: null,
+    stabilityFast: null,
+    difficulty: null,
+    state: null,
+    scheduledDays: null,
+    learningStep: null,
       model: record.model,
       ...(record.legacy ? { legacy: record.legacy } : {}),
     };
   }
 
-  const schedule = record.schedule;
   return {
     ...record,
     introducedAt,
     reps,
     lapses,
-    schedule: {
-      ...schedule,
-      stability: finiteOr(schedule.stability, 0),
-      difficulty: Math.min(10, Math.max(1, finiteOr(schedule.difficulty, 1))),
-      scheduledDays: Math.max(0, finiteOr(schedule.scheduledDays, 0)),
-      learningStep: Math.max(0, Math.round(finiteOr(schedule.learningStep, 0))),
-      ...(typeof schedule.stabilityFast === 'number' && Number.isFinite(schedule.stabilityFast)
-        ? { stabilityFast: schedule.stabilityFast }
-        : {}),
-    },
+    stability: finiteOr(record.stability, 0),
+    difficulty: Math.min(10, Math.max(1, finiteOr(record.difficulty, 1))),
+    scheduledDays: Math.max(0, finiteOr(record.scheduledDays, 0)),
+    learningStep: Math.max(0, Math.round(finiteOr(record.learningStep, 0))),
+    stabilityFast:
+      typeof record.stabilityFast === 'number' && Number.isFinite(record.stabilityFast)
+        ? record.stabilityFast
+        : null,
   };
 }
 
@@ -386,10 +408,10 @@ export const MASTERY_STABILITY_DAYS = 21;
 export const MASTERY_MIN_REPS = 3;
 
 export function recordMastery(record: EngineRecord | undefined): boolean {
-  if (!record || record.schedule === null) return false;
+  if (!record || record.state === null) return false;
   return (
-    record.schedule.state === 'review' &&
-    record.schedule.stability >= MASTERY_STABILITY_DAYS &&
+    record.state === 'review' &&
+    (record.stability ?? 0) >= MASTERY_STABILITY_DAYS &&
     record.reps >= MASTERY_MIN_REPS
   );
 }
@@ -399,8 +421,8 @@ export function recordMastery(record: EngineRecord | undefined): boolean {
  * that says FSRS-7 — never by guessing from a missing field.
  */
 export function hasEngine7State(record: EngineRecord | null | undefined): boolean {
-  if (!record || record.schedule === null) return false;
-  const fast = record.schedule.stabilityFast;
+  if (!record || record.state === null) return false;
+  const fast = record.stabilityFast;
   return typeof fast === 'number' && Number.isFinite(fast) && stampModelName(record.model) === 'FSRS-7';
 }
 

@@ -82,10 +82,10 @@ test('preview offers the four ratings in order with fractional day steps', () =>
 test('rate stores FSRS-7 state with exact timestamps and a model stamp', () => {
   const result = rated(introduced(), 3, T0);
   const record = result.record;
-  assert.equal(record.schedule?.state, 'learning');
-  assert.ok((record.schedule?.stability ?? 0) > 0);
-  assert.ok((record.schedule?.stabilityFast ?? 0) > 0);
-  assert.ok((record.schedule?.difficulty ?? 0) >= 1 && (record.schedule?.difficulty ?? 0) <= 10);
+  assert.equal(record.state, 'learning');
+  assert.ok((record.stability ?? 0) > 0);
+  assert.ok((record.stabilityFast ?? 0) > 0);
+  assert.ok((record.difficulty ?? 0) >= 1 && (record.difficulty ?? 0) <= 10);
   assert.equal(record.reps, 1);
   assert.equal(record.lapses, 0);
   assert.equal(record.introducedAt, T0.toISOString());
@@ -114,7 +114,7 @@ test('the rate result validates as the state it reports', () => {
   const check = adapter.validate(first.record);
   assert.equal(check.ok, true);
   if (!check.ok) return;
-  assert.equal(check.kind, first.record.schedule?.state);
+  assert.equal(check.kind, first.record.state);
 
   const second = rated(first.record, 3, new Date(first.record.dueAt as string));
   const secondCheck = adapter.validate(second.record);
@@ -228,7 +228,7 @@ test('rollback restores the exact previous record, including to introduced', () 
   assert.equal(backAgain.ok, true);
   if (!backAgain.ok) return;
   assert.deepEqual(backAgain.record, first.record);
-  assert.equal(backAgain.record.schedule?.state, 'learning');
+  assert.equal(backAgain.record.state, 'learning');
 });
 
 test('a card with no rating has nothing to roll back', () => {

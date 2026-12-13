@@ -77,7 +77,7 @@ function engineStateCounts(state: AppState): { withState: number; legacy: number
   let legacy = 0;
   for (const record of Object.values(state.memory)) {
     if (hasEngine7State(record)) withState += 1;
-    else if (record.schedule !== null) legacy += 1;
+    else if (record.state !== null) legacy += 1;
   }
   return { withState, legacy };
 }

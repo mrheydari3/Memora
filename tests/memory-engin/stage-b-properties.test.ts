@@ -281,12 +281,12 @@ test('B-3 a card at the interval ceiling still previews and rates, finitely', as
 test('B-4 NaN, Infinity and garbage are refused or repaired, never written as non-finite', async () => {
   const engine = await scheduler();
   const record = await reviewRecord(NOW);
-  assert.notEqual(record.schedule, null);
-  if (!record.schedule) return;
+  assert.notEqual(record.state, null);
+  if (!record.state) return;
 
   const corruptions: { label: string; record: EngineRecord }[] = [
-    { label: 'NaN stability', record: { ...record, schedule: { ...record.schedule, stability: NaN } } },
-    { label: 'Infinity difficulty', record: { ...record, schedule: { ...record.schedule, difficulty: Infinity } } },
+    { label: 'NaN stability', record: { ...record, stability: NaN } },
+    { label: 'Infinity difficulty', record: { ...record, difficulty: Infinity } },
     { label: 'unparseable due', record: { ...record, dueAt: 'not-a-date' } },
     { label: 'missing reps', record: { ...record, reps: undefined as unknown as number } },
   ];
@@ -311,8 +311,8 @@ test('B-4 NaN, Infinity and garbage are refused or repaired, never written as no
   if (!repaired.ok) return;
   assert.equal(repaired.repaired, true, 'the repair is reported, not silent');
   assert.equal(Number.isFinite(Date.parse(repaired.record.dueAt ?? '')), true, 'repaired due must be a real date');
-  assert.equal(Number.isFinite(repaired.record.schedule?.stability), true);
-  assert.equal(Number.isFinite(repaired.record.schedule?.difficulty), true);
+  assert.equal(Number.isFinite(repaired.record.stability), true);
+  assert.equal(Number.isFinite(repaired.record.difficulty), true);
 });
 
 test('B-5 a rating before reveal is rejected and writes nothing', async () => {
@@ -437,15 +437,15 @@ test('B-9 practice cannot move a schedule field, even on a wrong answer', async 
   // The schedule a practice answer must not touch, in the stored record's names.
   const schedulingFields = (value: EngineRecord) => ({
     dueAt: value.dueAt,
-    stability: value.schedule?.stability,
-    stabilityFast: value.schedule?.stabilityFast,
-    difficulty: value.schedule?.difficulty,
-    state: value.schedule?.state,
+    stability: value.stability,
+    stabilityFast: value.stabilityFast,
+    difficulty: value.difficulty,
+    state: value.state,
     reps: value.reps,
     lapses: value.lapses,
     lastReviewAt: value.lastReviewAt,
-    scheduledDays: value.schedule?.scheduledDays,
-    learningStep: value.schedule?.learningStep,
+    scheduledDays: value.scheduledDays,
+    learningStep: value.learningStep,
     introducedAt: value.introducedAt,
   });
   const before = schedulingFields(memory);

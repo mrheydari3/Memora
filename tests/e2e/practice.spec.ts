@@ -216,13 +216,13 @@ async function restart(page: Page, mode: PracticeMode): Promise<void> {
 function scheduling(memory: EngineRecord) {
   return {
     dueAt: memory.dueAt,
-    stability: memory.schedule?.stability ?? null,
-    difficulty: memory.schedule?.difficulty ?? null,
-    learningStep: memory.schedule?.learningStep ?? null,
-    scheduledDays: memory.schedule?.scheduledDays ?? null,
+    stability: memory.stability ?? null,
+    difficulty: memory.difficulty ?? null,
+    learningStep: memory.learningStep ?? null,
+    scheduledDays: memory.scheduledDays ?? null,
     reps: memory.reps,
     lapses: memory.lapses,
-    state: memory.schedule?.state ?? null,
+    state: memory.state ?? null,
     lastReviewAt: memory.lastReviewAt,
     introducedAt: memory.introducedAt,
     lastRating: memory.legacy?.lastRating ?? null,

@@ -119,7 +119,17 @@ export type EngineRecord = {
   readonly dueAt: string | null;
   readonly reps: number;
   readonly lapses: number;
-  readonly schedule: ScheduleState | null;
+  /**
+   * The schedule, flat. A nested object costs a wrapper on every record, and the
+   * fields are what the scheduler reads. `state === null` means no schedule, and
+   * every other schedule field is null with it.
+   */
+  readonly stability: number | null;
+  readonly stabilityFast: number | null;
+  readonly difficulty: number | null;
+  readonly state: ScheduledCardState | null;
+  readonly scheduledDays: number | null;
+  readonly learningStep: number | null;
   readonly model: ModelStamp;
   readonly legacy?: LegacyCounters;
 };

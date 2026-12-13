@@ -61,7 +61,6 @@ export function memoryFor(index: number, now: Date, overrides: Partial<EngineRec
     dueAt: new Date(now.getTime() + offsetDays * DAY).toISOString(),
     reps: 3 + (index % 9),
     lapses: index % 3 === 0 ? 2 : index % 3 === 1 ? 0 : 1,
-    schedule: {
       stability: 4.2 + (index % 300) / 10,
       // The shipped library is FSRS-7: every rated card carries the fast trace.
       stabilityFast: (4.2 + (index % 300) / 10) * 0.7,
@@ -69,7 +68,6 @@ export function memoryFor(index: number, now: Date, overrides: Partial<EngineRec
       state,
       scheduledDays: 1 + (index % 120),
       learningStep: index % 2,
-    },
     model: {
       engine: '7.0.0',
       model: 'FSRS-7',

@@ -252,18 +252,16 @@ export function planEngineMigration(
 
     memory[wordId] = {
       ...record,
-      schedule: {
         stability: card.stability,
         stabilityFast: card.stabilityFast,
         difficulty: card.difficulty,
         scheduledDays: Number.isFinite(card.scheduledDays)
           ? card.scheduledDays
-          : (record.schedule?.scheduledDays ?? 0),
+          : (record.scheduledDays ?? 0),
         state: nextState,
         learningStep: Number.isInteger(card.learningStep)
           ? card.learningStep
-          : (record.schedule?.learningStep ?? 0),
-      },
+          : (record.learningStep ?? 0),
       model: stampOf(input.identity),
       // A migrated record keeps the counters a pre-5.1.0 store saved; only the
       // label that said it was not migrated is gone.

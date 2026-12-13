@@ -43,11 +43,11 @@ test('the golden file was generated for this engine, weights and policy', () => 
 
 function stateOf(record: EngineRecord) {
   return {
-    state: record.schedule?.state ?? null,
-    stability: record.schedule?.stability ?? 0,
-    stabilityFast: record.schedule?.stabilityFast ?? 0,
-    difficulty: record.schedule?.difficulty ?? 0,
-    scheduledDays: record.schedule?.scheduledDays ?? 0,
+    state: record.state ?? null,
+    stability: record.stability ?? 0,
+    stabilityFast: record.stabilityFast ?? 0,
+    difficulty: record.difficulty ?? 0,
+    scheduledDays: record.scheduledDays ?? 0,
     dueAt: record.dueAt,
     lastReviewAt: record.lastReviewAt,
     reps: record.reps,

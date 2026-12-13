@@ -38,14 +38,12 @@ function scheduled(overrides: Partial<EngineRecord> = {}): EngineRecord {
     dueAt: '2026-12-09T08:00:00.000Z',
     reps: 3,
     lapses: 1,
-    schedule: {
       stability: 3.09973203,
       stabilityFast: 25.39237331,
       difficulty: 8.84409994,
       state: 'review',
       scheduledDays: 6.5,
       learningStep: 0,
-    },
     model: IDENTITY,
     ...overrides,
   };
@@ -62,14 +60,14 @@ test('no record is never-studied; an unrated record is introduced', () => {
   const introduced = createRecord({ wordId: 'en-a1-0001', now: NOW, introducedAt: NOW, identity: IDENTITY });
   assert.equal(introduced.introducedAt, '2026-12-06T12:34:56.789Z');
   assert.equal(classifyRecord(introduced), 'introduced');
-  assert.equal(introduced.schedule, null);
+  assert.equal(introduced.state, null);
   assert.equal(introduced.dueAt, null);
   assert.equal(validateRecord(introduced).ok, true);
 });
 
 test('the model states stay distinct', () => {
   for (const state of ['learning', 'review', 'relearning'] as const) {
-    const record = scheduled({ schedule: { ...scheduled().schedule!, state } });
+    const record = scheduled({ state });
     assert.equal(classifyRecord(record), state);
   }
 });
@@ -93,14 +91,14 @@ test('a record with a bad field is invalid, with the field named', () => {
     { record: { ...scheduled(), dueAt: null }, field: 'dueAt' },
     { record: { ...scheduled(), lastReviewAt: null }, field: 'lastReviewAt' },
     { record: { ...scheduled(), reps: 0 }, field: 'reps' },
-    { record: scheduled().schedule && { ...scheduled(), schedule: { ...scheduled().schedule!, stability: -1 } }, field: 'schedule.stability' },
-    { record: scheduled().schedule && { ...scheduled(), schedule: { ...scheduled().schedule!, stabilityFast: Number.NaN } }, field: 'schedule.stabilityFast' },
-    { record: scheduled().schedule && { ...scheduled(), schedule: { ...scheduled().schedule!, difficulty: 11 } }, field: 'schedule.difficulty' },
-    { record: scheduled().schedule && { ...scheduled(), schedule: { ...scheduled().schedule!, scheduledDays: -0.5 } }, field: 'schedule.scheduledDays' },
-    { record: scheduled().schedule && { ...scheduled(), schedule: { ...scheduled().schedule!, learningStep: 1.2 } }, field: 'schedule.learningStep' },
+    { record: { ...scheduled(), stability: -1 }, field: 'stability' },
+    { record: { ...scheduled(), stabilityFast: Number.NaN }, field: 'stabilityFast' },
+    { record: { ...scheduled(), difficulty: 11 }, field: 'difficulty' },
+    { record: { ...scheduled(), scheduledDays: -0.5 }, field: 'scheduledDays' },
+    { record: { ...scheduled(), learningStep: 1.2 }, field: 'learningStep' },
     {
-      record: scheduled().schedule && { ...scheduled(), schedule: { ...scheduled().schedule!, state: 'graduated' } },
-      field: 'schedule.state',
+      record: { ...scheduled(), state: 'graduated' as never },
+      field: 'state',
     },
     { record: { ...scheduled(), dueAt: '2026-12-09T08:00:00.000+01:00' }, field: 'dueAt' },
   ];
@@ -131,7 +129,13 @@ test('fractional days are measured from exact milliseconds', () => {
   });
   assert.equal(elapsedDays(record, new Date('2026-12-02T12:00:00.000Z')), 1.5);
   assert.equal(elapsedDays(record, new Date('2026-11-30T23:00:00.000Z')), 0);
-  assert.equal(elapsedDays({ ...record, lastReviewAt: null, schedule: null, dueAt: null, reps: 0 }, NOW), 0);
+  assert.equal(
+    elapsedDays(
+      { ...record, lastReviewAt: null, state: null, stability: null, stabilityFast: null, difficulty: null, scheduledDays: null, learningStep: null, dueAt: null, reps: 0 },
+      NOW
+    ),
+    0
+  );
 });
 
 test('due is an exact timestamp comparison', () => {

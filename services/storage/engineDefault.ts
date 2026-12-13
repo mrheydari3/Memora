@@ -72,7 +72,7 @@ function counts(state: AppState): { words: number; withState: number; legacy: nu
   let legacy = 0;
   for (const record of Object.values(state.memory)) {
     if (hasEngine7State(record)) withState += 1;
-    else if (record.schedule !== null) legacy += 1;
+    else if (record.state !== null) legacy += 1;
   }
   return { words: Object.keys(state.memory).length, withState, legacy };
 }

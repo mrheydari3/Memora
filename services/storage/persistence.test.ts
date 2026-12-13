@@ -96,14 +96,12 @@ function memoryRecord(index: number): EngineRecord {
     dueAt: due,
     reps: 5,
     lapses: 1,
-    schedule: {
       stability: 31.5,
       stabilityFast: 19.4,
       difficulty: 5.2,
       state: 'review',
       scheduledDays: 10,
       learningStep: 0,
-    },
     model: RECORD_IDENTITY,
     legacy: { exposures: 5, correct: 4, wrong: 1, lastRating: 3 },
   };

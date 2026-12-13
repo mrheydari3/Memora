@@ -216,14 +216,12 @@ test('a review step must be revealed before it can be rated, and undo restores i
     dueAt: new Date(NOW.getTime() - DAY).toISOString(),
     reps: 3,
     lapses: 0,
-    schedule: {
       stability: 10,
       stabilityFast: 6,
       difficulty: 5,
       state: 'review',
       scheduledDays: 4,
       learningStep: 0,
-    },
     model: FIXTURE_IDENTITY,
   };
   const memory = base;
@@ -507,14 +505,12 @@ function dueMemory(due: Date): EngineRecord {
     dueAt: due.toISOString(),
     reps: 4,
     lapses: 0,
-    schedule: {
       stability: 10,
       stabilityFast: 6,
       difficulty: 5,
       state: 'review',
       scheduledDays: 6,
       learningStep: 0,
-    },
     model: FIXTURE_IDENTITY,
   };
 }
@@ -592,7 +588,9 @@ test('learning steps do not consume the daily review allowance', () => {
   const learning: EngineRecord = {
     ...dueMemory(new Date(NOW.getTime() - DAY)),
     dueAt: new Date(NOW.getTime() - 60_000).toISOString(),
-    schedule: { ...dueMemory(NOW).schedule!, state: 'learning', stability: 0.4, difficulty: 5 },
+    state: 'learning',
+    stability: 0.4,
+    difficulty: 5,
   };
   const rows = (stateBefore?: 'Learning' | 'Review') =>
     Array.from({ length: 20 }, (_, index) => ({
@@ -796,7 +794,9 @@ test('a corrupt schedule is repaired in the session, reported, and its history k
     ...base,
     reps: 12,
     lapses: 1,
-    schedule: { ...base.schedule!, state: 'learning', stability: 0, difficulty: 0 },
+    state: 'learning',
+    stability: 0,
+    difficulty: 0,
   };
   const started = state({ memory: { [wordId]: corrupt } });
   const built = buildReviewSession(started, NOW);

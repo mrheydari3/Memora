@@ -234,15 +234,12 @@ function memoryRecord(
     dueAt: scheduled ? new Date(now + due).toISOString() : null,
     reps: options.reps ?? 3 + (index % 8),
     lapses: options.lapses ?? index % 3,
-    schedule: scheduled
-      ? {
-          stability,
-          difficulty: options.difficulty ?? 3 + (index % 7) / 2,
-          state: scheduleStateOf(state),
-          scheduledDays: Math.max(1, Math.round(stability)),
-          learningStep: options.learningSteps ?? 0,
-        }
-      : null,
+    state: scheduled ? scheduleStateOf(state) : null,
+    stability: scheduled ? stability : null,
+    stabilityFast: null,
+    difficulty: scheduled ? (options.difficulty ?? 3 + (index % 7) / 2) : null,
+    scheduledDays: scheduled ? Math.max(1, Math.round(stability)) : null,
+    learningStep: scheduled ? (options.learningSteps ?? 0) : null,
     model: LEGACY_IDENTITY,
     legacy: {
       exposures: options.exposures ?? 4 + (index % 10),
@@ -262,13 +259,10 @@ function memoryRecord(
  * state is refused by the one boundary rather than converted (ADR 0002).
  */
 export function asFsrs7Card(record: EngineRecord): EngineRecord {
-  if (record.schedule === null || stampModelName(record.model) === 'FSRS-7') return record;
+  if (record.state === null || stampModelName(record.model) === 'FSRS-7') return record;
   return {
     ...record,
-    schedule: {
-      ...record.schedule,
-      stabilityFast: Math.max(0.1, record.schedule.stability * 0.6),
-    },
+    stabilityFast: Math.max(0.1, (record.stability ?? 1) * 0.6),
     model: FSRS7_IDENTITY,
   };
 }

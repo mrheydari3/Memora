@@ -144,8 +144,8 @@ test('activation switches scheduling to FSRS-7 and stamps each answer', async ()
   assert.equal(after.ok, true);
   if (!after.ok) return;
   assert.equal(stampModelName(after.record.model), 'FSRS-7');
-  assert.equal(typeof after.record.schedule?.stabilityFast, 'number');
-  assert.ok(Number.isFinite(after.record.schedule?.stabilityFast as number));
+  assert.equal(typeof after.record.stabilityFast, 'number');
+  assert.ok(Number.isFinite(after.record.stabilityFast as number));
   assert.equal(after.record.reps, before.reps + 1);
   // An answer is evidence, not a counter: the boundary writes the schedule and
   // the answer goes to the ledger. The stored counters of a pre-5.1.0 record are
@@ -269,7 +269,7 @@ test('F4 activates with room: due dates, counters and review rows all hold', asy
     assert.equal(record.reps, before.memory[wordId].reps);
     assert.equal(countsOf(record).exposures, countsOf(before.memory[wordId]).exposures);
     assert.equal(countsOf(record).correct, countsOf(before.memory[wordId]).correct);
-    assert.equal(typeof record.schedule?.stabilityFast, 'number');
+    assert.equal(typeof record.stabilityFast, 'number');
   }
 
   // History is untouched, so replaying it gives the same state as before.
@@ -325,7 +325,7 @@ async function measureMovement(
   installSchedulingEngine(boot);
   const after = await hydrate(storage);
 
-  const stabilities = new Set(Object.values(after.memory).map((record) => record.schedule?.stabilityFast));
+  const stabilities = new Set(Object.values(after.memory).map((record) => record.stabilityFast));
   t.diagnostic(
     `${label}: ${Object.keys(before.memory).length} words · states ${JSON.stringify(stateCounts(before))} → ` +
       `${JSON.stringify(stateCounts(after))} · ${stabilities.size} distinct FSRS-7 fast stabilities`
@@ -377,7 +377,7 @@ test('a real review answer on an activated store: new model, ledger aligned, und
 
   const after = result.state.memory[wordId];
   assert.equal(stampModelName(after.model), 'FSRS-7');
-  assert.equal(after.schedule?.stabilityFast !== undefined, true);
+  assert.equal(after.stabilityFast !== undefined, true);
   // Fuzz is on, so the answer lands within 10% of the button, not on it.
   const promised = Date.parse(previews[3].due);
   const got = Date.parse(after.dueAt ?? '');
@@ -399,7 +399,7 @@ test('a real review answer on an activated store: new model, ledger aligned, und
   assert.equal(undone.ok, true);
   if (!undone.ok) return;
   assert.equal(undone.state.memory[wordId].dueAt, before.dueAt, 'undo restores the exact due date');
-  assert.equal(undone.state.memory[wordId].schedule?.stabilityFast, before.schedule?.stabilityFast);
+  assert.equal(undone.state.memory[wordId].stabilityFast, before.stabilityFast);
   assert.equal(auditEventLedger(undone.state).aligned, true);
 });
 

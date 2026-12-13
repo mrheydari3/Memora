@@ -176,18 +176,18 @@ test('reviewed cards keep their exact FSRS schedule; untouched cards stay out of
 
   const kept = memory[reviewedCard.id];
   assert.equal(kept.dueAt, reviewed.due);
-  assert.equal(kept.schedule?.stability, reviewed.stability);
-  assert.equal(kept.schedule?.difficulty, reviewed.difficulty);
+  assert.equal(kept.stability, reviewed.stability);
+  assert.equal(kept.difficulty, reviewed.difficulty);
   assert.equal(kept.reps, reviewed.reps);
   assert.equal(kept.lapses, reviewed.lapses);
-  assert.equal(kept.schedule?.state, 'review');
+  assert.equal(kept.state, 'review');
   assert.equal(kept.lastReviewAt, reviewed.last_review);
   // The four counters a 5.0.10 record kept are preserved as legacy data.
   assert.equal(kept.legacy?.correct, 1);
   assert.equal(kept.legacy?.wrong, 1);
   assert.equal(kept.legacy?.lastRating, 1);
   assert.equal(kept.introducedAt, new Date(NOW.getTime() - 10 * DAY).toISOString());
-  assert.equal(memory[learningCard.id].schedule?.state, 'learning');
+  assert.equal(memory[learningCard.id].state, 'learning');
 });
 
 test('every logged review becomes one event, including deleted cards', async () => {

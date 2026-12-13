@@ -40,14 +40,12 @@ function memoryRecord(): EngineRecord {
     dueAt: NOW.toISOString(),
     reps: 5,
     lapses: 1,
-    schedule: {
       stability: 31.5,
       stabilityFast: 19.4,
       difficulty: 5.2,
       state: 'review',
       scheduledDays: 10,
       learningStep: 0,
-    },
     model: {
       engine: '7.0.0',
       model: 'FSRS-7',

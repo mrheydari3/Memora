@@ -58,7 +58,7 @@ test('a failing review leaves the record byte-identical and emits no event', asy
   assert.equal(store.events.length, 0);
   assert.equal(classifyRecord(store.record), 'introduced');
   assert.equal(store.record.reps, 0);
-  assert.equal(store.record.schedule, null);
+  assert.equal(store.record.state, null);
 });
 
 test('a failing review on a scheduled card keeps its stability and due date', async () => {
@@ -87,7 +87,7 @@ test('a failing review on a scheduled card keeps its stability and due date', as
   const result = boot.engine.adapter.rate(first.record, 1, new Date('2026-01-02T00:00:00.000Z'));
   assert.equal(result.ok, false);
   assert.equal(JSON.stringify(first.record), before);
-  assert.equal(first.record.schedule?.stability, first.record.schedule?.stability);
+  assert.equal(first.record.stability, first.record.stability);
   assert.equal(classifyRecord(first.record), 'learning');
 });
 
@@ -132,14 +132,12 @@ test('a corrupt record is refused instead of being treated as new', async () => 
   if (!created.ok) return;
   const corrupted = {
     ...created.record,
-    schedule: {
       stability: Number.NaN,
       stabilityFast: 1,
       difficulty: 5,
       state: 'review',
       scheduledDays: 1,
       learningStep: 0,
-    },
     dueAt: created.record.introducedAt,
     lastReviewAt: created.record.introducedAt,
     reps: 1,

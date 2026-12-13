@@ -389,7 +389,7 @@ test('a divergence is reported with detail, and the stored record is not touched
       ...live.memory,
       [wordId]: {
         ...live.memory[wordId],
-        schedule: live.memory[wordId].schedule && { ...live.memory[wordId].schedule, stability: 0.5 },
+        stability: 0.5,
       },
     },
   };
@@ -410,7 +410,7 @@ test('a divergence is reported with detail, and the stored record is not touched
 
   // The real store still reads the untampered record.
   const after = await stored(storage);
-  assert.notEqual(after.memory[wordId].schedule?.stability, 0.5);
+  assert.notEqual(after.memory[wordId].stability, 0.5);
 });
 
 test('a stamp follows the ledger head, not the clock', async () => {

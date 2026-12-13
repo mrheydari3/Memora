@@ -27,14 +27,12 @@ export function memoryRecord(index: number): EngineRecord {
     lapses: 1,
     // The record a 5.1.0 store writes: FSRS-7 wrote it, so it carries the fast
     // trace and the stamp, and no legacy counters (the ledger is the evidence).
-    schedule: {
       stability: 31.5,
       stabilityFast: 19.4,
       difficulty: 5.2,
       state: 'review',
       scheduledDays: 10,
       learningStep: 0,
-    },
     model: {
       engine: '7.0.0',
       model: 'FSRS-7',

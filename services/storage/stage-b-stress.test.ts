@@ -314,7 +314,7 @@ test('a corrupt memory field is handed to the engine untouched, not silently res
 
   const reloaded = await hydrate(storage);
   assert.equal(Object.keys(reloaded.memory).length, 150, 'no other word was lost');
-  assert.equal(reloaded.memory[corruptId].schedule?.stability, 0, 'the loader does not quietly rewrite history');
+  assert.equal(reloaded.memory[corruptId].stability, 0, 'the loader does not quietly rewrite history');
   assert.equal(reloaded.memory[corruptId].reps, corrupt.reps as number, 'counters are preserved as stored');
 });
 

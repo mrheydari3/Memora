@@ -48,14 +48,12 @@ function memoryRecord(id: number): EngineRecord {
     dueAt: new Date(NOW.getTime() + id * DAY).toISOString(),
     reps: 3,
     lapses: id % 5 === 0 ? 1 : 0,
-    schedule: {
       stability: 12,
       stabilityFast: 8,
       difficulty: 5,
       state: 'review',
       scheduledDays: 8,
       learningStep: 0,
-    },
     model: RECORD_IDENTITY,
     legacy: { exposures: 4, correct: 3, wrong: 0, lastRating: 3 },
   };
