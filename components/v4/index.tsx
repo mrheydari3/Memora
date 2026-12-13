@@ -269,12 +269,20 @@ export function Meter({
   height?: number;
 }) {
   const clamped = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
+  const now = Math.round(clamped * 100);
   return (
     <View
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label}
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped * 100) }}
+      accessibilityValue={{ min: 0, max: 100, now }}
+      // React Native Web maps `accessibilityValue` to nothing, so every meter
+      // shipped as a progress bar with no value: a screen reader heard the
+      // label and then a bar it could not place. The `aria-*` props reach the
+      // DOM on web and are ignored on native, which keeps the object above.
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={now}
       style={{ height, borderRadius: radii.pill, backgroundColor: fills.track, overflow: 'hidden' }}
     >
       <View style={{ width: `${clamped * 100}%`, height: '100%', backgroundColor: color }} />
