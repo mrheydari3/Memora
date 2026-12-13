@@ -25,8 +25,9 @@ import { useTextScale } from '../../hooks/useTextScale';
 import { useResponsive } from '../../hooks/useResponsive';
 import { primeSpeech, speak, speakCard, stopSpeaking } from '../../services/tts';
 import { useSettingsStore } from '../../store/useSettingsStore';
-import type { LevelCode, Memory, VocabWord } from '../../services/engines/types';
-import { masteryOf, isDue } from '../../services/memory/model/record';
+import type { LevelCode, VocabWord } from '../../services/engines/types';
+import type { EngineRecord } from '../../services/memory/model/types';
+import { recordIsDue, recordMastery, recordStateName } from '../../services/memory/model/record';
 
 /** Prototype page measure: 760px, with Home allowed the 980px wide canvas. */
 export const PAGE_MAX = 760;
@@ -527,7 +528,7 @@ export function WordRow({
   onPress,
 }: {
   word: VocabWord;
-  memory?: Memory;
+  memory?: EngineRecord;
   saved?: boolean;
   /**
    * Save or unsave this word from the row itself (5.0, B14). It is a second
@@ -553,11 +554,11 @@ export function WordRow({
 }) {
   const status = !memory?.introducedAt
     ? 'New'
-    : (master ?? masteryOf(memory))
+    : (master ?? recordMastery(memory))
       ? 'Mastered'
-      : isDue(memory)
+      : recordIsDue(memory)
         ? 'Due'
-        : memory.state;
+        : recordStateName(memory);
   const bookmarkGlyph = saved && !onSave;
   const row = (
     <Row

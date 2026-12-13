@@ -56,10 +56,10 @@ function reviewed(state: AppState, wordIndex: number, reviewIndex: number): AppS
       ...state.memory,
       [word.id]: {
         ...state.memory[word.id],
-        due,
-        lastReview: due,
+        dueAt: due,
+        lastReviewAt: due,
         reps: state.memory[word.id].reps + 1,
-        lastRating: 3,
+        legacy: { ...state.memory[word.id].legacy, lastRating: 3 },
       },
     },
     reviews: [
@@ -365,7 +365,15 @@ test('a migrated monolith root keeps every review and becomes chunked', async ()
     reloaded.revision
   );
   assert.equal(answered.ok, true);
-  assert.ok(bytesWritten(storage, after) < 40_000, 'one answer stays a few kilobytes');
+  // One answer rewrites two chunks — the word's chunk and the review's — and
+  // nothing else. Since WP-05 a record is one nested object with its model
+  // stamp (measured 48,854 bytes for these two chunks, against 300,000+ for a
+  // full write), so the ceiling is 60 KB: still an incremental answer, still a
+  // sixth of the history.
+  assert.ok(
+    bytesWritten(storage, after) < 60_000,
+    `one answer rewrites two chunks, not the history (wrote ${bytesWritten(storage, after)} bytes)`
+  );
 });
 
 test('D-4.1 still holds: one answer serialises the root once, not twice', async () => {

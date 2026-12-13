@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { attemptRating, buildReviewSession, dueCount, reviewPlan, reviewQueue } from './session';
-import { emptyMemory } from '../memory/model/record';
+import { createRecord, recordStateName } from '../memory/model/record';
+import { countsOf } from '../memory/model/legacyStore';
+import { wordEvidence } from '../memory/model/projections';
 import { scheduleAnswer } from '../memory/policy/schedule';
 import {
   buildLessonSession,
@@ -22,7 +24,8 @@ import {
   submitMatchRound,
   undoLastReview,
 } from './session';
-import type { ActiveSession, AppState, Memory, Prefs, Step } from './types';
+import type { ActiveSession, AppState, Prefs, Step } from './types';
+import type { EngineRecord, ModelIdentity } from '../memory/model/types';
 import { bootEngine } from '../memory/model/bootstrap';
 import { installSchedulingEngine } from '../memory/model/live';
 import { localDateKey } from './format';
@@ -206,15 +209,25 @@ test('the scored counter never exceeds the denominator', () => {
 
 test('a review step must be revealed before it can be rated, and undo restores it', () => {
   const past = new Date(NOW.getTime() - 3 * DAY);
-  const base = emptyMemory(past);
-  const memory = {
-    ...base,
+  const base: EngineRecord = {
+    wordId: 'en-a1-0001',
     introducedAt: past.toISOString(),
-    due: new Date(NOW.getTime() - DAY).toISOString(),
-    state: 'Review' as const,
+    lastReviewAt: past.toISOString(),
+    dueAt: new Date(NOW.getTime() - DAY).toISOString(),
     reps: 3,
+    lapses: 0,
+    schedule: {
+      stability: 10,
+      stabilityFast: 6,
+      difficulty: 5,
+      state: 'review',
+      scheduledDays: 4,
+      learningStep: 0,
+    },
+    model: FIXTURE_IDENTITY,
   };
-  const second = { ...memory, due: new Date(NOW.getTime() - 2 * DAY).toISOString() };
+  const memory = base;
+  const second = { ...memory, wordId: 'en-a1-0002', dueAt: new Date(NOW.getTime() - 2 * DAY).toISOString() };
   let current = state({ memory: { 'en-a1-0001': memory, 'en-a1-0002': second } });
   const session = buildReviewSession(current, NOW);
   assert.ok(session);
@@ -233,7 +246,7 @@ test('a review step must be revealed before it can be rated, and undo restores i
   const rated = rateReview(revealed, 4, NOW);
   assert.equal(rated.reviews.length, 1);
   assert.equal(rated.reviews[0].source, 'review');
-  assert.notEqual(rated.memory[first.wordId].due, original.due);
+  assert.notEqual(rated.memory[first.wordId].dueAt, original.dueAt);
   assert.equal(rated.session?.index, 1);
 
   const undone = undoLastReview(rated);
@@ -254,9 +267,14 @@ test('practice never writes a schedule, a review or a lesson completion', () => 
   assert.equal(finished.practice[0].total, session.total);
   assert.equal(finished.practice[0].correct, session.total);
   assert.equal(Object.values(finished.lessons).length, 0);
-  for (const memory of Object.values(finished.memory)) {
-    assert.equal(memory.reps, 0);
-    assert.equal(memory.due, emptyMemory(NOW).due);
+  // Practice is evidence, not a schedule: it writes an ungraded ledger row and
+  // no record at all, because the counters it used to keep in the record are a
+  // reading now.
+  assert.deepEqual(Object.keys(finished.memory), [], 'practice creates no record');
+  assert.ok((finished.ledger ?? []).length > 0, 'the practice answers are evidence');
+  for (const row of finished.ledger ?? []) {
+    assert.equal(row.rating, null);
+    assert.equal(row.source, 'practice');
   }
 });
 
@@ -266,10 +284,10 @@ test('difficult practice uses scope distractors when weak words share a gloss', 
     ids.map((id) => [
       id,
       {
-        ...emptyMemory(NOW),
+        ...recordFor(id),
         introducedAt: NOW.toISOString(),
         lapses: 1,
-        wrong: 1,
+        legacy: { wrong: 1 },
       },
     ])
   );
@@ -339,7 +357,7 @@ test('a matching round keeps a mistake for every missed pair', () => {
 test('matching fills both rounds when a four-word slice repeats glosses', () => {
   const ids = Array.from({ length: 40 }, (_, index) => `en-a1-${String(index + 1).padStart(4, '0')}`);
   const memory = Object.fromEntries(
-    ids.map((id) => [id, { ...emptyMemory(NOW), introducedAt: NOW.toISOString() }])
+    ids.map((id) => [id, { ...recordFor(id), introducedAt: NOW.toISOString() }])
   );
   // At this seed the old fixed-slice builder produced zero rounds: the first
   // four shuffled words contained duplicate Persian glosses.
@@ -401,11 +419,12 @@ test('paused time is excluded and active time is split across local days', () =>
 
 test('finishing a paused review records active time, not wall-clock time', () => {
   const start = new Date(2026, 11, 5, 10, 0, 0);
-  const memory = { ...emptyMemory(start) };
-  memory.introducedAt = new Date(start.getTime() - 3 * DAY).toISOString();
-  memory.due = new Date(start.getTime() - DAY).toISOString();
-  memory.state = 'Review';
-  memory.reps = 3;
+  const memory: EngineRecord = {
+    ...dueMemory(new Date(start.getTime() - DAY)),
+    introducedAt: new Date(start.getTime() - 3 * DAY).toISOString(),
+    lastReviewAt: new Date(start.getTime() - DAY).toISOString(),
+    reps: 3,
+  };
   let current: AppState = state({ memory: { 'en-a1-0001': memory } });
   const session = buildReviewSession(current, start);
   assert.ok(session);
@@ -439,7 +458,10 @@ test('due counts ignore words that were never introduced', async () => {
 
     const neverIntroduced = state({
       memory: {
-        'en-a1-0001': { ...emptyMemory(NOW), due: new Date(NOW.getTime() - DAY).toISOString() },
+        'en-a1-0001': {
+          ...createRecord({ wordId: 'en-a1-0001', now: NOW, identity: FIXTURE_IDENTITY }),
+          dueAt: new Date(NOW.getTime() - DAY).toISOString(),
+        },
       },
     });
     assert.equal(dueCount(neverIntroduced, NOW), 0);
@@ -458,24 +480,42 @@ test('due counts ignore words that were never introduced', async () => {
  * rather than converted, so a fixture without them models a card the app will
  * never produce.
  */
-function dueMemory(due: Date): ReturnType<typeof emptyMemory> {
+const FIXTURE_IDENTITY: ModelIdentity = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:fixture',
+  policy: 'pfixture',
+};
+
+/** An introduced record with no schedule: the shape a lesson writes first. */
+function recordFor(wordId: string): EngineRecord {
+  return createRecord({
+    wordId,
+    now: NOW,
+    introducedAt: NOW,
+    identity: FIXTURE_IDENTITY,
+  });
+}
+
+/** A card FSRS-7 rated recently, due at the instant given. */
+function dueMemory(due: Date): EngineRecord {
   return {
-    ...emptyMemory(NOW),
+    wordId: 'en-a1-0001',
     introducedAt: new Date(NOW.getTime() - 10 * DAY).toISOString(),
-    due: due.toISOString(),
-    state: 'Review',
+    lastReviewAt: new Date(NOW.getTime() - 3 * DAY).toISOString(),
+    dueAt: due.toISOString(),
     reps: 4,
-    stability: 10,
-    stabilityFast: 6,
-    difficulty: 5,
-    lastReview: new Date(NOW.getTime() - 3 * DAY).toISOString(),
-    model: {
-      engine: '7.0.0',
-      model: 'FSRS-7',
-      library: 'ts-fsrs@6.0.1',
-      weights: 's:fixture',
-      policy: 'pfixture',
+    lapses: 0,
+    schedule: {
+      stability: 10,
+      stabilityFast: 6,
+      difficulty: 5,
+      state: 'review',
+      scheduledDays: 6,
+      learningStep: 0,
     },
+    model: FIXTURE_IDENTITY,
   };
 }
 
@@ -549,12 +589,10 @@ test('the daily review limit is a day-level allowance across sessions', () => {
 
 test('learning steps do not consume the daily review allowance', () => {
   const wordId = 'en-a1-0001';
-  const learning: Memory = {
+  const learning: EngineRecord = {
     ...dueMemory(new Date(NOW.getTime() - DAY)),
-    state: 'Learning',
-    due: new Date(NOW.getTime() - 60_000).toISOString(),
-    stability: 0.4,
-    difficulty: 5,
+    dueAt: new Date(NOW.getTime() - 60_000).toISOString(),
+    schedule: { ...dueMemory(NOW).schedule!, state: 'learning', stability: 0.4, difficulty: 5 },
   };
   const rows = (stateBefore?: 'Learning' | 'Review') =>
     Array.from({ length: 20 }, (_, index) => ({
@@ -607,7 +645,7 @@ test('a rating records the state it replaced', () => {
   const memory = {
     [wordId]: {
       ...dueMemory(new Date(NOW.getTime() - DAY)),
-      state: 'Review' as const,
+      wordId,
     },
   };
   const started = state({ memory });
@@ -630,16 +668,13 @@ test('practice over unseen words changes exposure but not introduction or FSRS s
   assert.equal(after.reviews.length, 0);
   assert.equal(after.session?.newlyIntroduced ?? 0, 0);
 
-  const memory = after.memory[step.wordId];
-  assert.ok(memory);
-  assert.equal(memory.introducedAt, null);
-  assert.equal(memory.state, 'New');
-  assert.equal(memory.reps, 0);
-  assert.equal(memory.stability, 0);
-  assert.equal(memory.difficulty, 0);
-  assert.equal(memory.due, emptyMemory(NOW).due);
-  assert.equal(memory.exposures, 1);
-  assert.equal(memory.correct, 1);
+  // An unseen word practised once is still unseen: no record, no introduction,
+  // and one ungraded row of evidence.
+  assert.equal(after.memory[step.wordId], undefined, 'practice creates no record');
+  const rows = (after.ledger ?? []).filter((row) => row.wordId === step.wordId);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].rating, null, 'practice carries no grade');
+  assert.equal(rows[0].source, 'practice');
 });
 
 test('practice preserves the schedule of an introduced word', () => {
@@ -648,13 +683,13 @@ test('practice preserves the schedule of an introduced word', () => {
     ids.map((id) => {
       const rated = scheduleAnswer({
         wordId: id,
-        memory: dueMemory(new Date(NOW.getTime() - DAY)),
+        record: { ...dueMemory(new Date(NOW.getTime() - DAY)), wordId: id },
         rating: 3,
         now: NOW,
       });
       assert.equal(rated.ok, true, 'the fixture card schedules');
       if (!rated.ok) throw new Error('fixture did not schedule');
-      return [id, rated.memory];
+      return [id, rated.record];
     })
   );
   const started = state({ memory });
@@ -667,13 +702,8 @@ test('practice preserves the schedule of an introduced word', () => {
   const current = answer({ ...started, session }, true);
   const after = current.memory[step.wordId];
   assert.ok(after);
-  assert.equal(after.state, before.state);
-  assert.equal(after.due, before.due);
-  assert.equal(after.stability, before.stability);
-  assert.equal(after.difficulty, before.difficulty);
-  assert.equal(after.reps, before.reps);
-  assert.equal(after.lapses, before.lapses);
-  assert.ok(after.exposures >= before.exposures);
+  // Nothing in the record moves: one practice answer is one evidence row.
+  assert.deepEqual(after, before);
 });
 
 test('a corrupt session id is discarded without writing memory', () => {
@@ -737,8 +767,10 @@ test('a Hard rating is recorded as a successful recall and keeps its grade', () 
   assert.equal(review.correct, true);
   const rated = result.state.memory[wordId];
   assert.ok(rated);
-  assert.equal(rated.correct, memory[wordId].correct + 1);
-  assert.equal(rated.wrong, memory[wordId].wrong);
+  const after = countsOf(rated, wordEvidence(result.state, wordId));
+  const before = countsOf(memory[wordId], wordEvidence(started, wordId));
+  assert.equal(after.correct, before.correct + 1);
+  assert.equal(after.wrong, before.wrong);
 });
 
 test('an Again rating is still a failed recall', () => {
@@ -752,13 +784,20 @@ test('an Again rating is still a failed recall', () => {
   if (!result.ok) return;
   const review = result.state.reviews.at(-1);
   assert.equal(review?.correct, false);
-  assert.equal(result.state.memory[wordId]?.wrong, memory[wordId].wrong + 1);
+  const wrongAfter = countsOf(result.state.memory[wordId]!, wordEvidence(result.state, wordId));
+  const wrongBefore = countsOf(memory[wordId], wordEvidence(started, wordId));
+  assert.equal(wrongAfter.wrong, wrongBefore.wrong + 1);
 });
 
 test('a corrupt schedule is repaired in the session, reported, and its history kept', () => {
   const wordId = 'en-a1-0001';
   const base = dueMemory(new Date(NOW.getTime() - DAY));
-  const corrupt: Memory = { ...base, state: 'Learning', stability: 0, difficulty: 0, reps: 12, lapses: 1 };
+  const corrupt: EngineRecord = {
+    ...base,
+    reps: 12,
+    lapses: 1,
+    schedule: { ...base.schedule!, state: 'learning', stability: 0, difficulty: 0 },
+  };
   const started = state({ memory: { [wordId]: corrupt } });
   const built = buildReviewSession(started, NOW);
   assert.ok(built);
@@ -775,7 +814,7 @@ test('a corrupt schedule is repaired in the session, reported, and its history k
 
 test('a card with an unreadable due date is still in the review queue', () => {
   const wordId = 'en-a1-0001';
-  const memory = { [wordId]: { ...dueMemory(new Date(NOW.getTime() - DAY)), due: 'not-a-date' } };
+  const memory = { [wordId]: { ...dueMemory(new Date(NOW.getTime() - DAY)), dueAt: 'not-a-date' } };
   assert.deepEqual(reviewQueue(state({ memory }), NOW), [wordId]);
 });
 
@@ -804,10 +843,8 @@ test('closing a practice run changes no schedule, and Review still opens immedia
     const before = memory[id];
     const afterWord = closed.memory[id];
     assert.ok(afterWord);
-    // Exposure counters may move; the schedule must not.
-    for (const field of ['due', 'stability', 'difficulty', 'reps', 'lapses', 'state', 'lastReview'] as const) {
-      assert.deepEqual(afterWord[field], before[field], `${field} of ${id}`);
-    }
+    // Practice changes no field of the record at all.
+    assert.deepEqual(afterWord, before, `the record of ${id}`);
   }
 
   // Review opens from the same state, and the practiced card is still due.

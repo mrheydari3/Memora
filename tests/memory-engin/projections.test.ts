@@ -257,7 +257,7 @@ test('a legacy word stays legacy after an answer, and the projection never upgra
   // never converted, and the conversion is exactly what ADR 0002 forbids.
   const answered = scheduleAnswer({
     wordId: legacyId!,
-    memory: mixed.memory[legacyId!],
+    record: mixed.memory[legacyId!],
     rating: 3,
     now: NOW,
   });
@@ -271,7 +271,7 @@ test('a legacy word stays legacy after an answer, and the projection never upgra
   )!;
   const switchedAnswer = scheduleAnswer({
     wordId: switchedId,
-    memory: mixed.memory[switchedId],
+    record: mixed.memory[switchedId],
     rating: 3,
     now: NOW,
   });
@@ -370,7 +370,7 @@ test('a divergence is reported with detail, and the stored record is not touched
     ...live,
     memory: {
       ...live.memory,
-      [wordId]: { ...live.memory[wordId], due: '2099-01-01T00:00:00.000Z' },
+      [wordId]: { ...live.memory[wordId], dueAt: '2099-01-01T00:00:00.000Z' },
     },
   };
   assert.equal(reconcile({ state: dueOnly, now: NOW, limit: 60 }).diverged, 0);
@@ -380,7 +380,10 @@ test('a divergence is reported with detail, and the stored record is not touched
     ...live,
     memory: {
       ...live.memory,
-      [wordId]: { ...live.memory[wordId], stability: 0.5 },
+      [wordId]: {
+        ...live.memory[wordId],
+        schedule: live.memory[wordId].schedule && { ...live.memory[wordId].schedule, stability: 0.5 },
+      },
     },
   };
   const before = storage.digest();
@@ -400,7 +403,7 @@ test('a divergence is reported with detail, and the stored record is not touched
 
   // The real store still reads the untampered record.
   const after = await stored(storage);
-  assert.notEqual(after.memory[wordId].stability, 0.5);
+  assert.notEqual(after.memory[wordId].schedule?.stability, 0.5);
 });
 
 test('a stamp follows the ledger head, not the clock', async () => {

@@ -25,7 +25,6 @@ import {
   revealAnswer,
 } from '../../services/engines/session';
 import { appendLedger, auditEventLedger, ledgerHead, undoLedger } from '../../services/engines/ledger';
-import { emptyMemory } from '../../services/memory/model/record';
 import { bootEngine } from '../../services/memory/model/bootstrap';
 import { installSchedulingEngine } from '../../services/memory/model/live';
 import { mergeLearningStates } from '../../services/storage/merge';
@@ -37,7 +36,7 @@ import {
 import { readAppState } from '../../services/storage/schema';
 import { V4_ROOT_KEY } from '../../services/storage/migrate';
 import type { ActiveSession, AppState, Step } from '../../services/engines/types';
-import { asFsrs7Card, buildFixture, emptyState, FixtureStorage, type FixtureId } from './fixtures';
+import { asFsrs7Card, buildFixture, emptyState, FixtureStorage, recordOf, type FixtureId } from './fixtures';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
 
@@ -90,8 +89,8 @@ function choiceStep(wordId = WORD.id): Step {
 }
 
 function reviewMemory(): AppState['memory'][string] {
-  return {
-    ...emptyMemory(NOW),
+  return recordOf({
+    wordId: ALL_WORDS[0].id,
     state: 'Review',
     stability: 12,
     stabilityFast: 7,
@@ -99,6 +98,7 @@ function reviewMemory(): AppState['memory'][string] {
     reps: 3,
     introducedAt: NOW.toISOString(),
     lastReview: new Date(NOW.getTime() - 3 * 86_400_000).toISOString(),
+    due: NOW.toISOString(),
     model: {
       engine: '7.0.0',
       model: 'FSRS-7',
@@ -106,7 +106,7 @@ function reviewMemory(): AppState['memory'][string] {
       weights: 's:fixture',
       policy: 'pfixture',
     },
-  };
+  });
 }
 
 function baseState(overrides: Partial<AppState> = {}): AppState {
@@ -647,7 +647,10 @@ test('one answer costs one row and reports its bytes', async (t) => {
         ...stored.memory,
         [wordId]: {
           ...stored.memory[wordId],
-          stabilityFast: Math.max(0.1, (stored.memory[wordId].stability ?? 1) * 0.6),
+          schedule: stored.memory[wordId].schedule && {
+            ...stored.memory[wordId].schedule,
+            stabilityFast: Math.max(0.1, (stored.memory[wordId].schedule?.stability ?? 1) * 0.6),
+          },
           model: {
             engine: '7.0.0',
             model: 'FSRS-7',

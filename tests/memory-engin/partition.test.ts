@@ -131,7 +131,7 @@ async function answer(
   // The store has already been converted by the save above, so the card it hands
   // the scheduler carries FSRS-7 state.
   const memory = stored ? asFsrs7Card(stored) : undefined;
-  const next = scheduleAnswer({ wordId: word.id, memory, rating: 3, now: NOW });
+  const next = scheduleAnswer({ wordId: word.id, record: memory, rating: 3, now: NOW });
   assert.equal(next.ok, true, next.ok ? '' : `answer refused: ${next.reason}`);
   if (!next.ok) throw new Error('answer did not schedule');
   const review: ReviewEvent = {
@@ -158,7 +158,7 @@ async function answer(
   };
   const answered: AppState = {
     ...state,
-    memory: { ...state.memory, [word.id]: next.memory },
+    memory: { ...state.memory, [word.id]: next.record },
     reviews: [...state.reviews, review],
     ...(state.ledger ? { ledger: [...state.ledger, ledgerRow] } : {}),
   };

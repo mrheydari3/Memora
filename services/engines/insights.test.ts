@@ -4,9 +4,23 @@ import assert from 'node:assert/strict';
 import { overview } from './stats';
 import { recommend } from './recommendation';
 import { weakWordIds } from './session';
-import { emptyMemory } from '../memory/model/record';
+import { createRecord } from '../memory/model/record';
+import type { EngineRecord } from '../memory/model/types';
 import { ALL_LESSONS } from './curriculum';
 import type { AppState, MistakeEvent, Prefs, ReviewEvent } from './types';
+
+const TEST_IDENTITY = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:test',
+  policy: 'ptest',
+};
+
+function blankRecord(now: Date): EngineRecord {
+  return createRecord({ wordId: 'en-a1-0001', now, identity: TEST_IDENTITY });
+}
+
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
 const DAY = 86_400_000;
@@ -36,25 +50,36 @@ const review = (wordId: string, daysAgo: number, rating = 3): ReviewEvent => ({
 });
 
 function seeded(): AppState {
-  const due = {
-    ...emptyMemory(NOW),
+  const due: EngineRecord = {
+    ...blankRecord(NOW),
     introducedAt: iso(-10),
-    due: iso(-1),
-    state: 'Review' as const,
+    dueAt: iso(-1),
     reps: 4,
-    stability: 4,
     lapses: 1,
-    lastReview: iso(-2),
+    lastReviewAt: iso(-2),
+    schedule: {
+      stability: 4,
+      stabilityFast: 2.6,
+      difficulty: 5,
+      state: 'review',
+      scheduledDays: 4,
+      learningStep: 0,
+    },
   };
-  const mastered = {
-    ...emptyMemory(NOW),
+  const mastered: EngineRecord = {
+    ...blankRecord(NOW),
     introducedAt: iso(-40),
-    due: iso(20),
-    state: 'Review' as const,
+    dueAt: iso(20),
     reps: 9,
-    stability: 120,
-    difficulty: 3,
-    lastReview: iso(-5),
+    lastReviewAt: iso(-5),
+    schedule: {
+      stability: 120,
+      stabilityFast: 74,
+      difficulty: 3,
+      state: 'review',
+      scheduledDays: 120,
+      learningStep: 0,
+    },
   };
   return {
     version: 1,

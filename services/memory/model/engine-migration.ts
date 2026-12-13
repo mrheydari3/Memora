@@ -19,9 +19,10 @@
  * that was owed before the migration becomes owed later or earlier.
  */
 
-import type { AppState, Memory, MemoryState, Rating } from '../../engines/types';
+import type { AppState, Rating } from '../../engines/types';
 import type { RescheduleCard } from './bootstrap';
-import type { ModelIdentity } from './types';
+import type { EngineRecord, ModelIdentity, ScheduledCardState } from './types';
+import { hasEngine7State, isCorruptRecord, validateRecord } from './record';
 
 export type MigrationRefusal =
   | 'no-history'
@@ -71,12 +72,36 @@ export type EngineMigrationPlan = {
   legacyWordIds: string[];
 };
 
-const STATE_FROM_CODE: Record<number, MemoryState> = {
-  0: 'New',
-  1: 'Learning',
-  2: 'Review',
-  3: 'Relearning',
+const STATE_FROM_CODE: Record<number, ScheduledCardState> = {
+  1: 'learning',
+  2: 'review',
+  3: 'relearning',
 };
+
+/** The reason a word was left on FSRS-6, kept with the counters it already had. */
+export type LegacyLabel = { reason: MigrationRefusal; at: string };
+
+/**
+ * The label on an unmigrated record, or null.
+ *
+ * It lives beside the pre-5.1.0 counters in `legacy`, because both describe the
+ * same thing: what this record was before the switch. A migrated record carries
+ * neither.
+ */
+/** The saved counters without the migration label, or undefined with none. */
+function countersOf(legacy: EngineRecord['legacy']): EngineRecord['legacy'] {
+  if (!legacy) return undefined;
+  const { reason, at, ...counters } = legacy;
+  void reason;
+  void at;
+  return Object.keys(counters).length === 0 ? undefined : (counters as EngineRecord['legacy']);
+}
+
+export function legacyLabelOf(record: EngineRecord | undefined): LegacyLabel | null {
+  const legacy = record?.legacy as (LegacyLabel & { exposures?: number }) | undefined;
+  if (!legacy || typeof legacy.reason !== 'string' || typeof legacy.at !== 'string') return null;
+  return { reason: legacy.reason as MigrationRefusal, at: legacy.at };
+}
 
 function emptyDiagnostics(): EngineMigrationDiagnostics {
   return {
@@ -97,20 +122,15 @@ function isRating(value: unknown): value is Rating {
   return value === 1 || value === 2 || value === 3 || value === 4;
 }
 
-function isMemoryShape(memory: Memory): boolean {
-  return (
-    Number.isFinite(new Date(memory.due).getTime()) &&
-    Number.isFinite(memory.stability) &&
-    Number.isFinite(memory.difficulty) &&
-    Number.isFinite(memory.scheduledDays) &&
-    Number.isInteger(memory.reps) &&
-    Number.isInteger(memory.lapses) &&
-    Object.prototype.hasOwnProperty.call(STATE_FROM_CODE, { New: 0, Learning: 1, Review: 2, Relearning: 3 }[memory.state])
-  );
+function isRecordShape(record: EngineRecord): boolean {
+  return validateRecord(record).ok && !isCorruptRecord(record);
 }
 
-function labelled(memory: Memory, reason: MigrationRefusal, now: Date): Memory {
-  return { ...memory, legacy: { reason, at: now.toISOString() } };
+function labelled(record: EngineRecord, reason: MigrationRefusal, now: Date): EngineRecord {
+  return {
+    ...record,
+    legacy: { ...(record.legacy ?? {}), reason, at: now.toISOString() } as EngineRecord['legacy'],
+  };
 }
 
 export function planEngineMigration(
@@ -141,7 +161,7 @@ export function planEngineMigration(
     list.sort((a, b) => a.at.getTime() - b.at.getTime() || a.order - b.order);
   }
 
-  const memory: Record<string, Memory> = {};
+  const memory: Record<string, EngineRecord> = {};
   const migratedWordIds: string[] = [];
   const legacyWordIds: string[] = [];
   let changed = false;
@@ -155,11 +175,11 @@ export function planEngineMigration(
     diagnostics.eligible += 1;
 
     // Idempotent: a record that already carries FSRS-7 state is left as it is.
-    if (typeof record.stabilityFast === 'number' && record.model?.model === 'FSRS-7') {
+    if (hasEngine7State(record)) {
       memory[wordId] = record;
       continue;
     }
-    if (!isMemoryShape(record)) {
+    if (!isRecordShape(record)) {
       memory[wordId] = labelled(record, 'bad-record', input.now);
       diagnostics.legacy += 1;
       diagnostics.invalid += 1;
@@ -231,14 +251,22 @@ export function planEngineMigration(
 
     memory[wordId] = {
       ...record,
-      stability: card.stability,
-      stabilityFast: card.stabilityFast,
-      difficulty: card.difficulty,
-      scheduledDays: Number.isFinite(card.scheduledDays) ? card.scheduledDays : record.scheduledDays,
-      state: nextState,
-      learningSteps: Number.isInteger(card.learningStep) ? card.learningStep : record.learningSteps,
+      schedule: {
+        stability: card.stability,
+        stabilityFast: card.stabilityFast,
+        difficulty: card.difficulty,
+        scheduledDays: Number.isFinite(card.scheduledDays)
+          ? card.scheduledDays
+          : (record.schedule?.scheduledDays ?? 0),
+        state: nextState,
+        learningStep: Number.isInteger(card.learningStep)
+          ? card.learningStep
+          : (record.schedule?.learningStep ?? 0),
+      },
       model: { ...input.identity },
-      legacy: undefined,
+      // A migrated record keeps the counters a pre-5.1.0 store saved; only the
+      // label that said it was not migrated is gone.
+      legacy: countersOf(record.legacy),
     };
     diagnostics.migrated += 1;
     migratedWordIds.push(wordId);

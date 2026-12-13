@@ -15,7 +15,8 @@
  */
 
 import { ALL_WORDS } from '../../services/engines/curriculum';
-import type { AppState, Memory, ReviewEvent } from '../../services/engines/types';
+import type { AppState, ReviewEvent } from '../../services/engines/types';
+import type { EngineRecord } from '../../services/memory/model/types';
 
 /** A fixed clock: 12:00 UTC, so a test in any timezone sees the same local day shape. */
 export const LIBRARY_NOW = new Date('2026-12-13T12:00:00.000Z');
@@ -32,7 +33,7 @@ export type LibraryAnswer = {
   readonly correct: boolean;
 };
 
-export type LibraryRecord = { readonly wordId: string; readonly memory: Memory };
+export type LibraryRecord = { readonly wordId: string; readonly memory: EngineRecord };
 
 export type Library = {
   readonly now: Date;
@@ -49,29 +50,26 @@ export type Library = {
  * where everything is "Review, due tomorrow" makes every ranking test pass by
  * accident.
  */
-export function memoryFor(index: number, now: Date, overrides: Partial<Memory> = {}): Memory {
+export function memoryFor(index: number, now: Date, overrides: Partial<EngineRecord> = {}): EngineRecord {
   const introduced = now.getTime() - ((index * 37) % 900) * DAY;
   const offsetDays = ((index % 41) - 10) * 0.75;
-  const state = (['Review', 'Review', 'Learning', 'Review', 'Relearning'] as const)[index % 5];
+  const state = (['review', 'review', 'learning', 'review', 'relearning'] as const)[index % 5];
   return {
-    due: new Date(now.getTime() + offsetDays * DAY).toISOString(),
-    stability: 4.2 + (index % 300) / 10,
-    difficulty: 4 + (index % 60) / 10,
-    elapsedDays: 1 + (index % 30),
-    scheduledDays: 1 + (index % 120),
+    wordId: `en-a1-${String(index + 1).padStart(4, '0')}`,
+    introducedAt: new Date(introduced).toISOString(),
+    lastReviewAt: new Date(introduced).toISOString(),
+    dueAt: new Date(now.getTime() + offsetDays * DAY).toISOString(),
     reps: 3 + (index % 9),
     lapses: index % 3 === 0 ? 2 : index % 3 === 1 ? 0 : 1,
-    state,
-    lastReview: new Date(introduced).toISOString(),
-    learningSteps: index % 2,
-    exposures: 6 + (index % 11),
-    correct: 4 + (index % 7),
-    wrong: index % 4,
-    introducedAt: new Date(introduced).toISOString(),
-    lastRating: (1 + (index % 4)) as 1 | 2 | 3 | 4,
-    // The shipped library is FSRS-7: every rated card carries the fast trace and
-    // the model stamp, exactly as an answer writes them.
-    stabilityFast: (4.2 + (index % 300) / 10) * 0.7,
+    schedule: {
+      stability: 4.2 + (index % 300) / 10,
+      // The shipped library is FSRS-7: every rated card carries the fast trace.
+      stabilityFast: (4.2 + (index % 300) / 10) * 0.7,
+      difficulty: 4 + (index % 60) / 10,
+      state,
+      scheduledDays: 1 + (index % 120),
+      learningStep: index % 2,
+    },
     model: {
       engine: '7.0.0',
       model: 'FSRS-7',
@@ -123,7 +121,7 @@ export function buildFacts(options: BuildLibraryOptions = {}): Library {
  */
 export function buildLibraryState(options: BuildLibraryOptions = {}): AppState {
   const facts = buildFacts(options);
-  const memory: Record<string, Memory> = {};
+  const memory: Record<string, EngineRecord> = {};
   for (const record of facts.records) memory[record.wordId] = record.memory;
 
   const reviews: ReviewEvent[] = [];

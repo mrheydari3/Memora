@@ -25,6 +25,7 @@ import {
 import { hydrateLearningState } from '../../services/storage/persistence';
 import type { AppState } from '../../services/engines/types';
 import { ALL_LESSONS, ALL_WORDS } from '../../services/engines/curriculum';
+import { recordStateName } from '../../services/memory/model/record';
 
 /** Fixed clock: every fixture must produce byte-identical output on both builds. */
 const NOW = new Date('2026-12-06T12:00:00.000Z');
@@ -183,11 +184,14 @@ test('F1 is one lesson: a monolith root with 12 introduced words', async () => {
 test('F2 holds all four memory states across five levels', async () => {
   const spec = await fixture('F2');
   const state = await hydrate(spec);
-  const states = new Set(Object.values(state.memory).map((memory) => memory.state));
+  const states = new Set(Object.values(state.memory).map((memory) => recordStateName(memory)));
   assert.deepEqual([...states].sort(), ['Learning', 'New', 'Relearning', 'Review']);
   assert.equal(spec.sentinel.counts.words, 600);
   assert.equal(spec.sentinel.counts.reviews, 2_400);
-  assert.equal(spec.sentinel.layout, 'monolith');
+  // The record carries its schedule and its stamp, so 600 of them no longer fit
+  // one monolith root: the save path chooses chunks, and the fixture is what the
+  // app writes. The states and the counts are unchanged.
+  assert.equal(spec.sentinel.layout, 'chunked');
 });
 
 test('F3 is the whole curriculum, stored in chunks', async () => {

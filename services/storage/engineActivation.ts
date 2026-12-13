@@ -38,6 +38,8 @@ import { resolveBudget } from './backend';
 import { hydrateLearningState, readStoredV4Root, type LearningStorage } from './persistence';
 import { readRecoveryInfo } from './recovery';
 
+import { hasEngine7State } from '../memory/model/record';
+
 export type ActivationOutcome =
   | {
       status: 'activated';
@@ -74,16 +76,16 @@ function engineStateCounts(state: AppState): { withState: number; legacy: number
   let withState = 0;
   let legacy = 0;
   for (const record of Object.values(state.memory)) {
-    if (typeof record.stabilityFast === 'number' && record.model?.model === 'FSRS-7') withState += 1;
-    else if (record.legacy) legacy += 1;
+    if (hasEngine7State(record)) withState += 1;
+    else if (record.schedule !== null) legacy += 1;
   }
   return { withState, legacy };
 }
 
 /** Due dates as a comparable map, for the zero-movement check. */
-function duesOf(state: AppState): Map<string, string> {
-  const dues = new Map<string, string>();
-  for (const [wordId, record] of Object.entries(state.memory)) dues.set(wordId, record.due);
+function duesOf(state: AppState): Map<string, string | null> {
+  const dues = new Map<string, string | null>();
+  for (const [wordId, record] of Object.entries(state.memory)) dues.set(wordId, record.dueAt);
   return dues;
 }
 
@@ -160,7 +162,7 @@ export async function activateStoredEngine(input: {
   const duesBefore = duesOf(before);
   let movedDueDates = 0;
   for (const [wordId, record] of Object.entries(after.memory)) {
-    if (duesBefore.get(wordId) !== record.due) movedDueDates += 1;
+    if (duesBefore.get(wordId) !== record.dueAt) movedDueDates += 1;
   }
 
   if (migrated.status !== 'migrated') {
@@ -384,10 +386,7 @@ export async function activateStoredEngineInBatches(input: {
   }
 
   const allWords = Object.keys(state.memory);
-  const pending = allWords.filter((wordId) => {
-    const record = state.memory[wordId];
-    return !(typeof record.stabilityFast === 'number' && record.model?.model === 'FSRS-7');
-  });
+  const pending = allWords.filter((wordId) => !hasEngine7State(state.memory[wordId]));
   const wordsTotal = pending.length;
   if (wordsTotal === 0) {
     const counts = engineStateCounts(state);
@@ -655,7 +654,7 @@ export async function activateStoredEngineAllOrNothing(input: {
   let movedDueDates = 0;
   if (duesBefore) {
     for (const [wordId, record] of Object.entries(after.memory)) {
-      if (duesBefore.get(wordId) !== record.due) movedDueDates += 1;
+      if (duesBefore.get(wordId) !== record.dueAt) movedDueDates += 1;
     }
   }
 

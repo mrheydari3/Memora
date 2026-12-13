@@ -26,9 +26,11 @@ import { backfillLedger } from '../../services/storage/ledgerBackfill';
 import { hydrateLearningState } from '../../services/storage/persistence';
 import type { LearningStorage } from '../../services/storage/persistence';
 import { V4_ROOT_KEY } from '../../services/storage/migrate';
-import { masteryOf as recordMastery } from '../../services/memory/model/record';
+import { recordMastery } from '../../services/memory/model/record';
 import { overview } from '../../services/engines/stats';
-import { buildFixture, emptyState, type FixtureId } from './fixtures';
+import { buildFixture, emptyState, recordOf, type FixtureId } from './fixtures';
+import type { EngineRecord } from '../../services/memory/model/types';
+import type { StoredV4Record } from '../../services/memory/model/legacyStore';
 import type { AppState, LedgerEvent } from '../../services/engines/types';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
@@ -81,24 +83,26 @@ function stateWith(rows: LedgerEvent[], memory: AppState['memory']): AppState {
   return { ...base, memory, ledger: rows, reviews: [] };
 }
 
-const record = (overrides: Partial<AppState['memory'][string]> = {}) => ({
-  due: NOW.toISOString(),
-  stability: 30,
-  difficulty: 5,
-  elapsedDays: 1,
-  scheduledDays: 10,
-  reps: 4,
-  lapses: 0,
-  state: 'Review' as const,
-  lastReview: NOW.toISOString(),
-  learningSteps: 0,
-  exposures: 6,
-  correct: 5,
-  wrong: 0,
-  introducedAt: new Date(NOW.getTime() - 100 * DAY).toISOString(),
-  lastRating: 3 as const,
-  ...overrides,
-});
+const record = (overrides: Partial<StoredV4Record> = {}): EngineRecord =>
+  recordOf({
+    wordId: 'w',
+    due: NOW.toISOString(),
+    stability: 30,
+    difficulty: 5,
+    elapsedDays: 1,
+    scheduledDays: 10,
+    reps: 4,
+    lapses: 0,
+    state: 'Review',
+    lastReview: NOW.toISOString(),
+    learningSteps: 0,
+    exposures: 6,
+    correct: 5,
+    wrong: 0,
+    introducedAt: new Date(NOW.getTime() - 100 * DAY).toISOString(),
+    lastRating: 3,
+    ...overrides,
+  });
 
 test('a store with no ledger keeps the numbers and the meaning it had', async (t) => {
   const { state } = await load('F4');

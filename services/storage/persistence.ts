@@ -38,7 +38,9 @@ import {
 } from './migrate';
 import { STORAGE_KEYS } from '../../data/storageKeys';
 import { writerId } from './writer';
-import type { AppState, LedgerEvent, Memory, ReviewEvent } from '../engines/types';
+import type { AppState, LedgerEvent, ReviewEvent } from '../engines/types';
+import type { EngineRecord } from '../memory/model/types';
+import { asEngineRecord, normalizeState } from './recordShape';
 
 export const V4_ROOT_TEMP_KEY = 'memory:v4:root:tmp';
 export const V4_PROGRESS_PREFIX = 'memory:v4:progress:';
@@ -1878,7 +1880,7 @@ export async function hydrateLearningState(
       streakSkips: legacy.map(({ date, weekKey, createdAt }) => ({ date, weekKey, createdAt })),
     };
   };
-  if (!root.progress) return withLegacySkips(root.learning);
+  if (!root.progress) return withLegacySkips(normalizeState(root.learning));
 
   // v1 names a prefix and a count; v2 names the exact keys, because a chunk
   // written by an earlier save is reused under its own key.
@@ -1892,15 +1894,15 @@ export async function hydrateLearningState(
       ? progress.reviews.keys
       : Array.from({ length: progress.reviews.chunks }, (_, index) => `${progress.reviews.prefix}${index}`);
 
-  const memory: Record<string, Memory> = {};
+  const memory: Record<string, EngineRecord> = {};
   let memoryCount = 0;
   for (let index = 0; index < memoryKeys.length; index += 1) {
-    const items = await readChunkItems<[string, Memory]>(storage, memoryKeys[index], 'memory');
+    const items = await readChunkItems<[string, unknown]>(storage, memoryKeys[index], 'memory');
     for (const item of items) {
       if (!Array.isArray(item) || item.length !== 2 || typeof item[0] !== 'string') {
         throw new Error(`Saved memory chunk ${index} has an invalid entry.`);
       }
-      memory[item[0]] = item[1];
+      memory[item[0]] = asEngineRecord(item[0], item[1]);
       memoryCount += 1;
     }
   }
@@ -1956,6 +1958,6 @@ export async function hydrateLearningState(
     }
   }
 
-  const hydrated: AppState = { ...root.learning, memory, reviews, ...cold };
+  const hydrated: AppState = normalizeState({ ...root.learning, memory, reviews, ...cold });
   return withLegacySkips(ledgerPart ? { ...hydrated, ledger } : hydrated);
 }

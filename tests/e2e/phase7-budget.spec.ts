@@ -23,7 +23,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { ALL_WORDS } from '../../services/engines/curriculum';
-import type { ActiveSession, Memory } from '../../services/engines/types';
+import type { ActiveSession } from '../../services/engines/types';
+import type { EngineRecord } from '../../services/memory/model/types';
 import { BUILD_HINT, DIST_EXISTS, startDistServer, stopDistServer } from '../boot/distServer';
 import { readRoot, seedV4, waitForLaunch } from './v4';
 
@@ -143,12 +144,12 @@ async function measuredCards(page: Page): Promise<{ cards: number; bytes: number
 }
 
 async function session(page: Page): Promise<ActiveSession | null> {
-  const root = await readRoot<{ learning: { session: ActiveSession | null; memory: Record<string, Memory> } }>(page);
+  const root = await readRoot<{ learning: { session: ActiveSession | null; memory: Record<string, EngineRecord> } }>(page);
   return root.learning.session;
 }
 
 async function memoryCount(page: Page): Promise<number> {
-  const root = await readRoot<{ learning: { memory: Record<string, Memory> } }>(page);
+  const root = await readRoot<{ learning: { memory: Record<string, EngineRecord> } }>(page);
   return Object.keys(root.learning.memory).length;
 }
 

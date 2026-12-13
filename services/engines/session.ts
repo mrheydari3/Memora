@@ -32,7 +32,10 @@ import {
 } from './exercises';
 import { eventId, localDateKey, startOfDay } from './format';
 import { appendLedger, undoLedger, type LedgerAnswer } from './ledger';
-import { emptyMemory, isDue, isOverdue, sanitizeMemory } from '../memory/model/record';
+import { createRecord, recordIsDue, recordIsOverdue, recordStateName } from '../memory/model/record';
+import type { EngineRecord } from '../memory/model/types';
+import { countsOf } from '../memory/model/legacyStore';
+import { wordEvidence } from '../memory/model/projections';
 import { scheduleAnswer } from '../memory/policy/schedule';
 import { answerMatches } from './persian';
 import type {
@@ -40,7 +43,6 @@ import type {
   Answer,
   AppState,
   LevelCode,
-  Memory,
   MemoryState,
   PracticeMode,
   PracticeScope,
@@ -162,8 +164,8 @@ export function buildLessonSession(lessonId: string, now: Date = new Date()): Ac
 }
 
 /** An unreadable due date is due now, so it sorts before real dates. */
-function dueOrder(due: string): number {
-  const parsed = Date.parse(due);
+function dueOrder(due: string | null): number {
+  const parsed = due === null ? Number.NaN : Date.parse(due);
   return Number.isFinite(parsed) ? parsed : Number.NEGATIVE_INFINITY;
 }
 
@@ -172,9 +174,9 @@ export function reviewQueue(state: AppState, now: Date = new Date()): string[] {
   return Object.entries(state.memory)
     .filter(
       ([wordId, memory]) =>
-        Boolean(getWord(wordId)) && memory.introducedAt !== null && isDue(memory, now)
+        Boolean(getWord(wordId)) && memory.introducedAt !== null && recordIsDue(memory, now)
     )
-    .sort((a, b) => dueOrder(a[1].due) - dueOrder(b[1].due))
+    .sort((a, b) => dueOrder(a[1].dueAt) - dueOrder(b[1].dueAt))
     .map(([wordId]) => wordId);
 }
 
@@ -211,7 +213,7 @@ export function reviewPlan(state: AppState, now: Date = new Date()): ReviewPlan 
   }).length;
   const allowance = Math.max(0, limit - used);
   const sessionSize = Math.min(queue.length, allowance);
-  const overdue = queue.filter((wordId) => isOverdue(state.memory[wordId], now)).length;
+  const overdue = queue.filter((wordId) => recordIsOverdue(state.memory[wordId], now)).length;
   return {
     due: queue.length,
     overdue,
@@ -372,7 +374,8 @@ const PRACTICE_LABELS_TITLE: Record<PracticeMode, string> = {
 // ---- Answering --------------------------------------------------------------
 
 type MemoryUpdate = {
-  memory: Memory;
+  /** The record after the answer, or undefined when nothing should be written. */
+  record: EngineRecord | undefined;
   firstIntroduction: boolean;
   /** False when no schedule was advanced (practice, or a refused engine). */
   scheduled: boolean;
@@ -387,23 +390,18 @@ type MemoryUpdate = {
 function recordAnswer(
   state: AppState,
   wordId: string,
-  memory: Memory | undefined,
+  memory: EngineRecord | undefined,
   correct: boolean,
   now: Date,
   scored: boolean
 ): MemoryUpdate {
-  const current = sanitizeMemory(memory ?? emptyMemory(now), now);
-  const firstIntroduction = current.introducedAt === null;
+  const firstIntroduction = !memory || memory.introducedAt === null;
   if (!scored) {
-    // Practice is exposure, not introduction: it may update its own counters
-    // but never assigns introducedAt or touches an FSRS field.
+    // Practice is evidence, not a schedule. Its answer is written to the ledger
+    // as an ungraded row, and the record is left exactly as it was: a practice
+    // guess must never move a due date, a state or a counter that a lesson owns.
     return {
-      memory: {
-        ...current,
-        exposures: current.exposures + 1,
-        correct: current.correct + (correct ? 1 : 0),
-        wrong: current.wrong + (correct ? 0 : 1),
-      },
+      record: memory,
       firstIntroduction: false,
       scheduled: false,
       repaired: false,
@@ -416,7 +414,7 @@ function recordAnswer(
   // decided in `services/memory/model/live.ts`, not here.
   // The raw record, not the sanitised copy: `scheduleAnswer` must be able to see
   // that the stored schedule was corrupt before it repairs it.
-  const scheduled = scheduleAnswer({ wordId, memory, rating, now });
+  const scheduled = scheduleAnswer({ wordId, record: memory, rating, now });
   if (!scheduled.ok) {
     // An activated store whose engine is not installed records the answer and
     // its counters, but does not advance a schedule with the wrong model: the
@@ -426,19 +424,14 @@ function recordAnswer(
     // so the day's new-word count and the session's "new words" total credited
     // a word that has no `introducedAt` and no schedule at all.
     return {
-      memory: {
-        ...current,
-        exposures: current.exposures + 1,
-        correct: current.correct + (correct ? 1 : 0),
-        wrong: current.wrong + (correct ? 0 : 1),
-      },
+      record: memory,
       firstIntroduction: false,
       scheduled: false,
       repaired: false,
     };
   }
   return {
-    memory: { ...scheduled.memory, lastRating: rating },
+    record: scheduled.record,
     firstIntroduction,
     scheduled: true,
     repaired: scheduled.repaired,
@@ -446,17 +439,20 @@ function recordAnswer(
 }
 
 /** The state a word is in before this rating, for the allowance rule. */
-function stateBeforeOf(memory: Memory | undefined, now: Date): MemoryState {
-  return sanitizeMemory(memory ?? emptyMemory(now), now).state;
+function stateBeforeOf(memory: EngineRecord | undefined): MemoryState {
+  return recordStateName(memory);
 }
 
 function withAnswer(
   state: AppState,
   answers: Answer[],
-  updates: { wordId: string; memory: Memory }[]
+  updates: { wordId: string; memory: EngineRecord | undefined }[]
 ): AppState {
   const memory = { ...state.memory };
-  for (const update of updates) memory[update.wordId] = update.memory;
+  for (const update of updates) {
+    if (update.memory === undefined) continue;
+    memory[update.wordId] = update.memory;
+  }
   return {
     ...state,
     memory,
@@ -634,7 +630,7 @@ export function attemptAnswer(
   const correct = resolved.correct;
   const chosen = resolved.chosen;
   const expected = resolved.expected;
-  const stateBefore = stateBeforeOf(state.memory[step.wordId], now);
+  const stateBefore = stateBeforeOf(state.memory[step.wordId]);
   const rating = (correct ? 3 : 1) as Rating;
   // A lesson answer writes the review row it always wrote; a practice answer
   // writes only the ledger row. Both carry one id, which is what lets the audit
@@ -692,7 +688,7 @@ export function attemptAnswer(
   };
   return {
     ok: true,
-    state: withAnswer(next, answers, [{ wordId: step.wordId, memory: update.memory }]),
+    state: withAnswer(next, answers, [{ wordId: step.wordId, memory: update.record }]),
     ...(update.repaired ? { repairedWordId: step.wordId } : {}),
   };
 }
@@ -833,7 +829,7 @@ export function attemptMatch(
 
   const scored = session.kind !== 'practice';
   const answers: Answer[] = [...session.answers];
-  const updates: { wordId: string; memory: Memory }[] = [];
+  const updates: { wordId: string; memory: EngineRecord | undefined }[] = [];
   const ledgerAnswers: LedgerAnswer[] = [];
   let reviews = state.reviews;
   let mistakes = state.mistakes;
@@ -844,7 +840,7 @@ export function attemptMatch(
   for (const pair of step.pairs) {
     const correct = !round.missed.has(pair.id);
     const update = recordAnswer(state, pair.id, state.memory[pair.id], correct, now, scored);
-    updates.push({ wordId: pair.id, memory: update.memory });
+    updates.push({ wordId: pair.id, memory: update.record });
     if (update.firstIntroduction) firstIntroductions += 1;
     answers.push({
       wordId: pair.id,
@@ -862,7 +858,7 @@ export function attemptMatch(
     const graded = scored && update.scheduled;
     const reviewId = graded ? eventId('review', now) : null;
     const rating = (correct ? 3 : 1) as Rating;
-    const stateBefore = stateBeforeOf(state.memory[pair.id], now);
+    const stateBefore = stateBeforeOf(state.memory[pair.id]);
     if (reviewId !== null) {
       reviews = [
         ...reviews,
@@ -955,10 +951,11 @@ export function attemptRating(
     return reject(state, 'duplicate-answer');
   }
 
-  const before = state.memory[step.wordId] ?? emptyMemory(now);
-  const scheduled = scheduleAnswer({ wordId: step.wordId, memory: before, rating, now });
+  const stored = state.memory[step.wordId];
+  const scheduled = scheduleAnswer({ wordId: step.wordId, record: stored, rating, now });
   if (!scheduled.ok) return reject(state, scheduled.reason as EngineFailure);
-  const after = { ...scheduled.memory, lastRating: rating };
+  const after = scheduled.record;
+  const before = stored ?? createRecord({ wordId: step.wordId, now, identity: after.model });
   // Hard is a successful recall, and both schedulers already counted it as one
   // (`correct = rating === 1 ? 0 : 1`). The stored row said otherwise, so
   // accuracy read from `correct` disagreed with the counters for the same event.
@@ -986,7 +983,7 @@ export function attemptRating(
       rating,
       correct,
       source: 'review' as const,
-      stateBefore: stateBeforeOf(before, now),
+      stateBefore: stateBeforeOf(before),
     },
   ];
   const next: AppState = {
@@ -1287,7 +1284,7 @@ function finishSession(state: AppState, session: ActiveSession, now: Date = new 
 
 export function dueCount(state: AppState, now: Date = new Date()): number {
   return Object.entries(state.memory).filter(
-    ([wordId, memory]) => Boolean(getWord(wordId)) && memory.introducedAt !== null && isDue(memory, now)
+    ([wordId, memory]) => Boolean(getWord(wordId)) && memory.introducedAt !== null && recordIsDue(memory, now)
   ).length;
 }
 
@@ -1319,7 +1316,9 @@ export function weakWordIds(state: AppState, limit = WEAK_LIMIT): string[] {
     .flatMap(([wordId, memory]) => {
       if (!memory.introducedAt || !getWord(wordId)) return [];
       const mistakes = mistakesByWord.get(wordId) ?? 0;
-      const score = memory.lapses * 2 + memory.wrong + mistakes * 1.5;
+      // `wrong` is a reading: the ledger when it has the answers, the stored
+      // counter of a pre-5.1.0 record when it does not. Never zeroed.
+      const score = memory.lapses * 2 + countsOf(memory, wordEvidence(state, wordId)).wrong + mistakes * 1.5;
       return score > 0 ? [{ wordId, score }] : [];
     })
     .sort((a, b) => b.score - a.score)

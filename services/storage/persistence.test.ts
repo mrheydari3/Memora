@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { ALL_WORDS } from '../engines/curriculum';
-import type { AppState, Memory, ReviewEvent } from '../engines/types';
+import type { AppState, ReviewEvent } from '../engines/types';
+import type { EngineRecord } from '../memory/model/types';
 import {
   V4_PROGRESS_PREFIX,
   V4_ROOT_TEMP_KEY,
@@ -78,29 +79,38 @@ function memoryStorage(initial: Record<string, string> = {}, options: StubOption
   return storage;
 }
 
-function memoryRecord(index: number): Memory {
+const RECORD_IDENTITY = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:test',
+  policy: 'ptest',
+} as const;
+
+function memoryRecord(index: number): EngineRecord {
   const due = new Date(NOW.getTime() + index * 86_400_000).toISOString();
   return {
-    due,
-    stability: 31.5,
-    difficulty: 5.2,
-    elapsedDays: 6,
-    scheduledDays: 10,
+    wordId: `en-a1-${String(index + 1).padStart(4, '0')}`,
+    introducedAt: due,
+    lastReviewAt: due,
+    dueAt: due,
     reps: 5,
     lapses: 1,
-    state: 'Review',
-    lastReview: due,
-    learningSteps: 0,
-    exposures: 5,
-    correct: 4,
-    wrong: 1,
-    introducedAt: due,
-    lastRating: 3,
+    schedule: {
+      stability: 31.5,
+      stabilityFast: 19.4,
+      difficulty: 5.2,
+      state: 'review',
+      scheduledDays: 10,
+      learningStep: 0,
+    },
+    model: RECORD_IDENTITY,
+    legacy: { exposures: 5, correct: 4, wrong: 1, lastRating: 3 },
   };
 }
 
 function stateWith(memoryCount: number, reviewCount = memoryCount): AppState {
-  const memory: Record<string, Memory> = {};
+  const memory: Record<string, EngineRecord> = {};
   ALL_WORDS.slice(0, memoryCount).forEach((word, index) => {
     memory[word.id] = memoryRecord(index);
   });
@@ -203,7 +213,7 @@ test('a full 5,746-word root is written as bounded chunks and hydrates exactly',
   assert.equal(Object.keys(hydrated.memory).length, 5746);
   assert.equal(hydrated.reviews.length, 5746);
   assert.deepEqual(hydrated.memory['en-a1-0001'], state.memory['en-a1-0001']);
-  assert.equal(hydrated.memory[ALL_WORDS[0].id].due, state.memory[ALL_WORDS[0].id].due);
+  assert.equal(hydrated.memory[ALL_WORDS[0].id].dueAt, state.memory[ALL_WORDS[0].id].dueAt);
 });
 
 test('legacy streak skips hydrate into v4 state without touching history', async () => {

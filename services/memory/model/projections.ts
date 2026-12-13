@@ -23,8 +23,9 @@
  */
 
 import { auditEventLedger, ledgerHead, type EventLedgerAudit } from '../../engines/ledger';
-import { masteryOf as recordMastery } from './record';
-import type { AppState, Memory, Rating } from '../../engines/types';
+import { recordMastery, recordStateName } from './record';
+import type { AppState, Rating } from '../../engines/types';
+import type { EngineRecord } from './types';
 import { checksumOf } from './checksum';
 import { installedSchedulingEngine } from './live';
 import { hasEngine7State, schedulingModeFor, type SchedulingMode } from './live';
@@ -258,6 +259,8 @@ export type WordEvidence = {
   readonly byRating: Readonly<Record<Rating, number>>;
   readonly correct: number;
   readonly wrong: number;
+  /** The grade of the most recent standing answer, or null with none. */
+  readonly lastRating: Rating | null;
   readonly firstAt: string | null;
   readonly lastAt: string | null;
 };
@@ -270,6 +273,7 @@ function evidenceOf(state: AppState, wordId: string): WordEvidence {
   let wrong = 0;
   let firstAt: string | null = null;
   let lastAt: string | null = null;
+  let lastRating: Rating | null = null;
   const byRating: Record<Rating, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
 
   for (const row of state.ledger ?? []) {
@@ -285,10 +289,13 @@ function evidenceOf(state: AppState, wordId: string): WordEvidence {
     if (row.correct) correct += 1;
     else wrong += 1;
     if (firstAt === null || row.at < firstAt) firstAt = row.at;
-    if (lastAt === null || row.at > lastAt) lastAt = row.at;
+    if (lastAt === null || row.at >= lastAt) {
+      lastAt = row.at;
+      lastRating = row.rating;
+    }
   }
 
-  return { wordId, rows: answers + undone, answers, undone, byRating, correct, wrong, firstAt, lastAt };
+  return { wordId, rows: answers + undone, answers, undone, byRating, correct, wrong, lastRating, firstAt, lastAt };
 }
 
 /** Per-word evidence from the ledger. Cached per state, never written. */
@@ -344,7 +351,7 @@ export function projectWord(input: {
   const memory = input.state.memory[input.wordId];
   const mode = schedulingModeFor(input.state, memory);
   if (!input.state.engine) return { status: 'not-activated', reason: 'not-activated' };
-  if (mode === 'fsrs-6' && memory && memory.state !== 'New' && !hasEngine7State(memory)) {
+  if (mode === 'fsrs-6' && memory && memory.schedule !== null && !hasEngine7State(memory)) {
     return { status: 'legacy-word', reason: 'no-engine-state' };
   }
   if (mode !== 'fsrs-7') return { status: 'not-activated', reason: 'not-activated' };
@@ -399,20 +406,21 @@ const STATE_FROM_ADAPTER: Record<number, string> = {
  * nothing.
  */
 function mismatches(
-  memory: Memory | undefined,
+  record: EngineRecord | undefined,
   state: number,
   stability: number,
   stabilityFast: number,
   difficulty: number
 ): Divergence['field'][] {
-  if (!memory) return ['state'];
+  if (!record) return ['state'];
   const found: Divergence['field'][] = [];
-  if (memory.state !== STATE_FROM_ADAPTER[state]) found.push('state');
-  if (Math.abs(memory.stability - stability) >= 1e-9) found.push('stability');
-  if (typeof memory.stabilityFast !== 'number' || Math.abs(memory.stabilityFast - stabilityFast) >= 1e-9) {
+  if (recordStateName(record) !== STATE_FROM_ADAPTER[state]) found.push('state');
+  const schedule = record.schedule;
+  if (!schedule || Math.abs(schedule.stability - stability) >= 1e-9) found.push('stability');
+  if (typeof schedule?.stabilityFast !== 'number' || Math.abs(schedule.stabilityFast - stabilityFast) >= 1e-9) {
     found.push('stability-fast');
   }
-  if (Math.abs(memory.difficulty - difficulty) >= 1e-9) found.push('difficulty');
+  if (!schedule || Math.abs(schedule.difficulty - difficulty) >= 1e-9) found.push('difficulty');
   return found;
 }
 
@@ -502,10 +510,10 @@ export function reconcile(input: {
       if (examples.length < 5) {
         const field = projected.mismatches[0] ?? 'state';
         const memory = input.state.memory[wordId];
-        const stored = field === 'stability' ? memory.stability
-          : field === 'stability-fast' ? memory.stabilityFast
-          : field === 'difficulty' ? memory.difficulty
-          : memory.state;
+        const stored = field === 'stability' ? memory.schedule?.stability
+          : field === 'stability-fast' ? memory.schedule?.stabilityFast
+          : field === 'difficulty' ? memory.schedule?.difficulty
+          : recordStateName(memory);
         const derived = field === 'stability' ? projected.stability
           : field === 'stability-fast' ? projected.stabilityFast
           : field === 'difficulty' ? projected.difficulty
@@ -680,7 +688,7 @@ export function masterySignals(state: AppState): Map<string, MasterySignals> {
 export function masteryOf(
   state: AppState,
   wordId: string,
-  recordFallback: (memory: Memory) => boolean = recordMastery
+  recordFallback: (record: EngineRecord) => boolean = recordMastery
 ): MasteryVerdict {
   const memory = state.memory[wordId];
   if (!memory || !memory.introducedAt) {

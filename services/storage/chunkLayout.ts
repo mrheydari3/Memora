@@ -25,7 +25,8 @@
  * it, exactly as it did before the upgrade.
  */
 
-import type { AppState, Memory, ReviewEvent } from '../engines/types';
+import type { AppState, ReviewEvent } from '../engines/types';
+import type { EngineRecord } from '../memory/model/types';
 import type { StorageV4 } from './migrate';
 import {
   V4_PROGRESS_LEASE_PREFIX,
@@ -120,13 +121,13 @@ export async function migrateProgressLayout(
   // Read the stored chunks so adoption is decided by what is on disk, not by
   // what the state happens to hold. A legacy chunk whose records match the
   // state is reused under its own key; one that differs gets a content key.
-  const memoryItems: [string, Memory][][] = [];
+  const memoryItems: [string, EngineRecord][][] = [];
   const reviewItems: ReviewEvent[][] = [];
   // A batch 7 root has no ledger part, so there is nothing to adopt for it.
   try {
     for (let index = 0; index < progress.memory.chunks; index += 1) {
       memoryItems.push(
-        await readChunkItems<[string, Memory]>(storage, `${progress.memory.prefix}${index}`, 'memory')
+        await readChunkItems<[string, EngineRecord]>(storage, `${progress.memory.prefix}${index}`, 'memory')
       );
     }
     for (let index = 0; index < progress.reviews.chunks; index += 1) {

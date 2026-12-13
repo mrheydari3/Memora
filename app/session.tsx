@@ -14,7 +14,8 @@ import {
 import { previewsFor } from '../services/memory/policy/schedule';
 import { deliveredEntry } from '../services/content/vocabulary';
 import { useOfflineCards } from '../services/content/useOfflineCards';
-import type { Memory, Rating } from '../services/engines/types';
+import type { Rating } from '../services/engines/types';
+import type { EngineRecord } from '../services/memory/model/types';
 import {
   AppText,
   Button,
@@ -101,7 +102,7 @@ export default function SessionScreen() {
     };
   }, []);
   const previews = useMemo(
-    () => (step ? previewsFor({ wordId: step.wordId, memory }) : []),
+    () => (step ? previewsFor({ wordId: step.wordId, record: memory }) : []),
     [state, step, memory, schedulerReady]
   );
   const feedback = session?.feedback ?? null;
@@ -738,7 +739,7 @@ function StepView({
   onChoose: (id: string) => void;
   onSubmitText: () => void;
   onContinue: () => void;
-  memory?: Memory;
+  memory?: EngineRecord;
   onMatch: (taps: MatchTap[]) => void;
   /** The learner's configured English rate, for the card's three audio controls. */
   speechRate?: number;

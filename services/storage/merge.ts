@@ -23,7 +23,8 @@
  * answer is lost, only the unfinished card position.
  */
 
-import type { AppState, LedgerEvent, Memory } from '../engines/types';
+import type { AppState, LedgerEvent } from '../engines/types';
+import type { EngineRecord } from '../memory/model/types';
 
 type Review = AppState['reviews'][number];
 type Mistake = AppState['mistakes'][number];
@@ -40,9 +41,9 @@ function unionById<T extends { id: string }>(preferred: T[], other: T[]): T[] {
   return [...merged.values()];
 }
 
-function lastReviewAt(memory: Memory): number {
-  if (!memory.lastReview) return 0;
-  const parsed = Date.parse(memory.lastReview);
+function lastReviewAt(memory: EngineRecord): number {
+  if (!memory.lastReviewAt) return 0;
+  const parsed = Date.parse(memory.lastReviewAt);
   return Number.isFinite(parsed) ? parsed : 0;
 }
 

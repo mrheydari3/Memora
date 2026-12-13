@@ -175,18 +175,19 @@ test('reviewed cards keep their exact FSRS schedule; untouched cards stay out of
   assert.equal(memory[newCard.id], undefined);
 
   const kept = memory[reviewedCard.id];
-  assert.equal(kept.due, reviewed.due);
-  assert.equal(kept.stability, reviewed.stability);
-  assert.equal(kept.difficulty, reviewed.difficulty);
+  assert.equal(kept.dueAt, reviewed.due);
+  assert.equal(kept.schedule?.stability, reviewed.stability);
+  assert.equal(kept.schedule?.difficulty, reviewed.difficulty);
   assert.equal(kept.reps, reviewed.reps);
   assert.equal(kept.lapses, reviewed.lapses);
-  assert.equal(kept.state, 'Review');
-  assert.equal(kept.lastReview, reviewed.last_review);
-  assert.equal(kept.correct, 1);
-  assert.equal(kept.wrong, 1);
-  assert.equal(kept.lastRating, 1);
+  assert.equal(kept.schedule?.state, 'review');
+  assert.equal(kept.lastReviewAt, reviewed.last_review);
+  // The four counters a 5.0.10 record kept are preserved as legacy data.
+  assert.equal(kept.legacy?.correct, 1);
+  assert.equal(kept.legacy?.wrong, 1);
+  assert.equal(kept.legacy?.lastRating, 1);
   assert.equal(kept.introducedAt, new Date(NOW.getTime() - 10 * DAY).toISOString());
-  assert.equal(memory[learningCard.id].state, 'Learning');
+  assert.equal(memory[learningCard.id].schedule?.state, 'learning');
 });
 
 test('every logged review becomes one event, including deleted cards', async () => {
@@ -264,7 +265,7 @@ test('an in-progress session in an existing root is preserved, not rebuilt', asy
   if (result.status !== 'current') return;
   assert.equal(result.root.learning.session?.id, session.id);
   assert.equal(result.root.learning.session?.index, session.index);
-  assert.equal(result.root.learning.memory['en-a1-0001']?.due, learningState.memory['en-a1-0001']?.due);
+  assert.equal(result.root.learning.memory['en-a1-0001']?.dueAt, learningState.memory['en-a1-0001']?.dueAt);
 });
 
 test('a corrupt root is preserved and never replaced by a legacy migration', async () => {

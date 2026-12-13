@@ -18,7 +18,9 @@
  *     omission.
  */
 
-import type { AppState, Memory } from '../../engines/types';
+import type { AppState } from '../../engines/types';
+import type { EngineRecord } from './types';
+import { hasEngine7State } from './record';
 
 export type PreviewLike = { readonly rating: number; readonly due: string };
 
@@ -85,8 +87,8 @@ function bucket(deltas: readonly number[]): MovementBucket {
 export function migrationReport(input: {
   before: AppState;
   after: AppState;
-  previewsBefore: (wordId: string, memory: Memory) => readonly PreviewLike[];
-  previewsAfter: (wordId: string, memory: Memory) => readonly PreviewLike[];
+  previewsBefore: (wordId: string, record: EngineRecord) => readonly PreviewLike[];
+  previewsAfter: (wordId: string, record: EngineRecord) => readonly PreviewLike[];
   legacyReasons?: Record<string, number>;
   firstEasy?: { before: number; after: number } | null;
 }): MigrationReport {
@@ -100,8 +102,7 @@ export function migrationReport(input: {
     const oldRecord = input.before.memory[wordId];
     const newRecord = input.after.memory[wordId];
     if (!newRecord) continue;
-    const migrated =
-      typeof newRecord.stabilityFast === 'number' && newRecord.model?.model === 'FSRS-7';
+    const migrated = hasEngine7State(newRecord);
     if (migrated) migrating += 1;
     else withoutHistory += 1;
 

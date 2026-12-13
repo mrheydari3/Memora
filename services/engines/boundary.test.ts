@@ -25,11 +25,14 @@ import {
   submitMatchRound,
   undoLastReview,
 } from './session';
-import { emptyMemory } from '../memory/model/record';
+import { createRecord } from '../memory/model/record';
+import { countsOf } from '../memory/model/legacyStore';
+import { wordEvidence } from '../memory/model/projections';
 import { auditLedger, overview } from './stats';
 import { bootEngine } from '../memory/model/bootstrap';
 import { installSchedulingEngine } from '../memory/model/live';
-import type { ActiveSession, AppState, Memory, ReviewEvent, Step } from './types';
+import type { ActiveSession, AppState, ReviewEvent, Step } from './types';
+import type { EngineRecord, ModelIdentity } from '../memory/model/types';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
 
@@ -117,16 +120,22 @@ function choiceStep(): Step {
 
 // FSRS-7 wrote this card: the fast trace and the model stamp are part of the
 // record now, and a review card without them is refused rather than converted.
-function reviewMemory(): Memory {
+function reviewMemory(): EngineRecord {
   return {
-    ...emptyMemory(NOW),
-    state: 'Review',
-    stability: 12,
-    stabilityFast: 7,
-    difficulty: 5,
-    reps: 3,
+    wordId: 'en-a1-0001',
     introducedAt: NOW.toISOString(),
-    lastReview: new Date(NOW.getTime() - 3 * 86_400_000).toISOString(),
+    lastReviewAt: new Date(NOW.getTime() - 3 * 86_400_000).toISOString(),
+    dueAt: new Date(NOW.getTime() - 86_400_000).toISOString(),
+    reps: 3,
+    lapses: 0,
+    schedule: {
+      stability: 12,
+      stabilityFast: 7,
+      difficulty: 5,
+      state: 'review',
+      scheduledDays: 3,
+      learningStep: 0,
+    },
     model: {
       engine: '7.0.0',
       model: 'FSRS-7',
@@ -259,10 +268,11 @@ test('D-2.1 a complete round credits the pairs that were matched', () => {
 
   assert.equal(after.session?.done, 2, 'two matched pairs, two points');
   assert.equal(after.reviews.length, 2, 'one ledger row per pair');
-  // One matched pair, one advance of each per-word counter (D-2.8).
-  assert.equal(after.memory[WORD.id]?.correct, 1);
-  assert.equal(after.memory[OTHER.id]?.correct, 1);
-  assert.equal(after.memory[WORD.id]?.exposures, 1);
+  // One matched pair, one advance of each per-word counter (D-2.8). The counter
+  // is a reading now: the ledger holds the answer, the record holds the state.
+  assert.equal(countsOf(after.memory[WORD.id]!, wordEvidence(after, WORD.id)).correct, 1);
+  assert.equal(countsOf(after.memory[OTHER.id]!, wordEvidence(after, OTHER.id)).correct, 1);
+  assert.equal(countsOf(after.memory[WORD.id]!, wordEvidence(after, WORD.id)).exposures, 1);
 });
 
 test('D-2.1 a wrong join is a miss for both words it joined', () => {
@@ -291,9 +301,9 @@ test('D-2.1 a wrong join is a miss for both words it joined', () => {
   );
 
   assert.equal(after.session?.done, 2, 'both pairs still count once');
-  assert.equal(after.memory[WORD.id]?.wrong, 1, 'the confused word is a miss');
-  assert.equal(after.memory[OTHER.id]?.wrong, 1, 'both sides of the join are');
-  assert.equal(after.memory[WORD.id]?.correct, 0);
+  assert.equal(countsOf(after.memory[WORD.id]!, wordEvidence(after, WORD.id)).wrong, 1, 'the confused word is a miss');
+  assert.equal(countsOf(after.memory[OTHER.id]!, wordEvidence(after, OTHER.id)).wrong, 1, 'both sides of the join are');
+  assert.equal(countsOf(after.memory[WORD.id]!, wordEvidence(after, WORD.id)).correct, 0);
 });
 
 test('D-2.5 an unknown word in a restored session does not discard the session', () => {

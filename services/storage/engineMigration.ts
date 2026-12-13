@@ -90,18 +90,7 @@ export type StoredMigrationOutcome =
   | { status: 'aborted'; diagnostics: EngineMigrationDiagnostics }
   | { status: 'conflict'; reason: string };
 
-const PRESERVED_FIELDS = [
-  'due',
-  'lastReview',
-  'reps',
-  'lapses',
-  'exposures',
-  'correct',
-  'wrong',
-  'introducedAt',
-  'lastRating',
-  'elapsedDays',
-] as const;
+const PRESERVED_FIELDS = ['dueAt', 'lastReviewAt', 'reps', 'lapses', 'introducedAt'] as const;
 
 function formatMb(bytes: number): string {
   return `${Math.max(0, bytes / (1024 * 1024)).toFixed(2)} MB`;
@@ -129,6 +118,9 @@ function preservedFieldsEqual(before: AppState, after: AppState): boolean {
     for (const field of PRESERVED_FIELDS) {
       if (old[field] !== next[field]) return false;
     }
+    // The four counters are legacy data now: they travel with the record and
+    // must come out of the migration exactly as they went in.
+    if (JSON.stringify(old.legacy ?? null) !== JSON.stringify(next.legacy ?? null)) return false;
   }
   const plain = (value: unknown) => JSON.stringify(value ?? null);
   return (

@@ -8,31 +8,40 @@
  */
 
 import { ALL_WORDS } from '../../engines/curriculum';
-import type { AppState, Memory, ReviewEvent } from '../../engines/types';
+import type { AppState, ReviewEvent } from '../../engines/types';
+import type { EngineRecord } from '../../memory/model/types';
 import { PROGRESS_CHUNK_SIZE, V4_PROGRESS_PREFIX } from '../persistence';
 import { V4_CHUNK_PREFIX } from '../migrate';
 import { V4_ROOT_KEY, type StorageV4, type V4ProgressDescriptor } from '../migrate';
 
 export const NOW = new Date('2026-12-05T12:00:00.000Z');
 
-export function memoryRecord(index: number): Memory {
+export function memoryRecord(index: number): EngineRecord {
   const due = new Date(NOW.getTime() + index * 86_400_000).toISOString();
   return {
-    due,
-    stability: 31.5,
-    difficulty: 5.2,
-    elapsedDays: 6,
-    scheduledDays: 10,
+    wordId: `word-${index}`,
+    introducedAt: due,
+    lastReviewAt: due,
+    dueAt: due,
     reps: 5,
     lapses: 1,
-    state: 'Review',
-    lastReview: due,
-    learningSteps: 0,
-    exposures: 5,
-    correct: 4,
-    wrong: 1,
-    introducedAt: due,
-    lastRating: 3,
+    // The record a 5.1.0 store writes: FSRS-7 wrote it, so it carries the fast
+    // trace and the stamp, and no legacy counters (the ledger is the evidence).
+    schedule: {
+      stability: 31.5,
+      stabilityFast: 19.4,
+      difficulty: 5.2,
+      state: 'review',
+      scheduledDays: 10,
+      learningStep: 0,
+    },
+    model: {
+      engine: '7.0.0',
+      model: 'FSRS-7',
+      library: 'ts-fsrs@6.0.1',
+      weights: 's:fixture',
+      policy: 'pfixture',
+    },
   };
 }
 
@@ -41,7 +50,7 @@ export function stateWith(
   reviewCount = memoryCount,
   overrides: Partial<AppState> = {}
 ): AppState {
-  const memory: Record<string, Memory> = {};
+  const memory: Record<string, EngineRecord> = {};
   ALL_WORDS.slice(0, memoryCount).forEach((word, index) => {
     memory[word.id] = memoryRecord(index);
   });

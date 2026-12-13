@@ -7,6 +7,8 @@
  * stay pure and testable.
  */
 
+import type { EngineRecord } from '../memory/model/types';
+
 export type LevelCode = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
 
 export type VocabWord = {
@@ -29,47 +31,6 @@ export type VocabWord = {
 };
 
 export type MemoryState = 'New' | 'Learning' | 'Review' | 'Relearning';
-
-/** A word's memory record. `state` mirrors FSRS; the rest is bookkeeping. */
-export type Memory = {
-  due: string;
-  stability: number;
-  difficulty: number;
-  elapsedDays: number;
-  scheduledDays: number;
-  reps: number;
-  lapses: number;
-  state: MemoryState;
-  lastReview: string | null;
-  learningSteps: number;
-  /** How many times the word has been displayed in a lesson. */
-  exposures: number;
-  correct: number;
-  wrong: number;
-  introducedAt: string | null;
-  /** Last rating given (1 Again … 4 Easy), for weakness reasoning. */
-  lastRating: Rating | null;
-  /**
-   * FSRS-7 durability of the fast trace. Written by the engine migration from
-   * replayed history, never copied or invented; absent on an FSRS-6 record and
-   * on a card whose history could not reconstruct a state.
-   */
-  stabilityFast?: number;
-  /** Which model produced this record. Absent on an FSRS-6 record. */
-  model?: {
-    engine: string;
-    model: string;
-    library: string;
-    weights: string;
-    policy: string;
-  };
-  /**
-   * A retained FSRS-6 record the migration could not rebuild (reason + time).
-   * It stays readable and schedulable by the old engine; it is never reported
-   * as migrated.
-   */
-  legacy?: { reason: string; at: string };
-};
 
 export type Rating = 1 | 2 | 3 | 4;
 
@@ -257,7 +218,7 @@ export type ActiveSession = {
    * `reviewId` identify the exact answer and ledger row this step wrote, so an
    * undo removes that row and no other.
    */
-  undo: { wordId: string; before: Memory; after: Memory; key?: string; reviewId?: string }[];
+  undo: { wordId: string; before: EngineRecord; after: EngineRecord; key?: string; reviewId?: string }[];
   /** Words answered for the first time in this session (lessons only). */
   newlyIntroduced?: number;
 };
@@ -310,7 +271,7 @@ export type AppState = {
     from: 'FSRS-7';
   };
   prefs: Prefs;
-  memory: Record<string, Memory>;
+  memory: Record<string, EngineRecord>;
   reviews: ReviewEvent[];
   /**
    * The learning event ledger. Absent means the store predates it and seeds

@@ -22,8 +22,22 @@ import {
   submitAnswer,
 } from './session';
 import { buildLessonSession } from './session';
-import { emptyMemory, sanitizeMemory } from '../memory/model/record';
+import { createRecord, sanitizeRecord } from '../memory/model/record';
 import type { ActiveSession, AppState, Prefs, Step } from './types';
+import type { EngineRecord } from '../memory/model/types';
+
+const TEST_IDENTITY = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:test',
+  policy: 'ptest',
+};
+
+function blankRecord(now: Date): EngineRecord {
+  return createRecord({ wordId: 'en-a1-0001', now, identity: TEST_IDENTITY });
+}
+
 import { bootEngine, type BootedEngine } from '../memory/model/bootstrap';
 import {
   installSchedulingEngine,
@@ -112,7 +126,7 @@ test('STAB-014 an adapter refusal keeps its own code', () => {
   } as unknown as BootedEngine;
   installSchedulingEngine(failing);
   try {
-    const refused = scheduleAnswer({ wordId: WORD.id, memory: undefined, rating: 3, now: NOW });
+    const refused = scheduleAnswer({ wordId: WORD.id, record: undefined, rating: 3, now: NOW });
     assert.equal(refused.ok, false);
     assert.equal(refused.ok ? 'ok' : refused.reason, 'scheduler-failed', 'not flattened to engine-unavailable');
   } finally {
@@ -236,20 +250,30 @@ test('STAB-035 an empty replay returns a new card instead of throwing', () => {
   assert.equal(card.scheduledDays, 0);
 });
 
-test('STAB-036 a record forced back to New drops its FSRS-7 fields', () => {
-  const hybrid = {
-    ...emptyMemory(NOW),
-    state: 'Learning' as const,
-    stability: 0,
-    difficulty: 0,
+test('STAB-036 a record whose schedule cannot be believed drops to an introduction', () => {
+  // Since WP-05 a record always carries the model that wrote it, so the rule the
+  // old test held is about the schedule, not the stamp: a card whose stability
+  // and difficulty cannot be believed loses its schedule and its fast trace, and
+  // keeps its history. Nothing is invented to replace them.
+  const hybrid: EngineRecord = {
+    ...blankRecord(NOW),
     reps: 9,
     lapses: 2,
-    stabilityFast: 4.2,
-    model: { engine: 'memory-engin', model: 'FSRS-7', library: 'ts-fsrs', weights: 'w', policy: 'p' },
+    dueAt: NOW.toISOString(),
+    lastReviewAt: NOW.toISOString(),
+    schedule: {
+      stability: 0,
+      stabilityFast: 4.2,
+      difficulty: 0,
+      state: 'learning',
+      scheduledDays: 0,
+      learningStep: 0,
+    },
   };
-  const cleaned = sanitizeMemory(hybrid, NOW);
-  assert.equal(cleaned.state, 'New');
-  assert.equal(cleaned.stabilityFast, undefined, 'a New record claims no fast-trace durability');
-  assert.equal(cleaned.model, undefined, 'and no model');
+  const cleaned = sanitizeRecord(hybrid);
+  assert.equal(cleaned.schedule, null, 'a card that cannot be believed carries no schedule');
+  assert.equal(cleaned.dueAt, null);
+  assert.equal(cleaned.lastReviewAt, null);
   assert.equal(cleaned.reps, 9, 'the history is still kept');
+  assert.equal(cleaned.lapses, 2);
 });

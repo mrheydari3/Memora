@@ -39,6 +39,8 @@ export const DEFAULT_ENGINE_PHASES = {
 const ENGINE_BOOT_FAILURE =
   'The new scheduler did not load, so your library was left on the current one and keeps working. Reopen Memora to try again.';
 
+import { hasEngine7State } from '../memory/model/record';
+
 export type DefaultEngineOutcome =
   | { status: 'nothing-stored' }
   | { status: 'already-active'; words: number }
@@ -69,8 +71,8 @@ function counts(state: AppState): { words: number; withState: number; legacy: nu
   let withState = 0;
   let legacy = 0;
   for (const record of Object.values(state.memory)) {
-    if (typeof record.stabilityFast === 'number' && record.model?.model === 'FSRS-7') withState += 1;
-    else if (record.legacy) legacy += 1;
+    if (hasEngine7State(record)) withState += 1;
+    else if (record.schedule !== null) legacy += 1;
   }
   return { words: Object.keys(state.memory).length, withState, legacy };
 }

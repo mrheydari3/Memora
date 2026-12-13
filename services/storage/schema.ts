@@ -22,7 +22,6 @@ import type {
   AppState,
   LedgerEvent,
   LessonProgress,
-  Memory,
   MistakeEvent,
   PracticeMode,
   PracticeResult,
@@ -32,6 +31,7 @@ import type {
   Step,
   StudyEntry,
 } from '../engines/types';
+import type { EngineRecord } from '../memory/model/types';
 import type { StorageV4, V4ProgressDescriptor } from './migrate';
 
 /** A backup larger than this is not a real Memora export. */
@@ -180,7 +180,68 @@ function isEngineStamp(value: unknown): boolean {
   );
 }
 
-function isMemory(value: unknown): value is Memory {
+const SCHEDULED_STATES = new Set(['learning', 'review', 'relearning']);
+
+function isIdentity(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    isBoundedString(value.engine) &&
+    isBoundedString(value.model) &&
+    isBoundedString(value.library) &&
+    isBoundedString(value.weights) &&
+    isBoundedString(value.policy)
+  );
+}
+
+/** The four counters a 5.0.10 store kept in the record. */
+function isLegacyCounters(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  return (
+    (value.exposures === undefined || isInt(value.exposures)) &&
+    (value.correct === undefined || isInt(value.correct)) &&
+    (value.wrong === undefined || isInt(value.wrong)) &&
+    (value.lastRating === undefined || value.lastRating === null || isRating(value.lastRating))
+  );
+}
+
+function isSchedule(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  return (
+    isNumber(value.stability) &&
+    (value.stabilityFast === undefined ||
+      (isNumber(value.stabilityFast) && value.stabilityFast >= 0)) &&
+    isNumber(value.difficulty) &&
+    typeof value.state === 'string' &&
+    SCHEDULED_STATES.has(value.state) &&
+    isNumber(value.scheduledDays) &&
+    isInt(value.learningStep)
+  );
+}
+
+/** The one stored record, since 5.1.0. */
+function isEngineRecordShape(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  if (!isRecordId(value.wordId)) return false;
+  if (
+    !isNullableIso(value.introducedAt) ||
+    !isNullableIso(value.lastReviewAt) ||
+    !isNullableIso(value.dueAt)
+  ) {
+    return false;
+  }
+  if (!isInt(value.reps) || !isInt(value.lapses)) return false;
+  if (!isIdentity(value.model)) return false;
+  if (value.legacy !== undefined && !isLegacyCounters(value.legacy)) return false;
+  if (value.schedule === null) {
+    // A card without a schedule has never been rated and has no due date.
+    return value.dueAt === null && value.lastReviewAt === null;
+  }
+  if (!isSchedule(value.schedule)) return false;
+  return value.dueAt !== null && value.lastReviewAt !== null;
+}
+
+/** The flat record a pre-5.1.0 store wrote. Readable, converted on hydration. */
+function isFlatMemory(value: unknown): boolean {
   if (!isRecord(value)) return false;
   return (
     isIso(value.due) &&
@@ -199,21 +260,14 @@ function isMemory(value: unknown): value is Memory {
     isInt(value.wrong) &&
     isNullableIso(value.introducedAt) &&
     (value.lastRating === null || isRating(value.lastRating)) &&
-    // FSRS-7 fields are optional so an un-migrated store still validates.
     (value.stabilityFast === undefined ||
       (isNumber(value.stabilityFast) && value.stabilityFast >= 0)) &&
-    (value.model === undefined ||
-      (isRecord(value.model) &&
-        isBoundedString(value.model.engine) &&
-        isBoundedString(value.model.model) &&
-        isBoundedString(value.model.library) &&
-        isBoundedString(value.model.weights) &&
-        isBoundedString(value.model.policy))) &&
-    (value.legacy === undefined ||
-      (isRecord(value.legacy) &&
-        isBoundedString(value.legacy.reason) &&
-        isIso(value.legacy.at)))
+    (value.model === undefined || isIdentity(value.model))
   );
+}
+
+function isMemory(value: unknown): boolean {
+  return isEngineRecordShape(value) || isFlatMemory(value);
 }
 
 function isReview(value: unknown): value is ReviewEvent {
@@ -289,7 +343,7 @@ function isPrefs(value: unknown): value is Prefs {
   );
 }
 
-function isMemoryMap(value: unknown): value is Record<string, Memory> {
+function isMemoryMap(value: unknown): boolean {
   if (!isRecord(value)) return false;
   const keys = Object.keys(value);
   if (keys.length > SCHEMA_LIMITS.memory) return false;

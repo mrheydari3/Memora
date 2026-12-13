@@ -30,10 +30,9 @@ import {
 } from '../../services/storage/persistence';
 import type { LearningStorage } from '../../services/storage/persistence';
 import { V4_ROOT_KEY } from '../../services/storage/migrate';
-import { emptyMemory } from '../../services/memory/model/record';
 import { scheduleAnswer } from '../../services/memory/policy/schedule';
 import { spaceRefusalLines } from '../../services/memory/model/migration-report';
-import type { AppState, Memory } from '../../services/engines/types';
+import type { AppState } from '../../services/engines/types';
 import { buildFixture, type FixtureId } from './fixtures';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
@@ -126,9 +125,9 @@ test('F3 cannot activate in one pass at the floor, and does it in batches', asyn
   assert.equal(after.engine?.id, 'FSRS-7');
   assert.equal(JSON.stringify(after.reviews), reviewsBefore, 'no review row changed');
   for (const [wordId, record] of Object.entries(after.memory)) {
-    assert.equal(record.due, before.memory[wordId].due, `due date ${wordId}`);
+    assert.equal(record.dueAt, before.memory[wordId].dueAt, `due date ${wordId}`);
     assert.equal(record.reps, before.memory[wordId].reps);
-    assert.equal(typeof record.stabilityFast, 'number');
+    assert.equal(typeof record.schedule?.stabilityFast, 'number');
     assert.equal(record.model?.model, 'FSRS-7');
   }
 });
@@ -191,7 +190,7 @@ test('F4 with room activates in batches and keeps every due date', async () => {
 
   const after = await hydrate(storage);
   for (const [wordId, record] of Object.entries(after.memory)) {
-    assert.equal(record.due, before.memory[wordId].due);
+    assert.equal(record.dueAt, before.memory[wordId].dueAt);
   }
 });
 

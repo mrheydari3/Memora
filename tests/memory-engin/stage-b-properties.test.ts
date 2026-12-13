@@ -20,7 +20,6 @@ import test from 'node:test';
 import { bootEngine, resetEngineBoot, type BootedEngine } from '../../services/memory/model/bootstrap';
 import { installSchedulingEngine } from '../../services/memory/model/live';
 import type { EngineRating, EngineRecord } from '../../services/memory/model/types';
-import { emptyMemory } from '../../services/memory/model/record';
 import { scheduleAnswer } from '../../services/memory/policy/schedule';
 import {
   attemptAnswer,
@@ -31,8 +30,10 @@ import {
   revealAnswer,
   reviewQueue,
 } from '../../services/engines/session';
-import type { ActiveSession, AppState, Memory, Step } from '../../services/engines/types';
+import type { ActiveSession, AppState, Step } from '../../services/engines/types';
+import type { StoredV4Record } from '../../services/memory/model/legacyStore';
 import { ALL_WORDS } from '../../services/engines/curriculum';
+import { recordOf } from './fixtures';
 
 const NOW = new Date('2026-12-07T09:00:00.000Z');
 const WORD = ALL_WORDS[0];
@@ -115,11 +116,18 @@ function sessionOf(steps: Step[], kind: ActiveSession['kind'] = 'review'): Activ
 
 // A review card as FSRS-7 wrote it: the fast trace and the stamp are part of the
 // record, and a card without them is refused rather than converted.
-function scheduledMemory(overrides: Partial<Memory> = {}): Memory {
-  return {
-    ...emptyMemory(NOW),
+function scheduledMemory(
+  overrides: Partial<StoredV4Record> = {},
+  wordId = 'corrupt-card'
+): EngineRecord {
+  return recordOf({
+    wordId,
+    due: new Date(NOW.getTime() - 3_600_000).toISOString(),
     state: 'Review',
     stability: 12,
+    difficulty: 5,
+    reps: 3,
+    lapses: 0,
     stabilityFast: 7,
     model: {
       engine: '7.0.0',
@@ -128,14 +136,10 @@ function scheduledMemory(overrides: Partial<Memory> = {}): Memory {
       weights: 's:fixture',
       policy: 'pfixture',
     },
-    difficulty: 5,
-    reps: 3,
-    lapses: 0,
-    due: new Date(NOW.getTime() - 3_600_000).toISOString(),
     lastReview: new Date(NOW.getTime() - 4 * 86_400_000).toISOString(),
     introducedAt: new Date(NOW.getTime() - 10 * 86_400_000).toISOString(),
     ...overrides,
-  };
+  });
 }
 
 function choiceStep(wordId = WORD.id): Step {
@@ -299,16 +303,16 @@ test('B-4 NaN, Infinity and garbage are refused or repaired, never written as no
   // the record it returns carries real dates.
   const repaired = scheduleAnswer({
     wordId: 'corrupt-card',
-    memory: scheduledMemory({ stability: NaN, difficulty: Infinity, due: 'not-a-date' }),
+    record: scheduledMemory({ stability: NaN, difficulty: Infinity, due: 'not-a-date' }),
     rating: 3,
     now: NOW,
   });
   assert.equal(repaired.ok, true);
   if (!repaired.ok) return;
   assert.equal(repaired.repaired, true, 'the repair is reported, not silent');
-  assert.equal(Number.isFinite(Date.parse(repaired.memory.due)), true, 'repaired due must be a real date');
-  assert.equal(Number.isFinite(repaired.memory.stability), true);
-  assert.equal(Number.isFinite(repaired.memory.difficulty), true);
+  assert.equal(Number.isFinite(Date.parse(repaired.record.dueAt ?? '')), true, 'repaired due must be a real date');
+  assert.equal(Number.isFinite(repaired.record.schedule?.stability), true);
+  assert.equal(Number.isFinite(repaired.record.schedule?.difficulty), true);
 });
 
 test('B-5 a rating before reveal is rejected and writes nothing', async () => {
@@ -430,16 +434,18 @@ test('B-8 one accepted review is one review, one ledger row and one update undo 
 
 test('B-9 practice cannot move a schedule field, even on a wrong answer', async () => {
   const memory = scheduledMemory({ due: new Date(NOW.getTime() + 86_400_000).toISOString() });
-  const schedulingFields = (value: Memory) => ({
-    due: value.due,
-    stability: value.stability,
-    difficulty: value.difficulty,
-    state: value.state,
+  // The schedule a practice answer must not touch, in the stored record's names.
+  const schedulingFields = (value: EngineRecord) => ({
+    dueAt: value.dueAt,
+    stability: value.schedule?.stability,
+    stabilityFast: value.schedule?.stabilityFast,
+    difficulty: value.schedule?.difficulty,
+    state: value.schedule?.state,
     reps: value.reps,
     lapses: value.lapses,
-    lastReview: value.lastReview,
-    scheduledDays: value.scheduledDays,
-    learningSteps: value.learningSteps,
+    lastReviewAt: value.lastReviewAt,
+    scheduledDays: value.schedule?.scheduledDays,
+    learningStep: value.schedule?.learningStep,
     introducedAt: value.introducedAt,
   });
   const before = schedulingFields(memory);

@@ -28,26 +28,34 @@ import {
 import { V4_ROOT_KEY, inspectStoredV4Root, type StorageV4 } from './migrate';
 import { createV4Backup, restoreV4Backup } from './backup';
 import { readPickedFile } from '../import';
+import type { EngineRecord } from '../memory/model/types';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
 
-function memoryRecord(): import('../engines/types').Memory {
+function memoryRecord(): EngineRecord {
   return {
-    due: NOW.toISOString(),
-    stability: 31.5,
-    difficulty: 5.2,
-    elapsedDays: 6,
-    scheduledDays: 10,
+    wordId: 'en-a1-0001',
+    introducedAt: NOW.toISOString(),
+    lastReviewAt: NOW.toISOString(),
+    dueAt: NOW.toISOString(),
     reps: 5,
     lapses: 1,
-    state: 'Review',
-    lastReview: NOW.toISOString(),
-    learningSteps: 0,
-    exposures: 5,
-    correct: 4,
-    wrong: 1,
-    introducedAt: NOW.toISOString(),
-    lastRating: 3,
+    schedule: {
+      stability: 31.5,
+      stabilityFast: 19.4,
+      difficulty: 5.2,
+      state: 'review',
+      scheduledDays: 10,
+      learningStep: 0,
+    },
+    model: {
+      engine: '7.0.0',
+      model: 'FSRS-7',
+      library: 'ts-fsrs@6.0.1',
+      weights: 's:test',
+      policy: 'ptest',
+    },
+    legacy: { exposures: 5, correct: 4, wrong: 1, lastRating: 3 },
   };
 }
 
@@ -143,8 +151,10 @@ const MALFORMED: { name: string; value: unknown }[] = [
       l.session = { id: 's', kind: 'lesson', label: 'L', steps: {}, index: 0, answers: [], total: 1, startedAt: NOW.toISOString(), revealed: false, feedback: null, done: 0, finished: false, undo: [] };
     }),
   },
-  { name: 'a memory record with an unknown state', value: withLearning((l) => { (l.memory as Record<string, Record<string, unknown>>)[ALL_WORDS[0].id].state = 'Bogus'; }) },
-  { name: 'a memory record with a string stability', value: withLearning((l) => { (l.memory as Record<string, Record<string, unknown>>)[ALL_WORDS[0].id].stability = 'high'; }) },
+  // The state and the stability live inside `schedule` now, so the guard is
+  // tested where they are: the same two malformed values, at their new place.
+  { name: 'a memory record with an unknown state', value: withLearning((l) => { const schedule = (l.memory as Record<string, { schedule: Record<string, unknown> }>)[ALL_WORDS[0].id].schedule; schedule.state = 'Bogus'; }) },
+  { name: 'a memory record with a string stability', value: withLearning((l) => { const schedule = (l.memory as Record<string, { schedule: Record<string, unknown> }>)[ALL_WORDS[0].id].schedule; schedule.stability = 'high'; }) },
   { name: 'a memory record keyed by a blank id', value: withLearning((l) => { l.memory = { '': memoryRecord() }; }) },
   { name: 'a review rating outside 1..4', value: withLearning((l) => { (l.reviews as Record<string, unknown>[])[0].rating = 9; }) },
   { name: 'a review whose word id contains a space', value: withLearning((l) => { (l.reviews as Record<string, unknown>[])[0].wordId = 'en-a1 0001'; }) },

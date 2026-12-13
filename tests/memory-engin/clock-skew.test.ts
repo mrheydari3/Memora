@@ -16,9 +16,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { bootEngine, resetEngineBoot } from '../../services/memory/model/bootstrap';
-import { emptyMemory } from '../../services/memory/model/record';
 import { installSchedulingEngine } from '../../services/memory/model/live';
 import { previewsFor, scheduleAnswer } from '../../services/memory/policy/schedule';
+import { recordStateName } from '../../services/memory/model/record';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
 const DAY = 86_400_000;
@@ -66,27 +66,27 @@ test('the answer path clamps instead of resetting the card', async () => {
 
   const first = scheduleAnswer({
     wordId: 'en-a1-0001',
-    memory: emptyMemory(new Date(NOW.getTime() - DAY)),
+    record: undefined,
     rating: 4,
     now: NOW,
   });
   assert.equal(first.ok, true);
   if (!first.ok) return;
-  assert.equal(first.memory.state, 'Review');
-  assert.equal(first.memory.lastReview, NOW.toISOString());
+  assert.equal(recordStateName(first.record), 'Review');
+  assert.equal(first.record.lastReviewAt, NOW.toISOString());
 
   // The learner rates an hour earlier than the review they just recorded: the
   // boundary schedules at the later instant, so the card is not reset and its
   // history stays monotonic.
-  const next = scheduleAnswer({ wordId: 'en-a1-0001', memory: first.memory, rating: 3, now: EARLIER });
+  const next = scheduleAnswer({ wordId: 'en-a1-0001', record: first.record, rating: 3, now: EARLIER });
   assert.equal(next.ok, true);
   if (!next.ok) return;
   assert.equal(next.repaired, false);
-  assert.notEqual(next.memory.state, 'New');
-  assert.equal(next.memory.lastReview, first.memory.lastReview);
-  assert.equal(next.memory.reps, first.memory.reps + 1);
+  assert.notEqual(recordStateName(next.record), 'New');
+  assert.equal(next.record.lastReviewAt, first.record.lastReviewAt);
+  assert.equal(next.record.reps, first.record.reps + 1);
 
-  for (const preview of previewsFor({ wordId: 'en-a1-0001', memory: first.memory, now: EARLIER })) {
+  for (const preview of previewsFor({ wordId: 'en-a1-0001', record: first.record, now: EARLIER })) {
     assert.equal(Number.isFinite(Date.parse(preview.due)), true);
     assert.notEqual(preview.label, '—');
   }

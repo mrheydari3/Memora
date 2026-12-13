@@ -31,7 +31,9 @@ import type {
 } from '../../data/types';
 import { STORAGE_KEYS } from '../../data/storageKeys';
 import { localDateKey } from '../engines/format';
-import type { AppState, Memory, Prefs, Rating, ReviewEvent } from '../engines/types';
+import type { AppState, Prefs, Rating, ReviewEvent } from '../engines/types';
+import type { EngineRecord } from '../memory/model/types';
+import { fromV4Record } from '../memory/model/legacyStore';
 import { readStorageV4 } from './schema';
 
 export const V4_STORAGE_VERSION = 4 as const;
@@ -321,7 +323,7 @@ export function buildLearningState(snapshot: StorageV3Snapshot, now: Date): AppS
     logsByCard.set(entry.cardId, list);
   }
 
-  const memory: Record<string, Memory> = {};
+  const memory: Record<string, EngineRecord> = {};
   const newByDay: Record<string, number> = {};
   for (const card of cards) {
     const fsrs = card.fsrs;
@@ -330,7 +332,7 @@ export function buildLearningState(snapshot: StorageV3Snapshot, now: Date): AppS
     const introducedMs = logs[0]?.reviewedAt ?? card.createdAt;
     const introducedAt = new Date(introducedMs).toISOString();
     const lastLog = logs[logs.length - 1];
-    memory[card.id] = {
+    memory[card.id] = fromV4Record(card.id, {
       due: fsrs.due,
       stability: fsrs.stability,
       difficulty: fsrs.difficulty,
@@ -346,7 +348,7 @@ export function buildLearningState(snapshot: StorageV3Snapshot, now: Date): AppS
       wrong: logs.filter((entry) => entry.rating < 3).length,
       introducedAt,
       lastRating: lastLog ? (lastLog.rating as Rating) : null,
-    };
+    });
     const key = localDateKey(introducedMs);
     newByDay[key] = (newByDay[key] ?? 0) + 1;
   }

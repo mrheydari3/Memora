@@ -37,6 +37,8 @@ import { attemptRating, attemptUndo } from '../../services/engines/session';
 import { ALL_WORDS } from '../../services/engines/curriculum';
 import type { ActiveSession, AppState } from '../../services/engines/types';
 import { buildFixture, type FixtureId } from './fixtures';
+import { recordStateName } from '../../services/memory/model/record';
+import { countsOf } from '../../services/memory/model/legacyStore';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
 const BIG = 64 * 1024 * 1024;
@@ -109,7 +111,7 @@ function reviewSession(wordId: string): ActiveSession {
 
 /** A word with model state (any non-New state) in a loaded store. */
 function reviewWord(state: AppState): string {
-  const found = Object.entries(state.memory).find(([, record]) => record.state !== 'New');
+  const found = Object.entries(state.memory).find(([, record]) => recordStateName(record) !== 'New');
   assert.ok(found, 'the fixture has a studied word');
   return found[0];
 }
@@ -137,16 +139,19 @@ test('activation switches scheduling to FSRS-7 and stamps each answer', async ()
   assert.equal(isActivated(state), true);
   assert.equal(schedulingModeFor(state, before), 'fsrs-7');
 
-  const after = scheduleAnswer({ wordId, memory: before, rating: 3, now: NOW });
+  const after = scheduleAnswer({ wordId, record: before, rating: 3, now: NOW });
   assert.equal(after.ok, true);
   if (!after.ok) return;
-  assert.equal(after.memory.model?.model, 'FSRS-7');
-  assert.equal(typeof after.memory.stabilityFast, 'number');
-  assert.ok(Number.isFinite(after.memory.stabilityFast as number));
-  assert.equal(after.memory.reps, before.reps + 1);
-  assert.equal(after.memory.exposures, before.exposures + 1);
-  assert.notEqual(after.memory.due, before.due);
-  assert.ok(hasEngine7State(after.memory));
+  assert.equal(after.record.model?.model, 'FSRS-7');
+  assert.equal(typeof after.record.schedule?.stabilityFast, 'number');
+  assert.ok(Number.isFinite(after.record.schedule?.stabilityFast as number));
+  assert.equal(after.record.reps, before.reps + 1);
+  // An answer is evidence, not a counter: the boundary writes the schedule and
+  // the answer goes to the ledger. The stored counters of a pre-5.1.0 record are
+  // left exactly as they were, never incremented by the scheduler.
+  assert.equal(countsOf(after.record).exposures, countsOf(before).exposures);
+  assert.notEqual(after.record.dueAt, before.dueAt);
+  assert.ok(hasEngine7State(after.record));
 });
 
 test('an activated store with no engine refuses instead of using FSRS-6', async () => {
@@ -157,24 +162,24 @@ test('an activated store with no engine refuses instead of using FSRS-6', async 
   const wordId = reviewWord(state);
 
   installSchedulingEngine(null);
-  const refused = scheduleAnswer({ wordId, memory: state.memory[wordId], rating: 3, now: NOW });
+  const refused = scheduleAnswer({ wordId, record: state.memory[wordId], rating: 3, now: NOW });
   assert.equal(refused.ok, false);
   if (refused.ok) return;
   assert.equal(refused.reason, 'engine-unavailable');
 
   assert.deepEqual(
-    previewsFor({ wordId, memory: state.memory[wordId], now: NOW }).map((item) => item.label),
+    previewsFor({ wordId, record: state.memory[wordId], now: NOW }).map((item) => item.label),
     ['—', '—', '—', '—'],
     'no interval is promised when nothing can schedule'
   );
-  assert.equal(retrievabilityFor({ wordId, memory: state.memory[wordId], now: NOW }), null);
+  assert.equal(retrievabilityFor({ wordId, record: state.memory[wordId], now: NOW }), null);
 
   // The review path refuses the rating outright: no row, no moved due date.
   const result = attemptRating({ ...state, session: reviewSession(wordId) }, 3, NOW);
   assert.equal(result.ok, false);
   if (result.ok) return;
   assert.equal(result.reason, 'engine-unavailable');
-  assert.equal(result.state.memory[wordId].due, state.memory[wordId].due);
+  assert.equal(result.state.memory[wordId].dueAt, state.memory[wordId].dueAt);
 
   installSchedulingEngine(boot);
 });
@@ -188,20 +193,20 @@ test('a first Easy answer keeps FSRS-7’s published interval, with no clamp', a
 
   const fresh = ALL_WORDS.find((word) => !state.memory[word.id]);
   assert.ok(fresh, 'a word with no record is available');
-  const after = scheduleAnswer({ wordId: fresh.id, memory: undefined, rating: 4, now: NOW });
+  const after = scheduleAnswer({ wordId: fresh.id, record: undefined, rating: 4, now: NOW });
   assert.equal(after.ok, true);
   if (!after.ok) return;
 
-  const days = (Date.parse(after.memory.due) - NOW.getTime()) / 86_400_000;
+  const days = (Date.parse(after.record.dueAt ?? '') - NOW.getTime()) / 86_400_000;
   assert.ok(
     days > 45 && days < 65,
     `a first Easy keeps the published interval (~54 days, fuzzed to ~57), got ${days.toFixed(2)}`
   );
-  assert.equal(after.memory.state, 'Review');
+  assert.equal(recordStateName(after.record), 'Review');
   // And the four buttons promise the same neighbourhood, in the same label
   // format. They are not byte-identical: fuzz is on, so each draw differs by up
   // to 5%, exactly as the FSRS-6 previews already did.
-  const previews = previewsFor({ wordId: fresh.id, memory: undefined, now: NOW });
+  const previews = previewsFor({ wordId: fresh.id, record: undefined, now: NOW });
   assert.equal(previews.length, 4);
   const previewDays = (Date.parse(previews[3].due) - NOW.getTime()) / 86_400_000;
   assert.ok(Math.abs(previewDays - days) <= days * 0.1, `preview ${previewDays.toFixed(2)} vs answer ${days.toFixed(2)}`);
@@ -259,11 +264,11 @@ test('F4 activates with room: due dates, counters and review rows all hold', asy
   assert.equal(JSON.stringify(after.reviews), reviewsBefore, 'no review row changed');
   assert.equal(after.engine?.id, 'FSRS-7');
   for (const [wordId, record] of Object.entries(after.memory)) {
-    assert.equal(record.due, before.memory[wordId].due, `due date for ${wordId}`);
+    assert.equal(record.dueAt, before.memory[wordId].dueAt, `due date for ${wordId}`);
     assert.equal(record.reps, before.memory[wordId].reps);
-    assert.equal(record.exposures, before.memory[wordId].exposures);
-    assert.equal(record.correct, before.memory[wordId].correct);
-    assert.equal(typeof record.stabilityFast, 'number');
+    assert.equal(countsOf(record).exposures, countsOf(before.memory[wordId]).exposures);
+    assert.equal(countsOf(record).correct, countsOf(before.memory[wordId]).correct);
+    assert.equal(typeof record.schedule?.stabilityFast, 'number');
   }
 
   // History is untouched, so replaying it gives the same state as before.
@@ -300,7 +305,8 @@ test('activation is idempotent', async () => {
 function stateCounts(state: AppState): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const record of Object.values(state.memory)) {
-    counts[record.state] = (counts[record.state] ?? 0) + 1;
+    const name = recordStateName(record);
+    counts[name] = (counts[name] ?? 0) + 1;
   }
   return counts;
 }
@@ -318,7 +324,7 @@ async function measureMovement(
   installSchedulingEngine(boot);
   const after = await hydrate(storage);
 
-  const stabilities = new Set(Object.values(after.memory).map((record) => record.stabilityFast));
+  const stabilities = new Set(Object.values(after.memory).map((record) => record.schedule?.stabilityFast));
   t.diagnostic(
     `${label}: ${Object.keys(before.memory).length} words · states ${JSON.stringify(stateCounts(before))} → ` +
       `${JSON.stringify(stateCounts(after))} · ${stabilities.size} distinct FSRS-7 fast stabilities`
@@ -331,9 +337,9 @@ async function measureMovement(
   let checked = 0;
   for (const wordId of Object.keys(before.memory)) {
     const prior = before.memory[wordId];
-    assert.equal(after.memory[wordId].due, prior.due, `${wordId}: activation moved a due date`);
-    if (prior.state === 'New') continue;
-    const previews = previewsFor({ wordId, memory: after.memory[wordId], now: NOW });
+    assert.equal(after.memory[wordId].dueAt, prior.dueAt, `${wordId}: activation moved a due date`);
+    if (recordStateName(prior) === 'New') continue;
+    const previews = previewsFor({ wordId, record: after.memory[wordId], now: NOW });
     assert.equal(previews.length, 4);
     for (const preview of previews) {
       assert.equal(Number.isFinite(Date.parse(preview.due)), true, `${wordId}: an interval is not a date`);
@@ -363,24 +369,26 @@ test('a real review answer on an activated store: new model, ledger aligned, und
   const wordId = reviewWord(state);
   const before = state.memory[wordId];
 
-  const previews = previewsFor({ wordId, memory: before, now: NOW });
+  const previews = previewsFor({ wordId, record: before, now: NOW });
   const result = attemptRating({ ...state, session: reviewSession(wordId) }, 4, NOW);
   assert.equal(result.ok, true, result.ok ? '' : result.reason);
   if (!result.ok) return;
 
   const after = result.state.memory[wordId];
   assert.equal(after.model?.model, 'FSRS-7');
-  assert.equal(after.stabilityFast !== undefined, true);
+  assert.equal(after.schedule?.stabilityFast !== undefined, true);
   // Fuzz is on, so the answer lands within 10% of the button, not on it.
   const promised = Date.parse(previews[3].due);
-  const got = Date.parse(after.due);
+  const got = Date.parse(after.dueAt ?? '');
   const span = Math.max(1, Math.abs(promised - NOW.getTime()));
   assert.ok(
     Math.abs(got - promised) <= span * 0.1,
-    `the answer gives the interval the button promised (${previews[3].due} vs ${after.due})`
+    `the answer gives the interval the button promised (${previews[3].due} vs ${after.dueAt})`
   );
-  assert.equal(after.exposures, before.exposures + 1);
-  assert.equal(after.correct, before.correct + 1);
+  // The answer is one more ledger row (asserted above), not one more stored
+  // counter: the counters of a pre-5.1.0 record travel untouched.
+  assert.equal(countsOf(after).exposures, countsOf(before).exposures);
+  assert.equal(countsOf(after).correct, countsOf(before).correct);
 
   const audit = auditEventLedger(result.state);
   assert.equal(audit.aligned, true, audit.notes.join(' '));
@@ -389,8 +397,8 @@ test('a real review answer on an activated store: new model, ledger aligned, und
   const undone = attemptUndo(result.state, NOW);
   assert.equal(undone.ok, true);
   if (!undone.ok) return;
-  assert.equal(undone.state.memory[wordId].due, before.due, 'undo restores the exact due date');
-  assert.equal(undone.state.memory[wordId].stabilityFast, before.stabilityFast);
+  assert.equal(undone.state.memory[wordId].dueAt, before.dueAt, 'undo restores the exact due date');
+  assert.equal(undone.state.memory[wordId].schedule?.stabilityFast, before.schedule?.stabilityFast);
   assert.equal(auditEventLedger(undone.state).aligned, true);
 });
 

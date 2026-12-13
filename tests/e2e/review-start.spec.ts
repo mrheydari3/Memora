@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import type { ActiveSession, Memory, PracticeResult, SessionResult } from '../../services/engines/types';
+import type { ActiveSession, PracticeResult, SessionResult } from '../../services/engines/types';
+import type { EngineRecord } from '../../services/memory/model/types';
 import { openV4, readRoot, seedV4 } from './v4';
 import { exitSession } from './session-exit';
 
@@ -25,7 +26,7 @@ import { exitSession } from './session-exit';
 
 type Learning = {
   session: ActiveSession | null;
-  memory: Record<string, Memory>;
+  memory: Record<string, EngineRecord>;
   reviews: unknown[];
   practice: PracticeResult[];
   lastResult: SessionResult | null;
@@ -35,15 +36,15 @@ async function learning(page: Page): Promise<Learning> {
   return (await readRoot<{ learning: Learning }>(page)).learning;
 }
 
-function scheduling(memory: Memory) {
+function scheduling(memory: EngineRecord) {
   return {
-    due: memory.due,
-    stability: memory.stability,
-    difficulty: memory.difficulty,
+    dueAt: memory.dueAt,
+    stability: memory.schedule?.stability ?? null,
+    difficulty: memory.schedule?.difficulty ?? null,
     reps: memory.reps,
     lapses: memory.lapses,
-    state: memory.state,
-    lastReview: memory.lastReview,
+    state: memory.schedule?.state ?? null,
+    lastReviewAt: memory.lastReviewAt,
     introducedAt: memory.introducedAt,
   };
 }

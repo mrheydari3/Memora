@@ -18,7 +18,8 @@ import assert from 'node:assert/strict';
 import { defaultV3CardState } from '../../data/v3Card';
 import type { Deck, Flashcard } from '../../data/types';
 import { ALL_ENTRIES, entriesByIds, findEntry, resolveCards, resolveEntries } from '../content/vocabulary';
-import type { AppState, Memory, ReviewEvent } from '../engines/types';
+import type { AppState, ReviewEvent } from '../engines/types';
+import type { EngineRecord } from '../memory/model/types';
 import { readAppState, readStorageV4 } from './schema';
 import { V4_ROOT_KEY, buildStorageV4, type StorageV3Snapshot, type StorageV4 } from './migrate';
 import { createV4Backup, restoreV4Backup } from './backup';
@@ -37,23 +38,32 @@ const DAY = 86_400_000;
  */
 const ABSENT = 'en-z9-0001';
 
-function memoryRecord(offset = 0): Memory {
+const RECORD_IDENTITY = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:test',
+  policy: 'ptest',
+} as const;
+
+function memoryRecord(offset = 0): EngineRecord {
   return {
-    due: new Date(NOW.getTime() + offset * DAY).toISOString(),
-    stability: 21.5,
-    difficulty: 5.1,
-    elapsedDays: 4,
-    scheduledDays: 9,
+    wordId: 'en-a1-0001',
+    introducedAt: new Date(NOW.getTime() - 5 * DAY).toISOString(),
+    lastReviewAt: new Date(NOW.getTime() - DAY).toISOString(),
+    dueAt: new Date(NOW.getTime() + offset * DAY).toISOString(),
     reps: 3,
     lapses: 0,
-    state: 'Review',
-    lastReview: new Date(NOW.getTime() - DAY).toISOString(),
-    learningSteps: 0,
-    exposures: 3,
-    correct: 3,
-    wrong: 0,
-    introducedAt: new Date(NOW.getTime() - 5 * DAY).toISOString(),
-    lastRating: 3,
+    schedule: {
+      stability: 21.5,
+      stabilityFast: 13.3,
+      difficulty: 5.1,
+      state: 'review',
+      scheduledDays: 9,
+      learningStep: 0,
+    },
+    model: RECORD_IDENTITY,
+    legacy: { exposures: 3, correct: 3, wrong: 0, lastRating: 3 },
   };
 }
 
@@ -213,7 +223,7 @@ test('a chunked save hydrates the record for an absent word unchanged', async ()
   // More rows than one chunk holds, so the save takes the chunked path: the
   // root shell then carries no memory at all and hydration is the only reader.
   const base = stateWithAbsentWord();
-  const memory: Record<string, Memory> = { ...base.memory };
+  const memory: Record<string, EngineRecord> = { ...base.memory };
   // 2,600 rows take the root past `ROOT_MONOLITH_LIMIT_BYTES`, so the save chunks.
   for (const entry of ALL_ENTRIES.slice(0, 2600)) memory[entry.id] = memoryRecord(1);
 
@@ -298,7 +308,7 @@ test('a v3 card the pack does not hold migrates with its schedule', () => {
   };
 
   const root = buildStorageV4(snapshot, NOW);
-  assert.equal(root.learning.memory[card.id].stability, 12.5, 'the schedule is copied, not reset');
+  assert.equal(root.learning.memory[card.id].schedule?.stability, 12.5, 'the schedule is copied, not reset');
   assert.equal(root.learning.memory[card.id].reps, 4);
   assert.ok(readStorageV4(JSON.parse(JSON.stringify(root))), 'the migrated root validates');
   assert.equal(findEntry(card.id), undefined, 'the pack does not hold this card');

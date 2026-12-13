@@ -141,22 +141,31 @@ export type RecordCounts = {
  * counters are returned exactly as saved. Nothing is reset to zero to make the
  * two sources agree.
  */
-export function countsOf(
-  record: EngineRecord,
-  evidence?: Partial<RecordCounts> | null
-): RecordCounts {
+export type EvidenceCounts = Partial<RecordCounts> & {
+  /** The graded answers standing in the ledger, which is what an exposure is. */
+  readonly answers?: number;
+};
+
+export function countsOf(record: EngineRecord, evidence?: EvidenceCounts | null): RecordCounts {
   const stored = record.legacy;
-  const pick = (field: keyof RecordCounts): number =>
-    typeof evidence?.[field] === 'number'
-      ? (evidence[field] as number)
-      : typeof stored?.[field] === 'number'
-        ? (stored[field] as number)
-        : 0;
+  const pick = (field: keyof RecordCounts): number => {
+    const fromEvidence = evidence?.[field];
+    if (typeof fromEvidence === 'number') return fromEvidence;
+    const fromStore = stored?.[field];
+    return typeof fromStore === 'number' ? fromStore : 0;
+  };
+  const exposures =
+    typeof evidence?.exposures === 'number'
+      ? evidence.exposures
+      : typeof evidence?.answers === 'number'
+        ? evidence.answers
+        : typeof stored?.exposures === 'number'
+          ? stored.exposures
+          : 0;
   return {
-    exposures: pick('exposures'),
+    exposures,
     correct: pick('correct'),
     wrong: pick('wrong'),
-    lastRating:
-      evidence?.lastRating ?? stored?.lastRating ?? null,
+    lastRating: evidence?.lastRating ?? stored?.lastRating ?? null,
   };
 }

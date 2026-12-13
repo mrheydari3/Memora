@@ -5,7 +5,8 @@ import { useLearningStore } from '../../store/useLearningStore';
 import { pushOnce } from '../../services/navigation';
 import { findEntry } from '../../services/content/vocabulary';
 import { count, percent } from '../../services/engines/format';
-import { isDue } from '../../services/memory/model/record';
+import { recordIsDue, recordStateName } from '../../services/memory/model/record';
+import { countsOf } from '../../services/memory/model/legacyStore';
 import { formatDueIn } from '../../services/view/labels';
 import { masteryOf } from '../../services/memory/model/projections';
 import { retrievabilityFor } from '../../services/memory/policy/schedule';
@@ -92,9 +93,9 @@ export default function WordScreen() {
     ? 'New'
     : masteryOf(state, word.id).mastered
       ? 'Mastered'
-      : memory.state;
+      : recordStateName(memory);
   const retention = word
-    ? retrievabilityFor({ wordId: word.id, memory: state.memory[word.id] })
+    ? retrievabilityFor({ wordId: word.id, record: state.memory[word.id] })
     : null;
   const savedWords = state.bookmarks
     .map((id) => findEntry(id))
@@ -227,12 +228,15 @@ export default function WordScreen() {
                   { value: count(memory.reps), label: 'Reviews' },
                   { value: percent(retention ?? 0), label: 'Chance you recall' },
                   { value: count(memory.lapses), label: 'Times forgotten' },
-                  { value: formatDueIn(memory.due), label: isDue(memory) ? 'Ready now' : 'Next review' },
+                  {
+                    value: memory.dueAt ? formatDueIn(memory.dueAt) : '—',
+                    label: recordIsDue(memory) ? 'Ready now' : 'Next review',
+                  },
                 ]}
               />
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                <Tag>{memory.state}</Tag>
-                <Tag>Last rating {memory.lastRating ?? '—'}/4</Tag>
+                <Tag>{recordStateName(memory)}</Tag>
+                <Tag>Last rating {countsOf(memory).lastRating ?? '—'}/4</Tag>
               </View>
               <AppText variant="bodySm" tone="muted">
                 “Mastered” means you recalled this word three times and it should stay in memory

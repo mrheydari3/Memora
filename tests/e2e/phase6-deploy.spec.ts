@@ -27,7 +27,7 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 import { BUILD_HINT, DIST_EXISTS } from '../boot/distServer';
-import type { Memory } from '../../services/engines/types';
+import type { EngineRecord } from '../../services/memory/model/types';
 import { readRoot, seedV4, waitForLaunch } from './v4';
 
 const ROOT = process.cwd();
@@ -332,7 +332,7 @@ test('a cold offline start teaches A1 from the precached pack and keeps the reco
     await waitForLaunch(page);
     await page.getByRole('button', { name: /^Review 2 words$/ }).click();
     await expect(page).toHaveURL(/\/session$/);
-    type Root = { learning: { memory: Record<string, Memory> } };
+    type Root = { learning: { memory: Record<string, EngineRecord> } };
     const before = await readRoot<Root>(page);
 
     await context.setOffline(true);
@@ -359,14 +359,13 @@ test('a cold offline start teaches A1 from the precached pack and keeps the reco
           Object.entries(root.learning.memory).map(([id, record]) => [
             id,
             {
-              due: record.due,
-              stability: record.stability,
-              difficulty: record.difficulty,
-              state: record.state,
+              dueAt: record.dueAt,
+              stability: record.schedule?.stability ?? null,
+              difficulty: record.schedule?.difficulty ?? null,
+              state: record.schedule?.state ?? null,
               reps: record.reps,
               lapses: record.lapses,
-              scheduledDays: record.scheduledDays,
-              elapsedDays: record.elapsedDays,
+              scheduledDays: record.schedule?.scheduledDays ?? null,
             },
           ])
         );

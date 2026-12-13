@@ -1,11 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { emptyMemory } from '../memory/model/record';
+import { createRecord } from '../memory/model/record';
+import type { EngineRecord } from '../memory/model/types';
 import { achievements, overview } from './stats';
 import { reviewPlan } from './session';
 import { recommend } from './recommendation';
 import type { AppState, Prefs, ReviewEvent } from './types';
+
+const TEST_IDENTITY = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:test',
+  policy: 'ptest',
+};
+
+function blankRecord(now: Date): EngineRecord {
+  return createRecord({ wordId: 'en-a1-0001', now, identity: TEST_IDENTITY });
+}
+
 
 const PREFS: Prefs = {
   level: 'A1',
@@ -184,18 +198,23 @@ test('an overdue backlog is the actionable Today bucket, not seven zeroes', () =
   const now = new Date(2026, 11, 5, 12);
   const yesterday = new Date(2026, 11, 4, 12).toISOString();
   const justDue = new Date(2026, 11, 5, 11).toISOString();
-  const memory = Object.fromEntries(
+  const memory: Record<string, EngineRecord> = Object.fromEntries(
     Array.from({ length: 24 }, (_, index) => [
       `en-a1-${String(index + 1).padStart(4, '0')}`,
       {
-        ...emptyMemory(now),
+        ...blankRecord(now),
         introducedAt: new Date(2026, 10, 1, 12).toISOString(),
-        state: 'Review' as const,
+        lastReviewAt: new Date(2026, 11, 2, 12).toISOString(),
+        dueAt: index < 16 ? yesterday : justDue,
         reps: 3,
-        stability: 10,
-        difficulty: 5,
-        lastReview: new Date(2026, 11, 2, 12).toISOString(),
-        due: index < 16 ? yesterday : justDue,
+        schedule: {
+          stability: 10,
+          stabilityFast: 6.5,
+          difficulty: 5,
+          state: 'review',
+          scheduledDays: 10,
+          learningStep: 0,
+        },
       },
     ])
   );
@@ -214,14 +233,19 @@ test('an overdue backlog is the actionable Today bucket, not seven zeroes', () =
   const noToday = state({
     memory: {
       'en-a1-0001': {
-        ...emptyMemory(now),
+        ...blankRecord(now),
         introducedAt: new Date(2026, 10, 1, 12).toISOString(),
-        state: 'Review' as const,
+        lastReviewAt: new Date(2026, 11, 2, 12).toISOString(),
+        dueAt: yesterday,
         reps: 3,
-        stability: 10,
-        difficulty: 5,
-        lastReview: new Date(2026, 11, 2, 12).toISOString(),
-        due: yesterday,
+        schedule: {
+          stability: 10,
+          stabilityFast: 7,
+          difficulty: 5,
+          state: 'review',
+          scheduledDays: 10,
+          learningStep: 0,
+        },
       },
     },
   });

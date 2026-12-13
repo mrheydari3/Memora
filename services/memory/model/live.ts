@@ -15,7 +15,10 @@
  */
 
 import type { BootedEngine } from './bootstrap';
-import type { AppState, Memory } from '../../engines/types';
+import type { AppState } from '../../engines/types';
+import { hasEngine7State, recordStateName } from './record';
+import type { EngineRecord } from './types';
+export { hasEngine7State } from './record';
 
 let installed: BootedEngine | null = null;
 
@@ -81,19 +84,6 @@ export function isNewLibrary(state: AppState): boolean {
   return !state.engine?.id && !state.engineOptOut?.at && Object.keys(state.memory).length === 0;
 }
 
-/**
- * A record carries FSRS-7 state when it has both `stabilityFast` and a model
- * stamp — never by guessing from a missing field.
- */
-export function hasEngine7State(memory: Memory | undefined): boolean {
-  return (
-    !!memory &&
-    typeof memory.stabilityFast === 'number' &&
-    Number.isFinite(memory.stabilityFast) &&
-    memory.model?.model === 'FSRS-7'
-  );
-}
-
 /** How a stored record is described in a report. Never how it is scheduled. */
 export type SchedulingMode = 'fsrs-6' | 'fsrs-7';
 
@@ -103,8 +93,8 @@ export type SchedulingMode = 'fsrs-6' | 'fsrs-7';
  * The answer path does not read this: `policy/schedule.ts` refuses a record with
  * no FSRS-7 state instead of handing it to another algorithm.
  */
-export function schedulingModeFor(state: AppState, memory: Memory | undefined): SchedulingMode {
+export function schedulingModeFor(state: AppState, record: EngineRecord | undefined): SchedulingMode {
   if (!isActivated(state)) return isNewLibrary(state) ? 'fsrs-7' : 'fsrs-6';
-  if (!memory || memory.state === 'New') return 'fsrs-7';
-  return hasEngine7State(memory) ? 'fsrs-7' : 'fsrs-6';
+  if (!record || record.schedule === null) return 'fsrs-7';
+  return hasEngine7State(record) ? 'fsrs-7' : 'fsrs-6';
 }

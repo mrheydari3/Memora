@@ -8,12 +8,15 @@
 
 import { LEVELS, WORDS_PER_LESSON, getLevel, getWord } from './curriculum';
 import { addDays, localDateKey, startOfDay } from './format';
-import { isDue } from '../memory/model/record';
+import { recordIsDue, recordStateName } from '../memory/model/record';
+import { countsOf } from '../memory/model/legacyStore';
+import { wordEvidence } from '../memory/model/projections';
 import { introducedToday, reviewPlan, weakWordIds } from './session';
 import { retrievabilityFor } from '../memory/policy/schedule';
 import { computeStreakStatsForDays, normalizeStreakSkips } from '../../data/streak';
 import { libraryTotals, masteryOf } from '../memory/model/projections';
-import type { AppState, LevelCode, Memory, VocabWord } from './types';
+import type { AppState, LevelCode, VocabWord } from './types';
+import type { EngineRecord } from '../memory/model/types';
 
 export type LevelProgress = {
   code: LevelCode;
@@ -33,7 +36,7 @@ export type LevelProgress = {
 
 export type ForecastPoint = { key: string; label: string; count: number; date: Date };
 export type ActivityPoint = { key: string; label: string; count: number; target: number };
-export type WeakEntry = { word: VocabWord; memory: Memory; reasons: string[]; score: number };
+export type WeakEntry = { word: VocabWord; memory: EngineRecord; reasons: string[]; score: number };
 
 /**
  * Scheduling state and the review ledger, reconciled.
@@ -56,7 +59,7 @@ export function auditLedger(state: AppState): LedgerAudit {
   let unscheduled = 0;
   for (const [wordId, memory] of Object.entries(state.memory)) {
     if (!getWord(wordId)) continue;
-    const scheduled = memory.reps > 0 || memory.lastReview !== null;
+    const scheduled = memory.reps > 0 || memory.lastReviewAt !== null;
     if (scheduled && !reviewed.has(wordId)) unscheduled += 1;
   }
   let orphaned = 0;
@@ -150,9 +153,10 @@ function levelTallies(state: AppState): Map<LevelCode, LevelTally> {
     const tally = tallies.get(code);
     if (!tally) continue;
     tally.introduced += 1;
-    if (memory.state === 'Learning' || memory.state === 'Relearning') tally.learning += 1;
+    const stateName = recordStateName(memory);
+    if (stateName === 'Learning' || stateName === 'Relearning') tally.learning += 1;
     if (masteryOf(state, wordId).mastered) tally.mastered += 1;
-    if (isDue(memory)) tally.due += 1;
+    if (recordIsDue(memory, new Date())) tally.due += 1;
   }
   talliesByState.set(state, tallies);
   return tallies;
@@ -206,10 +210,10 @@ function forecast(state: AppState, now: Date): ForecastPoint[] {
   const counts = new Map<string, number>();
   const todayStart = startOfDay(now).getTime();
   for (const [wordId, memory] of Object.entries(state.memory)) {
-    if (!memory.introducedAt || !getWord(wordId)) continue;
-    const dueStart = startOfDay(memory.due).getTime();
+    if (!memory.introducedAt || !getWord(wordId) || memory.dueAt === null) continue;
+    const dueStart = startOfDay(memory.dueAt).getTime();
     if (!Number.isFinite(dueStart) || dueStart <= todayStart) continue;
-    const key = localDateKey(memory.due);
+    const key = localDateKey(memory.dueAt);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   // The actionable bucket includes every word due now, including overdue work,
@@ -281,9 +285,10 @@ function computeOverview(state: AppState, now: Date): Overview {
   const entries = Object.entries(state.memory).filter(([wordId]) => Boolean(getWord(wordId)));
   const memories = entries.map(([, memory]) => memory);
   const introducedMemories = memories.filter((memory) => memory.introducedAt !== null);
-  const learning = introducedMemories.filter(
-    (memory) => memory.state === 'Learning' || memory.state === 'Relearning'
-  ).length;
+  const learning = introducedMemories.filter((memory) => {
+    const stateName = recordStateName(memory);
+    return stateName === 'Learning' || stateName === 'Relearning';
+  }).length;
   // One definition (Phase 9): the word's own evidence, falling back to its record
   // only when there is no evidence to read.
   const mastered = entries.filter(([wordId]) => masteryOf(state, wordId).mastered).length;
@@ -310,7 +315,7 @@ function computeOverview(state: AppState, now: Date): Overview {
 
   const retentions = entries
     .filter(([, memory]) => memory.introducedAt !== null)
-    .map(([wordId, memory]) => retrievabilityFor({ wordId, memory, now }))
+    .map(([wordId, memory]) => retrievabilityFor({ wordId, record: memory, now }))
     .filter((value): value is number => value !== null);
   const estimatedRetention =
     retentions.length > 0 ? retentions.reduce((sum, value) => sum + value, 0) / retentions.length : 0;
@@ -340,11 +345,19 @@ function computeOverview(state: AppState, now: Date): Overview {
     const memory = state.memory[wordId];
     if (!word || !memory) return [];
     const mistakes = mistakeCounts.get(wordId) ?? 0;
+    // `wrong` is a ledger reading now; a pre-ledger store falls back to the
+    // counter it saved. Neither is ever reset to zero.
+    const evidence = wordEvidence(state, wordId);
+    const counts = countsOf(memory, {
+      exposures: evidence.answers,
+      correct: evidence.correct,
+      wrong: evidence.wrong,
+    });
     const reasons: string[] = [];
     if (memory.lapses > 0) reasons.push(`${memory.lapses} lapse${memory.lapses === 1 ? '' : 's'}`);
-    if (memory.wrong > 0) reasons.push(`${memory.wrong} missed in recall`);
+    if (counts.wrong > 0) reasons.push(`${counts.wrong} missed in recall`);
     if (mistakes > 0) reasons.push(`${mistakes} missed in practice`);
-    return [{ word, memory, reasons, score: memory.lapses * 2 + memory.wrong + mistakes * 1.5 }];
+    return [{ word, memory, reasons, score: memory.lapses * 2 + counts.wrong + mistakes * 1.5 }];
   });
 
   const { streak, longestStreak } = streaks(state, now);

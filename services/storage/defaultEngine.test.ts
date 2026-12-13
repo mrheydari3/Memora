@@ -91,7 +91,7 @@ test('a stored library is on FSRS-7 as soon as launch finishes', async (t) => {
   const state = await hydrate(storage);
   assert.equal(state.engine?.id, 'FSRS-7');
   const words = Object.values(state.memory);
-  assert.equal(words.filter((record) => typeof record.stabilityFast === 'number').length, words.length);
+  assert.equal(words.filter((record) => typeof record.schedule?.stabilityFast === 'number').length, words.length);
 });
 
 test('a second launch is a no-op', async () => {
@@ -121,7 +121,7 @@ test('a library with no room is left exactly as it was, and says the bytes', asy
   const state = await hydrate(storage);
   assert.equal(state.engine?.id, undefined, 'the marker is not written on a refusal');
   for (const record of Object.values(state.memory)) {
-    assert.equal(record.stabilityFast, undefined);
+    assert.equal(record.schedule?.stabilityFast, undefined);
   }
 });
 
@@ -165,20 +165,20 @@ test('a brand-new install schedules its first card on FSRS-7', async (t) => {
   installSchedulingEngine(boot.engine);
   try {
     const answer = scheduleAnswer({ wordId: 'en-a1-0001',
-      memory: undefined,
+      record: undefined,
       rating: 3,
       now: NOW,
     });
     assert.equal(answer.ok, true);
     if (!answer.ok) return;
-    assert.equal(answer.memory.model?.model, 'FSRS-7');
+    assert.equal(answer.record.model.model, 'FSRS-7');
 
     // The store writes the marker with that first answer; the next launch reads
     // the library as activated rather than new.
     const saved = {
       ...fresh,
       engine: defaultEngineMarker(boot.engine, NOW),
-      memory: { 'en-a1-0001': answer.memory },
+      memory: { 'en-a1-0001': answer.record },
     };
     assert.equal(isActivated(saved), true);
     assert.equal(isNewLibrary(saved), false);
@@ -206,7 +206,7 @@ test('returning to the previous scheduler survives the next launch', async (t) =
   const after = await hydrate(storage);
   assert.equal(after.engine, undefined, 'no forced re-migration');
   for (const record of Object.values(after.memory)) {
-    assert.equal(record.stabilityFast, undefined, 'no word is put back on FSRS-7');
+    assert.notEqual(record.model.model, 'FSRS-7', 'no word is put back on FSRS-7');
   }
   t.diagnostic(`opt-out honoured at launch: ${relaunch.status}`);
 });

@@ -1,11 +1,15 @@
 /**
- * WP-03: one answer path.
+ * WP-03/WP-05: one answer path, over one stored record.
  *
  * Every interval preview, every retrievability read and every rating in the app
  * goes through `services/memory/policy/schedule.ts`. These tests hold that line:
  * the boundary is the only caller of the adapter's `rate`, nothing in the answer
  * path knows about scheduling modes, and a missing engine refuses instead of
  * falling back to another algorithm.
+ *
+ * WP-05 removed the translation layer: the boundary now takes and returns the
+ * record the app stores, so what these tests hand it is what a store really
+ * holds.
  */
 
 import test from 'node:test';
@@ -23,11 +27,12 @@ import {
   previewsFor,
   retrievabilityFor,
   scheduleAnswer,
-  toEngineRecord,
 } from '../../services/memory/policy/schedule';
-import { emptyMemory } from '../../services/memory/model/record';
+import { createRecord } from '../../services/memory/model/record';
+import { countsOf, LEGACY_IDENTITY } from '../../services/memory/model/legacyStore';
 import { attemptRating, revealAnswer } from '../../services/engines/session';
-import type { AppState, Memory, Prefs } from '../../services/engines/types';
+import type { AppState, Prefs } from '../../services/engines/types';
+import type { EngineRecord } from '../../services/memory/model/types';
 
 const NOW = new Date('2026-12-13T12:00:00.000Z');
 const WORD = 'en-a1-0001';
@@ -55,7 +60,7 @@ const PREFS: Prefs = {
   onboardingComplete: true,
 };
 
-function stateOf(memory: Record<string, Memory> = {}): AppState {
+function stateOf(memory: Record<string, EngineRecord> = {}): AppState {
   return {
     version: 1,
     scenario: 'test',
@@ -76,12 +81,12 @@ function stateOf(memory: Record<string, Memory> = {}): AppState {
 }
 
 /** A card FSRS-7 has rated once, produced by the boundary itself. */
-function scheduledCard(): Memory {
+function scheduledCard(): EngineRecord {
   assert.ok(installedSchedulingEngine(), 'the shipped engine is installed');
-  const fresh = scheduleAnswer({ wordId: WORD, memory: undefined, rating: 3, now: NOW });
+  const fresh = scheduleAnswer({ wordId: WORD, record: undefined, rating: 3, now: NOW });
   assert.equal(fresh.ok, true);
   if (!fresh.ok) throw new Error('the first answer did not schedule');
-  return fresh.memory;
+  return fresh.record;
 }
 
 test('the boundary is the only production caller of adapter.rate', () => {
@@ -164,7 +169,7 @@ test('an answer with no engine is refused and writes no row', () => {
     assert.equal(result.state.ledger?.length ?? 0, 0, 'no ledger row');
     assert.equal(result.state.memory[WORD], undefined, 'no card was created');
 
-    const direct = scheduleAnswer({ wordId: WORD, memory: undefined, rating: 3, now: NOW });
+    const direct = scheduleAnswer({ wordId: WORD, record: undefined, rating: 3, now: NOW });
     assert.equal(direct.ok, false);
     if (direct.ok) return;
     assert.equal(direct.reason, 'engine-unavailable');
@@ -176,18 +181,24 @@ test('an answer with no engine is refused and writes no row', () => {
 test('an answer refused by the engine keeps the answer as evidence, not a schedule', () => {
   assert.ok(installedSchedulingEngine());
   // A record with a schedule but no FSRS-7 state is never converted.
-  const legacy: Memory = {
-    ...emptyMemory(NOW),
-    state: 'Review',
-    stability: 12,
-    difficulty: 5,
-    reps: 3,
-    due: NOW.toISOString(),
-    lastReview: new Date(NOW.getTime() - 86_400_000).toISOString(),
+  const legacy: EngineRecord = {
+    wordId: WORD,
     introducedAt: new Date(NOW.getTime() - 5 * 86_400_000).toISOString(),
+    lastReviewAt: new Date(NOW.getTime() - 86_400_000).toISOString(),
+    dueAt: NOW.toISOString(),
+    reps: 3,
+    lapses: 0,
+    schedule: {
+      stability: 12,
+      difficulty: 5,
+      state: 'review',
+      scheduledDays: 4,
+      learningStep: 0,
+    },
+    model: LEGACY_IDENTITY,
   };
   assert.equal(hasEngine7State(legacy), false);
-  const outcome = scheduleAnswer({ wordId: WORD, memory: legacy, rating: 3, now: NOW });
+  const outcome = scheduleAnswer({ wordId: WORD, record: legacy, rating: 3, now: NOW });
   assert.equal(outcome.ok, false);
   if (outcome.ok) return;
   assert.equal(outcome.reason, 'invalid-record');
@@ -197,9 +208,8 @@ test('previews equal what the adapter answers', () => {
   const engine = installedSchedulingEngine();
   assert.ok(engine);
   const card = scheduledCard();
-  const previews = previewsFor({ wordId: WORD, memory: card, now: NOW });
-  const record = toEngineRecord(card, WORD, engine.identity, NOW);
-  const direct = engine.adapter.preview(record, NOW);
+  const previews = previewsFor({ wordId: WORD, record: card, now: NOW });
+  const direct = engine.adapter.preview(card, NOW);
   assert.equal(direct.ok, true);
   if (!direct.ok) return;
 
@@ -214,13 +224,21 @@ test('previews equal what the adapter answers', () => {
 });
 
 test('retrievability is null for a card that has never been rated', () => {
-  assert.equal(retrievabilityFor({ wordId: WORD, memory: undefined, now: NOW }), null);
-  assert.equal(retrievabilityFor({ wordId: WORD, memory: emptyMemory(NOW), now: NOW }), null);
+  const identity = installedSchedulingEngine()?.identity ?? LEGACY_IDENTITY;
+  assert.equal(retrievabilityFor({ wordId: WORD, record: undefined, now: NOW }), null);
+  assert.equal(
+    retrievabilityFor({
+      wordId: WORD,
+      record: createRecord({ wordId: WORD, now: NOW, identity }),
+      now: NOW,
+    }),
+    null
+  );
 });
 
 test('retrievability of a rated card is a probability', () => {
   const card = scheduledCard();
-  const value = retrievabilityFor({ wordId: WORD, memory: card, now: NOW });
+  const value = retrievabilityFor({ wordId: WORD, record: card, now: NOW });
   assert.ok(value !== null);
   assert.ok(value >= 0 && value <= 1, `got ${value}`);
 });
@@ -228,12 +246,17 @@ test('retrievability of a rated card is a probability', () => {
 test('a rated card carries FSRS-7 state and one rating moves it', () => {
   const first = scheduledCard();
   assert.equal(hasEngine7State(first), true);
-  const second = scheduleAnswer({ wordId: WORD, memory: first, rating: 4, now: NOW });
+  const second = scheduleAnswer({ wordId: WORD, record: first, rating: 4, now: NOW });
   assert.equal(second.ok, true);
   if (!second.ok) return;
-  assert.equal(hasEngine7State(second.memory), true);
-  assert.equal(second.memory.reps, first.reps + 1);
-  assert.equal(second.memory.exposures, first.exposures + 1);
-  assert.notEqual(second.memory.due, first.due);
+  assert.equal(hasEngine7State(second.record), true);
+  assert.equal(second.record.reps, first.reps + 1);
+  assert.notEqual(second.record.dueAt, first.dueAt);
+  // The boundary schedules; it does not write a counter. The four counts are the
+  // ledger's reading, so an answer here adds no `exposures` of its own.
+  assert.equal(
+    countsOf(second.record, null).exposures,
+    countsOf(first, null).exposures,
+    'the boundary writes no counter'
+  );
 });
-

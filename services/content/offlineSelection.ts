@@ -26,7 +26,8 @@
  */
 
 import { ALL_WORDS, getLesson, getLevel, levelIndex } from '../engines/curriculum';
-import type { AppState, LevelCode, Memory } from '../engines/types';
+import type { AppState, LevelCode } from '../engines/types';
+import type { EngineRecord } from '../memory/model/types';
 import { leastRecentlyUsed, type EvictionPolicy, type StoredSummary } from './repository';
 
 /** The store's own cap, and the size the ranking is asked for by default. */
@@ -68,15 +69,16 @@ type Candidate = { id: string; tier: number; sub: number; level: LevelCode; numb
 const UNREADABLE_DUE = Number.MIN_SAFE_INTEGER;
 const UNIT_OFFSET = 10_000;
 
-function dueValue(memory: Memory): number {
-  const due = Date.parse(memory.due);
+function dueValue(record: EngineRecord): number {
+  if (record.dueAt === null) return UNREADABLE_DUE;
+  const due = Date.parse(record.dueAt);
   return Number.isFinite(due) ? due : UNREADABLE_DUE;
 }
 
 /** Introduced cards are the scheduler's business; everything else is context. */
-function isIntroduced(memory: Memory | undefined): memory is Memory {
-  if (!memory) return false;
-  return memory.introducedAt !== null || memory.state !== 'New';
+function isIntroduced(record: EngineRecord | undefined): record is EngineRecord {
+  if (!record) return false;
+  return record.introducedAt !== null || record.schedule !== null;
 }
 
 function before(a: Candidate, b: Candidate): number {

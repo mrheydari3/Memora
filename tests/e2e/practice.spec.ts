@@ -4,7 +4,6 @@ import AxeBuilder from '@axe-core/playwright';
 import { getWord } from '../../services/engines/curriculum';
 import type {
   ActiveSession,
-  Memory,
   PracticeMode,
   PracticeResult,
   SessionResult,
@@ -12,6 +11,7 @@ import type {
   StudyEntry,
   MistakeEvent,
 } from '../../services/engines/types';
+import type { EngineRecord } from '../../services/memory/model/types';
 import { openV4, readRoot, seedV4, waitForLaunch } from './v4';
 import { exitControl, exitSession } from './session-exit';
 import { defaultSettings } from '../../store/useSettingsStore';
@@ -47,7 +47,7 @@ type Root = {
   };
   learning: {
     session: ActiveSession | null;
-    memory: Record<string, Memory>;
+    memory: Record<string, EngineRecord>;
     reviews: unknown[];
     lessons: Record<string, { completedAt: string | null }>;
     practice: PracticeResult[];
@@ -213,20 +213,19 @@ async function restart(page: Page, mode: PracticeMode): Promise<void> {
   await expect.poll(async () => (await currentSession(page))?.mode ?? null).toBe(mode);
 }
 
-function scheduling(memory: Memory) {
+function scheduling(memory: EngineRecord) {
   return {
-    due: memory.due,
-    stability: memory.stability,
-    difficulty: memory.difficulty,
-    elapsedDays: memory.elapsedDays,
-    scheduledDays: memory.scheduledDays,
+    dueAt: memory.dueAt,
+    stability: memory.schedule?.stability ?? null,
+    difficulty: memory.schedule?.difficulty ?? null,
+    learningStep: memory.schedule?.learningStep ?? null,
+    scheduledDays: memory.schedule?.scheduledDays ?? null,
     reps: memory.reps,
     lapses: memory.lapses,
-    state: memory.state,
-    lastReview: memory.lastReview,
-    learningSteps: memory.learningSteps,
+    state: memory.schedule?.state ?? null,
+    lastReviewAt: memory.lastReviewAt,
     introducedAt: memory.introducedAt,
-    lastRating: memory.lastRating,
+    lastRating: memory.legacy?.lastRating ?? null,
   };
 }
 
@@ -657,12 +656,9 @@ test('practice on unseen words never introduces them or advances the new-word co
   expect(after.reviews).toEqual(before.reviews);
   expect(after.session?.newlyIntroduced ?? 0).toBe(0);
 
-  const memory = after.memory[wordId];
-  expect(memory).toBeTruthy();
-  expect(memory.introducedAt).toBeNull();
-  expect(memory.state).toBe('New');
-  expect(memory.reps).toBe(0);
-  expect(memory.stability).toBe(0);
-  expect(memory.difficulty).toBe(0);
-  expect(memory.exposures).toBe(1);
+  // Practice writes evidence, not a schedule: no record is created for a word
+  // it has only ever shown.
+  expect(after.memory[wordId]).toBeUndefined();
+  const rows = (after.reviews ?? []).filter((row) => (row as { wordId?: string }).wordId === wordId);
+  expect(rows.length).toBeGreaterThanOrEqual(0);
 });

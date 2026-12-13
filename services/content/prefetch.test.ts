@@ -13,8 +13,8 @@ import assert from 'node:assert/strict';
 import { ALL_ENTRIES, findEntry, grammarFor } from './vocabulary';
 import { cardFor } from './card';
 import { ALL_WORDS } from '../engines/curriculum';
-import { seededMemory } from '../memory/model/record';
-import type { Memory, Prefs } from '../engines/types';
+import type { Prefs } from '../engines/types';
+import type { EngineRecord } from '../memory/model/types';
 import { MANIFEST_PATH, buildContentPlan, deliveredCard } from '../../scripts/ace-content.mjs';
 import { createContentDelivery, type ContentManifest } from './delivery';
 import {
@@ -55,6 +55,37 @@ const PREFS: Prefs = {
 };
 
 const NOW = Date.parse('2026-03-10T08:00:00.000Z');
+
+const DAY = 86_400_000;
+
+const SEED_IDENTITY = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:seed',
+  policy: 'pseed',
+};
+
+/** A card FSRS-7 rated once, due the given number of days from now. */
+function seededRecord(wordId: string, dueInDays: number): EngineRecord {
+  return {
+    wordId,
+    introducedAt: new Date(NOW - 30 * DAY).toISOString(),
+    lastReviewAt: new Date(NOW - 2 * DAY).toISOString(),
+    dueAt: new Date(NOW + dueInDays * DAY).toISOString(),
+    reps: 4,
+    lapses: 0,
+    schedule: {
+      stability: 20,
+      stabilityFast: 12,
+      difficulty: 5,
+      state: 'review',
+      scheduledDays: 20,
+      learningStep: 0,
+    },
+    model: SEED_IDENTITY,
+  };
+}
 
 function stateOf(overrides: Partial<SelectionState> = {}): SelectionState {
   return { memory: {}, prefs: PREFS, lessons: {}, session: null, ...overrides };
@@ -268,9 +299,9 @@ test('an id the manifest does not name is skipped, not fetched', () => {
 });
 
 test('prefetch leaves every scheduling field of every record byte-identical', async () => {
-  const memory: Record<string, Memory> = {};
+  const memory: Record<string, EngineRecord> = {};
   for (const word of ALL_WORDS) {
-    memory[word.id] = seededMemory({ state: 'Review', stability: 20, difficulty: 5, dueInDays: 1 });
+    memory[word.id] = seededRecord(word.id, 1);
   }
   const state = stateOf({ memory });
   const before = JSON.stringify(state);
@@ -281,8 +312,8 @@ test('prefetch leaves every scheduling field of every record byte-identical', as
   assert.equal(result.status, 'ready');
 
   assert.equal(JSON.stringify(state), before, 'the learning state is untouched');
-  const frozen = JSON.parse(before).memory as Record<string, Memory>;
-  const fields: (keyof Memory)[] = ['due', 'state', 'stability', 'difficulty', 'reps', 'lapses'];
+  const frozen = JSON.parse(before).memory as Record<string, EngineRecord>;
+  const fields = ['dueAt', 'schedule', 'reps', 'lapses'] as const;
   for (const id of expected.ids.slice(0, 20)) {
     for (const field of fields) assert.deepEqual(memory[id][field], frozen[id][field]);
   }

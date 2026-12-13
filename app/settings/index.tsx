@@ -82,7 +82,7 @@ function countEngines(state: AppState): { words: number; withState: number; lega
   const words = Object.keys(state.memory).length;
   let withState = 0;
   for (const record of Object.values(state.memory)) {
-    if (typeof record.stabilityFast === 'number' && record.model?.model === 'FSRS-7') withState += 1;
+    if (typeof record.schedule?.stabilityFast === 'number' && record.model.model === 'FSRS-7') withState += 1;
   }
   return { words, withState, legacy: words - withState };
 }

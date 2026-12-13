@@ -20,7 +20,8 @@ import {
 } from '../services/storage/persistence';
 import { V4_ROOT_KEY } from '../services/storage/migrate';
 import { buildFixture } from '../tests/memory-engin/fixtures';
-import type { AppState, Memory } from '../services/engines/types';
+import type { AppState } from '../services/engines/types';
+import type { EngineRecord } from '../services/memory/model/types';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
 
@@ -57,8 +58,8 @@ async function storeAt(words: number): Promise<{ storage: MemoryStorage; state: 
     storage
   );
 
-  const template = state.memory['en-a1-0001'] as Memory;
-  const memory: Record<string, Memory> = {};
+  const template = state.memory['en-a1-0001'] as EngineRecord;
+  const memory: Record<string, EngineRecord> = {};
   for (let index = 0; index < words; index += 1) {
     const id = index < 6_080 ? Object.keys(state.memory)[index] : `bench-${index}`;
     const record = state.memory[id] ?? template;

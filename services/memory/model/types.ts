@@ -80,6 +80,12 @@ export type ScheduleState = {
  * nothing to say. They are never recalculated, and never dropped.
  */
 export type LegacyCounters = {
+  /**
+   * Why the record could not be rebuilt on FSRS-7, and when that was noticed.
+   * Written by the engine migration for a word it had to leave on FSRS-6.
+   */
+  readonly reason?: string;
+  readonly at?: string;
   readonly exposures?: number;
   readonly correct?: number;
   readonly wrong?: number;

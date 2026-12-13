@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { getWord } from '../../services/engines/curriculum';
+import type { EngineRecord } from '../../services/memory/model/types';
 import type {
   ActiveSession,
-  Memory,
   MistakeEvent,
   SessionResult,
   Step,
@@ -17,7 +17,7 @@ import { exitSession } from './session-exit';
 
 type Learning = {
   session: ActiveSession | null;
-  memory: Record<string, Memory>;
+  memory: Record<string, EngineRecord>;
   reviews: unknown[];
   mistakes: MistakeEvent[];
   lastResult: SessionResult | null;

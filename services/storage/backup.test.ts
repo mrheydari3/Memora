@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { buildLessonSession } from '../engines/session';
-import type { AppState, Memory, ReviewEvent } from '../engines/types';
+import type { AppState, ReviewEvent } from '../engines/types';
+import type { EngineRecord, ModelIdentity } from '../memory/model/types';
 import {
   V4_RESTORE_BACKUP_KEY,
   V4_ROOT_KEY,
@@ -31,23 +32,32 @@ function memoryStorage(initial: Record<string, string> = {}) {
   };
 }
 
-function memoryRecord(id: number): Memory {
+const RECORD_IDENTITY: ModelIdentity = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:test',
+  policy: 'ptest',
+};
+
+function memoryRecord(id: number): EngineRecord {
   return {
-    due: new Date(NOW.getTime() + id * DAY).toISOString(),
-    stability: 12,
-    difficulty: 5,
-    elapsedDays: 4,
-    scheduledDays: 8,
+    wordId: `en-a1-${String(id).padStart(4, '0')}`,
+    introducedAt: new Date(NOW.getTime() - 8 * DAY).toISOString(),
+    lastReviewAt: new Date(NOW.getTime() - DAY).toISOString(),
+    dueAt: new Date(NOW.getTime() + id * DAY).toISOString(),
     reps: 3,
     lapses: id % 5 === 0 ? 1 : 0,
-    state: 'Review',
-    lastReview: new Date(NOW.getTime() - DAY).toISOString(),
-    learningSteps: 0,
-    exposures: 4,
-    correct: 3,
-    wrong: 0,
-    introducedAt: new Date(NOW.getTime() - 8 * DAY).toISOString(),
-    lastRating: 3,
+    schedule: {
+      stability: 12,
+      stabilityFast: 8,
+      difficulty: 5,
+      state: 'review',
+      scheduledDays: 8,
+      learningStep: 0,
+    },
+    model: RECORD_IDENTITY,
+    legacy: { exposures: 4, correct: 3, wrong: 0, lastRating: 3 },
   };
 }
 
@@ -163,7 +173,7 @@ test('v4 backup carries every learning field and restores field for field', asyn
   const backup = await createV4Backup({ storage, appVersion: '4.0.0', now: NOW });
   assert.equal(backup.format, 'memora-backup');
   assert.equal(backup.version, 2);
-  assert.equal(backup.root.learning.memory['en-a1-0001']?.due, original.learning.memory['en-a1-0001'].due);
+  assert.equal(backup.root.learning.memory['en-a1-0001']?.dueAt, original.learning.memory['en-a1-0001'].dueAt);
   assert.equal(backup.root.learning.session?.id, original.learning.session?.id);
   assert.equal(backup.root.learning.lastResult?.label, 'Scheduled review');
 

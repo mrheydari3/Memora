@@ -21,8 +21,8 @@ import {
   LESSONS_PER_UNIT,
   WORDS_PER_LESSON,
 } from '../engines/curriculum';
-import { seededMemory } from '../memory/model/record';
-import type { Memory, Prefs } from '../engines/types';
+import type { Prefs } from '../engines/types';
+import type { EngineRecord } from '../memory/model/types';
 import {
   DEFAULT_OFFLINE_TARGET,
   createPredictivePolicy,
@@ -55,6 +55,35 @@ const PREFS: Prefs = {
 const NOW = Date.parse('2026-03-10T08:00:00.000Z');
 const DAY = 86_400_000;
 
+const SEED_IDENTITY = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:seed',
+  policy: 'pseed',
+};
+
+/** A card FSRS-7 rated once, due the given number of days from now. */
+function seededRecord(wordId: string, dueInDays: number): EngineRecord {
+  return {
+    wordId,
+    introducedAt: new Date(NOW - 30 * DAY).toISOString(),
+    lastReviewAt: new Date(NOW - 2 * DAY).toISOString(),
+    dueAt: new Date(NOW + dueInDays * DAY).toISOString(),
+    reps: 4,
+    lapses: 0,
+    schedule: {
+      stability: 20,
+      stabilityFast: 12,
+      difficulty: 5,
+      state: 'review',
+      scheduledDays: 20,
+      learningStep: 0,
+    },
+    model: SEED_IDENTITY,
+  };
+}
+
 function stateOf(overrides: Partial<SelectionState> = {}): SelectionState {
   return {
     memory: {},
@@ -65,8 +94,8 @@ function stateOf(overrides: Partial<SelectionState> = {}): SelectionState {
   };
 }
 
-function memoryDueIn(dueInDays: number): Memory {
-  return seededMemory({ state: 'Review', stability: 20, difficulty: 5, dueInDays });
+function memoryDueIn(dueInDays: number): EngineRecord {
+  return seededRecord('en-a1-0001', dueInDays);
 }
 
 function ids(level: 'A1' | 'A2'): string[] {
@@ -103,7 +132,7 @@ function clock(start = 1_000) {
 
 test('due and overdue cards come first, soonest due ahead of later, in due order', () => {
   // Three introduced cards, out of curriculum order on purpose.
-  const memory: Record<string, Memory> = {
+  const memory: Record<string, EngineRecord> = {
     'en-a1-0007': memoryDueIn(4),
     'en-a1-0003': memoryDueIn(-2),
     'en-a1-0011': memoryDueIn(0.01),
@@ -115,8 +144,8 @@ test('due and overdue cards come first, soonest due ahead of later, in due order
 });
 
 test('an unreadable due date is ranked before every real one, since it needs repair', () => {
-  const broken = { ...memoryDueIn(9), due: 'not-a-date' };
-  const memory: Record<string, Memory> = {
+  const broken = { ...memoryDueIn(9), dueAt: 'not-a-date' };
+  const memory: Record<string, EngineRecord> = {
     'en-a1-0002': memoryDueIn(-30),
     'en-a1-0009': broken,
   };
@@ -221,7 +250,7 @@ test('a due card from another level outranks a not-due card of the lesson', () =
 });
 
 test('the same state and the same now give the same list, and a different now keeps the order', () => {
-  const memory: Record<string, Memory> = {};
+  const memory: Record<string, EngineRecord> = {};
   for (const word of ALL_WORDS.slice(0, 120)) memory[word.id] = memoryDueIn((Number(word.id.slice(-4)) % 7) - 3);
   const state = stateOf({ memory });
 
@@ -247,7 +276,7 @@ test('a bounded target is exact, and a target bigger than the candidates keeps t
 });
 
 test('ranking leaves every scheduling field of every record byte-identical', () => {
-  const memory: Record<string, Memory> = {};
+  const memory: Record<string, EngineRecord> = {};
   for (const word of ALL_WORDS) {
     memory[word.id] = memoryDueIn((Number(word.id.slice(-4)) % 30) - 10);
   }
@@ -263,21 +292,8 @@ test('ranking leaves every scheduling field of every record byte-identical', () 
   );
 
   assert.equal(JSON.stringify(state), before);
-  const fields: (keyof Memory)[] = [
-    'due',
-    'state',
-    'stability',
-    'difficulty',
-    'elapsedDays',
-    'scheduledDays',
-    'reps',
-    'lapses',
-    'lastReview',
-    'learningSteps',
-    'introducedAt',
-    'lastRating',
-  ];
-  const frozen = JSON.parse(before).memory as Record<string, Memory>;
+  const fields = ['dueAt', 'schedule', 'reps', 'lapses', 'introducedAt', 'lastReviewAt'] as const;
+  const frozen = JSON.parse(before).memory as Record<string, EngineRecord>;
   for (const [id, record] of Object.entries(memory)) {
     const snapshot = frozen[id];
     for (const field of fields) {
@@ -288,7 +304,7 @@ test('ranking leaves every scheduling field of every record byte-identical', () 
 
 test('5,746 records rank well inside a frame, and no clock is read inside the module', () => {
   assert.equal(ALL_WORDS.length, 5_746);
-  const memory: Record<string, Memory> = {};
+  const memory: Record<string, EngineRecord> = {};
   for (const word of ALL_WORDS) memory[word.id] = memoryDueIn((Number(word.id.slice(-4)) % 40) - 20);
   const state = stateOf({ memory });
 

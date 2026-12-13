@@ -207,7 +207,7 @@ test('with IndexedDB room, all 6,080 words move to FSRS-7 in one commit', async 
   assert.equal(reloaded.engine?.id, 'FSRS-7');
   let withState = 0;
   for (const record of Object.values(reloaded.memory)) {
-    if (typeof record.stabilityFast === 'number' && record.model?.model === 'FSRS-7') withState += 1;
+    if (typeof record.schedule?.stabilityFast === 'number' && record.model.model === 'FSRS-7') withState += 1;
   }
   assert.equal(withState, 6_080, 'every stored word carries FSRS-7 state after a reload');
 });
@@ -241,7 +241,7 @@ test('a word whose history cannot rebuild rolls the whole switch back', async (t
   // without its review log). One such word is enough to make a full switch
   // impossible, and a full switch is the only kind this device allows.
   const wordId = Object.keys(state.memory).find(
-    (id) => (state.memory[id].reps ?? 0) > 0 || state.memory[id].state !== 'New'
+    (id) => state.memory[id].reps > 0 || state.memory[id].schedule !== null
   );
   assert.ok(wordId, 'the fixture has a studied word');
   const stripped = {
@@ -271,9 +271,12 @@ test('a word whose history cannot rebuild rolls the whole switch back', async (t
 
   const after = await hydrate(storage);
   assert.equal(after.engine?.id, undefined, 'the marker is not left behind');
-  assert.equal(Object.values(after.memory).filter((r) => typeof r.stabilityFast === 'number').length, 0);
+  assert.equal(
+    Object.values(after.memory).filter((r) => typeof r.schedule?.stabilityFast === 'number').length,
+    0
+  );
   for (const [id, record] of Object.entries(before.memory)) {
-    assert.equal(after.memory[id].due, record.due, `due date for ${id}`);
-    assert.equal(after.memory[id].stability, record.stability, `stability for ${id}`);
+    assert.equal(after.memory[id].dueAt, record.dueAt, `due date for ${id}`);
+    assert.equal(after.memory[id].schedule?.stability, record.schedule?.stability, `stability for ${id}`);
   }
 });

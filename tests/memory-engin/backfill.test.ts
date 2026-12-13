@@ -37,10 +37,9 @@ import type { LearningStorage } from '../../services/storage/persistence';
 import { readAppState } from '../../services/storage/schema';
 import { V4_ROOT_KEY } from '../../services/storage/migrate';
 import { auditEventLedger } from '../../services/engines/ledger';
-import { emptyMemory } from '../../services/memory/model/record';
 import { ALL_WORDS } from '../../services/engines/curriculum';
 import type { AppState, LedgerEvent } from '../../services/engines/types';
-import { buildFixture, emptyState, FixtureStorage, type FixtureId } from './fixtures';
+import { buildFixture, emptyState, FixtureStorage, recordOf, type FixtureId } from './fixtures';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
 
@@ -143,8 +142,26 @@ test('planning is idempotent: the same rows are never copied twice', async () =>
 test('replay reports replayed, unreplayed and failed words with reasons', async () => {
   const boot = await engine();
   const memory = {
-    [ALL_WORDS[0].id]: { ...emptyMemory(NOW), state: 'Review' as const, stability: 9, difficulty: 5, reps: 1 },
-    [ALL_WORDS[1].id]: { ...emptyMemory(NOW), state: 'Review' as const, stability: 9, difficulty: 5, reps: 1 },
+    [ALL_WORDS[0].id]: recordOf({
+      wordId: ALL_WORDS[0].id,
+      state: 'Review',
+      stability: 9,
+      difficulty: 5,
+      reps: 1,
+      due: NOW.toISOString(),
+      lastReview: NOW.toISOString(),
+      introducedAt: NOW.toISOString(),
+    }),
+    [ALL_WORDS[1].id]: recordOf({
+      wordId: ALL_WORDS[1].id,
+      state: 'Review',
+      stability: 9,
+      difficulty: 5,
+      reps: 1,
+      due: NOW.toISOString(),
+      lastReview: NOW.toISOString(),
+      introducedAt: NOW.toISOString(),
+    }),
   };
   const state: AppState = {
     ...emptyState(NOW),

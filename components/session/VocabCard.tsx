@@ -33,7 +33,9 @@ import {
 } from '../../theme/tokens';
 import { GRAMMAR_LABELS, type GrammarRole } from '../../services/engines/grammar';
 import { examplesOf, grammarRoleOf } from '../../services/engines/vocabCard';
-import type { Memory, VocabWord } from '../../services/engines/types';
+import type { VocabWord } from '../../services/engines/types';
+import type { EngineRecord } from '../../services/memory/model/types';
+import { recordStateName } from '../../services/memory/model/record';
 
 function PosBadge({ role }: { role: GrammarRole }) {
   const tone = grammarColors[role];
@@ -65,7 +67,7 @@ export function VocabCard({
 }: {
   word: VocabWord;
   revealed: boolean;
-  memory?: Memory;
+  memory?: EngineRecord;
   saved: boolean;
   onSave: () => void;
   /** The learner's configured English rate, when the store has one. */
@@ -241,7 +243,7 @@ export function VocabCard({
           <View style={{ marginTop: 'auto' }}>
             <AppText variant="caption" tone="tertiary">
               {memory
-                ? `${memory.state} · ${memory.reps} ${memory.reps === 1 ? 'review' : 'reviews'}${
+                ? `${recordStateName(memory)} · ${memory.reps} ${memory.reps === 1 ? 'review' : 'reviews'}${
                     memory.lapses > 0 ? ` · ${memory.lapses} lapses` : ''
                   }`
                 : 'Introduced now'}
