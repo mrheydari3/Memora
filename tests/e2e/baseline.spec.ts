@@ -94,7 +94,7 @@ type StoredRow = Record<string, unknown> & {
 function fieldsOf(row: StoredRow): Record<string, unknown> {
   // The store may keep the counters as the 5.1.0 ordered array or as the 5.0.10
   // scalars; the product's own decoder reads both.
-  const counters = decodeLegacyCounters(Array.isArray(row.legacy) ? row.legacy : undefined) ?? {};
+  const counters = decodeLegacyCounters(row.legacy) ?? {};
   const state = String(row.state ?? '');
   return {
     ...row,

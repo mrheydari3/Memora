@@ -535,6 +535,23 @@ export function planRecordChunks(
   return { refs, writes, reused };
 }
 
+/**
+ * The memory map as the store holds it: the compact record, written one way.
+ *
+ * The chunked writer and the synchronous root write both put records on disk,
+ * and a record that each of them shapes differently is two formats to read back
+ * and a difference a learner's own export would show. Both call this, so the
+ * stored record is the same wherever it lands.
+ */
+export function encodedMemory(state: AppState): Record<string, Record<string, unknown>> {
+  const storeStamp = storeStampOf(state);
+  const memory: Record<string, Record<string, unknown>> = {};
+  for (const [wordId, record] of Object.entries(state.memory)) {
+    memory[wordId] = encodeStoredRecord(record, storeStamp);
+  }
+  return memory;
+}
+
 export function planChunkSaveFromRefs(
   state: AppState,
   previous: {
@@ -544,12 +561,7 @@ export function planChunkSaveFromRefs(
     records?: V4RecordsRefs | null;
   }
 ): { descriptor: V4ProgressDescriptorV2; writes: ChunkWrite[]; reused: number; chunkBytes: number } {
-  const storeStamp = storeStampOf(state);
-  const memoryChunks = chunkItems(
-    Object.entries(state.memory).map(
-      ([wordId, record]) => [wordId, encodeStoredRecord(record, storeStamp)] as const
-    )
-  );
+  const memoryChunks = chunkItems(Object.entries(encodedMemory(state)));
   const reviewChunks = chunkItems(state.reviews);
   const memory = planChunks('memory', previous.memory, memoryChunks, digestMemoryChunk);
   const reviews = planChunks('reviews', previous.reviews, reviewChunks, digestReviewChunk);
@@ -1437,7 +1449,10 @@ function persistMonolithSynchronously(
     if (!canCommit(root, expected, self)) {
       return conflictResult(root, root.progress ? 'chunked' : 'root', 0);
     }
-    const fullRoot: StorageV4 = { ...baseRoot(root), learning: state };
+    const fullRoot: StorageV4 = {
+      ...baseRoot(root),
+      learning: { ...state, memory: encodedMemory(state) } as AppState,
+    };
     const revision = rootRevision(root) + 1;
     const next: StorageV4 = {
       ...fullRoot,

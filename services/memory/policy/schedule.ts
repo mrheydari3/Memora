@@ -55,6 +55,27 @@ export type { EngineInstallation };
  * `wordId` is needed because the adapter identifies a card by word id, and a
  * record that has never been rated has no schedule to carry one.
  */
+/**
+ * The saved counters plus one answer.
+ *
+ * `exposures` counts the answers, `correct` the ones above Again, `wrong` the
+ * ones that were not, and `lastRating` is the grade just given. Nothing here is
+ * model-specific: switching schedulers must not lose a learner's history.
+ */
+function bumpCounters(
+  saved: EngineRecord['legacy'] | undefined,
+  rating: Rating
+): EngineRecord['legacy'] | undefined {
+  const counters = {
+    exposures: (saved?.exposures ?? 0) + 1,
+    correct: (saved?.correct ?? 0) + (rating > 1 ? 1 : 0),
+    wrong: (saved?.wrong ?? 0) + (rating > 1 ? 0 : 1),
+    lastRating: rating,
+  };
+  void saved;
+  return Object.freeze(counters) as EngineRecord['legacy'];
+}
+
 export function scheduleAnswer(input: {
   wordId: string;
   record: EngineRecord | undefined;
@@ -82,9 +103,11 @@ export function scheduleAnswer(input: {
   const rated = engine.adapter.rate(input.wordId, clean, input.rating, input.now);
   if (!rated.ok) return { ok: false, reason: rated.error.code as SchedulingRefusal };
 
-  // The counters a pre-5.1.0 store kept belong to the learner, not to the model:
-  // every answer carries them forward exactly as they were saved.
-  const legacy = clean.legacy ?? current.legacy;
+  // The counters belong to the learner, not to the model. Every answer carries
+  // the saved ones forward and adds this one, so a stored record always says how
+  // many times the word was seen and how it went. They are dropped only when
+  // they say nothing: all zero, and the word has never been answered.
+  const legacy = bumpCounters(clean.legacy ?? current.legacy, input.rating);
 
   // A repaired schedule starts fresh; the history does not start over with it.
   const record = corrupt
