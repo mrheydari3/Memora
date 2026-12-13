@@ -147,10 +147,15 @@ test('activation switches scheduling to FSRS-7 and stamps each answer', async ()
   assert.equal(typeof after.record.stabilityFast, 'number');
   assert.ok(Number.isFinite(after.record.stabilityFast as number));
   assert.equal(after.record.reps, before.reps + 1);
-  // An answer is evidence, not a counter: the boundary writes the schedule and
-  // the answer goes to the ledger. The stored counters of a pre-5.1.0 record are
-  // left exactly as they were, never incremented by the scheduler.
-  assert.equal(countsOf(after.record).exposures, countsOf(before).exposures);
+  // The lists differ: an answer moves the schedule and the counters. The
+  // counters a pre-5.1.0 store saved are kept — never reset by the switch — and
+  // this one Good answer adds exactly one to them.
+  const kept = countsOf(before, null);
+  const counted = countsOf(after.record, null);
+  assert.equal(counted.exposures, kept.exposures + 1, 'the answer is counted');
+  assert.equal(counted.correct, kept.correct + 1, 'Good is a correct answer');
+  assert.equal(counted.wrong, kept.wrong, 'Good adds no wrong answer');
+  assert.equal(counted.lastRating, 3, 'the grade is the last rating');
   assert.notEqual(after.record.dueAt, before.dueAt);
   assert.ok(hasEngine7State(after.record));
 });
@@ -386,10 +391,14 @@ test('a real review answer on an activated store: new model, ledger aligned, und
     Math.abs(got - promised) <= span * 0.1,
     `the answer gives the interval the button promised (${previews[3].due} vs ${after.dueAt})`
   );
-  // The answer is one more ledger row (asserted above), not one more stored
-  // counter: the counters of a pre-5.1.0 record travel untouched.
-  assert.equal(countsOf(after).exposures, countsOf(before).exposures);
-  assert.equal(countsOf(after).correct, countsOf(before).correct);
+  // The answer is one more ledger row (asserted above) and one more counted
+  // answer. The counters a pre-5.1.0 record saved travel with it and rise by
+  // exactly the one answer this rating is.
+  const kept = countsOf(before, null);
+  const counted = countsOf(after, null);
+  assert.equal(counted.exposures, kept.exposures + 1, 'the answer is counted');
+  assert.equal(counted.correct, kept.correct + 1, 'the rating was Good');
+  assert.equal(counted.wrong, kept.wrong, 'Good adds no wrong answer');
 
   const audit = auditEventLedger(result.state);
   assert.equal(audit.aligned, true, audit.notes.join(' '));

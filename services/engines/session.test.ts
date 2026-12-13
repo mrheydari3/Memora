@@ -695,8 +695,22 @@ test('practice preserves the schedule of an introduced word', () => {
   const current = answer({ ...started, session }, true);
   const after = current.memory[step.wordId];
   assert.ok(after);
-  // Nothing in the record moves: one practice answer is one evidence row.
-  assert.deepEqual(after, before);
+  // The schedule does not move: a practice answer never reschedules a word.
+  assert.equal(after.dueAt, before.dueAt, 'the due date is untouched');
+  assert.equal(after.state, before.state, 'the state is untouched');
+  assert.equal(after.stability, before.stability, 'stability is untouched');
+  assert.equal(after.difficulty, before.difficulty, 'difficulty is untouched');
+  assert.equal(after.scheduledDays, before.scheduledDays, 'the interval is untouched');
+  assert.equal(after.reps, before.reps, 'no repetition is counted');
+  assert.equal(after.lapses, before.lapses, 'no lapse is counted');
+  // The counters do move: one practice answer is one answer the learner gave,
+  // and the counters belong to the learner, not to the schedule.
+  const kept = countsOf(before, null);
+  const counted = countsOf(after, null);
+  assert.equal(counted.exposures, kept.exposures + 1, 'the practice answer is counted');
+  assert.equal(counted.correct, kept.correct + 1, 'a right practice answer is correct');
+  assert.equal(counted.wrong, kept.wrong, 'a right practice answer is not wrong');
+  assert.equal(counted.lastRating, kept.lastRating, 'practice gives no grade');
 });
 
 test('a corrupt session id is discarded without writing memory', () => {
