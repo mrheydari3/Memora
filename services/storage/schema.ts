@@ -31,6 +31,7 @@ import type {
   Step,
   StudyEntry,
 } from '../engines/types';
+import { identityFromStamp } from '../memory/model/identity';
 import type { EngineRecord } from '../memory/model/types';
 import type { StorageV4, V4ProgressDescriptor } from './migrate';
 
@@ -183,6 +184,8 @@ function isEngineStamp(value: unknown): boolean {
 const SCHEDULED_STATES = new Set(['learning', 'review', 'relearning']);
 
 function isIdentity(value: unknown): boolean {
+  // The stored stamp is either the compact token or the full object.
+  if (typeof value === 'string') return identityFromStamp(value) !== null;
   return (
     isRecord(value) &&
     isBoundedString(value.engine) &&
