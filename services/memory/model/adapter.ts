@@ -309,7 +309,13 @@ function cardFromRecord(record: EngineRecord): LibraryCard {
 
 function recordFromCard(
   card: LibraryCard,
-  base: { readonly wordId: string; readonly introducedAt: string | null; readonly identity: ModelIdentity },
+  base: {
+    readonly wordId: string;
+    readonly introducedAt: string | null;
+    readonly identity: ModelIdentity;
+    /** The counters a pre-5.1.0 store saved, carried through every answer. */
+    readonly legacy?: EngineRecord['legacy'];
+  },
 ): EngineRecord {
   const code = Number(card.state);
   if (code === 0) {
@@ -322,6 +328,7 @@ function recordFromCard(
       lapses: nonNegative(card.lapses),
       schedule: null,
       model: base.identity,
+      ...(base.legacy ? { legacy: base.legacy } : {}),
     };
   }
   const state = STATE_NAMES[code];
@@ -342,6 +349,7 @@ function recordFromCard(
       learningStep: nonNegative(card.learningStep),
     },
     model: base.identity,
+    ...(base.legacy ? { legacy: base.legacy } : {}),
   };
 }
 
@@ -480,6 +488,7 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
         wordId: record.wordId,
         introducedAt: record.introducedAt,
         identity,
+        legacy: record.legacy,
       });
       const nextCheck = validateRecord(next);
       if (!nextCheck.ok) {
@@ -779,6 +788,7 @@ export function createSchedulerAdapter(options: AdapterOptions): SchedulerAdapte
         wordId: record.wordId,
         introducedAt: record.introducedAt,
         identity,
+        legacy: record.legacy,
       });
       const restoredCheck = validateRecord(restored);
       if (!restoredCheck.ok) {
