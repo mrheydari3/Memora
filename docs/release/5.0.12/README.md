@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Gates | tsc 0 · design 0 · unit **882** · surfaces 16 · fixtures 13 · engine 169 · build 0 · boot 37 · sweep **288 route runs, 0 findings** · e2e **393** (pending local) |
+| Gates | tsc 0 · design 0 · unit **878** · surfaces 16 · fixtures 13 · engine 169 · build 0 · boot 37 · sweep **288 route runs, 0 findings** · e2e **393** (CI, both jobs) |
 | Live | https://memora-hazel-nine.vercel.app |
 
 Hadi wrote: *"استایل قسمت practice هم مشکل داره"* — the Practice screen's style
@@ -91,8 +91,23 @@ layout fault. The viewport-sized `practice-end.png` is the honest view.
 | | |
 | --- | --- |
 | Branch | `release/5.0.12` |
-| PR | pending |
-| Merge | pending |
-| Deployment | pending |
-| Routes | pending |
-| Live version | pending |
+| PR | [#83](https://github.com/mrheydari3/Memora/pull/83) — 13 of 13 checks green on `1f6fa76` |
+| Merge | `269348a` (merge commit, `main`) |
+| Deployment | `dpl_EKJFsfPB2HxxAnCq4jv3NkD3Aqjy` — READY, PROMOTED to production |
+| Routes | `/` `/practice` `/session` `/settings` — 200 |
+| Live version | Settings, WebKit, 393 × 852: "5.0.12" |
+| Live Practice | WebKit, 393 × 852: nine rows, all 76 px, every icon centre equal to its row centre |
+
+## Gates after the fix
+
+tsc 0 · design 0 (92 files) · unit **878** · surfaces 16 · fixtures 13 · engine 169
+· build 0 · boot **37** · sweep **288 route runs, 0 findings** · cross-browser specs
+**20 of 20 on Chromium and WebKit** · e2e **393 tests in 49 files** (run by CI: *e2e
+(dev server)* and *e2e (production export)*, both green on `1f6fa76`; the same 393
+tests are what CI counted locally — the local full suite takes about 27 minutes
+and was not re-run here, so the number comes from CI).
+
+The route audit (`scripts/cross-browser.mjs`) was started against the local
+export and outran the call's time budget; the sweep's own WebKit pass covers the
+same 24 routes at five widths, all 0 findings, and the CI *cross-browser
+(chromium, webkit)* job passed on the same commit.
