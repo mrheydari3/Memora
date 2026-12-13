@@ -284,6 +284,11 @@ function cardFromRecord(record: EngineRecord): LibraryCard {
   if (schedule === null || record.dueAt === null) {
     throw new Error('A record without a schedule cannot be reviewed.');
   }
+  // A pre-5.1.0 record has a schedule and no fast trace. The boundary refuses it
+  // before it gets here; if one does, it is a bug, not a card to fill in.
+  if (typeof schedule.stabilityFast !== 'number') {
+    throw new Error('A record without FSRS-7 state cannot be reviewed.');
+  }
   return {
     cardId: record.wordId,
     state: stateCode(schedule.state),

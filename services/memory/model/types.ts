@@ -54,7 +54,15 @@ export type ModelIdentity = {
 
 export type ScheduleState = {
   readonly stability: number;
-  readonly stabilityFast: number;
+  /**
+   * FSRS-7 durability of the fast trace.
+   *
+   * Required on a record whose model stamp says FSRS-7, and absent on a record a
+   * pre-5.1.0 store wrote, which the scheduler must refuse rather than fill in.
+   * `validateRecord` enforces both halves; the type says "may be absent" because
+   * a stored record from an older release is still a record.
+   */
+  readonly stabilityFast?: number;
   readonly difficulty: number;
   readonly state: ScheduledCardState;
   /** Fractional days: a 10-minute step is 0.00694, not 1. */
@@ -63,11 +71,29 @@ export type ScheduleState = {
 };
 
 /**
+ * The four counters a pre-5.1.0 record carried in the record itself.
+ *
+ * Since WP-05 they are readings, not stored fields: the ledger is the evidence.
+ * A store written before that has no ledger covering every answer — a library
+ * migrated from v3, or a word answered before the ledger existed — so its stored
+ * counters are kept here, verbatim, and a reader uses them when the ledger has
+ * nothing to say. They are never recalculated, and never dropped.
+ */
+export type LegacyCounters = {
+  readonly exposures?: number;
+  readonly correct?: number;
+  readonly wrong?: number;
+  readonly lastRating?: 1 | 2 | 3 | 4 | null;
+};
+
+/**
  * One word's scheduling state, as stored.
  *
  * `introducedAt` is the first exposure (lesson or practice reveal).
  * `lastReviewAt` is the last *rated* answer, never a practice exposure.
  * `dueAt` is the model's due timestamp; null until the first rating.
+ * `legacy` is the pre-5.1.0 counters, present only while a store still needs
+ * them (see `LegacyCounters`).
  */
 export type EngineRecord = {
   readonly wordId: string;
@@ -78,6 +104,7 @@ export type EngineRecord = {
   readonly lapses: number;
   readonly schedule: ScheduleState | null;
   readonly model: ModelIdentity;
+  readonly legacy?: LegacyCounters;
 };
 
 /**

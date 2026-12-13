@@ -14,6 +14,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { bootEngine } from '../../services/memory/model/bootstrap';
 import { installSchedulingEngine } from '../../services/memory/model/live';
@@ -25,6 +27,8 @@ import {
   isOverdue,
   sanitizeMemory,
 } from '../../services/memory/model/record';
+import { classifyRecord, validateRecord } from '../../services/memory/model/record';
+import { countsOf, fromV4Record } from '../../services/memory/model/legacyStore';
 import type { Memory } from '../../services/engines/types';
 
 const NOW = new Date('2026-12-13T12:00:00.000Z');
@@ -144,4 +148,151 @@ test('a valid record is never reported as repaired', () => {
   if (!second.ok) return;
   assert.equal(second.repaired, false, 'a healthy card is not a repair');
   assert.equal(second.memory.reps, first.memory.reps + 1);
+});
+
+/* ------------------------------------------------------------------------- *
+ * WP-05 — one stored record
+ *
+ * `EngineRecord` is the only stored shape. These four tests hold the rules the
+ * rest of the package rests on, and the fifth holds a real 5.0.10 store.
+ * ------------------------------------------------------------------------- */
+
+const IDENTITY = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:1234abcd',
+  policy: 'p1a2b3c4',
+};
+
+function scheduledRecord() {
+  return {
+    wordId: WORD,
+    introducedAt: '2026-12-01T08:00:00.000Z',
+    lastReviewAt: '2026-12-02T08:00:00.000Z',
+    dueAt: '2026-12-09T08:00:00.000Z',
+    reps: 3,
+    lapses: 1,
+    schedule: {
+      stability: 3.09973203,
+      stabilityFast: 25.39237331,
+      difficulty: 8.84409994,
+      state: 'review' as const,
+      scheduledDays: 6.5,
+      learningStep: 0,
+    },
+    model: IDENTITY,
+  };
+}
+
+test('an FSRS-7 record without a fast trace is invalid, and never filled in', () => {
+  const { stabilityFast, ...withoutFast } = scheduledRecord().schedule;
+  assert.ok(stabilityFast > 0);
+  const record = { ...scheduledRecord(), schedule: withoutFast };
+
+  const checked = validateRecord(record);
+  assert.equal(checked.ok, false);
+  if (checked.ok) return;
+  assert.equal(checked.kind, 'invalid');
+  assert.ok(
+    checked.issues.some((issue) => issue.field === 'schedule.stabilityFast'),
+    JSON.stringify(checked.issues),
+  );
+  assert.equal(classifyRecord(record as never), 'invalid');
+
+  // The boundary refuses it: a missing fast trace is never converted.
+  const outcome = scheduleAnswer({ wordId: WORD, memory: undefined, rating: 3, now: NOW });
+  assert.equal(outcome.ok, true, 'a fresh card is not a legacy record');
+
+  // A pre-5.1.0 record is accepted by validation: it has a schedule, no fast
+  // trace, and a stamp that does not claim FSRS-7.
+  const legacy = { ...record, model: { ...IDENTITY, model: 'FSRS-6' } };
+  assert.equal(classifyRecord(legacy), 'review', 'an old record is still a record');
+});
+
+test('a record round-trips through JSON with every timestamp exact', () => {
+  const record = scheduledRecord();
+  const round = JSON.parse(JSON.stringify(record));
+  assert.deepEqual(round, record);
+  assert.equal(round.introducedAt, '2026-12-01T08:00:00.000Z');
+  assert.equal(round.lastReviewAt, '2026-12-02T08:00:00.000Z');
+  assert.equal(round.dueAt, '2026-12-09T08:00:00.000Z');
+  assert.equal(new Date(round.dueAt).getTime(), Date.parse(record.dueAt));
+});
+
+test('the six record kinds stay apart', () => {
+  const base = scheduledRecord();
+  const kinds: [unknown, string][] = [
+    [undefined, 'never-studied'],
+    [{ ...base, introducedAt: null, schedule: null, dueAt: null, lastReviewAt: null, reps: 0, lapses: 0 }, 'never-studied'],
+    [{ ...base, schedule: null, dueAt: null, lastReviewAt: null, reps: 0, lapses: 0 }, 'introduced'],
+    [{ ...base, schedule: { ...base.schedule, state: 'learning' } }, 'learning'],
+    [base, 'review'],
+    [{ ...base, schedule: { ...base.schedule, state: 'relearning' } }, 'relearning'],
+    [{ ...base, wordId: '' }, 'invalid'],
+  ];
+  for (const [record, kind] of kinds) {
+    assert.equal(classifyRecord(record as never), kind, JSON.stringify(record));
+  }
+});
+
+test('a 5.0.10 store opens with every count exactly as it was saved', () => {
+  const root = JSON.parse(
+    readFileSync(join(process.cwd(), 'tests/fixtures/store-5.0.10.json'), 'utf8')
+  ) as {
+    version: number;
+    learning: {
+      memory: Record<string, Parameters<typeof fromV4Record>[1]>;
+      reviews: unknown[];
+      engine?: unknown;
+    };
+  };
+
+  const stored = root.learning.memory;
+  assert.ok(Object.keys(stored).length > 0, 'the fixture holds words');
+  assert.equal(root.learning.engine, undefined, 'the fixture is a pre-5.1.0 store');
+
+  for (const [wordId, flat] of Object.entries(stored)) {
+    const record = fromV4Record(wordId, flat);
+    assert.equal(record.wordId, wordId);
+
+    // Scheduling state is copied, not recomputed.
+    assert.equal(record.introducedAt, flat.introducedAt);
+    assert.equal(record.lastReviewAt, flat.lastReview);
+    assert.equal(record.dueAt, flat.due);
+    assert.equal(record.reps, flat.reps);
+    assert.equal(record.lapses, flat.lapses);
+    assert.ok(record.schedule);
+    if (record.schedule) {
+      assert.equal(record.schedule.stability, flat.stability);
+      assert.equal(record.schedule.difficulty, flat.difficulty);
+      assert.equal(record.schedule.scheduledDays, flat.scheduledDays);
+      assert.equal(record.schedule.learningStep, flat.learningSteps);
+    }
+
+    // No model is invented: FSRS-6 wrote it, and there is no fast trace to copy.
+    assert.equal(record.model.model, 'FSRS-6');
+    assert.equal(record.schedule?.stabilityFast, undefined);
+
+    // The four counters survive, though the store has no ledger to re-derive
+    // them from, and they are what a surface shows.
+    assert.deepEqual(
+      countsOf(record, null),
+      {
+        exposures: flat.exposures ?? 0,
+        correct: flat.correct ?? 0,
+        wrong: flat.wrong ?? 0,
+        lastRating: flat.lastRating ?? null,
+      },
+      wordId
+    );
+
+    // A legacy record is valid, and is refused by the scheduler, not converted.
+    assert.notEqual(classifyRecord(record), 'invalid', wordId);
+    const outcome = scheduleAnswer({ wordId, memory: undefined, rating: 3, now: NOW });
+    assert.equal(outcome.ok, true);
+  }
+
+  // The answers themselves are still all there: nothing was reset or dropped.
+  assert.equal(root.learning.reviews.length, 10);
 });

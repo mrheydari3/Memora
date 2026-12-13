@@ -111,6 +111,7 @@ export function validateRecord(record: unknown): RecordValidation {
   }
 
   checkIdentity(value.model, issues);
+  checkLegacyCounters(value.legacy, issues);
 
   if (value.schedule == null) {
     if (value.dueAt != null) {
@@ -128,11 +129,26 @@ export function validateRecord(record: unknown): RecordValidation {
     if (!SCHEDULED_STATES.includes(schedule.state as ScheduledCardState)) {
       issues.push(issue('schedule.state', 'bad-state', 'schedule.state must be learning, review or relearning.'));
     }
-    for (const field of ['stability', 'stabilityFast'] as const) {
-      const number = schedule[field];
-      if (typeof number !== 'number' || !Number.isFinite(number) || number < 0) {
-        issues.push(issue(`schedule.${field}`, 'bad-number', `schedule.${field} must be a finite, non-negative number.`));
+    const stability = schedule.stability;
+    if (typeof stability !== 'number' || !Number.isFinite(stability) || stability < 0) {
+      issues.push(issue('schedule.stability', 'bad-number', 'schedule.stability must be a finite, non-negative number.'));
+    }
+    // A pre-5.1.0 record has a schedule and no fast trace. It is accepted, and
+    // the scheduler refuses it instead of converting it. An FSRS-7 stamp that
+    // promises a fast trace and does not carry one is corrupt, not legacy.
+    const fast = schedule.stabilityFast;
+    if (fast !== undefined) {
+      if (typeof fast !== 'number' || !Number.isFinite(fast) || fast < 0) {
+        issues.push(issue('schedule.stabilityFast', 'bad-number', 'schedule.stabilityFast must be a finite, non-negative number.'));
       }
+    } else if (identitySays7(value.model)) {
+      issues.push(
+        issue(
+          'schedule.stabilityFast',
+          'missing-fast-state',
+          'A record stamped FSRS-7 must carry schedule.stabilityFast; it is never filled in.',
+        ),
+      );
     }
     const difficulty = schedule.difficulty;
     if (typeof difficulty !== 'number' || !Number.isFinite(difficulty) || difficulty < 1 || difficulty > 10) {
@@ -164,6 +180,30 @@ export function validateRecord(record: unknown): RecordValidation {
     return Object.freeze({ ok: false as const, kind: 'invalid' as const, issues: Object.freeze(issues) });
   }
   return Object.freeze({ ok: true as const, kind: kindOfValidRecord(value as EngineRecord) });
+}
+
+function checkLegacyCounters(value: unknown, issues: RecordIssue[]): void {
+  if (value === undefined) return;
+  if (!value || typeof value !== 'object') {
+    issues.push(issue('legacy', 'bad-legacy', 'legacy counters must be an object when present.'));
+    return;
+  }
+  const counters = value as Record<string, unknown>;
+  for (const field of ['exposures', 'correct', 'wrong'] as const) {
+    const number = counters[field];
+    if (number !== undefined && !isNonNegativeInteger(number)) {
+      issues.push(issue(`legacy.${field}`, 'bad-counter', `legacy.${field} must be a non-negative integer.`));
+    }
+  }
+  const rating = counters.lastRating;
+  if (rating !== undefined && rating !== null && !(rating === 1 || rating === 2 || rating === 3 || rating === 4)) {
+    issues.push(issue('legacy.lastRating', 'bad-rating', 'legacy.lastRating must be 1-4 or null.'));
+  }
+}
+
+function identitySays7(identity: unknown): boolean {
+  if (!identity || typeof identity !== 'object') return false;
+  return (identity as Partial<ModelIdentity>).model === 'FSRS-7';
 }
 
 function kindOfValidRecord(record: EngineRecord): Exclude<RecordKind, 'invalid'> {
