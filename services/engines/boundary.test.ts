@@ -115,8 +115,26 @@ function choiceStep(): Step {
   };
 }
 
+// FSRS-7 wrote this card: the fast trace and the model stamp are part of the
+// record now, and a review card without them is refused rather than converted.
 function reviewMemory(): Memory {
-  return { ...emptyMemory(NOW), state: 'Review', stability: 12, difficulty: 5, reps: 3, introducedAt: NOW.toISOString() };
+  return {
+    ...emptyMemory(NOW),
+    state: 'Review',
+    stability: 12,
+    stabilityFast: 7,
+    difficulty: 5,
+    reps: 3,
+    introducedAt: NOW.toISOString(),
+    lastReview: new Date(NOW.getTime() - 3 * 86_400_000).toISOString(),
+    model: {
+      engine: '7.0.0',
+      model: 'FSRS-7',
+      library: 'ts-fsrs@6.0.1',
+      weights: 's:fixture',
+      policy: 'pfixture',
+    },
+  };
 }
 
 test('D-2.2 a forged correct flag cannot credit an answer that was never offered', () => {

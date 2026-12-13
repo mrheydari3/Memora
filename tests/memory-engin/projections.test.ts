@@ -31,9 +31,9 @@ import {
 } from '../../services/memory/model/projections';
 import {
   installSchedulingEngine,
-  scheduleAnswer,
   schedulingModeFor,
 } from '../../services/memory/model/live';
+import { scheduleAnswer } from '../../services/memory/policy/schedule';
 import { backfillLedger } from '../../services/storage/ledgerBackfill';
 import {
   activateStoredEngine,
@@ -155,7 +155,6 @@ test('an activated store reads its totals from the ledger, and derives each word
   const projected = projectWord({ state: live, wordId, now: NOW });
   assert.equal(projected.status, 'derived');
   if (projected.status !== 'derived') return;
-  assert.equal(projected.mode, 'fsrs-7');
   assert.equal(projected.matchesStored, true, 'the stored record is what the evidence derives');
 
   const evidence = wordEvidence(live, wordId);
@@ -254,38 +253,29 @@ test('a legacy word stays legacy after an answer, and the projection never upgra
   assert.equal(afterProjection.memory[legacyId!].model?.model, undefined);
   assert.equal(afterProjection.engine?.id, 'FSRS-7', 'the marker is not removed by reading');
 
-  // An answer on it must schedule on FSRS-6 and leave no FSRS-7 state behind.
+  // An answer on it must be refused: a record that carries no FSRS-7 state is
+  // never converted, and the conversion is exactly what ADR 0002 forbids.
   const answered = scheduleAnswer({
-    state: mixed,
     wordId: legacyId!,
     memory: mixed.memory[legacyId!],
     rating: 3,
     now: NOW,
   });
-  assert.equal(answered.ok, true);
-  if (!answered.ok) return;
-  assert.equal(answered.mode, 'fsrs-6');
-  assert.equal(answered.memory.model, undefined, 'FSRS-6 left no FSRS-7 identity');
-  assert.equal(
-    answered.memory.stabilityFast,
-    undefined,
-    'FSRS-6 left no FSRS-7 state behind for a later migration to mistake for its own'
-  );
+  assert.equal(answered.ok, false);
+  if (answered.ok) return;
+  assert.equal(answered.reason, 'invalid-record');
 
-  // And a switched word still schedules on FSRS-7 in the same store.
+  // And an FSRS-7 word still schedules in the same store, through one boundary.
   const switchedId = Object.keys(mixed.memory).find(
     (wordId) => mixed.memory[wordId].model?.model === 'FSRS-7'
   )!;
   const switchedAnswer = scheduleAnswer({
-    state: mixed,
     wordId: switchedId,
     memory: mixed.memory[switchedId],
     rating: 3,
     now: NOW,
   });
   assert.equal(switchedAnswer.ok, true);
-  if (!switchedAnswer.ok) return;
-  assert.equal(switchedAnswer.mode, 'fsrs-7');
 });
 
 test('deleting the projection reproduces identical numbers', async () => {

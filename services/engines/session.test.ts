@@ -31,10 +31,13 @@ const NOW = new Date('2026-12-05T12:00:00.000Z');
 // A new library is scheduled by FSRS-7 (STAB-016), so an engine has to be
 // installed the way hydration installs it. Without one the engine refuses to
 // schedule and, by design, credits no introduction (STAB-015).
+let booted: Parameters<typeof installSchedulingEngine>[0] = null;
+
 test.before(async () => {
   const boot = await bootEngine();
   assert.ok(boot.ok, 'the shipped scheduler boots for the engine-backed tests');
-  installSchedulingEngine(boot.ok ? boot.engine : null);
+  booted = boot.ok ? boot.engine : null;
+  installSchedulingEngine(booted);
 });
 const DAY = 86_400_000;
 
@@ -440,10 +443,20 @@ test('due counts ignore words that were never introduced', async () => {
     });
     assert.equal(dueCount(neverIntroduced, NOW), 0);
   } finally {
-    installSchedulingEngine(null);
+    // Restore the store's engine, not `null`: with no engine every later answer
+    // in this file is refused and the failure looks like a bug in the caller.
+    installSchedulingEngine(booted);
   }
 });
 
+/**
+ * A due review card as FSRS-7 wrote it.
+ *
+ * The fast trace and the model stamp are required, not decorative: a record with
+ * a schedule and no FSRS-7 state is refused by the one scheduling boundary
+ * rather than converted, so a fixture without them models a card the app will
+ * never produce.
+ */
 function dueMemory(due: Date): ReturnType<typeof emptyMemory> {
   return {
     ...emptyMemory(NOW),
@@ -452,8 +465,16 @@ function dueMemory(due: Date): ReturnType<typeof emptyMemory> {
     state: 'Review',
     reps: 4,
     stability: 10,
+    stabilityFast: 6,
     difficulty: 5,
     lastReview: new Date(NOW.getTime() - 3 * DAY).toISOString(),
+    model: {
+      engine: '7.0.0',
+      model: 'FSRS-7',
+      library: 'ts-fsrs@6.0.1',
+      weights: 's:fixture',
+      policy: 'pfixture',
+    },
   };
 }
 

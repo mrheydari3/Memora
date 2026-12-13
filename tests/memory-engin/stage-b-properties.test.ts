@@ -112,11 +112,21 @@ function sessionOf(steps: Step[], kind: ActiveSession['kind'] = 'review'): Activ
   };
 }
 
+// A review card as FSRS-7 wrote it: the fast trace and the stamp are part of the
+// record, and a card without them is refused rather than converted.
 function scheduledMemory(overrides: Partial<Memory> = {}): Memory {
   return {
     ...emptyMemory(NOW),
     state: 'Review',
     stability: 12,
+    stabilityFast: 7,
+    model: {
+      engine: '7.0.0',
+      model: 'FSRS-7',
+      library: 'ts-fsrs@6.0.1',
+      weights: 's:fixture',
+      policy: 'pfixture',
+    },
     difficulty: 5,
     reps: 3,
     lapses: 0,

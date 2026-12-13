@@ -19,12 +19,10 @@ import {
   hasEngine7State,
   installSchedulingEngine,
   isActivated,
-  previewsFor,
-  retrievabilityFor,
-  scheduleAnswer,
   schedulingModeFor,
 } from '../../services/memory/model/live';
-import { ensureSchedulingEngine } from '../../services/memory/model/install';
+import { previewsFor, retrievabilityFor, scheduleAnswer } from '../../services/memory/policy/schedule';
+import { ensureEngine } from '../../services/memory/model/live';
 import { replayWords, reviewsAsEvents } from '../../services/memory/model/replay';
 import {
   activateStoredEngine,
@@ -125,31 +123,13 @@ function percentile(values: number[], p: number): number {
 
 // ---- The switch ---------------------------------------------------------------
 
-test('an unactivated store schedules exactly as before, on FSRS-6', async () => {
-  installSchedulingEngine(null);
-  const { state } = await load('F1');
-  const wordId = reviewWord(state);
-  const before = state.memory[wordId];
-
-  assert.equal(isActivated(state), false);
-  assert.equal(schedulingModeFor(state, before), 'fsrs-6');
-
-  const after = scheduleAnswer({ state, wordId, memory: before, rating: 3, now: NOW });
-  assert.equal(after.ok, true);
-  if (!after.ok) return;
-  assert.equal(after.mode, 'fsrs-6');
-  assert.equal(after.memory.model, undefined, 'FSRS-6 records carry no model stamp');
-  assert.equal(after.memory.stabilityFast, undefined);
-  assert.equal(after.memory.reps, before.reps + 1);
-});
-
 test('activation switches scheduling to FSRS-7 and stamps each answer', async () => {
   const { storage } = await load('F1');
   const boot = await engine();
   const outcome = await activateStoredEngine({ storage, engine: boot, budgetBytes: BIG, now: NOW });
   assert.equal(outcome.status, 'activated', JSON.stringify(outcome).slice(0, 300));
 
-  const installed = await ensureSchedulingEngine(await hydrate(storage));
+  const installed = await ensureEngine();
   assert.equal(installed.ok, true);
 
   const state = await hydrate(storage);
@@ -158,10 +138,9 @@ test('activation switches scheduling to FSRS-7 and stamps each answer', async ()
   assert.equal(isActivated(state), true);
   assert.equal(schedulingModeFor(state, before), 'fsrs-7');
 
-  const after = scheduleAnswer({ state, wordId, memory: before, rating: 3, now: NOW });
+  const after = scheduleAnswer({ wordId, memory: before, rating: 3, now: NOW });
   assert.equal(after.ok, true);
   if (!after.ok) return;
-  assert.equal(after.mode, 'fsrs-7');
   assert.equal(after.memory.model?.model, 'FSRS-7');
   assert.equal(typeof after.memory.stabilityFast, 'number');
   assert.ok(Number.isFinite(after.memory.stabilityFast as number));
@@ -179,17 +158,17 @@ test('an activated store with no engine refuses instead of using FSRS-6', async 
   const wordId = reviewWord(state);
 
   installSchedulingEngine(null);
-  const refused = scheduleAnswer({ state, wordId, memory: state.memory[wordId], rating: 3, now: NOW });
+  const refused = scheduleAnswer({ wordId, memory: state.memory[wordId], rating: 3, now: NOW });
   assert.equal(refused.ok, false);
   if (refused.ok) return;
   assert.equal(refused.reason, 'engine-unavailable');
 
   assert.deepEqual(
-    previewsFor({ state, wordId, memory: state.memory[wordId], now: NOW }).map((item) => item.label),
+    previewsFor({ wordId, memory: state.memory[wordId], now: NOW }).map((item) => item.label),
     ['—', '—', '—', '—'],
     'no interval is promised when nothing can schedule'
   );
-  assert.equal(retrievabilityFor({ state, wordId, memory: state.memory[wordId], now: NOW }), null);
+  assert.equal(retrievabilityFor({ wordId, memory: state.memory[wordId], now: NOW }), null);
 
   // The review path refuses the rating outright: no row, no moved due date.
   const result = attemptRating({ ...state, session: reviewSession(wordId) }, 3, NOW);
@@ -210,7 +189,7 @@ test('a first Easy answer keeps FSRS-7’s published interval, with no clamp', a
 
   const fresh = ALL_WORDS.find((word) => !state.memory[word.id]);
   assert.ok(fresh, 'a word with no record is available');
-  const after = scheduleAnswer({ state, wordId: fresh.id, memory: undefined, rating: 4, now: NOW });
+  const after = scheduleAnswer({ wordId: fresh.id, memory: undefined, rating: 4, now: NOW });
   assert.equal(after.ok, true);
   if (!after.ok) return;
 
@@ -223,7 +202,7 @@ test('a first Easy answer keeps FSRS-7’s published interval, with no clamp', a
   // And the four buttons promise the same neighbourhood, in the same label
   // format. They are not byte-identical: fuzz is on, so each draw differs by up
   // to 5%, exactly as the FSRS-6 previews already did.
-  const previews = previewsFor({ state, wordId: fresh.id, memory: undefined, now: NOW });
+  const previews = previewsFor({ wordId: fresh.id, memory: undefined, now: NOW });
   assert.equal(previews.length, 4);
   const previewDays = (Date.parse(previews[3].due) - NOW.getTime()) / 86_400_000;
   assert.ok(Math.abs(previewDays - days) <= days * 0.1, `preview ${previewDays.toFixed(2)} vs answer ${days.toFixed(2)}`);
@@ -358,7 +337,7 @@ async function measureMovement(
 
   for (const wordId of words) {
     const oldPreviews = legacyPreviews(before.memory[wordId], NOW);
-    const newPreviews = previewsFor({ state: after, wordId, memory: after.memory[wordId], now: NOW });
+    const newPreviews = previewsFor({ wordId, memory: after.memory[wordId], now: NOW });
     for (const rating of [1, 2, 3, 4] as const) {
       const oldDue = Date.parse(oldPreviews[rating - 1].due);
       const newDue = Date.parse(newPreviews[rating - 1].due);
@@ -407,7 +386,7 @@ test('a real review answer on an activated store: new model, ledger aligned, und
   const wordId = reviewWord(state);
   const before = state.memory[wordId];
 
-  const previews = previewsFor({ state, wordId, memory: before, now: NOW });
+  const previews = previewsFor({ wordId, memory: before, now: NOW });
   const result = attemptRating({ ...state, session: reviewSession(wordId) }, 4, NOW);
   assert.equal(result.ok, true, result.ok ? '' : result.reason);
   if (!result.ok) return;
@@ -491,12 +470,3 @@ test('deactivation refuses when the pre-activation snapshot is gone', async () =
   assert.equal(storage.digest(), settled, 'no snapshot means no change');
 });
 
-test('an unactivated store never pays for the engine it does not use', async () => {
-  installSchedulingEngine(null);
-  resetEngineBoot();
-  const { state } = await load('F1');
-  const installed = await ensureSchedulingEngine(state);
-  assert.equal(installed.ok, true);
-  assert.equal(installed.active, false);
-  assert.equal(isActivated(state), false);
-});

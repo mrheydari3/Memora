@@ -219,6 +219,29 @@ function memoryRecord(index: number, now: number, options: MemoryOptions = {}): 
   };
 }
 
+/**
+ * The same card, as launch leaves it after the 5.1.0 upgrade.
+ *
+ * The fixtures model pre-5.1.0 libraries on purpose — activation and migration
+ * tests need exactly that. Any test that rates one of their cards after launch
+ * must pass the stamped record, because a card with a schedule and no FSRS-7
+ * state is refused by the one boundary rather than converted (ADR 0002).
+ */
+export function asFsrs7Card(memory: Memory): Memory {
+  if (memory.state === 'New' || memory.model?.model === 'FSRS-7') return memory;
+  return {
+    ...memory,
+    stabilityFast: Math.max(0.1, (memory.stability ?? 1) * 0.6),
+    model: {
+      engine: '7.0.0',
+      model: 'FSRS-7',
+      library: 'ts-fsrs@6.0.1',
+      weights: 's:fixture',
+      policy: 'pfixture',
+    },
+  };
+}
+
 /** A memory row whose state cycles through all four, for mixed-state fixtures. */
 function mixedMemory(index: number, now: number): Memory {
   const state = STATES[index % STATES.length];

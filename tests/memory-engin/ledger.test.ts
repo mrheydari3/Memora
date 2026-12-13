@@ -37,7 +37,7 @@ import {
 import { readAppState } from '../../services/storage/schema';
 import { V4_ROOT_KEY } from '../../services/storage/migrate';
 import type { ActiveSession, AppState, Step } from '../../services/engines/types';
-import { buildFixture, emptyState, FixtureStorage, type FixtureId } from './fixtures';
+import { asFsrs7Card, buildFixture, emptyState, FixtureStorage, type FixtureId } from './fixtures';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
 
@@ -94,9 +94,18 @@ function reviewMemory(): AppState['memory'][string] {
     ...emptyMemory(NOW),
     state: 'Review',
     stability: 12,
+    stabilityFast: 7,
     difficulty: 5,
     reps: 3,
     introducedAt: NOW.toISOString(),
+    lastReview: new Date(NOW.getTime() - 3 * 86_400_000).toISOString(),
+    model: {
+      engine: '7.0.0',
+      model: 'FSRS-7',
+      library: 'ts-fsrs@6.0.1',
+      weights: 's:fixture',
+      policy: 'pfixture',
+    },
   };
 }
 
@@ -104,9 +113,23 @@ function baseState(overrides: Partial<AppState> = {}): AppState {
   return { ...emptyState(NOW), ...overrides };
 }
 
+/**
+ * The card as launch leaves it.
+ *
+ * The fixtures are pre-5.1.0 libraries, which the activation tests need them to
+ * be; in the app, launch has already moved the store to FSRS-7 by the time a
+ * learner answers. Stamping the answered word the way that launch does keeps
+ * these tests about the ledger and the save path, not about a refusal.
+ */
+function activated(state: AppState, wordId: string): AppState {
+  const memory = state.memory[wordId];
+  if (!memory) return state;
+  return { ...state, memory: { ...state.memory, [wordId]: asFsrs7Card(memory) } };
+}
+
 /** Answer a lesson's first choice step correctly. */
 function lessonAnswer(state: AppState, now = NOW): AppState {
-  const result = attemptAnswer(state, { kind: 'option', optionId: WORD.id }, now);
+  const result = attemptAnswer(activated(state, WORD.id), { kind: 'option', optionId: WORD.id }, now);
   assert.equal(result.ok, true, 'the answer must be accepted');
   return result.state;
 }
@@ -133,11 +156,22 @@ function tokenOf(spec: { entries: Record<string, string> }) {
   return rootToken(JSON.parse(spec.entries[V4_ROOT_KEY]) as never);
 }
 
-/** Rate one due word of a hydrated fixture. */
+/**
+ * Rate one due word of a hydrated fixture.
+ *
+ * The fixtures are pre-5.1.0 libraries, which is what the activation tests need
+ * them for; in the app, launch has already moved the store to FSRS-7 by the time
+ * a learner rates a card. This stamps the rated word the way that launch leaves
+ * it, so the test measures the ledger, not a refusal.
+ */
 function rateOneWord(state: AppState, now = NOW): AppState {
   const wordId = Object.keys(state.memory).find((word) => state.memory[word]?.introducedAt);
   assert.ok(wordId, 'the fixture has an introduced word to rate');
-  return rateReview({ ...state, session: sessionOf('review', [{ kind: 'rate', wordId }]) }, 3, now);
+  return rateReview(
+    { ...activated(state, wordId), session: sessionOf('review', [{ kind: 'rate', wordId }]) },
+    3,
+    now
+  );
 }
 
 // ---- One row per answer ------------------------------------------------------
@@ -453,7 +487,8 @@ test('a monolith store keeps its ledger across the real save path', async () => 
   const reloaded = await hydrateLearningState(JSON.parse(storage.map.get(V4_ROOT_KEY)!) as never, storage);
   assert.deepEqual(reloaded.ledger, stored.ledger);
   assert.equal(reloaded.ledgerHead, stored.ledgerHead);
-  assert.equal(auditEventLedger(reloaded).aligned, true);
+  const audit = auditEventLedger(reloaded);
+  assert.equal(audit.aligned, true, audit.notes.join(' '));
 });
 
 test('a chunked store writes the ledger into its own reusable chunks', async () => {
@@ -606,7 +641,24 @@ test('one answer costs one row and reports its bytes', async (t) => {
   assert.ok(wordId);
 
   const answered = rateReview(
-    { ...stored, session: sessionOf('review', [{ kind: 'rate', wordId }]) },
+    {
+      ...stored,
+      memory: {
+        ...stored.memory,
+        [wordId]: {
+          ...stored.memory[wordId],
+          stabilityFast: Math.max(0.1, (stored.memory[wordId].stability ?? 1) * 0.6),
+          model: {
+            engine: '7.0.0',
+            model: 'FSRS-7',
+            library: 'ts-fsrs@6.0.1',
+            weights: 's:fixture',
+            policy: 'pfixture',
+          },
+        },
+      },
+      session: sessionOf('review', [{ kind: 'rate', wordId }]),
+    },
     3
   );
   const rows = answered.ledger?.length ?? 0;

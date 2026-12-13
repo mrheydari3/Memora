@@ -7,7 +7,7 @@ import { findEntry } from '../../services/content/vocabulary';
 import { count, percent } from '../../services/engines/format';
 import { formatDueIn, isDue } from '../../services/engines/memory';
 import { masteryOf } from '../../services/memory/model/projections';
-import { retrievabilityFor } from '../../services/memory/model/live';
+import { retrievabilityFor } from '../../services/memory/policy/schedule';
 import {
   AppText,
   AudioButton,
@@ -93,7 +93,7 @@ export default function WordScreen() {
       ? 'Mastered'
       : memory.state;
   const retention = word
-    ? retrievabilityFor({ state, wordId: word.id, memory: state.memory[word.id] })
+    ? retrievabilityFor({ wordId: word.id, memory: state.memory[word.id] })
     : null;
   const savedWords = state.bookmarks
     .map((id) => findEntry(id))

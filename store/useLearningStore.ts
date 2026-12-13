@@ -37,7 +37,7 @@ import {
   type RootToken,
 } from '../services/storage/learning';
 import { mergeLearningStates } from '../services/storage/merge';
-import { ensureSchedulingEngine, ensureSessionSchedulingEngine } from '../services/memory/model/install';
+import { ensureEngine } from '../services/memory/model/live';
 import { installedSchedulingEngine, isNewLibrary } from '../services/memory/model/live';
 import { currentLearningStorage } from '../services/storage/backend';
 import {
@@ -174,7 +174,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
   const adopt = (snapshot: LearningSnapshot) => {
     // Another tab may have activated or deactivated the engine; the switch is a
     // store field, so adopting the store also adopts its scheduler.
-    void ensureSchedulingEngine(snapshot.state).then((installed) =>
+    void ensureEngine().then((installed) =>
       set({ engineIssue: installed.ok ? null : installed.message })
     );
     const current = get().storageToken;
@@ -394,7 +394,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
         }
         // An activated store schedules on FSRS-7; installing the engine is part
         // of hydration, so a failure shows before the first answer, not after it.
-        const installed = await ensureSchedulingEngine(snapshot.state);
+        const installed = await ensureEngine();
         set({
           state: restoredState(snapshot.state),
           storageRevision: snapshot.revision,
@@ -469,7 +469,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     next: () => run((state) => (state.session ? continueSession(state) : state)),
     reveal: () => run((state) => (state.session ? revealAnswer(state) : state)),
     prepareScheduler: async () => {
-      const outcome = await ensureSessionSchedulingEngine(get().state);
+      const outcome = await ensureEngine();
       set({ engineIssue: outcome.ok ? null : outcome.message });
     },
     rate: (rating) => apply(attemptRating(get().state, rating)),

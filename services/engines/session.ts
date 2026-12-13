@@ -33,7 +33,7 @@ import {
 import { eventId, localDateKey, startOfDay } from './format';
 import { appendLedger, undoLedger, type LedgerAnswer } from './ledger';
 import { emptyMemory, isDue, isOverdue, sanitizeMemory } from './memory';
-import { scheduleAnswer } from '../memory/model/live';
+import { scheduleAnswer } from '../memory/policy/schedule';
 import { answerMatches } from './persian';
 import type {
   ActiveSession,
@@ -416,7 +416,7 @@ function recordAnswer(
   // decided in `services/memory/model/live.ts`, not here.
   // The raw record, not the sanitised copy: `scheduleAnswer` must be able to see
   // that the stored schedule was corrupt before it repairs it.
-  const scheduled = scheduleAnswer({ state, wordId, memory, rating, now });
+  const scheduled = scheduleAnswer({ wordId, memory, rating, now });
   if (!scheduled.ok) {
     // An activated store whose engine is not installed records the answer and
     // its counters, but does not advance a schedule with the wrong model: the
@@ -956,7 +956,7 @@ export function attemptRating(
   }
 
   const before = state.memory[step.wordId] ?? emptyMemory(now);
-  const scheduled = scheduleAnswer({ state, wordId: step.wordId, memory: before, rating, now });
+  const scheduled = scheduleAnswer({ wordId: step.wordId, memory: before, rating, now });
   if (!scheduled.ok) return reject(state, scheduled.reason as EngineFailure);
   const after = { ...scheduled.memory, lastRating: rating };
   // Hard is a successful recall, and both schedulers already counted it as one

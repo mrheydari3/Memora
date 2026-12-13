@@ -18,7 +18,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bootEngine } from '../../services/memory/model/bootstrap';
-import { scheduleAnswer } from '../../services/memory/model/live';
+import { scheduleAnswer } from '../../services/memory/policy/schedule';
 import {
   activateStoredEngine,
   activateStoredEngineInBatches,
@@ -34,9 +34,18 @@ import { V4_ROOT_KEY, type V4ProgressDescriptorV2 } from '../../services/storage
 import { createV4Backup, restoreV4Backup } from '../../services/storage/backup';
 import { ALL_WORDS } from '../../services/engines/curriculum';
 import type { AppState, LedgerEvent, ReviewEvent } from '../../services/engines/types';
-import { buildFixture, type FixtureId } from './fixtures';
+import { asFsrs7Card, buildFixture, type FixtureId } from './fixtures';
+import { installSchedulingEngine } from '../../services/memory/model/live';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
+
+// Every answer goes through the one scheduling boundary, and that boundary needs
+// the shipped engine: without it an answer is refused and no store grows.
+test.before(async () => {
+  const boot = await bootEngine();
+  assert.ok(boot.ok, 'the shipped scheduler boots for the partition tests');
+  installSchedulingEngine(boot.ok ? boot.engine : null);
+});
 const FLOOR = 5 * 1024 * 1024;
 const BATCH = 1000;
 
@@ -118,9 +127,12 @@ async function answer(
   index: number
 ): Promise<{ state: AppState; written: number; rootPayload: number }> {
   const word = ALL_WORDS[index % ALL_WORDS.length];
-  const memory = state.memory[word.id];
-  const next = scheduleAnswer({ state, wordId: word.id, memory, rating: 3, now: NOW });
-  assert.equal(next.ok, true);
+  const stored = state.memory[word.id];
+  // The store has already been converted by the save above, so the card it hands
+  // the scheduler carries FSRS-7 state.
+  const memory = stored ? asFsrs7Card(stored) : undefined;
+  const next = scheduleAnswer({ wordId: word.id, memory, rating: 3, now: NOW });
+  assert.equal(next.ok, true, next.ok ? '' : `answer refused: ${next.reason}`);
   if (!next.ok) throw new Error('answer did not schedule');
   const review: ReviewEvent = {
     id: `phase7-${index}`,

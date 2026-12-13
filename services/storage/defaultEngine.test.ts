@@ -19,9 +19,9 @@ import {
   installSchedulingEngine,
   isActivated,
   isNewLibrary,
-  scheduleAnswer,
-  schedulingModeFor,
+    schedulingModeFor,
 } from '../memory/model/live';
+import { scheduleAnswer } from '../memory/policy/schedule';
 import { initialAppState } from './learning';
 import { V4_ROOT_KEY } from './migrate';
 import { hydrateLearningState, type LearningStorage } from './persistence';
@@ -164,16 +164,13 @@ test('a brand-new install schedules its first card on FSRS-7', async (t) => {
   if (!boot.ok) return;
   installSchedulingEngine(boot.engine);
   try {
-    const answer = scheduleAnswer({
-      state: fresh,
-      wordId: 'en-a1-0001',
+    const answer = scheduleAnswer({ wordId: 'en-a1-0001',
       memory: undefined,
       rating: 3,
       now: NOW,
     });
     assert.equal(answer.ok, true);
     if (!answer.ok) return;
-    assert.equal(answer.mode, 'fsrs-7', 'the very first answer is scheduled by FSRS-7');
     assert.equal(answer.memory.model?.model, 'FSRS-7');
 
     // The store writes the marker with that first answer; the next launch reads

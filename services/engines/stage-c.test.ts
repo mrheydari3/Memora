@@ -28,9 +28,9 @@ import { bootEngine, type BootedEngine } from '../memory/model/bootstrap';
 import {
   installSchedulingEngine,
   isNewLibrary,
-  scheduleAnswer,
-  schedulingModeFor,
+    schedulingModeFor,
 } from '../memory/model/live';
+import { scheduleAnswer } from '../memory/policy/schedule';
 
 const NOW = new Date('2026-12-08T10:00:00.000Z');
 const WORD = ALL_WORDS[0];
@@ -112,7 +112,7 @@ test('STAB-014 an adapter refusal keeps its own code', () => {
   } as unknown as BootedEngine;
   installSchedulingEngine(failing);
   try {
-    const refused = scheduleAnswer({ state: activated(), wordId: WORD.id, memory: undefined, rating: 3, now: NOW });
+    const refused = scheduleAnswer({ wordId: WORD.id, memory: undefined, rating: 3, now: NOW });
     assert.equal(refused.ok, false);
     assert.equal(refused.ok ? 'ok' : refused.reason, 'scheduler-failed', 'not flattened to engine-unavailable');
   } finally {

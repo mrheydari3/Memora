@@ -15,7 +15,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bootEngine } from '../../services/memory/model/bootstrap';
-import { installSchedulingEngine, previewsFor, scheduleAnswer } from '../../services/memory/model/live';
+import { installSchedulingEngine } from '../../services/memory/model/live';
+import { previewsFor, scheduleAnswer } from '../../services/memory/policy/schedule';
 import {
   activateStoredEngine,
   activateStoredEngineInBatches,
@@ -319,7 +320,7 @@ test('the report on a realistic library states counts, ranges and the new-word c
 
   const fresh = emptyMemory(NOW);
   const firstEasyBefore = (Date.parse(rateMemory(fresh, 4, NOW).memory.due) - NOW.getTime()) / 86_400_000;
-  const freshAfter = scheduleAnswer({ state: after, wordId: 'report-fresh', memory: undefined, rating: 4, now: NOW });
+  const freshAfter = scheduleAnswer({ wordId: 'report-fresh', memory: undefined, rating: 4, now: NOW });
   assert.equal(freshAfter.ok, true);
   const firstEasyAfter = freshAfter.ok ? (Date.parse(freshAfter.memory.due) - NOW.getTime()) / 86_400_000 : 0;
 
@@ -327,7 +328,7 @@ test('the report on a realistic library states counts, ranges and the new-word c
     before,
     after,
     previewsBefore: (_wordId, memory: Memory) => legacyPreviews(memory, NOW),
-    previewsAfter: (wordId, memory: Memory) => previewsFor({ state: after, wordId, memory, now: NOW }),
+    previewsAfter: (wordId, memory: Memory) => previewsFor({ wordId, memory, now: NOW }),
     firstEasy: { before: firstEasyBefore, after: firstEasyAfter },
   });
 

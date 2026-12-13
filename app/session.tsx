@@ -11,7 +11,7 @@ import {
   stepWord,
   type MatchTap,
 } from '../services/engines/session';
-import { previewsFor } from '../services/memory/model/live';
+import { previewsFor } from '../services/memory/policy/schedule';
 import { deliveredEntry } from '../services/content/vocabulary';
 import { useOfflineCards } from '../services/content/useOfflineCards';
 import type { Memory, Rating } from '../services/engines/types';
@@ -101,7 +101,7 @@ export default function SessionScreen() {
     };
   }, []);
   const previews = useMemo(
-    () => (step ? previewsFor({ state, wordId: step.wordId, memory }) : []),
+    () => (step ? previewsFor({ wordId: step.wordId, memory }) : []),
     [state, step, memory, schedulerReady]
   );
   const feedback = session?.feedback ?? null;
