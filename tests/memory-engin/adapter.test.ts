@@ -8,9 +8,9 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bootEngine, resetEngineBoot } from '../../services/memory-engin/bootstrap';
-import type { SchedulerAdapter } from '../../services/memory-engin/adapter';
-import type { EngineRecord } from '../../services/memory-engin/types';
+import { bootEngine, resetEngineBoot } from '../../services/memory/model/bootstrap';
+import type { SchedulerAdapter } from '../../services/memory/model/adapter';
+import type { EngineRecord } from '../../services/memory/model/types';
 
 const T0 = new Date('2026-01-01T00:00:00.000Z');
 

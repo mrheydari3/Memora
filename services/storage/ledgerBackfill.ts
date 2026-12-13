@@ -32,9 +32,9 @@
 
 import type { AppState } from '../engines/types';
 import { auditEventLedger } from '../engines/ledger';
-import { planLedgerBackfill } from '../memory-engin/backfill';
-import { ledgerAsEvents, replayWords, reviewsAsEvents, type ReplayReport } from '../memory-engin/replay';
-import type { BootedEngine } from '../memory-engin/bootstrap';
+import { planLedgerBackfill } from '../memory/model/backfill';
+import { ledgerAsEvents, replayWords, reviewsAsEvents, type ReplayReport } from '../memory/model/replay';
+import type { BootedEngine } from '../memory/model/bootstrap';
 import {
   ROOT_MONOLITH_LIMIT_BYTES,
   hydrateLearningState,

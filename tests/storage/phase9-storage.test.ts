@@ -13,7 +13,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bootEngine } from '../../services/memory-engin/bootstrap';
+import { bootEngine } from '../../services/memory/model/bootstrap';
 import { moveLibrary, BACKEND_MARKER_KEY, MOVE_BATCH_KEYS } from '../../services/storage/backend';
 import { activateStoredEngineAllOrNothing } from '../../services/storage/engineActivation';
 import {

@@ -15,7 +15,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { bootEngine, resetEngineBoot } from '../../services/memory-engin/bootstrap';
+import { bootEngine, resetEngineBoot } from '../../services/memory/model/bootstrap';
 import { emptyMemory, intervalPreviews, rateMemory } from '../../services/engines/memory';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');

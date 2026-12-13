@@ -7,7 +7,7 @@ import { SessionConflict, type SessionConflictAction } from '../components/Sessi
 import { findEntry } from '../services/content/vocabulary';
 import { weakWordIds } from '../services/engines/session';
 import { overview } from '../services/engines/stats';
-import { masteryOf } from '../services/memory-engin/projections';
+import { masteryOf } from '../services/memory/model/projections';
 import {
   AppText,
   Button,

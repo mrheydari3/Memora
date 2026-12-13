@@ -19,7 +19,7 @@
  * that was owed before the migration becomes owed later or earlier.
  */
 
-import type { AppState, Memory, MemoryState, Rating } from '../engines/types';
+import type { AppState, Memory, MemoryState, Rating } from '../../engines/types';
 import type { RescheduleCard } from './bootstrap';
 import type { ModelIdentity } from './types';
 

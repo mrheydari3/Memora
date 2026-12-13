@@ -11,7 +11,7 @@ import { addDays, localDateKey, startOfDay } from './format';
 import { isDue, isMastered, retrievability } from './memory';
 import { introducedToday, reviewPlan, weakWordIds } from './session';
 import { computeStreakStatsForDays, normalizeStreakSkips } from '../../data/streak';
-import { libraryTotals, masteryOf } from '../memory-engin/projections';
+import { libraryTotals, masteryOf } from '../memory/model/projections';
 import type { AppState, LevelCode, Memory, VocabWord } from './types';
 
 export type LevelProgress = {

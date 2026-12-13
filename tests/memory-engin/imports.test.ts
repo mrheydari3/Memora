@@ -18,7 +18,7 @@ import { join, relative, sep } from 'node:path';
 const ROOT = new URL('../../', import.meta.url).pathname;
 const SCANNED = ['app', 'services', 'data', 'store', 'components', 'motion'];
 
-const ENGINE_RUNTIME_ALLOWED = new Set(['services/memory-engin/bootstrap.ts']);
+const ENGINE_RUNTIME_ALLOWED = new Set(['services/memory/model/bootstrap.ts']);
 const LEGACY_RUNTIME_ALLOWED = new Set([
   'services/engines/memory.ts',
   'data/schedulers/fsrs.ts',
@@ -71,14 +71,14 @@ test('only the bootstrap imports ts-fsrs at runtime', () => {
 });
 
 test('the bootstrap does import ts-fsrs, so the guard is meaningful', () => {
-  const bootstrap = files.find((file) => file.path === 'services/memory-engin/bootstrap.ts');
+  const bootstrap = files.find((file) => file.path === 'services/memory/model/bootstrap.ts');
   assert.ok(bootstrap);
   if (!bootstrap) return;
   assert.equal(runtimeImports(bootstrap.source, 'ts-fsrs'), true);
 });
 
 test('the adapter describes the library without importing it at runtime', () => {
-  const adapter = files.find((file) => file.path === 'services/memory-engin/adapter.ts');
+  const adapter = files.find((file) => file.path === 'services/memory/model/adapter.ts');
   assert.ok(adapter);
   if (!adapter) return;
   assert.equal(runtimeImports(adapter.source, 'ts-fsrs'), false);

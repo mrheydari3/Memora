@@ -27,8 +27,8 @@
  */
 
 import type { AppState } from '../engines/types';
-import type { BootedEngine } from '../memory-engin/bootstrap';
-import { planEngineMigration, type EngineMigrationDiagnostics } from '../memory-engin/engine-migration';
+import type { BootedEngine } from '../memory/model/bootstrap';
+import { planEngineMigration, type EngineMigrationDiagnostics } from '../memory/model/engine-migration';
 import { V4_ROOT_KEY } from './migrate';
 import { V4_SNAPSHOT_KEY } from './recovery';
 import {

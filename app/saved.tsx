@@ -5,7 +5,7 @@ import { useLearningStore } from '../store/useLearningStore';
 import { pushOnce } from '../services/navigation';
 import { findEntry } from '../services/content/vocabulary';
 import { count } from '../services/engines/format';
-import { masteryOf } from '../services/memory-engin/projections';
+import { masteryOf } from '../services/memory/model/projections';
 import { SessionConflict, type SessionConflictAction } from '../components/SessionConflict';
 import { AppText, Button, EmptyPanel, V4Screen, WordRow } from '../components/v4';
 import { spacing } from '../theme/tokens';

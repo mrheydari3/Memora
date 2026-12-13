@@ -37,8 +37,8 @@ import {
   type RootToken,
 } from '../services/storage/learning';
 import { mergeLearningStates } from '../services/storage/merge';
-import { ensureSchedulingEngine, ensureSessionSchedulingEngine } from '../services/memory-engin/install';
-import { installedSchedulingEngine, isNewLibrary } from '../services/memory-engin/live';
+import { ensureSchedulingEngine, ensureSessionSchedulingEngine } from '../services/memory/model/install';
+import { installedSchedulingEngine, isNewLibrary } from '../services/memory/model/live';
 import { currentLearningStorage } from '../services/storage/backend';
 import {
   defaultEngineMarker,

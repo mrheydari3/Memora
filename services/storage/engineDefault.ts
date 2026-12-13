@@ -19,9 +19,9 @@
  *     its current record, and the next launch tries again.
  */
 
-import type { BootedEngine } from '../memory-engin/bootstrap';
-import type { MigrationRefusal } from '../memory-engin/engine-migration';
-import { planEngineMigration } from '../memory-engin/engine-migration';
+import type { BootedEngine } from '../memory/model/bootstrap';
+import type { MigrationRefusal } from '../memory/model/engine-migration';
+import { planEngineMigration } from '../memory/model/engine-migration';
 import type { AppState } from '../engines/types';
 import { activateStoredEngineAllOrNothing } from './engineActivation';
 import { hydrateLearningState, readStoredV4Root, type LearningStorage } from './persistence';
@@ -93,7 +93,7 @@ export function defaultEngineMarker(
 /** Boot the scheduler once per launch path, or report that it did not load. */
 async function loadDefaultEngine(): Promise<BootedEngine | null> {
   try {
-    const { bootEngine } = await import('../memory-engin/bootstrap');
+    const { bootEngine } = await import('../memory/model/bootstrap');
     const boot = await bootEngine();
     return boot.ok ? boot.engine : null;
   } catch {

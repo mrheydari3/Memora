@@ -9,9 +9,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DefaultScheduler } from 'ts-fsrs';
-import { bootEngine, resetEngineBoot, type RawScheduler } from '../../services/memory-engin/bootstrap';
-import { classifyRecord } from '../../services/memory-engin/record';
-import type { EngineRecord, ReviewEvent } from '../../services/memory-engin/types';
+import { bootEngine, resetEngineBoot, type RawScheduler } from '../../services/memory/model/bootstrap';
+import { classifyRecord } from '../../services/memory/model/record';
+import type { EngineRecord, ReviewEvent } from '../../services/memory/model/types';
 
 const T0 = new Date('2026-01-01T00:00:00.000Z');
 

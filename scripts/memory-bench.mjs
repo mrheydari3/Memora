@@ -19,7 +19,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { bootEngine, resetEngineBoot } from '../services/memory-engin/bootstrap';
+import { bootEngine, resetEngineBoot } from '../services/memory/model/bootstrap';
 import { buildLibraryState } from '../tests/fixtures/library';
 import { memoryFor } from '../tests/fixtures/library';
 import { overview } from '../services/engines/stats';

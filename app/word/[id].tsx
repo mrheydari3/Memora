@@ -6,8 +6,8 @@ import { pushOnce } from '../../services/navigation';
 import { findEntry } from '../../services/content/vocabulary';
 import { count, percent } from '../../services/engines/format';
 import { formatDueIn, isDue } from '../../services/engines/memory';
-import { masteryOf } from '../../services/memory-engin/projections';
-import { retrievabilityFor } from '../../services/memory-engin/live';
+import { masteryOf } from '../../services/memory/model/projections';
+import { retrievabilityFor } from '../../services/memory/model/live';
 import {
   AppText,
   AudioButton,

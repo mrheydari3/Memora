@@ -17,8 +17,8 @@ import {
   recordBytes,
   toTimestamp,
   validateRecord,
-} from '../../services/memory-engin/record';
-import type { EngineRecord, ModelIdentity } from '../../services/memory-engin/types';
+} from '../../services/memory/model/record';
+import type { EngineRecord, ModelIdentity } from '../../services/memory/model/types';
 
 const IDENTITY: ModelIdentity = Object.freeze({
   engine: '7.0.0',

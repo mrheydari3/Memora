@@ -11,7 +11,7 @@ import {
   stepWord,
   type MatchTap,
 } from '../services/engines/session';
-import { previewsFor } from '../services/memory-engin/live';
+import { previewsFor } from '../services/memory/model/live';
 import { deliveredEntry } from '../services/content/vocabulary';
 import { useOfflineCards } from '../services/content/useOfflineCards';
 import type { Memory, Rating } from '../services/engines/types';

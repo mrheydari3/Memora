@@ -30,7 +30,7 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { checksumOf } from '../memory-engin/checksum';
+import { checksumOf } from '../memory/model/checksum';
 import { indexedDbAvailable, openIdbStore, type IdbStore } from './idb';
 import {
   hydrateLearningState,

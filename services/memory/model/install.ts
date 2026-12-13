@@ -12,7 +12,7 @@
 
 import type { BootedEngine } from './bootstrap';
 import { installSchedulingEngine, isActivated, isNewLibrary } from './live';
-import type { AppState } from '../engines/types';
+import type { AppState } from '../../engines/types';
 
 export type InstallationOutcome =
   | { readonly ok: true; readonly active: false }

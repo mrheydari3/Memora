@@ -40,8 +40,8 @@ import {
   retrievability as legacyRetrievability,
   sanitizeMemory,
   type Preview,
-} from '../engines/memory';
-import type { AppState, Memory, MemoryState, Rating } from '../engines/types';
+} from '../../engines/memory';
+import type { AppState, Memory, MemoryState, Rating } from '../../engines/types';
 
 export type SchedulingMode = 'fsrs-6' | 'fsrs-7';
 

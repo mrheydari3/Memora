@@ -17,8 +17,8 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bootEngine } from '../../services/memory-engin/bootstrap';
-import { scheduleAnswer } from '../../services/memory-engin/live';
+import { bootEngine } from '../../services/memory/model/bootstrap';
+import { scheduleAnswer } from '../../services/memory/model/live';
 import {
   activateStoredEngine,
   activateStoredEngineInBatches,

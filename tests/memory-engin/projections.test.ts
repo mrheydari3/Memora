@@ -17,7 +17,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bootEngine } from '../../services/memory-engin/bootstrap';
+import { bootEngine } from '../../services/memory/model/bootstrap';
 import {
   PROJECTION_VERSION,
   clearProjections,
@@ -28,12 +28,12 @@ import {
   reconcileLines,
   totalsWithCache,
   wordEvidence,
-} from '../../services/memory-engin/projections';
+} from '../../services/memory/model/projections';
 import {
   installSchedulingEngine,
   scheduleAnswer,
   schedulingModeFor,
-} from '../../services/memory-engin/live';
+} from '../../services/memory/model/live';
 import { backfillLedger } from '../../services/storage/ledgerBackfill';
 import {
   activateStoredEngine,

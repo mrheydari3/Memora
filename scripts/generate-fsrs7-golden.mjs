@@ -16,7 +16,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { bootEngine } from '../services/memory-engin/bootstrap';
+import { bootEngine } from '../services/memory/model/bootstrap';
 
 const OUT = resolve('tests/fixtures/fsrs7-golden.ts');
 const T0 = Date.parse('2026-01-01T09:00:00.000Z');

@@ -2,7 +2,7 @@
  * Switching a stored library onto FSRS-7, and back (Phase 5).
  *
  * Activation is one state change: the `engine` marker on the store. Live
- * scheduling reads that field in `services/memory-engin/live.ts`; nothing else
+ * scheduling reads that field in `services/memory/model/live.ts`; nothing else
  * anywhere decides which engine runs. This module is the only way to write it.
  *
  * Activation cannot be "just the flag": a record carries FSRS-7 state only if it
@@ -27,7 +27,7 @@
  */
 
 import type { AppState } from '../engines/types';
-import type { BootedEngine } from '../memory-engin/bootstrap';
+import type { BootedEngine } from '../memory/model/bootstrap';
 import {
   migrateStoredEngine,
   STORAGE_BUDGET_BYTES,

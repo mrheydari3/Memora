@@ -22,8 +22,8 @@ import {
   undoLastReview,
 } from './session';
 import type { ActiveSession, AppState, Memory, Prefs, Step } from './types';
-import { bootEngine } from '../memory-engin/bootstrap';
-import { installSchedulingEngine } from '../memory-engin/live';
+import { bootEngine } from '../memory/model/bootstrap';
+import { installSchedulingEngine } from '../memory/model/live';
 import { localDateKey } from './format';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');

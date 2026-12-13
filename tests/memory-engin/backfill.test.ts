@@ -15,14 +15,14 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bootEngine, resetEngineBoot } from '../../services/memory-engin/bootstrap';
-import { planLedgerBackfill } from '../../services/memory-engin/backfill';
+import { bootEngine, resetEngineBoot } from '../../services/memory/model/bootstrap';
+import { planLedgerBackfill } from '../../services/memory/model/backfill';
 import {
   ledgerAsEvents,
   replayWords,
   reviewsAsEvents,
   type ReplayEvent,
-} from '../../services/memory-engin/replay';
+} from '../../services/memory/model/replay';
 import {
   BACKFILL_BUDGET_BYTES,
   backfillLedger,

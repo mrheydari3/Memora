@@ -24,13 +24,13 @@ import {
 import { buildLessonSession } from './session';
 import { emptyMemory, sanitizeMemory } from './memory';
 import type { ActiveSession, AppState, Prefs, Step } from './types';
-import { bootEngine, type BootedEngine } from '../memory-engin/bootstrap';
+import { bootEngine, type BootedEngine } from '../memory/model/bootstrap';
 import {
   installSchedulingEngine,
   isNewLibrary,
   scheduleAnswer,
   schedulingModeFor,
-} from '../memory-engin/live';
+} from '../memory/model/live';
 
 const NOW = new Date('2026-12-08T10:00:00.000Z');
 const WORD = ALL_WORDS[0];

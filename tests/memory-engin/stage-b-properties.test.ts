@@ -17,9 +17,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { bootEngine, resetEngineBoot, type BootedEngine } from '../../services/memory-engin/bootstrap';
-import { installSchedulingEngine } from '../../services/memory-engin/live';
-import type { EngineRating, EngineRecord } from '../../services/memory-engin/types';
+import { bootEngine, resetEngineBoot, type BootedEngine } from '../../services/memory/model/bootstrap';
+import { installSchedulingEngine } from '../../services/memory/model/live';
+import type { EngineRating, EngineRecord } from '../../services/memory/model/types';
 import { emptyMemory, rateMemory } from '../../services/engines/memory';
 import {
   attemptAnswer,

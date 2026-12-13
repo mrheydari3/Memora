@@ -14,8 +14,8 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bootEngine } from '../../services/memory-engin/bootstrap';
-import { installSchedulingEngine, previewsFor, scheduleAnswer } from '../../services/memory-engin/live';
+import { bootEngine } from '../../services/memory/model/bootstrap';
+import { installSchedulingEngine, previewsFor, scheduleAnswer } from '../../services/memory/model/live';
 import {
   activateStoredEngine,
   activateStoredEngineInBatches,
@@ -30,7 +30,7 @@ import {
 import type { LearningStorage } from '../../services/storage/persistence';
 import { V4_ROOT_KEY } from '../../services/storage/migrate';
 import { intervalPreviews as legacyPreviews, rateMemory, emptyMemory } from '../../services/engines/memory';
-import { migrationReport, reportLines, spaceRefusalLines } from '../../services/memory-engin/migration-report';
+import { migrationReport, reportLines, spaceRefusalLines } from '../../services/memory/model/migration-report';
 import type { AppState, Memory } from '../../services/engines/types';
 import { buildFixture, type FixtureId } from './fixtures';
 

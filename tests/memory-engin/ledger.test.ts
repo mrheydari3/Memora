@@ -26,8 +26,8 @@ import {
 } from '../../services/engines/session';
 import { appendLedger, auditEventLedger, ledgerHead, undoLedger } from '../../services/engines/ledger';
 import { emptyMemory } from '../../services/engines/memory';
-import { bootEngine } from '../../services/memory-engin/bootstrap';
-import { installSchedulingEngine } from '../../services/memory-engin/live';
+import { bootEngine } from '../../services/memory/model/bootstrap';
+import { installSchedulingEngine } from '../../services/memory/model/live';
 import { mergeLearningStates } from '../../services/storage/merge';
 import {
   hydrateLearningState,

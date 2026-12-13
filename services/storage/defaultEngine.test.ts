@@ -14,14 +14,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { defaultEngineMarker, ensureDefaultEngine } from './engineDefault';
 import { deactivateStoredEngine } from './engineActivation';
-import { bootEngine } from '../memory-engin/bootstrap';
+import { bootEngine } from '../memory/model/bootstrap';
 import {
   installSchedulingEngine,
   isActivated,
   isNewLibrary,
   scheduleAnswer,
   schedulingModeFor,
-} from '../memory-engin/live';
+} from '../memory/model/live';
 import { initialAppState } from './learning';
 import { V4_ROOT_KEY } from './migrate';
 import { hydrateLearningState, type LearningStorage } from './persistence';

@@ -10,7 +10,6 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-// @ts-expect-error — a .mjs script with no declaration file, imported for its runner.
 import { runBench, BUDGETS } from '../../scripts/memory-bench.mjs';
 
 test('the bench reports every metric on a small library', () => {

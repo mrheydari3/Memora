@@ -14,14 +14,14 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bootEngine } from '../../services/memory-engin/bootstrap';
+import { bootEngine } from '../../services/memory/model/bootstrap';
 import {
   MASTERY_LAST_GAP_DAYS,
   MASTERY_MIN_SUCCESSES,
   clearProjections,
   masteryOf,
   masterySignals,
-} from '../../services/memory-engin/projections';
+} from '../../services/memory/model/projections';
 import { backfillLedger } from '../../services/storage/ledgerBackfill';
 import { hydrateLearningState } from '../../services/storage/persistence';
 import type { LearningStorage } from '../../services/storage/persistence';

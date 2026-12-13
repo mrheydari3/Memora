@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bootEngine } from '../../services/memory-engin/bootstrap';
-import { planEngineMigration } from '../../services/memory-engin/engine-migration';
+import { bootEngine } from '../../services/memory/model/bootstrap';
+import { planEngineMigration } from '../../services/memory/model/engine-migration';
 import {
   migrateStoredEngine,
   undoEngineMigration,

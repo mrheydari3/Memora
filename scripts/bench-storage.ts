@@ -11,7 +11,7 @@
  */
 
 import os from 'node:os';
-import { bootEngine } from '../services/memory-engin/bootstrap';
+import { bootEngine } from '../services/memory/model/bootstrap';
 import { activateStoredEngineAllOrNothing } from '../services/storage/engineActivation';
 import {
   hydrateLearningState,

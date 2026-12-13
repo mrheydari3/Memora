@@ -14,7 +14,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bootEngine, resetEngineBoot } from '../../services/memory-engin/bootstrap';
+import { bootEngine, resetEngineBoot } from '../../services/memory/model/bootstrap';
 import {
   hasEngine7State,
   installSchedulingEngine,
@@ -23,9 +23,9 @@ import {
   retrievabilityFor,
   scheduleAnswer,
   schedulingModeFor,
-} from '../../services/memory-engin/live';
-import { ensureSchedulingEngine } from '../../services/memory-engin/install';
-import { replayWords, reviewsAsEvents } from '../../services/memory-engin/replay';
+} from '../../services/memory/model/live';
+import { ensureSchedulingEngine } from '../../services/memory/model/install';
+import { replayWords, reviewsAsEvents } from '../../services/memory/model/replay';
 import {
   activateStoredEngine,
   deactivateStoredEngine,

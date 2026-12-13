@@ -18,7 +18,7 @@
  *     omission.
  */
 
-import type { AppState, Memory } from '../engines/types';
+import type { AppState, Memory } from '../../engines/types';
 
 export type PreviewLike = { readonly rating: number; readonly due: string };
 

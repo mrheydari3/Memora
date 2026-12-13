@@ -27,8 +27,8 @@ import {
 } from './session';
 import { emptyMemory } from './memory';
 import { auditLedger, overview } from './stats';
-import { bootEngine } from '../memory-engin/bootstrap';
-import { installSchedulingEngine } from '../memory-engin/live';
+import { bootEngine } from '../memory/model/bootstrap';
+import { installSchedulingEngine } from '../memory/model/live';
 import type { ActiveSession, AppState, Memory, ReviewEvent, Step } from './types';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');

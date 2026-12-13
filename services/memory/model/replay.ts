@@ -22,7 +22,7 @@
 
 import { checksumOf } from './checksum';
 import type { RescheduleCard } from './bootstrap';
-import type { AppState, Rating } from '../engines/types';
+import type { AppState, Rating } from '../../engines/types';
 
 export type ReplayEvent = {
   /** Stable identity of the row this event came from. */

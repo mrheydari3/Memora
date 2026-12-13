@@ -5,7 +5,7 @@ import { useLearningStore } from '../store/useLearningStore';
 import { pushOnce } from '../services/navigation';
 import { ALL_ENTRIES } from '../services/content/vocabulary';
 import { count } from '../services/engines/format';
-import { masteryOf } from '../services/memory-engin/projections';
+import { masteryOf } from '../services/memory/model/projections';
 import { searchCurriculum } from '../services/engines/persian';
 import type { LevelCode, VocabWord } from '../services/engines/types';
 import {

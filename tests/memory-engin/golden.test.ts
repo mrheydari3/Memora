@@ -14,9 +14,9 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bootEngine, resetEngineBoot } from '../../services/memory-engin/bootstrap';
-import type { SchedulerAdapter } from '../../services/memory-engin/adapter';
-import type { EngineRecord, ModelIdentity } from '../../services/memory-engin/types';
+import { bootEngine, resetEngineBoot } from '../../services/memory/model/bootstrap';
+import type { SchedulerAdapter } from '../../services/memory/model/adapter';
+import type { EngineRecord, ModelIdentity } from '../../services/memory/model/types';
 import { FSRS7_GOLDEN, FSRS7_GOLDEN_META } from '../fixtures/fsrs7-golden';
 
 let adapter: SchedulerAdapter;

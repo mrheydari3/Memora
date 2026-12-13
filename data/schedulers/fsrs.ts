@@ -3,7 +3,7 @@
  *
  * LEGACY (Memory Engin 7.0, Phase 1). This is the per-deck wrapper the v4
  * course no longer schedules from; it stays for migrated v3 data and tests.
- * New scheduling goes through `services/memory-engin/`; Phase 2 migrates this
+ * New scheduling goes through `services/memory/model/`; Phase 2 migrates this
  * file onto that adapter. Do not add call sites here and do not import
  * `ts-fsrs-v5` anywhere else.
  *

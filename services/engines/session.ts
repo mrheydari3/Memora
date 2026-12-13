@@ -33,7 +33,7 @@ import {
 import { eventId, localDateKey, startOfDay } from './format';
 import { appendLedger, undoLedger, type LedgerAnswer } from './ledger';
 import { emptyMemory, isDue, isOverdue, sanitizeMemory } from './memory';
-import { scheduleAnswer } from '../memory-engin/live';
+import { scheduleAnswer } from '../memory/model/live';
 import { answerMatches } from './persian';
 import type {
   ActiveSession,
@@ -413,7 +413,7 @@ function recordAnswer(
   const rating: Rating = correct ? 3 : 1;
   // The scheduler owns the exposure and correct/wrong counters. Building them
   // here as well double-counted every scored answer. Which engine schedules is
-  // decided in `services/memory-engin/live.ts`, not here.
+  // decided in `services/memory/model/live.ts`, not here.
   // The raw record, not the sanitised copy: `scheduleAnswer` must be able to see
   // that the stored schedule was corrupt before it repairs it.
   const scheduled = scheduleAnswer({ state, wordId, memory, rating, now });

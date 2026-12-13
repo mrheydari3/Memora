@@ -22,7 +22,7 @@ import {
 import { currentLearningStorage, learningBackend } from '../../services/storage/backend';
 import { readLatestLearningState } from '../../services/storage/learning';
 import type { AppState } from '../../services/engines/types';
-import { isNewLibrary } from '../../services/memory-engin/live';
+import { isNewLibrary } from '../../services/memory/model/live';
 import {
   readBackupExportedAt,
   readRestoreReceipt,
@@ -329,7 +329,7 @@ export default function SettingsScreen() {
       // Loaded on demand: the scheduler and its migration are tens of kilobytes
       // of weights and planning code that Settings does not need until someone
       // actually switches, and the entry bundle is measured every phase.
-      const { bootEngine } = await import('../../services/memory-engin/bootstrap');
+      const { bootEngine } = await import('../../services/memory/model/bootstrap');
       const { activateStoredEngineAllOrNothing } = await import(
         '../../services/storage/engineActivation'
       );

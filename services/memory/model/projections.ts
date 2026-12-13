@@ -22,9 +22,9 @@
  * not a replay of the scheduler.
  */
 
-import { auditEventLedger, ledgerHead, type EventLedgerAudit } from '../engines/ledger';
-import { isMastered } from '../engines/memory';
-import type { AppState, Memory, Rating } from '../engines/types';
+import { auditEventLedger, ledgerHead, type EventLedgerAudit } from '../../engines/ledger';
+import { isMastered } from '../../engines/memory';
+import type { AppState, Memory, Rating } from '../../engines/types';
 import { checksumOf } from './checksum';
 import { installedSchedulingEngine } from './live';
 import { hasEngine7State, schedulingModeFor, type SchedulingMode } from './live';

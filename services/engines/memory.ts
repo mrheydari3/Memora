@@ -5,7 +5,7 @@
  * path, so it keeps running on `ts-fsrs@5.4.1`, installed under the alias
  * `ts-fsrs-v5` for exactly that reason. New code must not import `ts-fsrs-v5`
  * and must not add a call site here: the engine seam is
- * `services/memory-engin/` (ADR 0006). Phase 2 moves this file onto that seam
+ * `services/memory/model/` (ADR 0006). Phase 2 moves this file onto that seam
  * and removes the alias.
  *
  * The preset below is the fixed policy the v4 course uses (90% desired
@@ -24,7 +24,7 @@ const STATE_TO_ENUM: Record<MemoryState, number> = {
   Relearning: 3,
 };
 
-/** The shipped FSRS-6 policy. Kept in sync with `services/memory-engin/policy.ts`
+/** The shipped FSRS-6 policy. Kept in sync with `services/memory/model/policy.ts`
  * until Phase 2 replaces this path. */
 export const FSRS_PRESET = {
   requestRetention: 0.9,

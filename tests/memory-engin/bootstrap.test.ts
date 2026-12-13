@@ -15,8 +15,8 @@ import {
   bootedEngine,
   resetEngineBoot,
   type RawScheduler,
-} from '../../services/memory-engin/bootstrap';
-import { SHIPPED_POLICY_ID } from '../../services/memory-engin/policy';
+} from '../../services/memory/model/bootstrap';
+import { SHIPPED_POLICY_ID } from '../../services/memory/model/policy';
 
 test.beforeEach(() => resetEngineBoot());
 
