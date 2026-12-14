@@ -19,6 +19,37 @@ are files and code on the device.
 | Memory 7 engine | **7.0.0** | Schedules each card with FSRS-7 |
 | Interaction Engine | **1.1.0** | Motion, colour and the touch feedback rules |
 
+## Verification — 5.1.0
+
+Eleven checks run on this branch, and all eleven pass:
+
+| Check | Result |
+| --- | --- |
+| `tsc --noEmit` | 0 errors |
+| `npm test` | 809 unit tests |
+| `npm run test:engine` | 163 engine tests |
+| `npm run test:surfaces` | 16 |
+| `npm run test:fixtures` | 13 |
+| `npm run check:design` | clean |
+| `npm run build:web` | exit 0 |
+| `npm run test:boot` | 37 |
+| `stage-c-sweep` | 25 |
+| `npm run test:e2e` | 346 |
+| cross-browser, Chromium and WebKit | 658 (329 each, 0 failed) |
+
+Two budgets are measured on the whole shipped pack (5,746 words, 11,492
+ledger rows):
+
+| Measure | Value |
+| --- | --- |
+| bytes per ledger row | 124.9 B |
+| bytes per answer | 114 B |
+| free space at the 5 MiB floor | 211,638 B |
+| answers of headroom at 80 a day | 1,925 (24.1 days) |
+
+One budget is missed: `overview` takes 304 ms on a new state, against a
+budget of 25 ms. The budget is not raised; the gap is open work.
+
 ## What the app does
 
 Today recommends one action: review what is ready, continue the next lesson,
