@@ -257,51 +257,103 @@ export type WordEvidence = {
   readonly lastAt: string | null;
 };
 
-function evidenceOf(state: AppState, wordId: string): WordEvidence {
-  const voids = undoVoidsOf(state);
-  let answers = 0;
-  let undone = 0;
-  let correct = 0;
-  let wrong = 0;
-  let firstAt: string | null = null;
-  let lastAt: string | null = null;
-  let lastRating: Rating | null = null;
-  const byRating: Record<Rating, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
+const EMPTY_EVIDENCE = (wordId: string): WordEvidence => ({
+  wordId,
+  rows: 0,
+  answers: 0,
+  undone: 0,
+  byRating: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  correct: 0,
+  wrong: 0,
+  lastRating: null,
+  firstAt: null,
+  lastAt: null,
+});
 
+type Tally = {
+  answers: number;
+  undone: number;
+  correct: number;
+  wrong: number;
+  firstAt: string | null;
+  lastAt: string | null;
+  lastRating: Rating | null;
+  byRating: Record<Rating, number>;
+};
+
+/**
+ * Every word's evidence in one pass over the ledger (WP-13).
+ *
+ * This used to filter the whole ledger once per word: 5,746 words over 11,492
+ * rows is 66 million comparisons, and `weaknessOf` over the library paid it on
+ * every commit. The index is built once per state and read per word from then on.
+ */
+function evidenceIndex(state: AppState): Map<string, WordEvidence> {
+  const cached = evidenceCache.get(state);
+  if (cached) return cached;
+  projectionPasses += 1;
+
+  const voids = undoVoidsOf(state);
+  const tallies = new Map<string, Tally>();
   for (const row of state.ledger ?? []) {
-    if (row.wordId !== wordId) continue;
+    let tally = tallies.get(row.wordId);
+    if (!tally) {
+      tally = {
+        answers: 0,
+        undone: 0,
+        correct: 0,
+        wrong: 0,
+        firstAt: null,
+        lastAt: null,
+        lastRating: null,
+        byRating: { 1: 0, 2: 0, 3: 0, 4: 0 },
+      };
+      tallies.set(row.wordId, tally);
+    }
     if (row.kind === 'undo') {
-      undone += 1;
+      tally.undone += 1;
       continue;
     }
     if (row.rating === null) continue;
     if (voids.has(row.seq)) continue;
-    answers += 1;
-    byRating[row.rating] += 1;
-    if (row.correct) correct += 1;
-    else wrong += 1;
-    if (firstAt === null || row.at < firstAt) firstAt = row.at;
-    if (lastAt === null || row.at >= lastAt) {
-      lastAt = row.at;
-      lastRating = row.rating;
+    tally.answers += 1;
+    tally.byRating[row.rating] += 1;
+    if (row.correct) tally.correct += 1;
+    else tally.wrong += 1;
+    if (tally.firstAt === null || row.at < tally.firstAt) tally.firstAt = row.at;
+    if (tally.lastAt === null || row.at >= tally.lastAt) {
+      tally.lastAt = row.at;
+      tally.lastRating = row.rating;
     }
   }
 
-  return { wordId, rows: answers + undone, answers, undone, byRating, correct, wrong, lastRating, firstAt, lastAt };
+  const index = new Map<string, WordEvidence>();
+  for (const [wordId, tally] of tallies) {
+    index.set(wordId, {
+      wordId,
+      rows: tally.answers + tally.undone,
+      answers: tally.answers,
+      undone: tally.undone,
+      byRating: tally.byRating,
+      correct: tally.correct,
+      wrong: tally.wrong,
+      lastRating: tally.lastRating,
+      firstAt: tally.firstAt,
+      lastAt: tally.lastAt,
+    });
+  }
+  evidenceCache.set(state, index);
+  return index;
 }
 
-/** Per-word evidence from the ledger. Cached per state, never written. */
+/** Per-word evidence from the ledger. One index per state, never written. */
 export function wordEvidence(state: AppState, wordId: string): WordEvidence {
-  let byWord = evidenceCache.get(state);
-  if (!byWord) {
-    byWord = new Map();
-    evidenceCache.set(state, byWord);
-  }
-  const cached = byWord.get(wordId);
+  const index = evidenceIndex(state);
+  const cached = index.get(wordId);
   if (cached) return cached;
-  const evidence = evidenceOf(state, wordId);
-  byWord.set(wordId, evidence);
-  return evidence;
+  const empty = EMPTY_EVIDENCE(wordId);
+  index.set(wordId, empty);
+  return empty;
 }
 
 export type WordProjection =
