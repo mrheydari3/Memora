@@ -165,10 +165,13 @@ async function startReverse(page: Page): Promise<void> {
 
 /** The card on screen, read from the root the app actually wrote. */
 async function currentStepOffsets(page: Page): Promise<{ correct: number; wrong: number }> {
-  const session = await page.evaluate(() => {
-    const stored = localStorage.getItem(`${STORE_KEY_PREFIX}:root`);
+  // The key is passed in: a page function runs in the browser, where the
+  // module constant does not exist.
+  const rootKey = `${STORE_KEY_PREFIX}:root`;
+  const session = await page.evaluate((key) => {
+    const stored = localStorage.getItem(key);
     return stored ? JSON.parse(stored).learning?.session ?? null : null;
-  });
+  }, rootKey);
   const options = session.steps[session.index].options as { correct: boolean }[];
   return {
     correct: options.findIndex((option) => option.correct),

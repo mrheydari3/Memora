@@ -93,7 +93,9 @@ test('a quota failure leaves the session usable and shows the quiet save notice'
 
   const notice = page.getByTestId('storage-save-notice');
   await expect(notice).toBeVisible();
-  await expect(notice).toContainText(/Storage is full\. Progress isn’t being saved/);
+  // The notice names what the learner sees, not the cause: a full store and a
+  // refused write read the same, and both mean this session is not being saved.
+  await expect(notice).toHaveText('Progress isn’t being saved in this browser. This session will continue.');
 
   // The write failed, but the session keeps its in-memory state and completes.
   await finishReview(page);
