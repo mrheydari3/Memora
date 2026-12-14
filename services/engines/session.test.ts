@@ -688,7 +688,12 @@ test('practice over unseen words changes exposure but not introduction or FSRS s
   // An unseen word practised once is still unseen: no record, no introduction,
   // and one ungraded row of evidence.
   assert.equal(after.memory[step.wordId], undefined, 'practice creates no record');
-  const rows = (after.ledger ?? []).filter((row) => row.wordId === step.wordId);
+  // The word may already carry the lesson's introduction row: the run is now
+  // ranked, so an introduced word leads. What practice adds is exactly one
+  // ungraded row for the card it asked.
+  const rows = (after.ledger ?? []).filter(
+    (row) => row.wordId === step.wordId && row.source === 'practice'
+  );
   assert.equal(rows.length, 1);
   assert.equal(rows[0].rating, null, 'practice carries no grade');
   assert.equal(rows[0].source, 'practice');

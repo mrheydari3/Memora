@@ -249,6 +249,47 @@ function scopePool(scope: PracticeScope, state: AppState): VocabWord[] {
   return getLevel(scope)?.words ?? ALL_WORDS;
 }
 
+/**
+ * One order for every mode (WP-09): the pool `rank()` gives.
+ *
+ * Nothing about which card comes next is drawn from chance. The words are the
+ * scope's words in the one order: a due learning step, then an overdue review by
+ * forgetting risk, then today's reviews, then the rest. Randomness stays for
+ * what the learner sees — distractors, pair layout, audio order.
+ */
+function rankedWords(state: AppState, pool: readonly VocabWord[], now: Date): VocabWord[] {
+  const byId = new Map(pool.map((word) => [word.id, word] as const));
+  const ordered = rank(
+    state,
+    pool.map((word) => word.id),
+    { now, retrievability: (wordId) => retrievabilityFor({ wordId, record: state.memory[wordId], now }) }
+  );
+  return ordered.flatMap((wordId) => {
+    const word = byId.get(wordId);
+    return word ? [word] : [];
+  });
+}
+
+/**
+ * The new-word floor (§7.2): a level run ends with up to two un-introduced
+ * words, so a learner who finished today's reviews still meets new material.
+ * Only a level scope fills this way; `difficult` and `saved` are deliberate.
+ */
+function withNewWordFloor(
+  state: AppState,
+  ordered: readonly VocabWord[],
+  scope: PracticeScope,
+  mode: PracticeMode
+): VocabWord[] {
+  if (scope === 'SAVED' || mode === 'difficult') return [...ordered];
+  const introduced = ordered.filter((word) => state.memory[word.id]?.introducedAt);
+  const fresh = ordered.filter((word) => !state.memory[word.id]?.introducedAt);
+  if (introduced.length < 4 || fresh.length === 0) return [...ordered];
+  const head = introduced.slice(0, PRACTICE_SIZE - 2);
+  const tail = fresh.slice(0, PRACTICE_SIZE - head.length);
+  return [...head, ...tail, ...introduced.slice(head.length)];
+}
+
 /** Practise what has been introduced; fall back to the level's words when new. */
 function practicePool(
   state: AppState,
@@ -264,9 +305,10 @@ function practicePool(
   const base = scopePool(scope, state);
   // A saved shelf is a deliberate choice, not a level to fill up: practise the
   // words the learner kept, introduced or not.
-  if (scope === 'SAVED') return base;
+  if (scope === 'SAVED') return rankedWords(state, base, now);
   const introduced = base.filter((word) => state.memory[word.id]?.introducedAt);
-  return introduced.length >= 4 ? introduced : base;
+  const ordered = rankedWords(state, introduced.length >= 4 ? introduced : base, now);
+  return withNewWordFloor(state, ordered, scope, mode);
 }
 
 function choicesFor(
@@ -291,7 +333,9 @@ export function buildPracticeSession(
   const rng = makeRng(now.getTime() % 2_147_483_647);
   const pool = practicePool(state, mode, scope, now);
   if (pool.length < 4) return null;
-  const picked = shuffle(pool, rng);
+  // The pool is already in the one order: no shuffle decides which card is next
+  // (WP-09). `rng` is for distractors and presentation only.
+  const picked = pool;
   // A weak-word pool can be too small for three distinct distractors (for
   // example hi/hello share the same Persian gloss). Keep the questions weak,
   // but draw their distractors from the whole mode scope.
