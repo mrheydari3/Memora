@@ -427,8 +427,6 @@ export const RECORD_PART_FIELDS = [
   'lessons',
   'practice',
   'studyLog',
-  'newByDay',
-  'mistakes',
   'bookmarks',
   'streakSkips',
 ] as const;
@@ -440,12 +438,6 @@ type RecordFields = Pick<AppState, RecordPartField>;
 /** What one collection contributes to a records chunk. */
 export function recordItemsOf(state: AppState, field: RecordPartField): unknown[] {
   if (field === 'lessons') return Object.entries(state.lessons);
-  // `newByDay` and `mistakes` are gone from a 5.1.0 store: the ledger's answers
-  // carry both. A store that still has them keeps them until WP-08 removes the
-  // storage collection, so an upgrade does not drop the numbers a learner has.
-  if (field === 'newByDay') {
-    return state.newByDay === undefined ? [] : Object.entries(state.newByDay);
-  }
   if (field === 'streakSkips') return state.streakSkips ?? [];
   return [...(state[field] ?? [])] as unknown[];
 }
@@ -469,8 +461,6 @@ export function shellStateOf(state: AppState): AppState {
   delete shell.ledger;
   delete shell.streakSkips;
   delete shell.reviews;
-  delete shell.mistakes;
-  delete shell.newByDay;
   return shell;
 }
 
@@ -1097,12 +1087,10 @@ function freshRoot(now: Date): StorageV4 {
       },
       memory: {},
       reviews: [],
-      mistakes: [],
       bookmarks: [],
       lessons: {},
       practice: [],
       session: null,
-      newByDay: {},
       simulatedOffline: false,
       studyLog: [],
       lastResult: null,
@@ -2043,7 +2031,7 @@ export async function hydrateLearningState(
         throw new Error(`Saved ${field} is incomplete; its chunk count does not match the root.`);
       }
       if (items.length === 0) continue;
-      if (field === 'lessons' || field === 'newByDay') {
+      if (field === 'lessons') {
         cold[field] = Object.fromEntries(items as [string, never][]) as never;
       } else {
         cold[field] = items as never;

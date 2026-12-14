@@ -110,10 +110,6 @@ async function prePartitionStore(id: FixtureId): Promise<{ storage: MemoryStorag
     lessons: state.lessons,
     practice: state.practice,
     studyLog: state.studyLog,
-    // A 5.1.0 state carries neither collection, so the pre-partition root does
-    // not write an empty copy of one: the layout is the only difference.
-    ...(state.newByDay === undefined ? {} : { newByDay: state.newByDay }),
-    ...(state.mistakes === undefined ? {} : { mistakes: state.mistakes }),
     bookmarks: state.bookmarks,
     ...(state.streakSkips ? { streakSkips: state.streakSkips } : {}),
   };
@@ -458,20 +454,27 @@ test('a second tab reads what the first wrote, and its own save keeps both', asy
   const tabB = await hydrateLearningState(storedRoot(storage) as never, storage);
   assert.deepEqual(tabB.bookmarks, tabA.bookmarks);
 
+  const answerSeq = (tabB.ledgerHead ?? 0) + 1;
   const savedB = await saveLearningStateToStorage(
     {
       ...tabB,
-      mistakes: [
-        ...(tabB.mistakes ?? []),
+      ledger: [
+        ...(tabB.ledger ?? []),
         {
-          id: 'phase7-mistake',
+          seq: answerSeq,
+          id: 'phase7-answer',
+          key: 'phase7:answer',
           wordId: ALL_WORDS[1].id,
           at: NOW.toISOString(),
-          exercise: 'meaning',
-          chosen: 'a',
-          expected: 'b',
+          kind: 'answer',
+          source: 'review',
+          rating: 3,
+          correct: true,
+          exercise: 'rate',
+          stateBefore: 'Review',
         },
       ],
+      ledgerHead: answerSeq,
     },
     storage,
     rootToken(storedRoot(storage) as never)
@@ -479,7 +482,7 @@ test('a second tab reads what the first wrote, and its own save keeps both', asy
   assert.equal(savedB.ok, true);
   const final = await hydrateLearningState(storedRoot(storage) as never, storage);
   assert.deepEqual(final.bookmarks, tabA.bookmarks, 'A’s bookmark survived B’s save');
-  assert.equal((final.mistakes ?? []).length, (tabB.mistakes ?? []).length + 1);
+  assert.equal((final.ledger ?? []).length, (tabB.ledger ?? []).length + 1, 'and B’s answer landed');
 });
 
 test('an export carries the cold collections, and a restore puts them back', async () => {

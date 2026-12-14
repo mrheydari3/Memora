@@ -299,8 +299,6 @@ export type AppState = {
   ledger?: LedgerEvent[];
   /** Highest sequence number ever assigned, so an undo never reuses one. */
   ledgerHead?: number;
-  /** @deprecated See `reviews`. */
-  mistakes?: MistakeEvent[];
   bookmarks: string[];
   lessons: Record<string, LessonProgress>;
   practice: PracticeResult[];
@@ -308,8 +306,6 @@ export type AppState = {
   /** Local days covered by the weekly rest-day allowance (legacy v3 skips). */
   streakSkips?: { date: string; weekKey?: string; createdAt?: number }[];
   /** Simulated device state for the offline journey. */
-  /** @deprecated See `reviews`. */
-  newByDay?: Record<string, number>;
   simulatedOffline: boolean;
   /** Completed sessions, for recorded study time. */
   studyLog: StudyEntry[];

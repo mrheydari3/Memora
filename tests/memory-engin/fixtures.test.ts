@@ -85,11 +85,9 @@ function durable(state: AppState) {
   return {
     prefs: state.prefs,
     memory: state.memory,
-    // A 5.1.0 store carries none of these, so they are compared by how much
-    // history they hold, not by whether the empty shape was written.
+    // A 5.1.0 store carries no review rows, so the history is compared by how
+    // much it holds, not by whether the empty shape was written.
     reviews: (state.reviews ?? []).length,
-    mistakes: (state.mistakes ?? []).length,
-    newByDay: Object.keys(state.newByDay ?? {}).length,
     ledger: (state.ledger ?? []).length,
     bookmarks: state.bookmarks,
     lessons: state.lessons,
@@ -148,7 +146,6 @@ test('every stored fixture hydrates to the state it claims to hold', async () =>
     assert.equal(Object.keys(state.lessons).length, counts.lessons, `${id} lesson count`);
     assert.equal(state.practice.length, counts.practiceResults, `${id} practice count`);
     assert.equal(state.studyLog.length, counts.studyLog, `${id} study-log count`);
-    assert.equal((state.mistakes ?? []).length, (counts.mistakes ?? []), `${id} mistake count`);
     assert.equal(state.bookmarks.length, counts.bookmarks, `${id} bookmark count`);
   }
 });

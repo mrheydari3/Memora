@@ -54,11 +54,12 @@ function ledgerRows(): LedgerEvent[] {
 async function stepOneStore(): Promise<{ storage: LearningStorage; state: AppState }> {
   const storage = memStorage();
   const base = stateWith(10, 0);
-  const state: AppState = {
-    ...base,
-    ledger: ledgerRows(),
-    ledgerHead: 3,
-    // The collections a Step 1 store still wrote, claiming far more than the rows.
+  const state: AppState = { ...base, ledger: ledgerRows(), ledgerHead: 3 };
+  // The two collections a Step 1 store still wrote go into the stored JSON as
+  // unknown keys, claiming far more than the rows do. The type no longer has
+  // them, which is the point: a store may carry them and load anyway.
+  const stored = {
+    ...state,
     mistakes: Array.from({ length: 7 }, (_, index) => ({
       id: `m${index}`,
       wordId: ALL_WORDS[index % 10].id,
@@ -74,7 +75,7 @@ async function stepOneStore(): Promise<{ storage: LearningStorage; state: AppSta
     migratedAt: NOW.toISOString(),
     source: 'fresh',
     library: { decks: [], folders: [], gameRecords: {}, cards: { key: 'k', count: 0, deckIds: [] } },
-    learning: state,
+    learning: stored,
     legacy: { reviewLog: [] },
   }));
   return { storage, state };

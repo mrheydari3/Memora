@@ -212,8 +212,10 @@ test('new-word days, bookmarks and settings survive the upgrade', async () => {
   assert.equal(root.learning.prefs.sound, false);
   assert.equal(root.learning.prefs.offlineCache, true);
   assert.deepEqual(root.learning.bookmarks, [snapshot.cardsByDeck[snapshot.decks[0].id][0].id]);
+  // The v3 log is carried across, so a word answered that day is still there to
+  // read: the new-word count now projects from these rows, not from a counter.
   const introducedDay = localDateKey(NOW.getTime() - 10 * DAY);
-  assert.ok(((root.learning.newByDay ?? {})[introducedDay] ?? 0) >= 1);
+  assert.ok((root.learning.reviews ?? []).some((row) => localDateKey(Date.parse(row.at)) === introducedDay));
   assert.equal(root.learning.prefs.onboardingComplete, true);
 });
 

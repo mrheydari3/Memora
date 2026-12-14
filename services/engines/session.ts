@@ -477,32 +477,6 @@ function withAnswer(
   };
 }
 
-function bumpNewDay(_state: AppState, _now: Date, by: number): Record<string, number> {
-  // The new-word count is the ledger's; this collection no longer exists.
-  return {};
-}
-
-function mistake(
-  existing: NonNullable<AppState['mistakes']>,
-  wordId: string,
-  step: Step,
-  chosen: string,
-  expected: string,
-  now: Date
-): NonNullable<AppState['mistakes']> {
-  return [
-    ...existing,
-    {
-      id: eventId('mistake', now),
-      wordId,
-      at: now.toISOString(),
-      exercise: step.kind,
-      chosen,
-      expected,
-    },
-  ];
-}
-
 // ---- Boundary ---------------------------------------------------------------
 
 /**

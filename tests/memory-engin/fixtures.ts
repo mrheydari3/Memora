@@ -163,12 +163,10 @@ export function emptyState(now: Date): AppState {
     prefs: { ...DEFAULT_PREFS },
     memory: {},
     reviews: [],
-    mistakes: [],
     bookmarks: [],
     lessons: {},
     practice: [],
     session: null,
-    newByDay: {},
     simulatedOffline: false,
     studyLog: [],
     lastResult: null,
@@ -672,7 +670,6 @@ function beginnerState(now: number): AppState {
     memory,
     reviews,
     lessons: { [lesson.lessonId]: lesson },
-    newByDay: { [new Date(now - DAY).toISOString().slice(0, 10)]: WORDS_PER_LESSON },
     studyLog: [studyEntry(now - DAY + 12 * 60_000, 'lesson', WORDS_PER_LESSON)],
     lastResult: {
       kind: 'lesson',
@@ -775,11 +772,9 @@ function experiencedState(now: number): AppState {
     prefs: { ...DEFAULT_PREFS, level: 'B1', dailyNewGoal: 15 },
     memory,
     reviews,
-    mistakes,
     bookmarks: words.slice(0, 12).map((word) => word.id),
     lessons,
     practice,
-    newByDay,
     studyLog: Array.from({ length: 120 }, (_, index) =>
       studyEntry(now - (120 - index) * DAY + 18 * HOUR, 'review', 20)
     ),
@@ -823,12 +818,6 @@ function fullCurriculumState(now: number): AppState {
     reviews,
     lessons,
     bookmarks: ALL_WORDS.slice(0, 40).map((word) => word.id),
-    newByDay: Object.fromEntries(
-      Array.from({ length: 200 }, (_, index) => [
-        new Date(now - (index + 1) * DAY).toISOString().slice(0, 10),
-        30,
-      ])
-    ),
     studyLog: Array.from({ length: 200 }, (_, index) =>
       studyEntry(now - (200 - index) * DAY + 19 * HOUR, 'review', 30)
     ),
@@ -865,12 +854,6 @@ function longHistoryState(now: number): AppState {
     ),
     practice: Array.from({ length: 2_000 }, (_, index) =>
       practiceResult(index, 'quick', now - (index % days) * DAY)
-    ),
-    newByDay: Object.fromEntries(
-      Array.from({ length: 400 }, (_, index) => [
-        new Date(now - (index + 1) * DAY).toISOString().slice(0, 10),
-        6,
-      ])
     ),
   };
 }

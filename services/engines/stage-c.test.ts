@@ -150,7 +150,11 @@ test('STAB-015 a refused schedule introduces nothing and writes no graded row', 
   const after = refused.state;
 
   assert.equal((after.reviews ?? []).length, 0, 'no rating was written for a schedule that never moved');
-  assert.deepEqual((after.newByDay ?? {}), {}, 'no new-word credit for a word with no introducedAt');
+  assert.equal(
+    (after.ledger ?? []).filter((row) => row.newWord === true).length,
+    0,
+    'no new-word credit for a word with no introducedAt'
+  );
   assert.equal(after.session?.newlyIntroduced ?? 0, 0);
   assert.equal(after.memory[wordId]?.introducedAt ?? null, null, 'and the word stays unintroduced');
 });

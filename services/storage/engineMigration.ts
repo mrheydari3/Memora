@@ -141,7 +141,6 @@ function preservedFieldsEqual(before: AppState, after: AppState): boolean {
     plain(before.lessons) === plain(after.lessons) &&
     plain(before.prefs) === plain(after.prefs) &&
     plain(before.practice) === plain(after.practice) &&
-    plain((before.newByDay ?? {})) === plain((after.newByDay ?? {})) &&
     plain(before.studyLog) === plain(after.studyLog) &&
     plain(before.createdAt) === plain(after.createdAt) &&
     plain(before.ledger ?? null) === plain(after.ledger ?? null) &&
@@ -452,12 +451,10 @@ function emptyState(now: Date): AppState {
     },
     memory: {},
     reviews: [],
-    mistakes: [],
     bookmarks: [],
     lessons: {},
     practice: [],
     session: null,
-    newByDay: {},
     simulatedOffline: false,
     studyLog: [],
     lastResult: null,

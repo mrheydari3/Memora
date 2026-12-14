@@ -118,16 +118,6 @@ function stateWithAbsentWord(): AppState {
         source: 'review',
       },
     ],
-    mistakes: [
-      {
-        id: 'mistake-absent',
-        wordId: ABSENT,
-        at: NOW.toISOString(),
-        exercise: 'choice',
-        chosen: 'wrong',
-        expected: 'right',
-      },
-    ],
     bookmarks: [ABSENT],
     lessons: {
       'l-a1-01': {
@@ -162,7 +152,6 @@ function stateWithAbsentWord(): AppState {
       finished: false,
       undo: [],
     },
-    newByDay: { '2026-12-09': 2 },
     simulatedOffline: false,
     studyLog: [],
     lastResult: {
@@ -213,7 +202,6 @@ test('a record for a word the pack does not hold passes validation', () => {
   assert.deepEqual(root.learning.bookmarks, [ABSENT]);
   assert.deepEqual(root.learning.lessons['l-a1-01'].introduced, [ABSENT]);
   assert.equal((root.learning.reviews ?? [])[1].wordId, ABSENT);
-  assert.equal((root.learning.mistakes ?? [])[0].wordId, ABSENT);
 });
 
 test('a chunked save hydrates the record for an absent word unchanged', async () => {

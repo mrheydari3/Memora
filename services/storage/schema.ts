@@ -581,7 +581,6 @@ export function isAppState(value: unknown): value is AppState {
     ['state:ledger', isRecord(value) && (value.ledger === undefined ||
       isCappedArray(value.ledger, SCHEMA_LIMITS.ledger, isLedgerEvent))],
     ['state:ledgerHead', isRecord(value) && (value.ledgerHead === undefined || isInt(value.ledgerHead))],
-    ['state:mistakes', isRecord(value) && isCappedArray((value.mistakes ?? []), (SCHEMA_LIMITS.mistakes ?? []), isMistake)],
     // A bookmark is an address, not a lookup: any well-formed id is valid.
     ['state:bookmarks', isRecord(value) && isWordIdArray(value.bookmarks, SCHEMA_LIMITS.bookmarks, isRecordId)],
     // A lesson key is an address too (Phase 2): a lesson whose content is not
@@ -595,7 +594,6 @@ export function isAppState(value: unknown): value is AppState {
     ['state:session', isRecord(value) && (value.session === null || isSession(value.session))],
     ['state:streakSkips', isRecord(value) && (value.streakSkips === undefined ||
       isCappedArray(value.streakSkips, SCHEMA_LIMITS.streakSkips, isStreakSkip))],
-    ['state:newByDay', isRecord(value) && isNewByDay((value.newByDay ?? {}))],
     ['state:simulatedOffline', isRecord(value) && isBool(value.simulatedOffline)],
     ['state:studyLog', isRecord(value) && isCappedArray(value.studyLog, SCHEMA_LIMITS.studyLog, isStudyEntry)],
     ['state:lastResult', isRecord(value) && (value.lastResult === null || isResult(value.lastResult))],

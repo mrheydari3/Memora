@@ -27,7 +27,7 @@ import type { AppState, LedgerEvent } from '../engines/types';
 import type { EngineRecord } from '../memory/model/types';
 
 type Review = NonNullable<AppState['reviews']>[number];
-type Mistake = NonNullable<AppState['mistakes']>[number];
+
 type Practice = AppState['practice'][number];
 type StudyEntry = AppState['studyLog'][number];
 type Lesson = AppState['lessons'][string];
@@ -88,17 +88,6 @@ function mergeLessons(
   return merged;
 }
 
-function mergeNewByDay(
-  preferred: NonNullable<AppState['newByDay']>,
-  other: NonNullable<AppState['newByDay']>
-): NonNullable<AppState['newByDay']> {
-  const merged: NonNullable<AppState['newByDay']> = { ...other };
-  for (const [day, count] of Object.entries(preferred)) {
-    merged[day] = Math.max(merged[day] ?? 0, count);
-  }
-  return merged;
-}
-
 function headOf(state: AppState): number {
   let head = typeof state.ledgerHead === 'number' ? state.ledgerHead : 0;
   for (const row of state.ledger ?? []) if (row.seq > head) head = row.seq;
@@ -134,12 +123,7 @@ export function mergeLearningStates(preferred: AppState, other: AppState): AppSt
   if (preferred.reviews !== undefined || other.reviews !== undefined) {
     legacy.reviews = unionById<Review>(preferred.reviews ?? [], other.reviews ?? []);
   }
-  if (preferred.mistakes !== undefined || other.mistakes !== undefined) {
-    legacy.mistakes = unionById<Mistake>(preferred.mistakes ?? [], other.mistakes ?? []);
-  }
-  if (preferred.newByDay !== undefined || other.newByDay !== undefined) {
-    legacy.newByDay = mergeNewByDay(preferred.newByDay ?? {}, other.newByDay ?? {});
-  }
+
   return {
     ...preferred,
     memory: mergeMemory(preferred.memory, other.memory),

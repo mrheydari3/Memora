@@ -90,16 +90,6 @@ function fullState(): AppState {
     },
     memory: { 'en-a1-0001': memoryRecord(1), 'en-a1-0002': memoryRecord(2) },
     reviews,
-    mistakes: [
-      {
-        id: 'mistake-1',
-        wordId: 'en-a1-0002',
-        at: new Date(NOW.getTime() - 2 * DAY).toISOString(),
-        exercise: 'choice',
-        chosen: 'wrong',
-        expected: 'right',
-      },
-    ],
     bookmarks: ['en-a1-0002'],
     lessons: {
       'l-a1-01': {
@@ -120,7 +110,6 @@ function fullState(): AppState {
       },
     ],
     session,
-    newByDay: { '2026-12-05': 2 },
     simulatedOffline: true,
     studyLog: [
       {

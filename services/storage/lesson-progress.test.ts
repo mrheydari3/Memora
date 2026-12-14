@@ -94,7 +94,6 @@ function stateWithAbsentLesson(): AppState {
     },
     memory: { [ALL_ENTRIES[0].id]: memoryRecord() },
     reviews: [],
-    mistakes: [],
     bookmarks: [],
     lessons: {
       [ABSENT_LESSON]: {
@@ -106,7 +105,6 @@ function stateWithAbsentLesson(): AppState {
     },
     practice: [],
     session: null,
-    newByDay: {},
     simulatedOffline: false,
     studyLog: [],
     lastResult: null,

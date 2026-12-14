@@ -167,22 +167,10 @@ export function buildLibraryState(options: BuildLibraryOptions = {}): AppState {
     },
     memory,
     reviews,
-    mistakes: facts.answers
-      .filter((answer) => !answer.correct)
-      .slice(0, 500)
-      .map((answer, index) => ({
-        id: `fixture-mistake-${index}`,
-        wordId: answer.wordId,
-        at: answer.at,
-        exercise: 'choice',
-        chosen: 'wrong',
-        expected: 'right',
-      })),
     bookmarks: facts.words.slice(0, 12),
     lessons: {},
     practice: [],
     session: null,
-    newByDay: {},
     simulatedOffline: false,
     studyLog: [],
     lastResult: null,
