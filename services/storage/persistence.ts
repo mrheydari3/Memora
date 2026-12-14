@@ -607,7 +607,11 @@ export function planChunkSaveFromRefs(
   }
 ): { descriptor: V4ProgressDescriptorV2; writes: ChunkWrite[]; reused: number; chunkBytes: number } {
   const memoryChunks = chunkItems(Object.entries(encodedMemory(state)));
-  const reviewChunks = chunkItems([]);
+  // A 5.1.0 store has no review rows and writes an empty part. A store that
+  // still carries them (read from a batch 7 root) keeps them: dropping them here
+  // would delete history at the next save, and the layout migration could not
+  // adopt the chunks it is meant to reuse.
+  const reviewChunks = chunkItems(state.reviews ?? []);
   const memory = planChunks('memory', previous.memory, memoryChunks, digestMemoryChunk);
   const reviews = planChunks('reviews', previous.reviews, reviewChunks, digestReviewChunk);
   // The ledger exists only once the store has answered something under Phase 3,

@@ -8,7 +8,7 @@
  */
 
 import { ALL_WORDS } from '../../engines/curriculum';
-import type { AppState, LedgerEvent } from '../../engines/types';
+import type { AppState, LedgerEvent, ReviewEvent } from '../../engines/types';
 import type { EngineRecord } from '../../memory/model/types';
 import { PROGRESS_CHUNK_SIZE, V4_PROGRESS_PREFIX } from '../persistence';
 import { V4_CHUNK_PREFIX } from '../migrate';
@@ -135,7 +135,15 @@ function chunk<T>(items: T[], size = PROGRESS_CHUNK_SIZE): T[][] {
  */
 export function chunkedRootFor(
   state: AppState,
-  options: { revision?: number; generation?: string } = {}
+  options: {
+    revision?: number;
+    generation?: string;
+    /**
+     * The review rows a batch 7 root carries. A 5.1.0 state has none, so they
+     * are passed in: a legacy root's review part is on disk, not in the state.
+     */
+    legacyReviews?: readonly ReviewEvent[];
+  } = {}
 ): { root: StorageV4; chunks: [string, string][] } {
   const revision = options.revision ?? 0;
   const generation = options.generation ?? 'g0';
@@ -143,7 +151,7 @@ export function chunkedRootFor(
   const memoryPrefix = `${prefix}m:`;
   const reviewPrefix = `${prefix}r:`;
   const memoryChunks = chunk(Object.entries(state.memory));
-  const reviewChunks = chunk([]);
+  const reviewChunks = chunk([...(options.legacyReviews ?? [])]);
 
   const chunks: [string, string][] = [];
   memoryChunks.forEach((items, index) => {
@@ -158,7 +166,11 @@ export function chunkedRootFor(
     generation,
     prefix,
     memory: { prefix: memoryPrefix, chunks: memoryChunks.length, count: Object.keys(state.memory).length },
-    reviews: { prefix: reviewPrefix, chunks: reviewChunks.length, count: 0 },
+    reviews: {
+      prefix: reviewPrefix,
+      chunks: reviewChunks.length,
+      count: (options.legacyReviews ?? []).length,
+    },
   };
 
   const shell: AppState = { ...state, memory: {}, reviews: [] };
@@ -170,7 +182,7 @@ export function chunkedRootFor(
 export function seedChunkedRoot(
   storage: { map: Map<string, string> },
   state: AppState,
-  options: { revision?: number; generation?: string } = {}
+  options: { revision?: number; generation?: string; legacyReviews?: readonly ReviewEvent[] } = {}
 ): StorageV4 {
   const { root, chunks } = chunkedRootFor(state, options);
   for (const [key, value] of chunks) storage.map.set(key, value);
