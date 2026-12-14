@@ -25,8 +25,9 @@ import { useTextScale } from '../../hooks/useTextScale';
 import { useResponsive } from '../../hooks/useResponsive';
 import { primeSpeech, speak, speakCard, stopSpeaking } from '../../services/tts';
 import { useSettingsStore } from '../../store/useSettingsStore';
-import type { LevelCode, Memory, VocabWord } from '../../services/engines/types';
-import { isMastered, isDue } from '../../services/engines/memory';
+import type { LevelCode, VocabWord } from '../../services/engines/types';
+import type { EngineRecord } from '../../services/memory/model/types';
+import { recordIsDue, recordStateName } from '../../services/memory/model/record';
 
 /** Prototype page measure: 760px, with Home allowed the 980px wide canvas. */
 export const PAGE_MAX = 760;
@@ -565,7 +566,7 @@ export function WordRow({
   onPress,
 }: {
   word: VocabWord;
-  memory?: Memory;
+  memory?: EngineRecord;
   saved?: boolean;
   /**
    * Save or unsave this word from the row itself (5.0, B14). It is a second
@@ -589,11 +590,13 @@ export function WordRow({
   master?: boolean;
   onPress: () => void;
 }) {
-  const status = !memory?.introducedAt
+  // One state name (5.1.0): `recordStateName` reads the engine record, and a
+  // caller that already knows the word is mastered says so through `master`.
+  const status: 'New' | 'Mastered' | 'Due' | string = !memory?.introducedAt
     ? 'New'
-    : (master ?? isMastered(memory))
+    : (master ?? false)
       ? 'Mastered'
-      : isDue(memory)
+      : recordIsDue(memory)
         ? 'Due'
         : recordStateName(memory);
   const bookmarkGlyph = saved && !onSave;
