@@ -381,7 +381,9 @@ test('an answer after history still reconciles on every fixture', async () => {
 
     const audit = auditEventLedger(next);
     assert.equal(audit.aligned, true, `${id}: ${audit.notes.join(' ')}`);
-    assert.equal(audit.answers, 1);
+    // The fixture's own answers plus the one this test rates: the store holds a
+    // ledger from the start now.
+    assert.equal(audit.answers, (stored.ledger ?? []).length + 1);
     // There is no review part (WP-08), so every graded row is its own record and
     // there is no history outside the ledger.
     assert.equal(audit.matched, audit.answers, `${id} every graded row is its own record`);
@@ -396,7 +398,7 @@ test('an answer after history still reconciles on every fixture', async () => {
     assert.equal(audit.unledgeredReviews, 0, `${id} writes no review row after the ledger starts`);
     assert.equal(audit.unkeyed, 0);
 
-    const row = next.ledger![0];
+    const row = next.ledger![next.ledger!.length - 1];
     const review = answerRows(next)[answerRows(next).length - 1];
     assert.equal(row.id, review.id);
     assert.equal(row.rating, review.rating);
@@ -420,9 +422,9 @@ test('a practice answer on a real store adds evidence without touching the revie
   );
   assert.equal(audit.aligned, true);
   assert.equal(audit.practice, 1);
-  assert.equal(audit.answers, 1);
-  assert.equal(audit.history, (stored.ledger ?? []).length);
-  assert.equal(audit.notes.length, 1, 'only the history note remains');
+  assert.equal(audit.answers, (stored.ledger ?? []).length + 1);
+  assert.equal(audit.history, 0, 'there is no history outside the ledger');
+  assert.equal(audit.notes.length, 0, 'and the audit has nothing to explain');
 });
 
 
@@ -453,8 +455,10 @@ test('a monolith store keeps its ledger across the real save path', async () => 
 
 test('a chunked store writes the ledger into its own reusable chunks', async () => {
   const { spec } = await load('F3');
-  const stored = rateOneWord(await hydrate(spec));
-  assert.equal(stored.ledger?.length, 1);
+  const hydrated = await hydrate(spec);
+  const historyRows = (hydrated.ledger ?? []).length;
+  const stored = rateOneWord(hydrated);
+  assert.equal(stored.ledger?.length, historyRows + 1, 'one more answer row');
   const storage = new FixtureStorage();
   for (const [key, value] of Object.entries(spec.entries)) storage.map.set(key, value);
 
@@ -469,11 +473,17 @@ test('a chunked store writes the ledger into its own reusable chunks', async () 
     learning: { ledger?: unknown };
   };
   assert.ok(root.progress.ledger, 'the root names the ledger chunks');
-  assert.equal(root.progress.ledger!.count, 1);
+  assert.equal(root.progress.ledger!.count, historyRows + 1);
   assert.equal(root.learning.ledger, undefined, 'the root does not carry the rows');
 
-  const added = [...storage.map.keys()].filter((key) => !before.has(key));
-  assert.ok(added.length >= root.progress.ledger!.keys.length, 'the chunk values are new keys');
+  // One answer changes one row, and a row belongs to one chunk: every ledger
+  // chunk but the last is the one the store already held, under its own key.
+  const reused = root.progress.ledger!.keys.filter((key) => before.has(key));
+  assert.equal(
+    reused.length,
+    root.progress.ledger!.keys.length - 1,
+    'every ledger chunk but the last is reused by key'
+  );
 
   const reloaded = await hydrateLearningState(JSON.parse(storage.map.get(V4_ROOT_KEY)!) as never, storage);
   assert.deepEqual(reloaded.ledger, stored.ledger);
@@ -536,11 +546,13 @@ test('the schema accepts a ledger and refuses a malformed row', () => {
   }
 });
 
-test('a store written before the ledger still validates without one', async () => {
+test('a store written before the ledger validates, with its history in the ledger', async () => {
   const { spec } = await load('F2');
   const stored = await hydrate(spec);
-  assert.equal(stored.ledger, undefined);
-  assert.ok(readAppState(stored));
+  // The review part became the ledger at launch (WP-08), and the schema accepts
+  // the converted store.
+  assert.ok((stored.ledger ?? []).length > 0, 'the history is in the ledger');
+  assert.ok(readAppState(stored), 'the converted store validates');
 });
 
 test('merging two tabs unions the ledgers and reports a sequence collision', () => {
@@ -621,8 +633,9 @@ test('one answer costs one row and reports its bytes', async (t) => {
     },
     3
   );
-  const rows = answered.ledger?.length ?? 0;
-  const bytes = JSON.stringify(answered.ledger).length;
+  // The answer is the row this test added, not the whole history.
+  const rows = (answered.ledger ?? []).length - (stored.ledger ?? []).length;
+  const bytes = JSON.stringify((answered.ledger ?? []).at(-1)).length;
 
   assert.equal(rows, 1, 'one answer, one row');
   t.diagnostic(`F4: one rated answer → ${rows} row, ${bytes} B of ledger`);
