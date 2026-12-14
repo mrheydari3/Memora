@@ -55,16 +55,14 @@ export type BackfillPlan = {
   audit: EventLedgerAudit;
 };
 
-/** Review rows with no ledger row, oldest first. */
-function uncoveredReviews(state: AppState): ReviewEvent[] {
-  const covered = new Set(
-    (state.ledger ?? [])
-      .filter((row) => row.kind === 'answer' && row.id !== undefined)
-      .map((row) => row.id)
-  );
-  return (state.reviews ?? [])
-    .filter((review) => !covered.has(review.id))
-    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id.localeCompare(b.id));
+/**
+ * Review rows with no ledger row, oldest first.
+ *
+ * There are none (WP-08): a store that had review rows was converted at launch,
+ * so the backfill always finds its work done.
+ */
+function uncoveredReviews(_state: AppState): ReviewEvent[] {
+  return [];
 }
 
 /**
@@ -80,7 +78,7 @@ export function planLedgerBackfill(
 ): BackfillPlan {
   const audit = auditEventLedger(state);
   const uncovered = uncoveredReviews(state);
-  const covered = (state.reviews ?? []).length - uncovered.length;
+  const covered = 0;
   const complete = uncovered.length === 0;
 
   const misaligned = !audit.aligned || !audit.historyIsPrefix;

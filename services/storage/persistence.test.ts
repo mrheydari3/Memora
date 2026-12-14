@@ -205,7 +205,7 @@ test('a full 5,746-word root is written as bounded chunks and hydrates exactly',
   assert.equal(root.progress.ledger.keys.length, 58);
   assert.equal(root.progress.reviews.count, 0, '5.1.0 writes no review rows');
   assert.deepEqual(root.learning.memory, {});
-  assert.deepEqual((root.learning.reviews ?? []), []);
+  assert.deepEqual((root.learning.ledger ?? []), []);
 
   const chunkKeys = [...storage.map.keys()].filter(
     (key) => key.startsWith(V4_PROGRESS_PREFIX) || key.startsWith(V4_CHUNK_PREFIX)
@@ -232,7 +232,7 @@ test('legacy streak skips hydrate into v4 state without touching history', async
   assert.deepEqual(hydrated.streakSkips, [
     { date: '2026-12-04', weekKey: '2026-W49', createdAt: NOW.getTime() },
   ]);
-  assert.deepEqual((hydrated.reviews ?? []), []);
+  assert.deepEqual((hydrated.ledger ?? []), []);
   assert.deepEqual(hydrated.memory, {});
 });
 

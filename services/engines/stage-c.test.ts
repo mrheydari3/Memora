@@ -149,7 +149,7 @@ test('STAB-015 a refused schedule introduces nothing and writes no graded row', 
   assert.equal(refused.ok, true);
   const after = refused.state;
 
-  assert.equal((after.reviews ?? []).length, 0, 'no rating was written for a schedule that never moved');
+  assert.equal((after.ledger ?? []).length, 0, 'no rating was written for a schedule that never moved');
   assert.equal(
     (after.ledger ?? []).filter((row) => row.newWord === true).length,
     0,
@@ -226,7 +226,7 @@ test('STAB-020 a summary of per-word flags is not accepted at all', () => {
   );
   assert.equal(result.ok, false);
   assert.equal(result.ok ? 'ok' : result.reason, 'round-invalid');
-  assert.equal((result.state.reviews ?? []).length, 0);
+  assert.equal((result.state.ledger ?? []).length, 0);
 });
 
 test('STAB-023 a repaired session does not credit an introduction step', () => {

@@ -120,13 +120,7 @@ export function orderEvents(events: readonly ReplayEvent[]): Map<string, ReplayE
  * still answers with its review rows.
  */
 export function reviewsAsEvents(state: AppState): ReplayEvent[] {
-  if (Array.isArray(state.ledger)) return ledgerAsEvents(state);
-  return (state.reviews ?? []).map((row) => ({
-    id: row.id,
-    wordId: row.wordId,
-    at: row.at,
-    rating: row.rating,
-  }));
+  return ledgerAsEvents(state);
 }
 
 /**
@@ -137,8 +131,6 @@ export function reviewsAsEvents(state: AppState): ReplayEvent[] {
  * a grade.
  */
 export function ledgerAsEvents(state: AppState): ReplayEvent[] {
-  // A store with no ledger predates it, and its review rows are its history.
-  if (state.ledger === undefined) return reviewsAsEvents(state);
   return (state.ledger ?? []).flatMap((row) =>
     row.kind === 'answer' && row.rating !== null
       ? [{ id: row.id, wordId: row.wordId, at: row.at, rating: row.rating }]

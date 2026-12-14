@@ -53,6 +53,7 @@ import {
   type StoredLedgerRow,
 } from '../engines/ledger';
 import type { EngineRecord } from '../memory/model/types';
+import { convertReviewRows } from '../memory/model/convert';
 import { asEngineRecord, decodeStoredRecord, encodeStoredRecord, normalizeState, storeStampOf } from './recordShape';
 
 
@@ -460,7 +461,6 @@ export function shellStateOf(state: AppState): AppState {
   // empty copy of each into every root spends bytes on fields 5.1.0 deleted.
   delete shell.ledger;
   delete shell.streakSkips;
-  delete shell.reviews;
   return shell;
 }
 
@@ -607,11 +607,10 @@ export function planChunkSaveFromRefs(
   }
 ): { descriptor: V4ProgressDescriptorV2; writes: ChunkWrite[]; reused: number; chunkBytes: number } {
   const memoryChunks = chunkItems(Object.entries(encodedMemory(state)));
-  // A 5.1.0 store has no review rows and writes an empty part. A store that
-  // still carries them (read from a batch 7 root) keeps them: dropping them here
-  // would delete history at the next save, and the layout migration could not
-  // adopt the chunks it is meant to reuse.
-  const reviewChunks = chunkItems(state.reviews ?? []);
+  // A 5.1.0 store writes no review rows (WP-08): the part stays in the layout
+  // with nothing in it until the part itself is deleted, and a store that still
+  // holds review chunks keeps them on disk, where hydration reads them once.
+  const reviewChunks = chunkItems([]);
   const memory = planChunks('memory', previous.memory, memoryChunks, digestMemoryChunk);
   const reviews = planChunks('reviews', previous.reviews, reviewChunks, digestReviewChunk);
   // The ledger exists only once the store has answered something under Phase 3,
@@ -1086,7 +1085,6 @@ function freshRoot(now: Date): StorageV4 {
         onboardingComplete: true,
       },
       memory: {},
-      reviews: [],
       bookmarks: [],
       lessons: {},
       practice: [],
@@ -2045,8 +2043,12 @@ export async function hydrateLearningState(
   const hydrated: AppState = normalizeState({
     ...root.learning,
     memory,
-    ...(reviews.length > 0 ? { reviews } : {}),
     ...cold,
   });
-  return withLegacySkips(ledgerPart ? { ...hydrated, ledger } : hydrated);
+  if (ledgerPart) return withLegacySkips({ ...hydrated, ledger });
+  // One-time conversion (WP-08): the review rows a store written before the
+  // ledger holds become ledger rows here, once. The field they belonged to is
+  // gone, so nothing is written back, and a store whose root already names a
+  // ledger part never reaches this branch.
+  return withLegacySkips(convertReviewRows(hydrated, reviews));
 }

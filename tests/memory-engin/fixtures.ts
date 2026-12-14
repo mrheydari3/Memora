@@ -41,6 +41,7 @@ import type {
   StudyEntry,
 } from '../../services/engines/types';
 import { stampModelName } from '../../services/memory/model/identity';
+import { ledgerFromReviewRows } from '../../services/memory/model/convert';
 import type { EngineRecord, ModelIdentity } from '../../services/memory/model/types';
 import { fromV4Record, LEGACY_IDENTITY, type StoredV4Record } from '../../services/memory/model/legacyStore';
 import { STORAGE_KEYS as K } from '../../data/storageKeys';
@@ -162,7 +163,6 @@ export function emptyState(now: Date): AppState {
     scenario: 'live',
     prefs: { ...DEFAULT_PREFS },
     memory: {},
-    reviews: [],
     bookmarks: [],
     lessons: {},
     practice: [],
@@ -451,14 +451,26 @@ function normaliseRoot(root: Record<string, unknown>, now: Date): void {
   root.updatedAt = now.toISOString();
   root.writerId = FIXTURE_WRITER;
   const progress = root.progress as
-    | { version?: number; memory?: { keys?: string[] }; reviews?: { keys?: string[] }; id?: string }
+    | {
+        version?: number;
+        memory?: { keys?: string[] };
+        reviews?: { keys?: string[] };
+        ledger?: { keys?: string[] };
+        id?: string;
+      }
     | undefined;
   // The chunk descriptor's id is minted from the clock and randomness at save
   // time; nothing reads it through the keys it names. Pinning it to the chunk
   // set keeps the fixture reproducible without changing the layout.
   if (progress && progress.version === 2) {
     progress.id = `fixture-${createHash('sha256')
-      .update([...(progress.memory?.keys ?? []), ...(progress.reviews?.keys ?? [])].join('\u0000'))
+      .update(
+        [
+          ...(progress.memory?.keys ?? []),
+          ...(progress.reviews?.keys ?? []),
+          ...(progress.ledger?.keys ?? []),
+        ].join('\u0000')
+      )
       .digest('hex')
       .slice(0, 12)}`;
   }
@@ -540,11 +552,14 @@ export function countsFromEntries(entries: Record<string, string>): FixtureCount
   const progress = asRecord(root.progress);
   const learning = asRecord(root.learning);
 
+  // History rows: the ledger part is where they live now (WP-08). The review
+  // part is read too, so a fixture written before the conversion still counts.
   let words = Object.keys(asRecord(learning.memory)).length;
-  let reviews = asArray((learning.reviews ?? [])).length;
+  let reviews = asArray((learning.reviews ?? learning.ledger ?? [])).length;
   if (progress.memory) {
     words = Number(asRecord(progress.memory).count ?? 0);
-    reviews = Number(asRecord(progress.reviews).count ?? 0);
+    reviews =
+      Number(asRecord(progress.reviews).count ?? 0) || Number(asRecord(progress.ledger).count ?? 0);
   }
 
   // The cold collections live in their own part once the store is saved under
@@ -668,7 +683,7 @@ function beginnerState(now: number): AppState {
     ...emptyState(new Date(now)),
     prefs: { ...DEFAULT_PREFS, dailyReviewLimit: 40 },
     memory,
-    reviews,
+    ...ledgerFromReviewRows(reviews),
     lessons: { [lesson.lessonId]: lesson },
     studyLog: [studyEntry(now - DAY + 12 * 60_000, 'lesson', WORDS_PER_LESSON)],
     lastResult: {
@@ -771,7 +786,7 @@ function experiencedState(now: number): AppState {
     ...emptyState(new Date(now)),
     prefs: { ...DEFAULT_PREFS, level: 'B1', dailyNewGoal: 15 },
     memory,
-    reviews,
+    ...ledgerFromReviewRows(reviews),
     bookmarks: words.slice(0, 12).map((word) => word.id),
     lessons,
     practice,
@@ -815,7 +830,7 @@ function fullCurriculumState(now: number): AppState {
     ...emptyState(new Date(now)),
     prefs: { ...DEFAULT_PREFS, level: 'C1', dailyNewGoal: 30 },
     memory,
-    reviews,
+    ...ledgerFromReviewRows(reviews),
     lessons,
     bookmarks: ALL_WORDS.slice(0, 40).map((word) => word.id),
     studyLog: Array.from({ length: 200 }, (_, index) =>
@@ -848,7 +863,7 @@ function longHistoryState(now: number): AppState {
 
   return {
     ...base,
-    reviews,
+    ...ledgerFromReviewRows(reviews),
     studyLog: Array.from({ length: days }, (_, index) =>
       studyEntry(now - (days - index) * DAY + 18 * HOUR, 'review', 10)
     ),
@@ -1190,8 +1205,13 @@ export async function buildFixture(id: FixtureId, now: Date): Promise<FixtureSpe
       const state = experiencedState(at);
       // Grow the history until the save path itself chooses chunks; the fixture
       // must not hand-write a layout the application would not produce.
-      state.reviews = Array.from({ length: 3_000 }, (_, index) =>
-        reviewEvent(index, ALL_WORDS[index % 600].id, at - (index % 120) * DAY, 3)
+      Object.assign(
+        state,
+        ledgerFromReviewRows(
+          Array.from({ length: 3_000 }, (_, index) =>
+            reviewEvent(index, ALL_WORDS[index % 600].id, at - (index % 120) * DAY, 3)
+          )
+        )
       );
       const saved = await seedState(state, now);
       if (!saved.result.ok) throw new Error(`F7 save failed: ${saved.result.error.message}`);
@@ -1225,8 +1245,13 @@ export async function buildFixture(id: FixtureId, now: Date): Promise<FixtureSpe
       quotaStorage.armQuota(0, `${STORE_KEY_PREFIX}:c:`);
 
       const bigger = fullCurriculumState(at);
-      bigger.reviews = Array.from({ length: 1_200 }, (_, index) =>
-        reviewEvent(index, ALL_WORDS[index % 1_000].id, at - (index % 90) * DAY, 3)
+      Object.assign(
+        bigger,
+        ledgerFromReviewRows(
+          Array.from({ length: 1_200 }, (_, index) =>
+            reviewEvent(index, ALL_WORDS[index % 1_000].id, at - (index % 90) * DAY, 3)
+          )
+        )
       );
       resetLearningSaveBackoff();
       const quota = await saveLearningStateToStorage(bigger, quotaStorage, undefined, {
@@ -1274,14 +1299,16 @@ export async function buildFixture(id: FixtureId, now: Date): Promise<FixtureSpe
       const readByB = rootToken(JSON.parse(storage.map.get(V4_ROOT_KEY) as string) as never);
 
       const stateA2 = experiencedState(at);
-      stateA2.reviews = (stateA2.reviews ?? []).slice(0, 300);
+      stateA2.ledger = (stateA2.ledger ?? []).slice(0, 300);
+      stateA2.ledgerHead = stateA2.ledger.length;
       const second = await saveLearningStateToStorage(stateA2, storage, rootToken(
         JSON.parse(storage.map.get(V4_ROOT_KEY) as string) as never
       ), { writerId: tabA });
       if (!second.ok) throw new Error(`F9 second save failed: ${second.error.message}`);
 
       const stateB = experiencedState(at);
-      stateB.reviews = (stateB.reviews ?? []).slice(0, 40);
+      stateB.ledger = (stateB.ledger ?? []).slice(0, 40);
+      stateB.ledgerHead = stateB.ledger.length;
       const conflict = await saveLearningStateToStorage(stateB, storage, readByB, { writerId: tabB });
       if (conflict.ok) throw new Error('F9 expected a cross-tab conflict');
       if (!conflict.conflict) throw new Error('F9 expected the result to be a conflict, not a failure');

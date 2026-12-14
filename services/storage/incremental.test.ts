@@ -295,7 +295,7 @@ test('a recovery snapshot pinned while chunks are rewritten still hydrates', asy
   assert.equal(seeded.progress?.version, 1);
 
   const info = await takeRecoverySnapshot(storage, seeded);
-  assert.equal((info.reviews ?? []), 260);
+  assert.equal((info.ledger ?? []), 260);
 
   const answer = reviewed(state, 12, 260);
   const result = await saveLearningStateToStorage(answer, storage, 4);
@@ -307,9 +307,9 @@ test('a recovery snapshot pinned while chunks are rewritten still hydrates', asy
   assert.ok(snapshotRaw, 'the snapshot is still stored');
   const snapshotRoot = (JSON.parse(snapshotRaw) as { root: StorageV4 }).root;
   const recovered = await hydrateLearningState(snapshotRoot, storage);
-  assert.equal((recovered.reviews ?? []).length, 260);
+  assert.equal((recovered.ledger ?? []).length, 260);
   assert.deepEqual(
-    (recovered.reviews ?? []).map((review) => review.id).sort(),
+    (recovered.ledger ?? []).map((review) => review.id).sort(),
     legacy.map((review) => review.id).sort()
   );
 });
@@ -348,10 +348,10 @@ test('a migrated generation root keeps every review and writes no chunk data', a
   );
 
   const hydrated = await hydrateLearningState(migrated.root, storage);
-  assert.equal((hydrated.reviews ?? []).length, 900);
+  assert.equal((hydrated.ledger ?? []).length, 900);
   assert.equal(Object.keys(hydrated.memory).length, 1_200);
   assert.deepEqual(
-    (hydrated.reviews ?? []).map((review) => review.id).sort(),
+    (hydrated.ledger ?? []).map((review) => review.id).sort(),
     legacy.map((review) => review.id).sort()
   );
 

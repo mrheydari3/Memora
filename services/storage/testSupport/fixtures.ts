@@ -173,7 +173,7 @@ export function chunkedRootFor(
     },
   };
 
-  const shell: AppState = { ...state, memory: {}, reviews: [] };
+  const shell: AppState = { ...state, memory: {} };
   const root: StorageV4 = { ...rootFor(shell, revision), progress: descriptor };
   return { root, chunks };
 }

@@ -286,12 +286,6 @@ export type AppState = {
   prefs: Prefs;
   memory: Record<string, EngineRecord>;
   /**
-   * @deprecated 5.1.0 writes none of these three and reads none of them; the
-   * ledger is the record. They stay on the type only so an old test can finish
-   * moving to the ledger, and `stateWith` writes the ledger alone.
-   */
-  reviews?: ReviewEvent[];
-  /**
    * The learning event ledger: the one record of what was answered (WP-07).
    * Absent means the store never answered under 5.1.0; present — even empty —
    * means the rows are the record.

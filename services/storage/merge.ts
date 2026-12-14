@@ -26,8 +26,6 @@
 import type { AppState, LedgerEvent } from '../engines/types';
 import type { EngineRecord } from '../memory/model/types';
 
-type Review = NonNullable<AppState['reviews']>[number];
-
 type Practice = AppState['practice'][number];
 type StudyEntry = AppState['studyLog'][number];
 type Lesson = AppState['lessons'][string];
@@ -116,19 +114,10 @@ function mergeLedger(
 export function mergeLearningStates(preferred: AppState, other: AppState): AppState {
   const ledger = mergeLedger(preferred.ledger, other.ledger);
   const ledgerHead = Math.max(headOf(preferred), headOf(other));
-  // The three 5.0 collections are merged only for a store that still carries
-  // them. A 5.1.0 store has none, and handing it back empty ones would write the
-  // deleted collections into every merged save.
-  const legacy: Partial<AppState> = {};
-  if (preferred.reviews !== undefined || other.reviews !== undefined) {
-    legacy.reviews = unionById<Review>(preferred.reviews ?? [], other.reviews ?? []);
-  }
-
   return {
     ...preferred,
     memory: mergeMemory(preferred.memory, other.memory),
     ...(ledger === undefined ? {} : { ledger, ledgerHead }),
-    ...legacy,
     practice: unionById<Practice>(preferred.practice, other.practice),
     bookmarks: [...new Set([...preferred.bookmarks, ...other.bookmarks])],
     lessons: mergeLessons(preferred.lessons, other.lessons),

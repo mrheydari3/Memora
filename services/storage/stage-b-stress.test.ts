@@ -272,7 +272,7 @@ test('a legacy install migrates once and a second run is a byte-identical no-op'
   const root = await readStoredV4Root(storage);
   assert.ok(root);
   const state = await hydrateLearningState(root, storage);
-  assert.equal((state.reviews ?? []).length, 1, 'the legacy review log survived');
+  assert.equal((state.ledger ?? []).length, 1, 'the legacy review log survived');
   assert.equal(Object.keys(state.memory).length, 2, 'both cards survived');
 });
 
@@ -348,7 +348,7 @@ test('a migration that fails at the root write leaves the legacy store intact, a
   assert.equal(retried.status, 'migrated', 'the retry completes');
   const root = await readStoredV4Root(storage);
   assert.ok(root);
-  assert.equal(((await hydrateLearningState(root, storage)).reviews ?? []).length, 1);
+  assert.equal(((await hydrateLearningState(root, storage)).ledger ?? []).length, 1);
 });
 
 /* ------------------------------------------------------------------ */

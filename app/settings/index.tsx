@@ -284,9 +284,7 @@ export default function SettingsScreen() {
               applied?.words ?? Object.keys(result.root.learning.memory ?? {}).length,
             reviews:
               applied?.reviews ??
-              (Array.isArray((result.root.learning.reviews ?? []))
-                ? (result.root.learning.reviews ?? []).length
-                : 0),
+              (result.root.learning.ledger ?? []).filter((row) => row.kind === 'answer').length,
             at: signals.at ?? result.root.migratedAt ?? null,
           };
           const next = new URL(window.location.href);

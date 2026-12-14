@@ -275,6 +275,6 @@ test('a chunked live root is hydrated into a complete backup', async () => {
 
   const backup = await createV4Backup({ storage, now: NOW });
   assert.equal(Object.keys(backup.root.learning.memory).length, 2602);
-  assert.equal((backup.root.learning.reviews ?? []).length, (base.reviews ?? []).length);
+  assert.equal((backup.root.learning.ledger ?? []).length, (base.ledger ?? []).length);
   assert.equal(backup.root.progress, undefined);
 });

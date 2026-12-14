@@ -96,7 +96,7 @@ function countsOf(root: StorageV4): { words: number; reviews: number } {
   }
   return {
     words: Object.keys(root.learning.memory ?? {}).length,
-    reviews: Array.isArray((root.learning.reviews ?? [])) ? (root.learning.reviews ?? []).length : 0,
+    reviews: (root.learning.ledger ?? []).filter((row) => row.kind === 'answer').length,
   };
 }
 
@@ -190,11 +190,12 @@ export async function takeRecoverySnapshot(
   let info: RecoveryInfo;
   try {
     const state = await hydrateLearningState(record.root, storage);
-    // The answers the snapshot holds: review rows on a batch 7 root, ledger
-    // answers on a 5.1.0 one. Practice is evidence, not a recorded review.
-    const reviews =
-      (state.reviews ?? []).filter((row) => row.source === 'review').length +
-      (state.ledger ?? []).filter((row) => row.kind === 'answer' && row.source === 'review').length;
+    // The answers the snapshot holds: its ledger answers. Practice is evidence,
+    // not a recorded review. A batch 7 root was converted at load, so its rows
+    // are ledger rows by now.
+    const reviews = (state.ledger ?? []).filter(
+      (row) => row.kind === 'answer' && row.source === 'review'
+    ).length;
     info = {
       takenAt: record.takenAt,
       words: Object.keys(state.memory).length,

@@ -160,7 +160,7 @@ test('an existing install migrates to a versioned root without touching the libr
   assert.deepEqual(result.root.settings, snapshot.settings);
   assert.equal(result.root.initialized, true);
   assert.equal(result.counts.cards, 3);
-  assert.equal((result.counts.reviews ?? []), 4);
+  assert.equal((result.counts.ledger ?? []), 4);
 });
 
 test('reviewed cards keep their exact FSRS schedule; untouched cards stay out of memory', async () => {
@@ -194,7 +194,7 @@ test('every logged review becomes one event, including deleted cards', async () 
   const { result, snapshot } = await migratedFixture();
   assert.equal(result.status, 'migrated');
   if (result.status !== 'migrated') return;
-  const events = (result.root.learning.reviews ?? []);
+  const events = (result.root.learning.ledger ?? []);
   assert.equal(events.length, snapshot.reviewLog.length);
   assert.equal(events.filter((event) => event.wordId === 'deleted-card').length, 1);
   assert.deepEqual(
@@ -215,7 +215,7 @@ test('new-word days, bookmarks and settings survive the upgrade', async () => {
   // The v3 log is carried across, so a word answered that day is still there to
   // read: the new-word count now projects from these rows, not from a counter.
   const introducedDay = localDateKey(NOW.getTime() - 10 * DAY);
-  assert.ok((root.learning.reviews ?? []).some((row) => localDateKey(Date.parse(row.at)) === introducedDay));
+  assert.ok((root.learning.ledger ?? []).some((row) => localDateKey(Date.parse(row.at)) === introducedDay));
   assert.equal(root.learning.prefs.onboardingComplete, true);
 });
 
@@ -306,7 +306,7 @@ test('rollback restores every v3 key exactly and removes the root', async () => 
   assert.equal(rolled.status, 'rolled-back');
   if (rolled.status !== 'rolled-back') return;
   assert.equal(rolled.counts.decks, snapshot.decks.length);
-  assert.equal((rolled.counts.reviews ?? []), snapshot.reviewLog.length);
+  assert.equal((rolled.counts.ledger ?? []), snapshot.reviewLog.length);
 
   assert.deepEqual(JSON.parse(storage.map.get(STORAGE_KEYS.decks) ?? '[]'), snapshot.decks);
   assert.deepEqual(JSON.parse(storage.map.get(STORAGE_KEYS.allCards) ?? '{}'), snapshot.cardsByDeck);

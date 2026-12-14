@@ -69,11 +69,9 @@ export function ledgerFromReviewRows(rows: readonly ReviewEvent[]): Converted {
  * part that held them is read one last time by the loader, which is what calls
  * this function.
  */
-export function convertReviewRows(state: AppState): AppState {
+export function convertReviewRows(state: AppState, rows: readonly ReviewEvent[]): AppState {
   if (Array.isArray(state.ledger)) return state;
-  const rows = state.reviews ?? [];
   if (rows.length === 0) return state;
   const { ledger, ledgerHead } = ledgerFromReviewRows(rows);
-  const { reviews: _reviews, ...rest } = state as AppState & { reviews?: readonly ReviewEvent[] };
-  return { ...rest, ledger, ledgerHead } as AppState;
+  return { ...state, ledger, ledgerHead };
 }

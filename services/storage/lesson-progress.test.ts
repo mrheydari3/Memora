@@ -93,7 +93,6 @@ function stateWithAbsentLesson(): AppState {
       onboardingComplete: true,
     },
     memory: { [ALL_ENTRIES[0].id]: memoryRecord() },
-    reviews: [],
     bookmarks: [],
     lessons: {
       [ABSENT_LESSON]: {

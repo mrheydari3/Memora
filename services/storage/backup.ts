@@ -228,7 +228,8 @@ export function inspectV4Backup(raw: string, options: { now?: Date } = {}): Back
   return {
     source,
     words: Object.keys(root.learning.memory ?? {}).length,
-    reviews: Array.isArray((root.learning.reviews ?? [])) ? (root.learning.reviews ?? []).length : 0,
+    // The history a backup holds is its ledger answers (WP-08).
+    reviews: (root.learning.ledger ?? []).filter((row) => row.kind === 'answer').length,
   };
 }
 

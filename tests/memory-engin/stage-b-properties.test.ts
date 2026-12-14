@@ -79,7 +79,6 @@ function baseState(overrides: Partial<AppState> = {}): AppState {
       onboardingComplete: true,
     },
     memory: {},
-    reviews: [],
     bookmarks: [],
     lessons: {},
     practice: [],
@@ -328,7 +327,7 @@ test('B-5 a rating before reveal is rejected and writes nothing', async () => {
   if (attempt.ok) return;
   assert.equal(attempt.reason, 'not-revealed');
   assert.equal(attempt.state, state, 'a rejected rating must return the state it was given');
-  assert.equal((attempt.state.reviews ?? []).length, 0);
+  assert.equal((attempt.state.ledger ?? []).length, 0);
   assert.equal(json(attempt.state.memory[WORD.id]), json(memory));
 
   const revealed = revealAnswer(state);

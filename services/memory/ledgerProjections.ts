@@ -21,15 +21,6 @@
  */
 import type { AppState, LedgerEvent, ReviewEvent } from '../engines/types';
 
-/**
- * The review rows a store written before the ledger still carries. 5.1.0 writes
- * none, and the storage part that holds them goes in WP-08, so this is the one
- * fallback every projection shares: read the rows the store has.
- */
-function reviewRowsOf(state: AppState): readonly ReviewEvent[] {
-  return state.reviews ?? [];
-}
-
 /** Local day key, the same one the review allowance and the new-word plan use. */
 export function localDayOf(at: string | number | Date): string {
   const date = at instanceof Date ? at : new Date(at);
@@ -53,16 +44,6 @@ export function ledgerAnswers(state: AppState): LedgerEvent[] {
  */
 export function allowanceUsed(state: AppState, now: Date): number {
   const today = localDayOf(now);
-  if (!hasLedger(state)) {
-    // A store written before the ledger: the review rows are the only record it
-    // has, and they use the same two filters.
-    return reviewRowsOf(state).filter(
-      (review) =>
-        review.source === 'review' &&
-        localDayOf(review.at) === today &&
-        (review.stateBefore === undefined || review.stateBefore === 'Review')
-    ).length;
-  }
   let used = 0;
   for (const row of ledgerAnswers(state)) {
     if (row.source !== 'review') continue;
@@ -76,33 +57,11 @@ export function allowanceUsed(state: AppState, now: Date): number {
 /** Words introduced per local day, the number the new-word plan reads. */
 export function newWordsByDay(state: AppState): Record<string, number> {
   const counts: Record<string, number> = {};
-  // A store with a ledger says which answer introduced the word, so that flag is
-  // the count and nothing is guessed.
-  if (hasLedger(state)) {
-    for (const row of ledgerAnswers(state)) {
-      if (row.newWord !== true) continue;
-      const day = localDayOf(row.at);
-      counts[day] = (counts[day] ?? 0) + 1;
-    }
-    return counts;
-  }
-  const answered = reviewRowsOf(state);
-  for (const row of answered) {
-    if ((row as { newWord?: boolean }).newWord !== true) continue;
+  // The ledger says which answer introduced the word, so that flag is the count
+  // and nothing is guessed (WP-08: the conversion writes the flag).
+  for (const row of ledgerAnswers(state)) {
+    if (row.newWord !== true) continue;
     const day = localDayOf(row.at);
-    counts[day] = (counts[day] ?? 0) + 1;
-  }
-  if (answered.some((row) => (row as { newWord?: boolean }).newWord === true)) return counts;
-  // A store written before the field existed has rows and no `newWord` on any of
-  // them. Such a store introduced a word on the day of its first answer, so that
-  // is what it counts.
-  const firstAnswer = new Map<string, string>();
-  for (const row of answered) {
-    const previous = firstAnswer.get(row.wordId);
-    if (previous === undefined || row.at < previous) firstAnswer.set(row.wordId, row.at);
-  }
-  for (const at of firstAnswer.values()) {
-    const day = localDayOf(at);
     counts[day] = (counts[day] ?? 0) + 1;
   }
   return counts;
@@ -145,26 +104,17 @@ function hasLedger(state: AppState): boolean {
 
 /** The words the ledger has an answer for (practice included). */
 export function reviewedWordIds(state: AppState): Set<string> {
-  if (!hasLedger(state)) return new Set(reviewRowsOf(state).map((review) => review.wordId));
   return new Set(ledgerAnswers(state).map((row) => row.wordId));
 }
 
 /** Local days with an answer, keyed the way the streak reader keys them. */
 export function answeredDays(state: AppState): string[] {
-  if (!hasLedger(state)) return reviewRowsOf(state).map((review) => review.at);
   return ledgerAnswers(state).map((row) => row.at);
 }
 
 /** Scheduled reviews per local day, for the seven-day activity strip. */
 export function scheduledReviewsByDay(state: AppState): Record<string, number> {
   const counts: Record<string, number> = {};
-  if (!hasLedger(state)) {
-    for (const review of reviewRowsOf(state).filter((item) => item.source === 'review')) {
-      const day = localDayOf(review.at);
-      counts[day] = (counts[day] ?? 0) + 1;
-    }
-    return counts;
-  }
   for (const row of ledgerAnswers(state)) {
     if (row.source !== 'review') continue;
     const day = localDayOf(row.at);
@@ -175,10 +125,6 @@ export function scheduledReviewsByDay(state: AppState): Record<string, number> {
 
 /** The newest answer instant, for `lastStudiedAt`. */
 export function lastAnswerAt(state: AppState): string | null {
-  if (!hasLedger(state)) {
-    const rows = reviewRowsOf(state);
-    return rows.length === 0 ? null : rows.reduce((newest, row) => (row.at > newest ? row.at : newest), rows[0].at);
-  }
   const rows = ledgerAnswers(state);
   return rows.length === 0 ? null : rows.reduce((newest, row) => (row.at > newest ? row.at : newest), rows[0].at);
 }
@@ -186,9 +132,6 @@ export function lastAnswerAt(state: AppState): string | null {
 /** Wrong answers per word, the number the weak-word ranking reads. */
 export function mistakeCountsByWord(state: AppState): Map<string, number> {
   const counts = new Map<string, number>();
-  // A store without a ledger has no rows and no mistake collection to read, so it
-  // ranks what it can see: nothing.
-  if (!hasLedger(state)) return counts;
   for (const mistake of mistakesFromLedger(state)) {
     counts.set(mistake.wordId, (counts.get(mistake.wordId) ?? 0) + 1);
   }
@@ -202,8 +145,10 @@ export function mistakeCountsByWord(state: AppState): Map<string, number> {
  * now has none, and a store written before still does. A reader that is not yet
  * on the ledger asks these, so `.length` and iteration never meet `undefined`.
  */
-export function reviewsOf(state: AppState): ReviewEvent[] {
-  return state.reviews ?? [];
+export function reviewsOf(_state: AppState): ReviewEvent[] {
+  // The review rows are gone (WP-08): a store that had them was converted at
+  // launch, and the ledger is what every reader sees.
+  return [];
 }
 
 export function mistakesOf(_state: AppState): { wordId: string; at: string; exercise: string; chosen: string; expected: string }[] {

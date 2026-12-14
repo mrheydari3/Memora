@@ -34,6 +34,7 @@ import { localDateKey } from '../engines/format';
 import type { AppState, Prefs, Rating, ReviewEvent } from '../engines/types';
 import type { EngineRecord } from '../memory/model/types';
 import { fromV4Record } from '../memory/model/legacyStore';
+import { ledgerFromReviewRows } from '../memory/model/convert';
 import { readStorageV4 } from './schema';
 
 import {
@@ -384,7 +385,8 @@ export function buildLearningState(snapshot: StorageV3Snapshot, now: Date): AppS
     scenario: 'production',
     prefs: prefsFrom(snapshot.settings),
     memory,
-    reviews,
+    // The v3 review log becomes the ledger (WP-08): the same answers, one record.
+    ...ledgerFromReviewRows(reviews),
     bookmarks: cards.filter((card) => card.marked === true).map((card) => card.id),
     lessons: {},
     practice: [],
