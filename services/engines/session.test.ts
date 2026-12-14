@@ -30,6 +30,7 @@ import { bootEngine } from '../memory/model/bootstrap';
 import { installSchedulingEngine } from '../memory/model/live';
 import { localDateKey } from './format';
 import { mistakesFromLedger, newWordsByDay } from '../memory/ledgerProjections';
+import { ledgerAfter, ledgerOf } from '../memory/ledgerRows';
 
 /**
  * The ledger's rows for a state (WP-07).
@@ -76,13 +77,10 @@ function state(overrides: Partial<AppState> = {}): AppState {
     scenario: 'test',
     prefs: PREFS,
     memory: {},
-    reviews: [],
-    mistakes: [],
     bookmarks: [],
     lessons: {},
     practice: [],
     session: null,
-    newByDay: {},
     simulatedOffline: false,
     studyLog: [],
     lastResult: null,
@@ -535,7 +533,9 @@ function reviewState(dueWords: number, usedToday: number, limit = 20): AppState 
     correct: true,
     source: 'review' as const,
   }));
-  return state({ prefs: { ...PREFS, dailyReviewLimit: limit }, memory, reviews });
+  // The allowance counts the ledger's rows, so the history both fixtures write is
+  // the same list, as ledger answers.
+  return state({ prefs: { ...PREFS, dailyReviewLimit: limit }, memory, ...ledgerOf(reviews) });
 }
 
 test('the daily review limit is a day-level allowance across sessions', () => {
@@ -556,8 +556,7 @@ test('the daily review limit is a day-level allowance across sessions', () => {
   // daily review allowance.
   const withLesson = {
     ...started,
-    reviews: [
-      ...(started.reviews ?? []),
+    ...ledgerAfter(started, [
       {
         id: 'lesson-today',
         wordId: 'en-a1-0001',
@@ -566,23 +565,23 @@ test('the daily review limit is a day-level allowance across sessions', () => {
         correct: true,
         source: 'lesson' as const,
       },
-    ],
+    ]),
   };
   assert.equal(reviewPlan(withLesson, NOW).sessionSize, 8);
 
   const afterFirstSession = {
     ...started,
-    reviews: [
-      ...(started.reviews ?? []),
-      ...Array.from({ length: 8 }, (_, index) => ({
+    ...ledgerAfter(
+      started,
+      Array.from({ length: 8 }, (_, index) => ({
         id: `review-first-session-${index}`,
         wordId: `en-a1-${String(index + 1).padStart(4, '0')}`,
         at: new Date(NOW.getTime() - 500 - index).toISOString(),
         rating: 3 as const,
         correct: true,
         source: 'review' as const,
-      })),
-    ],
+      }))
+    ),
   };
   const second = reviewPlan(afterFirstSession, NOW);
   assert.equal(second.due, 24);
@@ -617,7 +616,7 @@ test('learning steps do not consume the daily review allowance', () => {
   const blocked = state({
     prefs: { ...PREFS, dailyReviewLimit: 20 },
     memory: { [wordId]: learning },
-    reviews: rows('Review'),
+    ...ledgerOf(rows('Review')),
   });
   assert.equal(reviewPlan(blocked, NOW).used, 20);
   assert.equal(reviewPlan(blocked, NOW).sessionSize, 0);
@@ -627,7 +626,7 @@ test('learning steps do not consume the daily review allowance', () => {
   const legacy = state({
     prefs: { ...PREFS, dailyReviewLimit: 20 },
     memory: { [wordId]: learning },
-    reviews: rows(),
+    ...ledgerOf(rows()),
   });
   assert.equal(reviewPlan(legacy, NOW).used, 20);
 
@@ -636,7 +635,7 @@ test('learning steps do not consume the daily review allowance', () => {
   const exempt = state({
     prefs: { ...PREFS, dailyReviewLimit: 20 },
     memory: { [wordId]: learning },
-    reviews: rows('Learning'),
+    ...ledgerOf(rows('Learning')),
   });
   const plan = reviewPlan(exempt, NOW);
   assert.equal(plan.used, 0);
@@ -661,7 +660,20 @@ test('a rating records the state it replaced', () => {
 });
 
 test('practice over unseen words changes exposure but not introduction or FSRS state', () => {
-  const started = state({ newByDay: { '2026-12-05': 3 } });
+  // Three introductions today, as the ledger rows that carry the flag.
+  const started = state({
+    ...ledgerOf(
+      Array.from({ length: 3 }, (_, index) => ({
+        id: `intro-${index}`,
+        wordId: `en-a1-000${index + 1}`,
+        at: NOW.toISOString(),
+        rating: 3 as const,
+        correct: true,
+        source: 'lesson' as const,
+        newWord: true as const,
+      }))
+    ),
+  });
   const session = buildPracticeSession(started, 'quick', NOW, 'A1');
   assert.ok(session);
   const step = currentStep(session);
@@ -669,7 +681,8 @@ test('practice over unseen words changes exposure but not introduction or FSRS s
 
   const after = submitAnswer({ ...started, session }, true, expectedAnswer(step), expectedAnswer(step), NOW);
   assert.deepEqual(newWordsByDay(after), { '2026-12-05': 3 });
-  assert.equal(gradedRows(after).length, 0);
+  assert.equal(gradedRows(after).length, gradedRows(started).length, 'practice adds no graded row');
+  assert.equal(gradedRows(after).length, 3);
   assert.equal(after.session?.newlyIntroduced ?? 0, 0);
 
   // An unseen word practised once is still unseen: no record, no introduction,
