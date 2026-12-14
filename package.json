@@ -61,7 +61,8 @@
     "baseline:engine": "node --import ./scripts/ts-resolve.mjs scripts/memory-engin-baseline.mjs",
     "test:engine:runtime": "node scripts/memory-engin-runtime-check.mjs",
     "build:icons": "node scripts/build-icon-pack.mjs",
-    "bench:memory": "node --import ./scripts/ts-resolve.mjs scripts/memory-bench.mjs"
+    "bench:memory": "node --import ./scripts/ts-resolve.mjs scripts/memory-bench.mjs",
+    "test:perf": "MEMORA_ENFORCE_BUDGETS=1 node --import ./scripts/ts-resolve.mjs --test tests/perf/perf.test.ts"
   },
   "private": true,
   "engines": {
