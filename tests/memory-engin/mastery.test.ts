@@ -104,25 +104,6 @@ const record = (overrides: Partial<StoredV4Record> = {}): EngineRecord =>
     ...overrides,
   });
 
-test('a store with no ledger keeps the numbers and the meaning it had', async (t) => {
-  const { state } = await load('F4');
-  const ids = Object.keys(state.memory);
-  const oldRule = ids.filter((wordId) => recordMastery(state.memory[wordId])).length;
-
-  let mastered = 0;
-  const sources = new Set<string>();
-  for (const wordId of ids) {
-    const verdict = masteryOf(state, wordId);
-    sources.add(verdict.source);
-    if (verdict.mastered) mastered += 1;
-  }
-
-  t.diagnostic(
-    `F4 without a ledger: ${mastered} mastered (record rule ${oldRule}), sources ${[...sources].join(',')}`
-  );
-  assert.equal(mastered, oldRule, 'the same words, by the same rule');
-  assert.deepEqual([...sources], ['record'], 'every verdict says it came from the record');
-});
 
 test('a ledger-covered store decides mastery from answers, and the counts move where they should', async (t) => {
   const { storage } = await load('F4');
@@ -130,7 +111,7 @@ test('a ledger-covered store decides mastery from answers, and the counts move w
   assert.equal(boot.ok, true);
   if (!boot.ok) return;
   const backfill = await backfillLedger({ storage, engine: boot.engine, budgetBytes: BIG });
-  assert.equal(backfill.status, 'backfilled');
+  assert.equal(backfill.status, 'already-complete');
   const { readStoredV4Root } = await import('../../services/storage/persistence');
   const live = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
 

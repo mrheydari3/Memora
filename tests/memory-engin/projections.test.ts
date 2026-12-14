@@ -96,7 +96,10 @@ test('an unactivated store reports the numbers it always did, and derives nothin
   const { storage, state } = await load('F4');
   const before = storage.digest();
   const totals = libraryTotals(state);
-  const reviews = (state.ledger ?? []).filter((review) => review.source === 'review');
+  // A review is a graded answer that is not practice: lesson answers count too.
+  const reviews = (state.ledger ?? []).filter(
+    (row) => row.kind === 'answer' && row.rating !== null && row.source !== 'practice'
+  );
 
   t.diagnostic(
     `F4 unactivated: ${(totals.reviews ?? [])} reviews, ${(totals.accuracy * 100).toFixed(1)}% accuracy, ` +
@@ -109,8 +112,8 @@ test('an unactivated store reports the numbers it always did, and derives nothin
     reviews.filter((review) => review.correct).length / reviews.length,
     'accuracy is the same fraction'
   );
-  assert.equal(totals.source, 'reviews');
-  assert.equal(totals.note !== null, true, 'the provenance is stated');
+  assert.equal(totals.source, 'ledger');
+  assert.equal(totals.note, null, 'the ledger is the one source, so there is nothing to explain');
 
   const projected = projectWord({ state, wordId: Object.keys(state.memory)[0], now: NOW });
   assert.equal(projected.status, 'not-activated');
@@ -132,7 +135,7 @@ test('an activated store reads its totals from the ledger, and derives each word
   installSchedulingEngine(boot.engine);
 
   const backfill = await backfillLedger({ storage, engine: boot.engine, budgetBytes: BIG });
-  assert.equal(backfill.status, 'backfilled', JSON.stringify(backfill).slice(0, 200));
+  assert.equal(backfill.status, 'already-complete', JSON.stringify(backfill).slice(0, 200));
   const activated = await activateStoredEngine({
     storage,
     engine: boot.engine,

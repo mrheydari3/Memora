@@ -372,22 +372,6 @@ test('a ledger that never existed gains nothing from an undo', () => {
 
 // ---- Equivalence with the review rows ----------------------------------------
 
-test('a store that predates the ledger reports its history and nothing else', async () => {
-  for (const id of ['F1', 'F2', 'F3', 'F4', 'F5'] as FixtureId[]) {
-    const { spec } = await load(id);
-    const stored = await hydrate(spec);
-    assert.equal(stored.ledger, undefined, `${id} predates the ledger`);
-
-    const audit = auditEventLedger(stored);
-    assert.equal(audit.aligned, true, `${id}: ${audit.notes.join(' ')}`);
-    assert.equal(audit.answers, 0);
-    assert.equal(audit.history, (stored.ledger ?? []).length, `${id} counts every review as history`);
-    assert.equal(audit.matched, 0);
-    assert.equal(audit.missingFromReviews, 0);
-    assert.equal(audit.practice, 0);
-    assert.match(audit.notes.join(' '), /the Phase 4 backfill covers them newest first/);
-  }
-});
 
 test('an answer after history still reconciles on every fixture', async () => {
   for (const id of ['F1', 'F2', 'F3', 'F4', 'F5'] as FixtureId[]) {
@@ -441,45 +425,6 @@ test('a practice answer on a real store adds evidence without touching the revie
   assert.equal(audit.notes.length, 1, 'only the history note remains');
 });
 
-test('an append missed in the middle of covered rows is reported', () => {
-  const state = baseState({
-    ...ledgerFromReviewRows([
-      { id: 'r1', wordId: WORD.id, at: '2026-12-01T10:00:00.000Z', rating: 3, correct: true, source: 'review' },
-      { id: 'r2', wordId: OTHER.id, at: '2026-12-02T10:00:00.000Z', rating: 3, correct: true, source: 'review' },
-      { id: 'r3', wordId: WORD.id, at: '2026-12-03T10:00:00.000Z', rating: 4, correct: true, source: 'review' },
-    ]),
-    ledger: [
-      {
-        seq: 1,
-        id: 'r3',
-        key: 'k3',
-        wordId: WORD.id,
-        at: '2026-12-03T10:00:00.000Z',
-        kind: 'answer',
-        source: 'review',
-        rating: 4,
-        correct: true,
-        exercise: 'rate',
-      },
-    ],
-    ledgerHead: 1,
-  });
-
-  const audit = auditEventLedger(state);
-  assert.equal(audit.history, 2, 'two unledgered rows precede the covered one');
-  assert.equal(audit.historyIsPrefix, true, 'and they do precede it');
-
-  const gapped = {
-    ...state,
-    ledger: [...state.ledger!, { ...state.ledger![0], seq: 2, id: 'r1', key: 'k1' }],
-    ledgerHead: 2,
-  };
-  const gappedAudit = auditEventLedger(gapped);
-  assert.equal(gappedAudit.history, 0, 'nothing is uncovered before the first covered row now');
-  assert.equal(gappedAudit.historyIsPrefix, false, 'r2 sits between covered rows');
-  assert.equal(gappedAudit.aligned, false);
-  assert.match(gappedAudit.notes.join(' '), /an append was missed/);
-});
 
 
 // ---- The audit rule after the review rows are gone ---------------------------

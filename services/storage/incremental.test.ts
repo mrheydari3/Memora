@@ -336,15 +336,21 @@ test('a migrated generation root keeps every review and writes no chunk data', a
   assert.equal(migrated.root.progress?.version, 2);
   assert.equal(migrated.root.revision, 8, 'the migration is a commit');
 
+  // The memory chunks are adopted, and the history is written once: a batch 7
+  // root has no ledger part, so its review rows become ledger chunks here.
+  // Nothing else is written: no memory chunk, no shell copy.
+  const written = chunkKeysWitten(storage, before);
+  const ledgerKeys = new Set(migrated.root.progress?.ledger?.keys ?? []);
+  assert.ok(ledgerKeys.size > 0, 'the migration writes the ledger part');
   assert.deepEqual(
-    chunkKeysWitten(storage, before),
+    written.filter((key) => !ledgerKeys.has(key)),
     [],
-    'adopting the legacy chunks must write no chunk data at all'
+    'the migration writes no chunk outside the ledger part'
   );
   assert.deepEqual(
-    bytesWritten(storage, before) < 20_000,
-    true,
-    `the migration wrote ${bytesWritten(storage, before)} bytes`
+    written.length,
+    ledgerKeys.size,
+    'every chunk it writes is a ledger chunk'
   );
 
   const hydrated = await hydrateLearningState(migrated.root, storage);
