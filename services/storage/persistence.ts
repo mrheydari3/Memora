@@ -48,6 +48,23 @@ import type { AppState, LedgerEvent, ReviewEvent } from '../engines/types';
 import type { EngineRecord } from '../memory/model/types';
 import { asEngineRecord, decodeStoredRecord, encodeStoredRecord, normalizeState, storeStampOf } from './recordShape';
 
+
+/**
+ * A write log, for measurement only.
+ *
+ * `MEMORA_STORE_LOG=1` makes every chunk write and every root write print its
+ * key family and bytes on stderr. It is off unless the variable is set, and it
+ * records nothing: the same bytes are written either way.
+ */
+export const storeWriteLog: { key: string; bytes: number }[] = [];
+
+function logWrite(key: string, value: string): void {
+  if (!process.env.MEMORA_STORE_LOG) return;
+  storeWriteLog.push({ key, bytes: value.length });
+  const family = `${STORE_KEY_PREFIX}:${key.split(':')[2] ?? ''}`;
+  process.stderr.write(`store-write ${family} ${value.length} B\n`);
+}
+
 export const V4_ROOT_TEMP_KEY = STORE_ROOT_TEMP_KEY;
 export const V4_PROGRESS_PREFIX = STORE_PROGRESS_PREFIX;
 export const PROGRESS_CHUNK_SIZE = 100;
@@ -1119,6 +1136,7 @@ async function writeChunked(
   try {
     for (const write of writes) {
       try {
+        logWrite(write.key, write.value);
         await storage.setItem(write.key, write.value);
       } catch (error) {
         throw new StorageStepError(
@@ -1531,6 +1549,7 @@ function persistChunkedSynchronously(
       JSON.stringify({ writerId: self, at: Date.now(), keys: writes.map((write) => write.key) })
     );
     for (const write of writes) {
+      logWrite(write.key, write.value);
       storage.setItem(write.key, write.value);
     }
 

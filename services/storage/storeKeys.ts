@@ -12,10 +12,10 @@
  */
 
 /** Names every key in the store. Change here and the store moves with it. */
-export const STORE_KEY_PREFIX = 'memory:v4';
+export const STORE_KEY_PREFIX = 'memora:v5';
 
 /** The root version this build writes and accepts. */
-export const STORE_VERSION = 4 as const;
+export const STORE_VERSION = 5 as const;
 
 export const STORE_ROOT_KEY = `${STORE_KEY_PREFIX}:root`;
 export const STORE_ROOT_TEMP_KEY = `${STORE_ROOT_KEY}:tmp`;

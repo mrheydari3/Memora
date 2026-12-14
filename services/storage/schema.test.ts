@@ -137,7 +137,7 @@ const MALFORMED: { name: string; value: unknown }[] = [
   { name: 'null', value: null },
   { name: 'an array', value: [] },
   { name: 'a string', value: 'memora' },
-  { name: 'an unknown version', value: { ...root(), version: 5 } },
+  { name: 'an unknown version', value: { ...root(), version: 99 } },
   { name: 'a null learning', value: { ...root(), learning: null } },
   { name: 'a null memory', value: withLearning((l) => { l.memory = null; }) },
   { name: 'a string of reviews', value: withLearning((l) => { l.reviews = 'x'; }) },

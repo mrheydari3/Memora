@@ -18,7 +18,7 @@ import {
   writeV3Snapshot,
   type StorageKV,
   type StorageV3Snapshot,
-  type StorageV4,
+  type StorageV4, V4_STORAGE_VERSION
 } from './migrate';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
@@ -147,7 +147,7 @@ test('an existing install migrates to a versioned root without touching the libr
   assert.equal(result.status, 'migrated');
   if (result.status !== 'migrated') return;
 
-  assert.equal(result.root.version, 4);
+  assert.equal(result.root.version, V4_STORAGE_VERSION);
   assert.deepEqual(result.root.library.decks, snapshot.decks);
   assert.equal(result.root.library.cards.count, 3);
   assert.deepEqual(result.root.library.cards.deckIds, Object.keys(snapshot.cardsByDeck));
@@ -280,13 +280,13 @@ test('a corrupt root is preserved and never replaced by a legacy migration', asy
   assert.equal(storage.map.get(STORAGE_KEYS.decks), undefined);
 });
 
-test('a version-5 root is refused and preserved instead of being migrated over', async () => {
+test('an unknown-version root is refused and preserved instead of being migrated over', async () => {
   const snapshot = fixture();
-  const raw = JSON.stringify({ version: 5, future: { learning: true } });
+  const raw = JSON.stringify({ version: 99, future: { learning: true } });
   const storage = memoryStorage({ [V4_ROOT_KEY]: raw });
   const result = await ensureV4Root({ storage, readSnapshot: async () => snapshot, now: NOW });
   assert.equal(result.status, 'failed');
-  assert.match(result.status === 'failed' ? result.reason : '', /unsupported|version 5/i);
+  assert.match(result.status === 'failed' ? result.reason : '', /unsupported|version 99/i);
   assert.equal(storage.map.get(V4_ROOT_KEY), raw);
   assert.equal(storage.map.has(V4_BACKUP_KEY), false);
 });

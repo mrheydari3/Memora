@@ -7,7 +7,7 @@ import type { EngineRecord, ModelIdentity } from '../memory/model/types';
 import {
   V4_RESTORE_BACKUP_KEY,
   V4_ROOT_KEY,
-  type StorageV4,
+  type StorageV4, V4_STORAGE_VERSION
 } from './migrate';
 import { createV4Backup, restoreV4Backup } from './backup';
 import { saveLearningStateToStorage } from './persistence';
@@ -268,7 +268,7 @@ test('an old version-1 v3 export restores into the v4 root', async () => {
   assert.equal(restored.status, 'restored');
   if (restored.status !== 'restored') return;
   assert.equal(restored.source, 'v3');
-  assert.equal(restored.root.version, 4);
+  assert.equal(restored.root.version, V4_STORAGE_VERSION);
   assert.equal(storage.map.has(V4_ROOT_KEY), true);
 });
 

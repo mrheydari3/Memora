@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { ensureV4StorageWith, resetV4AttemptForTests } from './appMigration';
-import { V4_ROOT_KEY, type StorageKV, type StorageV3Snapshot } from './migrate';
+import { V4_ROOT_KEY, type StorageKV, type StorageV3Snapshot, V4_STORAGE_VERSION } from './migrate';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
 
@@ -57,7 +57,7 @@ test('a failed migration attempt can be retried into a usable v4 root', async ()
   assert.equal(storage.map.has(V4_ROOT_KEY), true);
 
   const root = JSON.parse(storage.map.get(V4_ROOT_KEY) ?? '{}') as { version?: number };
-  assert.equal(root.version, 4);
+  assert.equal(root.version, V4_STORAGE_VERSION);
 
   const cached = await result();
   assert.equal(cached.status, 'migrated');

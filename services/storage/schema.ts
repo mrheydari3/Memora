@@ -15,6 +15,7 @@
  * Bounded collections keep a hostile file from turning validation into an OOM.
  */
 
+import { STORE_VERSION } from './storeKeys';
 import type { Settings } from '../../data/types';
 import type {
   ActiveSession,
@@ -687,7 +688,7 @@ export function readAppState(value: unknown): AppState | null {
  */
 export function readStorageV4(value: unknown): StorageV4 | null {
   if (!isRecord(value)) return bad('root');
-  if (value.version !== 4) return bad('version');
+  if (value.version !== STORE_VERSION) return bad('version');
   if (!isIso(value.migratedAt)) return bad('migratedAt');
   if (value.source !== 'v3' && value.source !== 'fresh') return bad('source');
   if (!isRecord(value.library)) return bad('library');
