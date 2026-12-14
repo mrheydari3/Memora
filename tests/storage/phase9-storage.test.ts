@@ -25,6 +25,7 @@ import {
   type LearningStorage,
 } from '../../services/storage/persistence';
 import { V4_ROOT_KEY } from '../../services/storage/migrate';
+import { ALL_WORDS } from '../../services/engines/curriculum';
 import { buildFixture, type FixtureId } from '../memory-engin/fixtures';
 import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
 import type { AppState } from '../../services/engines/types';
@@ -105,7 +106,9 @@ test('the move copies every key, verifies, and never writes the old library', as
         JSON.parse((await storage.getItem(V4_ROOT_KEY))!) as never,
         storage
       );
-      assert.equal(Object.keys(state.memory).length, 6_080);
+      // The library shrank from 6,080 words to 5,746 in 5.1.0. The count is read from
+      // the curriculum, not written here, so the next trim moves it by itself.
+      assert.equal(Object.keys(state.memory).length, ALL_WORDS.length);
     },
   });
 
@@ -175,7 +178,7 @@ test('a store with no room is refused whole, not switched in part', async (t) =>
   t.diagnostic(
     `refused: ${outcome.words} words, needs ${outcome.requiredBytes} B, ${outcome.freeBytes} B free`
   );
-  assert.equal(outcome.words, 6_080);
+  assert.equal(outcome.words, ALL_WORDS.length);
   assert.ok(outcome.requiredBytes > outcome.freeBytes);
   assert.equal(storage.digest(), before, 'a refusal writes nothing');
   assert.equal(storage.writes, writes);
@@ -199,8 +202,8 @@ test('with IndexedDB room, all 6,080 words move to FSRS-7 in one commit', async 
       `${outcome.legacyWords} legacy, ${outcome.movedDueDates} due dates moved, ` +
       `${outcome.bytes} B written, ${outcome.ms} ms, store ${bytesBefore} → ${storage.bytes()} B`
   );
-  assert.equal(outcome.words, 6_080);
-  assert.equal(outcome.wordsWithEngineState, 6_080);
+  assert.equal(outcome.words, ALL_WORDS.length);
+  assert.equal(outcome.wordsWithEngineState, ALL_WORDS.length);
   assert.equal(outcome.legacyWords, 0);
   assert.equal(outcome.movedDueDates, 0);
 
@@ -211,7 +214,7 @@ test('with IndexedDB room, all 6,080 words move to FSRS-7 in one commit', async 
   for (const record of Object.values(reloaded.memory)) {
     if (hasEngine7State(record)) withState += 1;
   }
-  assert.equal(withState, 6_080, 'every stored word carries FSRS-7 state after a reload');
+  assert.equal(withState, ALL_WORDS.length, 'every stored word carries FSRS-7 state after a reload');
 });
 
 test('the switch is idempotent and never claims a split store is active', async (t) => {
