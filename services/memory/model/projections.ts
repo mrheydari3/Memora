@@ -142,6 +142,28 @@ function reviewRowTotals(state: AppState): { reviews: number; correct: number } 
   return { reviews, correct };
 }
 
+/**
+ * The review rows that predate the ledger, counted once. The audit names the
+ * rows it reconciled as a prefix of the history, so a row it covered is in the
+ * ledger already and must not be added a second time.
+ */
+function historyTotals(
+  state: AppState,
+  audit: EventLedgerAudit
+): { reviews: number; correct: number; practice: number; lessons: number } {
+  const covered = new Set(audit.ledgerIds);
+  const totals = { reviews: 0, correct: 0, practice: 0, lessons: 0 };
+  for (const row of state.reviews ?? []) {
+    if (covered.has(row.id)) continue;
+    if (row.source === 'lesson') totals.lessons += 1;
+    else {
+      totals.reviews += 1;
+      if (row.correct) totals.correct += 1;
+    }
+  }
+  return totals;
+}
+
 function ledgerReviewTotals(state: AppState, undoVoids: ReadonlySet<number>) {
   let reviews = 0;
   let correct = 0;
@@ -190,18 +212,22 @@ function computeTotals(state: AppState): LibraryTotals {
   const audit = ledgerPresent ? auditEventLedger(state) : null;
 
   if (ledgerPresent && audit && audit.aligned) {
-    // The audit proves the ledger is the whole record it sits beside, so its
-    // rows are the totals. It no longer compares them with review rows: 5.1.0
-    // writes none, and a comparison with an empty list can only say no.
-    const totals = ledgerReviewTotals(state, undoVoidsOf(state));
+    const ledgerTotals = ledgerReviewTotals(state, undoVoidsOf(state));
+    // The ledger holds the answers recorded since it was introduced, and a store
+    // that still carries the review rows it replaced holds the history before
+    // it. Neither is the whole record on its own: the totals are the two added
+    // together, with any row the ledger already carries counted once.
+    const history = historyTotals(state, audit);
+    const reviews = ledgerTotals.reviews + history.reviews;
+    const correct = ledgerTotals.correct + history.correct;
     return {
       stamp,
       source: 'ledger',
-      reviews: totals.reviews,
-      correct: totals.correct,
-      accuracy: totals.reviews === 0 ? 0 : totals.correct / totals.reviews,
-      practiceAnswers: totals.practice,
-      lessonAnswers: totals.lessons,
+      reviews,
+      correct,
+      accuracy: reviews === 0 ? 0 : correct / reviews,
+      practiceAnswers: ledgerTotals.practice + history.practice,
+      lessonAnswers: ledgerTotals.lessons + history.lessons,
       audited: audit,
       note: null,
     };

@@ -246,6 +246,11 @@ export type EventLedgerAudit = {
   reviews: number;
   /** Review rows with exactly one matching answer row. */
   matched: number;
+  /**
+   * The ids of the answer rows this store holds. A reader that adds the review
+   * history to the ledger totals uses this to count a row once.
+   */
+  ledgerIds: string[];
   /** Review rows from before the ledger. Phase 4's backfill closes these. */
   history: number;
   /** Graded answer rows with no review row. */
@@ -367,6 +372,7 @@ export function auditEventLedger(state: AppState): EventLedgerAudit {
     answers: answers.length,
     reviews: reviewRows.length,
     matched,
+    ledgerIds: graded.map((row) => row.id),
     history,
     missingFromReviews,
     mismatched,
