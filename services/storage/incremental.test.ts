@@ -81,7 +81,10 @@ function reviewed(state: AppState, wordIndex: number, reviewIndex: number): AppS
 async function seedFullHistory(): Promise<{ storage: InterleavingStorage; state: AppState }> {
   resetLearningSaveBackoff();
   const storage = createInterleavingStorage();
-  const state = stateWith(WORDS, REVIEWS);
+  // The ceiling premises measure the review chunks this branch still writes until
+  // WP-08. A fixture that carries the same history twice measures twice the bytes,
+  // so these two keep the review history alone.
+  const state = stateWith(WORDS, REVIEWS, { ledger: undefined, ledgerHead: 0 });
   const first = await saveLearningStateToStorage(state, storage);
   assert.equal(first.ok, true);
   if (!first.ok) throw new Error('the seed save failed');
@@ -160,7 +163,10 @@ test('an answer is savable inside a 5 MiB browser area at 4.4 MB of history', as
   // on is 4,033,739 bytes of records. Batch 7 could not commit an answer here at
   // all: it needed a second 4 MB generation and the quota refused it.
   const storage = cappedStorage(5 * 1024 * 1024);
-  const state = stateWith(WORDS, REVIEWS);
+  // The ceiling premises measure the review chunks this branch still writes until
+  // WP-08. A fixture that carries the same history twice measures twice the bytes,
+  // so these two keep the review history alone.
+  const state = stateWith(WORDS, REVIEWS, { ledger: undefined, ledgerHead: 0 });
   const seeded = await saveLearningStateToStorage(state, storage);
   assert.equal(seeded.ok, true);
   if (!seeded.ok) return;
@@ -286,7 +292,7 @@ test('a recovery snapshot pinned while chunks are rewritten still hydrates', asy
 });
 
 test('a migrated generation root keeps every review and writes no chunk data', async () => {
-  const state = stateWith(1_200, 900);
+  const state = stateWith(1_200, 900, { ledger: undefined, ledgerHead: 0 });
   const storage = createInterleavingStorage();
   const seeded = seedChunkedRoot(storage, state, { revision: 7, generation: 'legacy' });
   const chunkKeysBefore = [...storage.map.keys()].filter((key) =>

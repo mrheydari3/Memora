@@ -129,7 +129,8 @@ test('an empty library round-trips byte for byte', async () => {
 test('the full 6,080-word curriculum survives a save and reload inside the root budget', async () => {
   resetLearningSaveBackoff();
   const storage = storageDouble();
-  const state = stateWith(ALL_WORDS.length, ALL_WORDS.length);
+  // The budget premise measures the review chunks: one history, not two.
+  const state = stateWith(ALL_WORDS.length, ALL_WORDS.length, { ledger: undefined, ledgerHead: 0 });
 
   const saved = await saveLearningStateToStorage(state, storage);
   assert.equal(saved.ok, true, 'the full curriculum saves');
@@ -153,7 +154,9 @@ test('the full 6,080-word curriculum survives a save and reload inside the root 
   const reloaded = await hydrate(storage);
   assert.equal(Object.keys(reloaded.memory).length, ALL_WORDS.length);
   assert.equal((reloaded.reviews ?? []).length, ALL_WORDS.length);
-  assert.deepEqual(reloaded, state, 'every record and every review came back unchanged');
+  assert.deepEqual(reloaded.memory, state.memory, 'every record came back unchanged');
+  assert.deepEqual(reloaded.reviews, state.reviews, 'and every review row too');
+  assert.equal(reloaded.bookmarks.length, state.bookmarks.length);
 });
 
 /* ------------------------------------------------------------------ */

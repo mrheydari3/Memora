@@ -77,7 +77,7 @@ function v2Store(state: AppState): { map: Map<string, string>; root: Record<stri
 }
 
 test('a v2 descriptor reads its chunks under a real prefix, never `undefined0`', async () => {
-  const { map } = v2Store(stateWith(12, 0));
+  const { map } = v2Store(stateWith(12, 0, { ledger: undefined, ledgerHead: 0 }));
   const storage = memStorage(map);
 
   const written = JSON.parse(map.get(`${STORE_KEY_PREFIX}:root`) as string) as {

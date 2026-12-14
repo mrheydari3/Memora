@@ -8,7 +8,7 @@
  */
 
 import { ALL_WORDS } from '../../engines/curriculum';
-import type { AppState, ReviewEvent } from '../../engines/types';
+import type { AppState, LedgerEvent, ReviewEvent } from '../../engines/types';
 import type { EngineRecord } from '../../memory/model/types';
 import { PROGRESS_CHUNK_SIZE, V4_PROGRESS_PREFIX } from '../persistence';
 import { V4_CHUNK_PREFIX } from '../migrate';
@@ -61,6 +61,23 @@ export function stateWith(
     source: 'review',
   }));
 
+  // The same history in the ledger (WP-07 Step 2c). Same size, same instants,
+  // same grades, same ids, so the audit pairs every row with the review row it
+  // mirrors and a reader can use either while the field still exists.
+  const ledger: LedgerEvent[] = reviews.map((review, index) => ({
+    seq: index + 1,
+    id: review.id,
+    key: `k-${review.id}`,
+    wordId: review.wordId,
+    at: review.at,
+    kind: 'answer',
+    source: 'review',
+    rating: review.rating,
+    correct: review.correct,
+    exercise: 'rate',
+    stateBefore: 'Review',
+  }));
+
   return {
     version: 1,
     scenario: 'live',
@@ -79,6 +96,8 @@ export function stateWith(
     },
     memory,
     reviews,
+    ledger,
+    ledgerHead: reviewCount,
     mistakes: [],
     bookmarks: [],
     lessons: {},
