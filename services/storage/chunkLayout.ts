@@ -130,9 +130,9 @@ export async function migrateProgressLayout(
         await readChunkItems<[string, EngineRecord]>(storage, `${progress.memory.prefix}${index}`, 'memory')
       );
     }
-    for (let index = 0; index < (progress.reviews ?? []).chunks; index += 1) {
+    for (let index = 0; index < progress.reviews.chunks; index += 1) {
       reviewItems.push(
-        await readChunkItems<ReviewEvent>(storage, `${(progress.reviews ?? []).prefix}${index}`, 'reviews')
+        await readChunkItems<ReviewEvent>(storage, `${progress.reviews.prefix}${index}`, 'reviews')
       );
     }
   } catch (error) {

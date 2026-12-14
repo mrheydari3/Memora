@@ -651,7 +651,7 @@ export function planChunkSave(
 ): { descriptor: V4ProgressDescriptorV2; writes: ChunkWrite[]; reused: number; chunkBytes: number } {
   return planChunkSaveFromRefs(state, {
     memory: previous?.version === 2 ? previous.memory : null,
-    reviews: previous?.version === 2 ? (previous.reviews ?? []) : null,
+    reviews: previous?.version === 2 ? previous.reviews : null,
     ledger: (previous?.version === 2 ? previous.ledger : null) ?? null,
     records: (previous?.version === 2 ? previous.records : null) ?? null,
   });
@@ -666,7 +666,7 @@ export function progressChunkKeys(progress: V4ProgressDescriptor | undefined): s
       : [];
     return [
       ...progress.memory.keys,
-      ...(progress.reviews ?? []).keys,
+      ...progress.reviews.keys,
       ...(progress.ledger?.keys ?? []),
       ...records,
     ];
@@ -675,8 +675,8 @@ export function progressChunkKeys(progress: V4ProgressDescriptor | undefined): s
   for (let index = 0; index < progress.memory.chunks; index += 1) {
     keys.push(`${progress.memory.prefix}${index}`);
   }
-  for (let index = 0; index < (progress.reviews ?? []).chunks; index += 1) {
-    keys.push(`${(progress.reviews ?? []).prefix}${index}`);
+  for (let index = 0; index < progress.reviews.chunks; index += 1) {
+    keys.push(`${progress.reviews.prefix}${index}`);
   }
   return keys;
 }
@@ -1956,8 +1956,8 @@ export async function hydrateLearningState(
       : Array.from({ length: progress.memory.chunks }, (_, index) => `${progress.memory.prefix}${index}`);
   const reviewKeys =
     progress.version === 2
-      ? (progress.reviews ?? []).keys
-      : Array.from({ length: (progress.reviews ?? []).chunks }, (_, index) => `${(progress.reviews ?? []).prefix}${index}`);
+      ? progress.reviews.keys
+      : Array.from({ length: progress.reviews.chunks }, (_, index) => `${progress.reviews.prefix}${index}`);
 
   // The store header carries the stamp once; a record that agrees with it was
   // stored without one, so it is put back here before any reader sees it.
@@ -1996,7 +1996,7 @@ export async function hydrateLearningState(
 
   if (
     memoryCount !== progress.memory.count ||
-    reviews.length !== (progress.reviews ?? []).count ||
+    reviews.length !== progress.reviews.count ||
     ledger.length !== (ledgerPart?.count ?? 0)
   ) {
     throw new Error('Saved progress is incomplete; the chunk counts do not match the root.');

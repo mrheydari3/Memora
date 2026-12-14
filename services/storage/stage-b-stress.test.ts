@@ -282,7 +282,7 @@ test('a missing chunk is a typed failure, never a silent truncation', async () =
   assert.ok(root?.progress && root.progress.version === 1);
 
   // Remove the second review chunk only.
-  const reviewPrefix = (root.progress.reviews ?? []).prefix;
+  const reviewPrefix = root.progress.reviews.prefix;
   storage.map.delete(`${reviewPrefix}1`);
 
   await assert.rejects(

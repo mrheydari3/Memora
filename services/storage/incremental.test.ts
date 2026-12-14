@@ -92,7 +92,7 @@ test('an answer at 6,080 words and 18,250 reviews persists and survives a reload
   const { storage, state } = await seedFullHistory();
   const root = JSON.parse(storage.map.get(V4_ROOT_KEY) ?? '{}') as StorageV4;
   assert.equal(root.progress?.version, 2);
-  assert.equal(root.progress?.version === 2 ? (root.progress.reviews ?? []).count : 0, REVIEWS);
+  assert.equal(root.progress?.version === 2 ? root.progress.reviews.count : 0, REVIEWS);
 
   const before = storage.ops.length;
   const answer = reviewed(state, 3, REVIEWS);

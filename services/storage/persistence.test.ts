@@ -194,8 +194,8 @@ test('a full 5,746-word root is written as bounded chunks and hydrates exactly',
   if (root.progress?.version !== 2) return;
   assert.equal(root.progress.memory.count, 5746);
   assert.equal(root.progress.memory.keys.length, 58);
-  assert.equal((root.progress.reviews ?? []).count, 5746);
-  assert.equal((root.progress.reviews ?? []).keys.length, 58);
+  assert.equal(root.progress.reviews.count, 5746);
+  assert.equal(root.progress.reviews.keys.length, 58);
   assert.deepEqual(root.learning.memory, {});
   assert.deepEqual((root.learning.reviews ?? []), []);
 

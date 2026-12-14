@@ -546,7 +546,7 @@ export function countsFromEntries(entries: Record<string, string>): FixtureCount
   let reviews = asArray((learning.reviews ?? [])).length;
   if (progress.memory) {
     words = Number(asRecord(progress.memory).count ?? 0);
-    reviews = Number(asRecord((progress.reviews ?? [])).count ?? 0);
+    reviews = Number(asRecord(progress.reviews).count ?? 0);
   }
 
   // The cold collections live in their own part once the store is saved under

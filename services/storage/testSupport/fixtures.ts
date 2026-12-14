@@ -216,7 +216,7 @@ export function foreignChunkedSave(
   if (previous?.progress) {
     // The generation this save replaced is garbage once its root is gone.
     const live = new Set(
-      root.progress?.version === 2 ? [...root.progress.memory.keys, ...(root.progress.reviews ?? []).keys] : []
+      root.progress?.version === 2 ? [...root.progress.memory.keys, ...root.progress.reviews.keys] : []
     );
     const previousPrefix = previous.progress.version === 1 ? previous.progress.prefix : null;
     for (const key of [...storage.map.keys()]) {

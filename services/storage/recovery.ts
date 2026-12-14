@@ -85,7 +85,7 @@ function recordOf(raw: string | null): SnapshotRecord | null {
 
 function countsOf(root: StorageV4): { words: number; reviews: number } {
   if (root.progress) {
-    return { words: root.progress.memory.count, reviews: (root.progress.reviews ?? []).count };
+    return { words: root.progress.memory.count, reviews: root.progress.reviews.count };
   }
   return {
     words: Object.keys(root.learning.memory ?? {}).length,
