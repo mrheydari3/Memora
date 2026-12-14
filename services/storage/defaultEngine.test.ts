@@ -129,7 +129,7 @@ test('a library with no room is left exactly as it was, and says the bytes', asy
 test('an empty stored library is left untouched and stays on the default scheduler', async (t) => {
   const storage = await load('F1', false);
   let state = await hydrate(storage);
-  state = { ...state, memory: {}, reviews: [], ledger: [], session: null };
+  state = { ...state, memory: {}, ledger: [], session: null };
   const { saveLearningStateToStorage, readStoredV4Root, rootToken } = await import('./persistence');
   const root = await readStoredV4Root(storage);
   assert.ok(root);

@@ -20,6 +20,7 @@ import type { Deck, Flashcard } from '../../data/types';
 import { ALL_ENTRIES, entriesByIds, findEntry, resolveCards, resolveEntries } from '../content/vocabulary';
 import type { AppState, ReviewEvent } from '../engines/types';
 import type { EngineRecord } from '../memory/model/types';
+import { ledgerFromReviewRows } from '../memory/model/convert';
 import { readAppState, readStorageV4 } from './schema';
 import { V4_ROOT_KEY, buildStorageV4, type StorageV3Snapshot, type StorageV4 } from './migrate';
 import { createV4Backup, restoreV4Backup } from './backup';
@@ -100,7 +101,7 @@ function stateWithAbsentWord(): AppState {
       onboardingComplete: true,
     },
     memory: { [ALL_ENTRIES[0].id]: memoryRecord(), [ABSENT]: memoryRecord(2) },
-    reviews: [
+    ...ledgerFromReviewRows([
       {
         id: 'review-loaded',
         wordId: ALL_ENTRIES[0].id,
@@ -117,7 +118,7 @@ function stateWithAbsentWord(): AppState {
         correct: false,
         source: 'review',
       },
-    ],
+    ]),
     bookmarks: [ABSENT],
     lessons: {
       'l-a1-01': {
@@ -201,7 +202,7 @@ test('a record for a word the pack does not hold passes validation', () => {
   assert.deepEqual(root.learning.memory[ABSENT], memoryRecord(2), 'the memory row is unchanged');
   assert.deepEqual(root.learning.bookmarks, [ABSENT]);
   assert.deepEqual(root.learning.lessons['l-a1-01'].introduced, [ABSENT]);
-  assert.equal((root.learning.reviews ?? [])[1].wordId, ABSENT);
+  assert.equal((root.learning.ledger ?? [])[1].wordId, ABSENT);
 });
 
 test('a chunked save hydrates the record for an absent word unchanged', async () => {

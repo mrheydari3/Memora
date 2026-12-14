@@ -926,11 +926,11 @@ function interruptedSessionState(now: number): AppState {
     ...emptyState(new Date(now)),
     prefs: { ...DEFAULT_PREFS, dailyReviewLimit: 40 },
     memory,
-    reviews: [
+    ...ledgerFromReviewRows([
       reviewEvent(0, words[0].id, now - 5 * 60_000, 3),
       reviewEvent(1, words[1].id, now - 4 * 60_000, 1),
       reviewEvent(2, words[2].id, now - 3 * 60_000, 4),
-    ],
+    ]),
     session,
   };
 }

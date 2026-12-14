@@ -295,7 +295,7 @@ test('a recovery snapshot pinned while chunks are rewritten still hydrates', asy
   assert.equal(seeded.progress?.version, 1);
 
   const info = await takeRecoverySnapshot(storage, seeded);
-  assert.equal((info.ledger ?? []), 260);
+  assert.equal((info.reviews ?? []), 260);
 
   const answer = reviewed(state, 12, 260);
   const result = await saveLearningStateToStorage(answer, storage, 4);

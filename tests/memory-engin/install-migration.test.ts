@@ -92,7 +92,7 @@ test('F3 switches to FSRS-7 in batches at the floor, and a second pass has nothi
   const { storage } = await load('F3');
   const boot = await engine();
   const before = await hydrate(storage);
-  const reviewsBefore = JSON.stringify((before.reviews ?? []));
+  const reviewsBefore = JSON.stringify((before.ledger ?? []));
 
   const outcome = await activateStoredEngineInBatches({
     storage,
@@ -119,7 +119,7 @@ test('F3 switches to FSRS-7 in batches at the floor, and a second pass has nothi
 
   const after = await hydrate(storage);
   assert.equal(after.engine?.id, 'FSRS-7');
-  assert.equal(JSON.stringify((after.reviews ?? [])), reviewsBefore, 'no review row changed');
+  assert.equal(JSON.stringify((after.ledger ?? [])), reviewsBefore, 'no review row changed');
   for (const [wordId, record] of Object.entries(after.memory)) {
     assert.equal(record.dueAt, before.memory[wordId].dueAt, `due date ${wordId}`);
     assert.equal(record.reps, before.memory[wordId].reps);

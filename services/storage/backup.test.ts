@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { buildLessonSession } from '../engines/session';
 import type { AppState, ReviewEvent } from '../engines/types';
 import type { EngineRecord, ModelIdentity } from '../memory/model/types';
+import { ledgerFromReviewRows } from '../memory/model/convert';
 import {
   V4_RESTORE_BACKUP_KEY,
   V4_ROOT_KEY,
@@ -89,7 +90,7 @@ function fullState(): AppState {
       onboardingComplete: true,
     },
     memory: { 'en-a1-0001': memoryRecord(1), 'en-a1-0002': memoryRecord(2) },
-    reviews,
+    ...ledgerFromReviewRows(reviews),
     bookmarks: ['en-a1-0002'],
     lessons: {
       'l-a1-01': {

@@ -251,7 +251,7 @@ test('a word whose history cannot rebuild rolls the whole switch back', async (t
   assert.ok(wordId, 'the fixture has a studied word');
   const stripped = {
     ...state,
-    reviews: (state.reviews ?? []).filter((row) => row.wordId !== wordId),
+    reviews: (state.ledger ?? []).filter((row) => row.wordId !== wordId),
     ledger: (state.ledger ?? []).filter(
       (row) => !(row.kind === 'answer' && (row as { wordId?: string }).wordId === wordId)
     ),

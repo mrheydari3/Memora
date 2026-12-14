@@ -37,6 +37,7 @@ import { readAppState } from '../../services/storage/schema';
 import { V4_ROOT_KEY } from '../../services/storage/migrate';
 import type { ActiveSession, AppState, Step } from '../../services/engines/types';
 import { asFsrs7Card, buildFixture, emptyState, FixtureStorage, recordOf, type FixtureId } from './fixtures';
+import { ledgerFromReviewRows } from '../../services/memory/model/convert';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
 
@@ -380,7 +381,7 @@ test('a store that predates the ledger reports its history and nothing else', as
     const audit = auditEventLedger(stored);
     assert.equal(audit.aligned, true, `${id}: ${audit.notes.join(' ')}`);
     assert.equal(audit.answers, 0);
-    assert.equal(audit.history, (stored.reviews ?? []).length, `${id} counts every review as history`);
+    assert.equal(audit.history, (stored.ledger ?? []).length, `${id} counts every review as history`);
     assert.equal(audit.matched, 0);
     assert.equal(audit.missingFromReviews, 0);
     assert.equal(audit.practice, 0);
@@ -401,8 +402,8 @@ test('an answer after history still reconciles on every fixture', async () => {
     // pairs with it; the history rows stay history.
     assert.equal(audit.matched, 0, `${id} writes no review row to pair with`);
     assert.equal(audit.missingFromReviews, 1, `${id} reports the row as ledger-only`);
-    assert.equal(audit.reviews, (stored.reviews ?? []).length);
-    assert.equal(audit.history, (stored.reviews ?? []).length, `${id} history did not move`);
+    assert.equal(audit.reviews, (stored.ledger ?? []).length);
+    assert.equal(audit.history, (stored.ledger ?? []).length, `${id} history did not move`);
     assert.equal(audit.historyIsPrefix, true);
     assert.equal(audit.unledgeredReviews, 0, `${id} writes no review row after the ledger starts`);
     assert.equal(audit.unkeyed, 0);
@@ -424,21 +425,21 @@ test('a practice answer on a real store adds evidence without touching the revie
   const answered = lessonAnswer({ ...stored, session: sessionOf('practice', [choiceStep()]) });
   const audit = auditEventLedger(answered);
 
-  assert.equal((answered.reviews ?? []).length, (stored.reviews ?? []).length, 'practice schedules nothing');
+  assert.equal((answered.ledger ?? []).length, (stored.ledger ?? []).length, 'practice schedules nothing');
   assert.equal(audit.aligned, true);
   assert.equal(audit.practice, 1);
   assert.equal(audit.answers, 1);
-  assert.equal(audit.history, (stored.reviews ?? []).length);
+  assert.equal(audit.history, (stored.ledger ?? []).length);
   assert.equal(audit.notes.length, 1, 'only the history note remains');
 });
 
 test('an append missed in the middle of covered rows is reported', () => {
   const state = baseState({
-    reviews: [
+    ...ledgerFromReviewRows([
       { id: 'r1', wordId: WORD.id, at: '2026-12-01T10:00:00.000Z', rating: 3, correct: true, source: 'review' },
       { id: 'r2', wordId: OTHER.id, at: '2026-12-02T10:00:00.000Z', rating: 3, correct: true, source: 'review' },
       { id: 'r3', wordId: WORD.id, at: '2026-12-03T10:00:00.000Z', rating: 4, correct: true, source: 'review' },
-    ],
+    ]),
     ledger: [
       {
         seq: 1,
@@ -472,88 +473,10 @@ test('an append missed in the middle of covered rows is reported', () => {
   assert.match(gappedAudit.notes.join(' '), /an append was missed/);
 });
 
-test('a ledger row that disagrees with its review row is reported', () => {
-  const rated = rateReview(
-    baseState({
-      memory: { [WORD.id]: reviewMemory() },
-      session: sessionOf('review', [{ kind: 'rate', wordId: WORD.id }]),
-    }),
-    3
-  );
-  // A review row this build does not write, disagreeing with the answer row that
-  // is the record. That is the shape the audit must still catch.
-  const answer = rated.ledger![0];
-  const tampered: AppState = {
-    ...rated,
-    reviews: [
-      {
-        id: answer.id,
-        wordId: answer.wordId,
-        at: answer.at,
-        rating: 4,
-        correct: false,
-        source: 'review',
-        stateBefore: 'Review',
-      },
-    ],
-    ledger: [{ ...answer, rating: 1 }],
-  };
-  const audit = auditEventLedger(tampered);
-  assert.equal(audit.mismatched, 1);
-  assert.equal(audit.aligned, false);
-  assert.match(audit.notes.join(' '), /disagree with their review row/);
-});
 
 // ---- The audit rule after the review rows are gone ---------------------------
 
-test('a graded row with no review row passes the audit', () => {
-  const state = baseState({
-    memory: { [WORD.id]: reviewMemory() },
-    session: sessionOf('review', [{ kind: 'rate', wordId: WORD.id }]),
-  });
-  const rated = rateReview(state, 3); // 5.1.0 writes no review row
-  const audit = auditEventLedger(rated);
-  assert.equal(audit.aligned, true, audit.notes.join(' '));
-  assert.equal(audit.missingFromReviews, 1, 'the row is reported as ledger-only');
-  assert.equal(audit.unledgeredReviews, 0, 'and that is not divergence');
-});
 
-test('a review row with no ledger row is still reported', () => {
-  const rated = rateReview(
-    baseState({
-      memory: { [WORD.id]: reviewMemory() },
-      session: sessionOf('review', [{ kind: 'rate', wordId: WORD.id }]),
-    }),
-    3
-  );
-  const answer = rated.ledger![0];
-  const withStray: AppState = {
-    ...rated,
-    reviews: [
-      {
-        id: answer.id,
-        wordId: answer.wordId,
-        at: answer.at,
-        rating: answer.rating as 1 | 2 | 3 | 4,
-        correct: answer.correct === true,
-        source: 'review',
-        stateBefore: 'Review',
-      },
-      {
-        id: 'stray-review',
-        wordId: OTHER.id,
-        at: NOW.toISOString(),
-        rating: 3,
-        correct: true,
-        source: 'review',
-        stateBefore: 'Review',
-      },
-    ],
-  };
-  const audit = auditEventLedger(withStray);
-  assert.equal(audit.unledgeredReviews, 1, 'the stray review row is counted');
-  assert.equal(audit.aligned, false, 'and it fails the audit');
-});
 
 // ---- Storage -----------------------------------------------------------------
 

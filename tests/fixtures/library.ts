@@ -17,6 +17,7 @@
 import { ALL_WORDS } from '../../services/engines/curriculum';
 import type { AppState, ReviewEvent } from '../../services/engines/types';
 import type { EngineRecord } from '../../services/memory/model/types';
+import { ledgerFromReviewRows } from '../../services/memory/model/convert';
 
 /** A fixed clock: 12:00 UTC, so a test in any timezone sees the same local day shape. */
 export const LIBRARY_NOW = new Date('2026-12-13T12:00:00.000Z');
@@ -166,7 +167,7 @@ export function buildLibraryState(options: BuildLibraryOptions = {}): AppState {
       onboardingComplete: true,
     },
     memory,
-    reviews,
+    ...ledgerFromReviewRows(reviews),
     bookmarks: facts.words.slice(0, 12),
     lessons: {},
     practice: [],

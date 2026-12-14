@@ -30,6 +30,7 @@ import { createV4Backup, restoreV4Backup } from './backup';
 import { readPickedFile } from '../import';
 import { STORE_VERSION } from '../../services/storage/storeKeys';
 import type { EngineRecord } from '../memory/model/types';
+import { ledgerFromReviewRows } from '../memory/model/convert';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
 
@@ -75,7 +76,7 @@ function state(): AppState {
       onboardingComplete: true,
     },
     memory: { [ALL_WORDS[0].id]: memoryRecord() },
-    reviews: [
+    ...ledgerFromReviewRows([
       {
         id: 'review-1',
         wordId: ALL_WORDS[0].id,
@@ -84,7 +85,7 @@ function state(): AppState {
         correct: true,
         source: 'review',
       },
-    ],
+    ]),
     bookmarks: [ALL_WORDS[0].id],
     lessons: {},
     practice: [],
@@ -138,7 +139,7 @@ const MALFORMED: { name: string; value: unknown }[] = [
   { name: 'an unknown version', value: { ...root(), version: 99 } },
   { name: 'a null learning', value: { ...root(), learning: null } },
   { name: 'a null memory', value: withLearning((l) => { l.memory = null; }) },
-  { name: 'a string of reviews', value: withLearning((l) => { l.reviews = 'x'; }) },
+  { name: 'a string of ledger rows', value: withLearning((l) => { l.ledger = 'x'; }) },
   { name: 'a null prefs', value: withLearning((l) => { l.prefs = null; }) },
   { name: 'an array of lessons', value: withLearning((l) => { l.lessons = []; }) },
   {
@@ -152,8 +153,8 @@ const MALFORMED: { name: string; value: unknown }[] = [
   { name: 'a memory record with an unknown state', value: withLearning((l) => { const record = (l.memory as Record<string, { state: string }>)[ALL_WORDS[0].id]; record.state = 'Bogus'; }) },
   { name: 'a memory record with a string stability', value: withLearning((l) => { const record = (l.memory as Record<string, { stability: unknown }>)[ALL_WORDS[0].id]; record.stability = 'high'; }) },
   { name: 'a memory record keyed by a blank id', value: withLearning((l) => { l.memory = { '': memoryRecord() }; }) },
-  { name: 'a review rating outside 1..4', value: withLearning((l) => { ((l.reviews ?? []) as Record<string, unknown>[])[0].rating = 9; }) },
-  { name: 'a review whose word id contains a space', value: withLearning((l) => { ((l.reviews ?? []) as Record<string, unknown>[])[0].wordId = 'en-a1 0001'; }) },
+  { name: 'a ledger rating outside 1..4', value: withLearning((l) => { ((l.ledger ?? []) as Record<string, unknown>[])[0].rating = 9; }) },
+  { name: 'a ledger row whose word id contains a space', value: withLearning((l) => { ((l.ledger ?? []) as Record<string, unknown>[])[0].wordId = 'en-a1 0001'; }) },
   { name: 'bookmarks that are a string', value: withLearning((l) => { l.bookmarks = 'en-a1-0001'; }) },
   { name: 'a bookmark that is a 500-character id', value: withLearning((l) => { l.bookmarks = ['x'.repeat(500)]; }) },
   { name: 'a study entry with a string duration', value: withLearning((l) => { l.studyLog = [{ at: NOW.toISOString(), kind: 'lesson', ms: 'long', items: 1 }]; }) },

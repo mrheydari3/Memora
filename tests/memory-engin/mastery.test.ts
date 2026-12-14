@@ -80,7 +80,7 @@ function answer(wordId: string, daysAgo: number, rating: 1 | 3 = 3): LedgerEvent
 
 function stateWith(rows: LedgerEvent[], memory: AppState['memory']): AppState {
   const base = emptyState(NOW);
-  return { ...base, memory, ledger: rows, reviews: [] };
+  return { ...base, memory, ledger: rows };
 }
 
 const record = (overrides: Partial<StoredV4Record> = {}): EngineRecord =>

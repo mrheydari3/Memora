@@ -158,7 +158,8 @@ async function answer(
   const answered: AppState = {
     ...state,
     memory: { ...state.memory, [word.id]: next.record },
-    reviews: [...(state.ledger ?? []), review],
+    ledger: [...(state.ledger ?? []), { ...ledgerRow, seq: (state.ledgerHead ?? 0) + 1 }],
+    ledgerHead: (state.ledgerHead ?? 0) + 1,
     ...(state.ledger ? { ledger: [...state.ledger, ledgerRow] } : {}),
   };
   const saved = await saveLearningStateToStorage(

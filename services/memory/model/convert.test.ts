@@ -15,10 +15,10 @@ const DAY = 86_400_000;
 const iso = (offsetDays: number) => new Date(NOW.getTime() + offsetDays * DAY).toISOString();
 
 /** A 5.0-era store: review rows, no ledger. */
-function oldStore(rows: ReviewEvent[]): AppState {
+function oldStore(): AppState {
   const base = stateWith(8, 0);
   const { ledger: _ledger, ...rest } = base as AppState & { ledger?: unknown };
-  return { ...rest, reviews: rows } as AppState;
+  return rest as AppState;
 }
 
 const ROWS: ReviewEvent[] = [
@@ -53,8 +53,8 @@ test('every answer keeps its id, its word and its instant', () => {
 });
 
 test('the same rows convert to the same bytes twice', () => {
-  const once = convertReviewRows(oldStore(ROWS));
-  const twice = convertReviewRows(oldStore([...ROWS].reverse()));
+  const once = convertReviewRows(oldStore(), ROWS);
+  const twice = convertReviewRows(oldStore(), [...ROWS].reverse());
   assert.deepEqual(once.ledger, twice.ledger);
 });
 
@@ -70,7 +70,7 @@ test('the first answer of a word is its introduction, and no other row is', () =
 });
 
 test('a wrong answer stays a wrong answer, without invented sides', () => {
-  const converted = convertReviewRows(oldStore(ROWS));
+  const converted = convertReviewRows(oldStore(), ROWS);
   assert.equal(mistakeCountsByWord(converted).get('en-a1-0001'), 1);
   const wrong = (converted.ledger ?? []).filter((row) => row.correct === false);
   assert.equal(wrong.length, 1);
@@ -78,19 +78,19 @@ test('a wrong answer stays a wrong answer, without invented sides', () => {
 });
 
 test('a store that already has a ledger is converted once', () => {
-  const first = convertReviewRows(oldStore(ROWS));
-  const second = convertReviewRows(first);
+  const first = convertReviewRows(oldStore(), ROWS);
+  const second = convertReviewRows(first, ROWS);
   assert.equal(second, first, 'the second conversion writes nothing new');
   assert.equal(second.ledger?.length, 3);
 });
 
 test('a store with no history converts to itself', () => {
-  const empty = oldStore([]);
-  assert.equal(convertReviewRows(empty), empty);
+  const empty = oldStore();
+  assert.equal(convertReviewRows(empty, []), empty);
 });
 
 test('the days that introduced a word survive the conversion', async () => {
-  const converted = convertReviewRows(oldStore(ROWS));
+  const converted = convertReviewRows(oldStore(), ROWS);
   const introducedDays = (converted.ledger ?? [])
     .filter((row) => row.newWord === true)
     .map((row) => localDayOf(row.at))
@@ -120,14 +120,14 @@ function oldHistory(): ReviewEvent[] {
 test('a 5.0-era store of the whole library and 18,250 answers converts inside the floor', async () => {
   const rows = oldHistory();
   assert.equal(rows.length, 18_250, 'the premise is a full five-year history');
-  const oldState = { ...oldStore(rows), memory: stateWith(ALL_WORDS.length, 0).memory };
+  const oldState = { ...oldStore(), memory: stateWith(ALL_WORDS.length, 0).memory };
   assert.equal(
     Object.keys(oldState.memory).length,
     ALL_WORDS.length,
     'the premise is the whole shipped library'
   );
 
-  const converted = convertReviewRows(oldState);
+  const converted = convertReviewRows(oldState, rows);
   assert.equal(converted.ledger?.length, 18_250, 'not one answer is lost');
   assert.equal(
     (converted.ledger ?? []).filter((row) => row.correct === false).length,
@@ -141,11 +141,8 @@ test('a 5.0-era store of the whole library and 18,250 answers converts inside th
 
   // The review rows are not written again, so the bytes measured here are the
   // bytes of the converted store: the records, the answers and the root.
-  const { reviews: _reviews, ...withoutReviewRows } = converted as AppState & {
-    reviews?: readonly ReviewEvent[];
-  };
   const storage = createInterleavingStorage();
-  const saved = await saveLearningStateToStorage(withoutReviewRows as AppState, storage);
+  const saved = await saveLearningStateToStorage(converted, storage);
   assert.equal(saved.ok, true);
   const bytes = [...storage.map.entries()].reduce((sum, [key, value]) => sum + key.length + value.length, 0);
   const root = JSON.parse(storage.map.get(V4_ROOT_KEY) ?? '{}');

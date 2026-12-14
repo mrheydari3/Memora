@@ -160,7 +160,7 @@ test('an existing install migrates to a versioned root without touching the libr
   assert.deepEqual(result.root.settings, snapshot.settings);
   assert.equal(result.root.initialized, true);
   assert.equal(result.counts.cards, 3);
-  assert.equal((result.counts.ledger ?? []), 4);
+  assert.equal((result.counts.reviews ?? []), 4);
 });
 
 test('reviewed cards keep their exact FSRS schedule; untouched cards stay out of memory', async () => {
@@ -306,7 +306,7 @@ test('rollback restores every v3 key exactly and removes the root', async () => 
   assert.equal(rolled.status, 'rolled-back');
   if (rolled.status !== 'rolled-back') return;
   assert.equal(rolled.counts.decks, snapshot.decks.length);
-  assert.equal((rolled.counts.ledger ?? []), snapshot.reviewLog.length);
+  assert.equal((rolled.counts.reviews ?? []), snapshot.reviewLog.length);
 
   assert.deepEqual(JSON.parse(storage.map.get(STORAGE_KEYS.decks) ?? '[]'), snapshot.decks);
   assert.deepEqual(JSON.parse(storage.map.get(STORAGE_KEYS.allCards) ?? '{}'), snapshot.cardsByDeck);
