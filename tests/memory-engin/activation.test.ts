@@ -241,7 +241,10 @@ test('F4 activates with room: due dates, counters and review rows all hold', asy
   const { storage } = await load('F4');
   const boot = await engine();
   const before = await hydrate(storage);
-  const reviewsBefore = JSON.stringify((before.reviews ?? []));
+  // The answer record activation must not touch. A pre-ledger store keeps it in
+  // `reviews`; 5.1.0 keeps it in the ledger, so both sides are compared as they
+  // are rather than through one field that is being deleted.
+  const answersBefore = JSON.stringify({ reviews: before.reviews ?? null, ledger: before.ledger ?? null });
   const bytesBefore = storage.bytes();
 
   const outcome = await activateStoredEngine({
@@ -267,7 +270,11 @@ test('F4 activates with room: due dates, counters and review rows all hold', asy
   assert.equal(outcome.diagnostics.failed, 0);
 
   const after = await hydrate(storage);
-  assert.equal(JSON.stringify((after.reviews ?? [])), reviewsBefore, 'no review row changed');
+  assert.equal(
+    JSON.stringify({ reviews: after.reviews ?? null, ledger: after.ledger ?? null }),
+    answersBefore,
+    'no answer record changed'
+  );
   assert.equal(after.engine?.id, 'FSRS-7');
   for (const [wordId, record] of Object.entries(after.memory)) {
     assert.equal(record.dueAt, before.memory[wordId].dueAt, `due date for ${wordId}`);
@@ -447,7 +454,7 @@ test('deactivation restores the pre-activation store exactly and counts what it 
   assert.equal(isActivated(restored), false);
   assert.equal(schedulingModeFor(restored, restored.memory[wordId]), 'fsrs-6');
   assert.deepEqual(restored.memory, pristineState.memory, 'every record is back');
-  assert.deepEqual((restored.reviews ?? []), (pristineState.reviews ?? []), 'every review row is back');
+  assert.deepEqual(restored.reviews ?? [], pristineState.reviews ?? [], 'every answer row is back');
   assert.deepEqual(restored.prefs, pristineState.prefs);
   assert.equal(restored.ledger, undefined, 'the pre-activation store had no ledger');
   assert.notEqual(storage.digest(), pristine, 'the restored root is a new commit, not the old bytes');

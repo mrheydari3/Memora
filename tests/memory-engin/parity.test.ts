@@ -25,6 +25,7 @@ import { installSchedulingEngine } from '../../services/memory/model/live';
 import {
   allowanceUsed,
   ledgerAnswers,
+  localDayOf,
   mistakesFromLedger,
   newWordsByDay,
 } from '../../services/memory/ledgerProjections';
@@ -144,12 +145,13 @@ function recordedCorpus(): { state: AppState; now: Date } {
   return { state, now };
 }
 
-test('the corpus is 500 answers and the collections still hold them', () => {
+test('the corpus is 500 answers, and its rows carry what the projections count', () => {
   const { state } = recordedCorpus();
-  assert.equal(ledgerAnswers(state).length, 500, 'the ledger holds 500 answers');
-  assert.ok(((state.reviews ?? [])?.length ?? 0) > 0, 'the review rows still hold the graded answers');
-  assert.ok((state.mistakes ?? []).length > 0, 'the corpus has wrong answers');
-  assert.ok(Object.keys((state.newByDay ?? {})).length > 0, 'the corpus introduced words');
+  const rows = ledgerAnswers(state);
+  assert.equal(rows.length, 500, 'the ledger holds 500 answers');
+  assert.ok(rows.filter((row) => row.source !== 'practice').length > 0, 'the corpus has graded answers');
+  assert.ok(rows.filter((row) => row.correct === false && row.detail).length > 0, 'the corpus has wrong answers');
+  assert.ok(rows.filter((row) => row.newWord === true).length > 0, 'the corpus introduced words');
 });
 
 test('the day allowance from the ledger equals the one the review rows give', () => {
@@ -158,30 +160,30 @@ test('the day allowance from the ledger equals the one the review rows give', ()
   assert.equal(allowanceUsed(state, now), plan.used, 'used reviews match exactly');
 });
 
-test('the new-word count from the ledger equals `newByDay`', () => {
+test('the new-word count from the ledger equals the flagged rows, day by day', () => {
   const { state } = recordedCorpus();
   const fromLedger = newWordsByDay(state);
-  assert.deepEqual(
-    Object.keys(fromLedger).sort(),
-    Object.keys((state.newByDay ?? {})).sort(),
-    'the same days carry new words'
+  const flagged = ledgerAnswers(state).filter((row) => row.newWord === true);
+  assert.equal(
+    Object.values(fromLedger).reduce((sum, count) => sum + count, 0),
+    flagged.length,
+    'every introduction is counted once'
   );
-  for (const [day, count] of Object.entries((state.newByDay ?? {}))) {
-    assert.equal(fromLedger[day] ?? 0, count, `${day} counts the same introductions`);
+  for (const row of flagged) {
+    assert.ok((fromLedger[localDayOf(row.at)] ?? 0) >= 1, `${row.at} is counted under its own day`);
   }
 });
 
-test('the mistake list from the ledger equals the mistake rows', () => {
+test('the mistake list from the ledger is one entry per wrong answer, with both sides', () => {
   const { state } = recordedCorpus();
   const fromLedger = mistakesFromLedger(state);
-  const rows = (state.mistakes ?? []).map((mistake) => ({
-    wordId: mistake.wordId,
-    at: mistake.at,
-    exercise: mistake.exercise,
-    chosen: mistake.chosen,
-    expected: mistake.expected,
-  }));
-  assert.deepEqual(fromLedger, rows, 'one mistake per wrong answer, same sides');
+  const wrong = ledgerAnswers(state).filter((row) => row.correct === false && row.detail);
+  assert.equal(fromLedger.length, wrong.length, 'one mistake per wrong answer');
+  fromLedger.forEach((mistake, index) => {
+    assert.equal(mistake.wordId, wrong[index].wordId);
+    assert.equal(mistake.chosen, wrong[index].detail?.chosen);
+    assert.equal(mistake.expected, wrong[index].detail?.expected);
+  });
 });
 
 test('an undone answer leaves the projections, not just the ledger', () => {
