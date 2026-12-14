@@ -48,6 +48,12 @@ export type LedgerAnswer = {
   correct: boolean;
   /** How the word was tested: a step kind, or `rate`. */
   exercise: string;
+  /** A wrong answer's two sides; absent on a correct answer. */
+  detail?: { chosen: string; expected: string };
+  /** This answer introduced the word. */
+  newWord?: true;
+  /** The card's state before the answer, for the allowance's step exemption. */
+  stateBefore?: LedgerEvent['stateBefore'];
 };
 
 /** Highest sequence number ever assigned, derived from the rows as a fallback. */
@@ -80,7 +86,14 @@ export function appendLedger(
     if (seen.has(answer.key)) continue;
     seen.add(answer.key);
     seq += 1;
-    appended.push({ ...answer, seq, kind: 'answer' });
+    appended.push({
+      ...answer,
+      seq,
+      kind: 'answer',
+      ...(answer.detail === undefined ? {} : { detail: answer.detail }),
+      ...(answer.newWord === undefined ? {} : { newWord: answer.newWord }),
+      ...(answer.stateBefore === undefined ? {} : { stateBefore: answer.stateBefore }),
+    });
   }
 
   if (appended.length === 0) return { ledger: existing, ledgerHead: seq };

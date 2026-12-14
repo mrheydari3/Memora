@@ -79,6 +79,19 @@ export type LedgerEvent = {
   correct: boolean | null;
   /** How the word was tested: a step kind, or `rate`. */
   exercise: string;
+  /**
+   * A wrong answer's two sides, so the mistake projection can name what was
+   * chosen and what was right. Absent on a correct answer.
+   */
+  detail?: { chosen: string; expected: string };
+  /** This answer introduced the word, so the new-word count projects from here. */
+  newWord?: true;
+  /**
+   * The card's state before the answer. The daily review allowance exempts
+   * Learning and Relearning steps, and this is what tells them apart once the
+   * review rows are gone.
+   */
+  stateBefore?: MemoryState;
   /** Copied from a review row by the Phase 4 backfill, never observed directly. */
   backfilled?: true;
   /** Undo rows only: the `seq` this row voids. */

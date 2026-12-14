@@ -686,6 +686,9 @@ export function attemptAnswer(
       rating: graded ? rating : null,
       correct,
       exercise: step.kind,
+      ...(correct ? {} : { detail: { chosen, expected } }),
+      ...(update.firstIntroduction ? { newWord: true as const } : {}),
+      stateBefore,
     },
   ]);
 
@@ -903,6 +906,8 @@ export function attemptMatch(
       rating: graded ? rating : null,
       correct,
       exercise: 'match',
+      ...(correct ? {} : { detail: { chosen: 'wrong pair', expected: 'matched pair' } }),
+      stateBefore,
     });
     if (!correct) {
       // Append to the in-progress list: a round can miss more than one pair,
@@ -1021,6 +1026,7 @@ export function attemptRating(
         rating,
         correct,
         exercise: 'rate',
+        stateBefore: stateBeforeOf(before),
       },
     ]),
     memory: { ...state.memory, [step.wordId]: after },
