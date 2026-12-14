@@ -30,8 +30,14 @@ export function newWordsByDay(state: AppState): Record<string, number> {
   return counts;
 }
 
-/** A review row, plus the flag only an introduction carries. */
-export type LedgerSeed = ReviewEvent & { newWord?: true };
+/**
+ * A review row, plus the two facts only a ledger row carries: an introduction's
+ * flag and a wrong answer's two sides.
+ */
+export type LedgerSeed = ReviewEvent & {
+  newWord?: true;
+  detail?: { chosen: string; expected: string };
+};
 
 function rowsAsLedger(reviews: readonly LedgerSeed[], firstSeq: number): LedgerEvent[] {
   return reviews.map((review, index) => {
@@ -48,7 +54,8 @@ function rowsAsLedger(reviews: readonly LedgerSeed[], firstSeq: number): LedgerE
       exercise: review.source === 'review' ? 'rate' : 'choice',
       stateBefore: review.stateBefore ?? 'Review',
     };
-    return review.newWord === true ? { ...row, newWord: true } : row;
+    const seeded: LedgerEvent = review.detail ? { ...row, detail: review.detail } : row;
+    return review.newWord === true ? { ...seeded, newWord: true } : seeded;
   });
 }
 

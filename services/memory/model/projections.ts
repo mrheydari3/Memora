@@ -182,23 +182,21 @@ function computeTotals(state: AppState): LibraryTotals {
   const audit = ledgerPresent ? auditEventLedger(state) : null;
 
   if (ledgerPresent && audit && audit.aligned) {
+    // The audit proves the ledger is the whole record it sits beside, so its
+    // rows are the totals. It no longer compares them with review rows: 5.1.0
+    // writes none, and a comparison with an empty list can only say no.
     const totals = ledgerReviewTotals(state, undoVoidsOf(state));
-    // The audit proves one row per review; this guard is for a store whose
-    // practice rows are the only ledger content, where "aligned" can be true
-    // while the review count comes from an unledgered history.
-    if (totals.reviews === (rows.reviews ?? [])) {
-      return {
-        stamp,
-        source: 'ledger',
-        reviews: (totals.reviews ?? []),
-        correct: totals.correct,
-        accuracy: totals.reviews === 0 ? 0 : totals.correct / (totals.reviews ?? []),
-        practiceAnswers: totals.practice,
-        lessonAnswers: totals.lessons,
-        audited: audit,
-        note: null,
-      };
-    }
+    return {
+      stamp,
+      source: 'ledger',
+      reviews: totals.reviews,
+      correct: totals.correct,
+      accuracy: totals.reviews === 0 ? 0 : totals.correct / totals.reviews,
+      practiceAnswers: totals.practice,
+      lessonAnswers: totals.lessons,
+      audited: audit,
+      note: null,
+    };
   }
 
   return {

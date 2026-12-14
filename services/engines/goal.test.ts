@@ -17,15 +17,31 @@ import { overview } from './stats';
 import { recommend } from './recommendation';
 import { buildLessonSession, introducedToday, reviewPlan } from './session';
 import { stateWith } from '../storage/testSupport/fixtures';
+import { ledgerOf } from '../memory/ledgerRows';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
 const TODAY = localDateKey(NOW);
+
+/** `count` introductions today, as the ledger rows that carry the flag. */
+function introductions(count: number) {
+  return ledgerOf(
+    Array.from({ length: count }, (_, index) => ({
+      id: `goal-intro-${index}`,
+      wordId: `en-a1-${String(index + 1).padStart(4, '0')}`,
+      at: NOW.toISOString(),
+      rating: 3 as const,
+      correct: true,
+      source: 'lesson' as const,
+      newWord: true as const,
+    }))
+  );
+}
 
 function withNewWords(count: number, overrides: Parameters<typeof stateWith>[2] = {}) {
   // No introduced words, so nothing is due and the recommendation reaches the
   // lesson rules; the goal is met through the day's new-word count.
   const state = stateWith(0, 0, overrides);
-  return { ...state, newByDay: { [TODAY]: count } };
+  return { ...state, ...introductions(count) };
 }
 
 /** A library with material in it, for the review-limit comparison. */
@@ -33,7 +49,7 @@ function withDueReviews(count: number, dailyNewGoal: number) {
   const state = stateWith(30, 30, {
     prefs: { ...stateWith(0).prefs, dailyNewGoal, dailyReviewLimit: 80 },
   });
-  return { ...state, newByDay: { [TODAY]: count } };
+  return { ...state, ...introductions(count) };
 }
 
 test('D-2.4 the goal is displayed accurately at, above and below the target', () => {

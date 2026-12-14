@@ -7,7 +7,8 @@ import { weakWordIds } from './session';
 import { createRecord } from '../memory/model/record';
 import type { EngineRecord } from '../memory/model/types';
 import { ALL_LESSONS } from './curriculum';
-import type { AppState, MistakeEvent, Prefs, ReviewEvent } from './types';
+import type { AppState, Prefs, ReviewEvent } from './types';
+import { ledgerOf } from '../memory/ledgerRows';
 
 const TEST_IDENTITY = {
   engine: '7.0.0',
@@ -83,28 +84,20 @@ function seeded(): AppState {
     scenario: 'test',
     prefs: PREFS,
     memory: { 'en-a1-0001': due, 'en-a1-0002': mastered },
-    reviews: [
-      review('en-a1-0001', 0, 1),
-      review('en-a1-0001', 0, 3),
-      review('en-a1-0002', 0, 4),
-      review('en-a1-0002', 1, 4),
+    // Today's three scheduled reviews, two of them introductions, then one
+    // yesterday and a miss earlier in the week. The mastered word has no rows:
+    // its verdict is its record's, which is what mastery falls back to.
+    ...ledgerOf([
+      { ...review('en-a1-0001', 0, 4), id: 'review-0001-a', newWord: true },
+      { ...review('en-a1-0001', 0, 4), id: 'review-0001-b', newWord: true },
+      { ...review('en-a1-0001', 0, 4), id: 'review-0001-c' },
+      review('en-a1-0001', 1, 4),
       review('en-a1-0001', 6, 2),
-    ],
-    mistakes: [
-      {
-        id: 'mistake-1',
-        wordId: 'en-a1-0001',
-        at: iso(0),
-        exercise: 'choice-fa-en',
-        chosen: 'wrong',
-        expected: 'right',
-      } satisfies MistakeEvent,
-    ],
+    ]),
     bookmarks: [],
     lessons: {},
     practice: [],
     session: null,
-    newByDay: { '2026-12-05': 2, '2026-12-04': 1 },
     simulatedOffline: false,
     studyLog: [],
     lastResult: null,
@@ -145,9 +138,7 @@ test('a new learner is offered a lesson', () => {
   const state: AppState = {
     ...seeded(),
     memory: {},
-    reviews: [],
-    mistakes: [],
-    newByDay: {},
+    ...ledgerOf([]),
   };
   const advice = recommend(state, overview(state, NOW));
   assert.equal(advice.kind, 'learn');
@@ -192,8 +183,7 @@ test('a cleared curriculum recommends practice, not a new lesson', () => {
   const state: AppState = {
     ...seeded(),
     memory: {},
-    reviews: [],
-    newByDay: {},
+    ...ledgerOf([]),
     practice: [],
     // Pretend every lesson in the pack is complete.
     lessons: Object.fromEntries(

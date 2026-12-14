@@ -7,6 +7,7 @@ import { achievements, overview } from './stats';
 import { reviewPlan } from './session';
 import { recommend } from './recommendation';
 import type { AppState, Prefs, ReviewEvent } from './types';
+import { ledgerOf } from '../memory/ledgerRows';
 
 const TEST_IDENTITY = {
   engine: '7.0.0',
@@ -41,13 +42,10 @@ function state(overrides: Partial<AppState> = {}): AppState {
     scenario: 'test',
     prefs: PREFS,
     memory: {},
-    reviews: [],
-    mistakes: [],
     bookmarks: [],
     lessons: {},
     practice: [],
     session: null,
-    newByDay: {},
     simulatedOffline: false,
     studyLog: [],
     lastResult: null,
@@ -84,7 +82,7 @@ test('a 23:50 and a 00:10 session are two local calendar days', () => {
   const second = new Date(2026, 11, 5, 0, 10);
   const view = overview(
     state({
-      reviews: [reviewAt('en-a1-0001', first), reviewAt('en-a1-0002', second)],
+      ...ledgerOf([reviewAt('en-a1-0001', first), reviewAt('en-a1-0002', second)]),
     }),
     new Date(2026, 11, 5, 12)
   );
@@ -103,9 +101,9 @@ test('a gap breaks the streak, while a protected day bridges it without incremen
   const reviews = dates.map((date, index) => reviewAt(`en-a1-000${index + 1}`, date));
   const now = new Date(2026, 10, 20, 18);
 
-  assert.equal(overview(state({ reviews }), now).streak, 2);
+  assert.equal(overview(state({ ...ledgerOf(reviews) }), now).streak, 2);
   const protectedView = overview(
-    state({ reviews, streakSkips: [{ date: '2026-11-18' }] }),
+    state({ ...ledgerOf(reviews), streakSkips: [{ date: '2026-11-18' }] }),
     now
   );
   assert.equal(protectedView.streak, 4);
@@ -127,7 +125,7 @@ test('Berlin spring and autumn DST transitions keep the calendar run intact', ()
       new Date(2026, 2, 30, 12),
     ];
     const springView = overview(
-      state({ reviews: spring.map((date, index) => reviewAt(`en-a1-000${index + 1}`, date)) }),
+      state({ ...ledgerOf(spring.map((date, index) => reviewAt(`en-a1-000${index + 1}`, date))) }),
       new Date(2026, 2, 30, 18)
     );
     assert.equal(springView.streak, 3);
@@ -139,7 +137,7 @@ test('Berlin spring and autumn DST transitions keep the calendar run intact', ()
       new Date(2026, 9, 26, 12),
     ];
     const autumnView = overview(
-      state({ reviews: autumn.map((date, index) => reviewAt(`en-a1-000${index + 1}`, date)) }),
+      state({ ...ledgerOf(autumn.map((date, index) => reviewAt(`en-a1-000${index + 1}`, date))) }),
       new Date(2026, 9, 26, 18)
     );
     assert.equal(autumnView.streak, 3);
@@ -156,7 +154,7 @@ test('the same local-date history gives the same streak in every time zone', () 
         new Date(2026, 2, 30, 12),
       ];
       const view = overview(
-        state({ reviews: dates.map((date, index) => reviewAt(`en-a1-000${index + 1}`, date)) }),
+        state({ ...ledgerOf(dates.map((date, index) => reviewAt(`en-a1-000${index + 1}`, date))) }),
         new Date(2026, 2, 30, 18)
       );
       assert.equal(view.streak, 3, zone);
@@ -168,7 +166,7 @@ test('the same local-date history gives the same streak in every time zone', () 
 test('scheduled reviews drive review figures; lesson answers do not', () => {
   const now = new Date(2026, 11, 5, 12);
   const lessonOnly = state({
-    reviews: [reviewAt('en-a1-0001', new Date(2026, 11, 5, 9), 'lesson')],
+    ...ledgerOf([reviewAt('en-a1-0001', new Date(2026, 11, 5, 9), 'lesson')]),
   });
   const lessonView = overview(lessonOnly, now);
   assert.equal(lessonView.totalReviews, 0);
@@ -181,11 +179,11 @@ test('scheduled reviews drive review figures; lesson answers do not', () => {
   assert.equal(lessonView.streak, 1);
 
   const mixed = state({
-    reviews: [
+    ...ledgerOf([
       reviewAt('en-a1-0001', new Date(2026, 11, 5, 9), 'lesson'),
       reviewAt('en-a1-0002', new Date(2026, 11, 5, 10), 'review'),
       reviewAt('en-a1-0003', new Date(2026, 11, 5, 11), 'review'),
-    ],
+    ]),
   });
   const mixedView = overview(mixed, now);
   assert.equal(mixedView.totalReviews, 2);

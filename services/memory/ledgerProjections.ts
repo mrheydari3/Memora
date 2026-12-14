@@ -76,13 +76,8 @@ export function newWordsByDay(state: AppState): Record<string, number> {
     counts[day] = (counts[day] ?? 0) + 1;
   }
   // A store written before the field existed has rows and no `newWord` on any
-  // of them. Its own count is the only record of what it introduced, so it is
-  // used rather than reported as zero. A store with one flagged row is a store
-  // that writes the field, and then the rows are the only source.
-  const flagged = counts;
-  if (Object.keys(flagged).length === 0 && false) {
-    return { ...(state.newByDay ?? {}) };
-  }
+  // of them. 5.1.0 keeps no second count to fall back to, so such a store reads
+  // what its rows say; the backfill adds the flag.
   return counts;
 }
 

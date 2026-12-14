@@ -32,6 +32,7 @@ import { auditLedger, overview } from './stats';
 import { bootEngine } from '../memory/model/bootstrap';
 import { installSchedulingEngine } from '../memory/model/live';
 import { mistakesFromLedger, newWordsByDay } from '../memory/ledgerProjections';
+import { ledgerOf } from '../memory/ledgerRows';
 import type { ActiveSession, AppState, ReviewEvent, Step } from './types';
 import type { EngineRecord, ModelIdentity } from '../memory/model/types';
 
@@ -77,13 +78,10 @@ function baseState(overrides: Partial<AppState> = {}): AppState {
       onboardingComplete: true,
     },
     memory: {},
-    reviews: [],
-    mistakes: [],
     bookmarks: [],
     lessons: {},
     practice: [],
     session: null,
-    newByDay: {},
     simulatedOffline: false,
     studyLog: [],
     lastResult: null,
@@ -389,7 +387,7 @@ test('statistics reconcile with the ledger and report a mismatch', () => {
     correct: true,
     source: 'review',
   };
-  const consistent = baseState({ memory: { [WORD.id]: reviewMemory() }, reviews: [review] });
+  const consistent = baseState({ memory: { [WORD.id]: reviewMemory() }, ...ledgerOf([review]) });
   assert.equal(auditLedger(consistent).aligned, true, 'a review per scheduled word reconciles');
 
   const skewed = baseState({ memory: { [WORD.id]: reviewMemory() } });
