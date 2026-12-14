@@ -1,6 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 import { STORE_KEY_PREFIX, STORE_VERSION } from '../../services/storage/storeKeys';
 import { ALL_WORDS } from '../../services/engines/curriculum';
+import { ledgerOf, type LedgerSeed } from '../../services/memory/ledgerRows';
+import type { Rating } from '../../services/engines/types';
+type RootPart = { prefix: string; keys: string[]; count: number };
 
 /**
  * Deterministic v4 learning seed for the rewritten Phase 4 e2e suite.
@@ -176,6 +179,34 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
     });
   }
 
+  // A 5.1.0 store's history is the ledger. The seed writes one from the same
+  // answers, so a screen reads the rows a real store would have: a wrong answer
+  // keeps both sides, and the first answer of a word is its introduction.
+  const seeds: LedgerSeed[] = reviewEvents.map(
+    (event): LedgerSeed =>
+      event.correct
+        ? { ...event, source: event.source as 'review' | 'lesson', rating: event.rating as Rating }
+        : {
+            ...event,
+            source: event.source as 'review' | 'lesson',
+            rating: event.rating as Rating,
+            detail: { chosen: 'wrong', expected: 'right' },
+          }
+  );
+  if (options.newToday) {
+    const introducedToday = new Set<string>();
+    const ordered = [...seeds].sort((a, b) => a.at.localeCompare(b.at) || a.wordId.localeCompare(b.wordId));
+    for (const seed of ordered) {
+      if (introducedToday.size >= options.newToday) break;
+      if (introducedToday.has(seed.wordId)) continue;
+      introducedToday.add(seed.wordId);
+      seed.newWord = true;
+      // A word credited to today was introduced today: the row moves with it, so
+      // the count and the history cannot disagree.
+      seed.at = new Date(now - introducedToday.size * 1000).toISOString();
+    }
+  }
+
   const lessons = Object.fromEntries(
     Array.from({ length: 8 }, (_, index) => {
       const number = String(index + 1).padStart(2, '0');
@@ -234,7 +265,7 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
             },
           }),
       reviews: reviewEvents,
-      mistakes: [],
+      ...ledgerOf(seeds),
       bookmarks: ids.slice(0, 9),
       lessons,
       practice:
@@ -249,7 +280,6 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
               durationMs: 180_000 + index * 30_000,
             })),
       session: null,
-      newByDay: options.newToday ? { [dayKey]: options.newToday } : {},
       simulatedOffline: options.offline ?? false,
       studyLog: [],
       lastResult:
@@ -390,6 +420,8 @@ export async function readRoot<T = Record<string, unknown>>(page: Page): Promise
       }
       root.learning.memory = memory;
       root.learning.reviews = readPart(root.progress.reviews);
+      const ledgerPart = (root.progress as { ledger?: RootPart }).ledger;
+      if (ledgerPart) root.learning.ledger = readPart(ledgerPart);
       for (const [field, part] of Object.entries(root.progress.records ?? {})) {
         const items = readPart(part);
         root.learning[field] =

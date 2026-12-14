@@ -21,8 +21,14 @@
  */
 import type { AppState, LedgerEvent, ReviewEvent } from '../engines/types';
 
-/** 5.1.0 writes no review rows; the storage part that held them goes in WP-08. */
-const NO_REVIEWS: ReviewEvent[] = [];
+/**
+ * The review rows a store written before the ledger still carries. 5.1.0 writes
+ * none, and the storage part that holds them goes in WP-08, so this is the one
+ * fallback every projection shares: read the rows the store has.
+ */
+function reviewRowsOf(state: AppState): readonly ReviewEvent[] {
+  return state.reviews ?? [];
+}
 
 /** Local day key, the same one the review allowance and the new-word plan use. */
 export function localDayOf(at: string | number | Date): string {
@@ -50,7 +56,7 @@ export function allowanceUsed(state: AppState, now: Date): number {
   if (!hasLedger(state)) {
     // A store written before the ledger: the review rows are the only record it
     // has, and they use the same two filters.
-    return NO_REVIEWS.filter(
+    return reviewRowsOf(state).filter(
       (review) =>
         review.source === 'review' &&
         localDayOf(review.at) === today &&
@@ -70,14 +76,35 @@ export function allowanceUsed(state: AppState, now: Date): number {
 /** Words introduced per local day, the number the new-word plan reads. */
 export function newWordsByDay(state: AppState): Record<string, number> {
   const counts: Record<string, number> = {};
-  for (const row of ledgerAnswers(state)) {
-    if (row.newWord !== true) continue;
+  // A store with a ledger says which answer introduced the word, so that flag is
+  // the count and nothing is guessed.
+  if (hasLedger(state)) {
+    for (const row of ledgerAnswers(state)) {
+      if (row.newWord !== true) continue;
+      const day = localDayOf(row.at);
+      counts[day] = (counts[day] ?? 0) + 1;
+    }
+    return counts;
+  }
+  const answered = reviewRowsOf(state);
+  for (const row of answered) {
+    if ((row as { newWord?: boolean }).newWord !== true) continue;
     const day = localDayOf(row.at);
     counts[day] = (counts[day] ?? 0) + 1;
   }
-  // A store written before the field existed has rows and no `newWord` on any
-  // of them. 5.1.0 keeps no second count to fall back to, so such a store reads
-  // what its rows say; the backfill adds the flag.
+  if (answered.some((row) => (row as { newWord?: boolean }).newWord === true)) return counts;
+  // A store written before the field existed has rows and no `newWord` on any of
+  // them. Such a store introduced a word on the day of its first answer, so that
+  // is what it counts.
+  const firstAnswer = new Map<string, string>();
+  for (const row of answered) {
+    const previous = firstAnswer.get(row.wordId);
+    if (previous === undefined || row.at < previous) firstAnswer.set(row.wordId, row.at);
+  }
+  for (const at of firstAnswer.values()) {
+    const day = localDayOf(at);
+    counts[day] = (counts[day] ?? 0) + 1;
+  }
   return counts;
 }
 
@@ -117,13 +144,13 @@ function hasLedger(state: AppState): boolean {
 
 /** The words the ledger has an answer for (practice included). */
 export function reviewedWordIds(state: AppState): Set<string> {
-  if (!hasLedger(state)) return new Set(NO_REVIEWS.map((review) => review.wordId));
+  if (!hasLedger(state)) return new Set(reviewRowsOf(state).map((review) => review.wordId));
   return new Set(ledgerAnswers(state).map((row) => row.wordId));
 }
 
 /** Local days with an answer, keyed the way the streak reader keys them. */
 export function answeredDays(state: AppState): string[] {
-  if (!hasLedger(state)) return NO_REVIEWS.map((review) => review.at);
+  if (!hasLedger(state)) return reviewRowsOf(state).map((review) => review.at);
   return ledgerAnswers(state).map((row) => row.at);
 }
 
@@ -131,7 +158,7 @@ export function answeredDays(state: AppState): string[] {
 export function scheduledReviewsByDay(state: AppState): Record<string, number> {
   const counts: Record<string, number> = {};
   if (!hasLedger(state)) {
-    for (const review of NO_REVIEWS.filter((item) => item.source === 'review')) {
+    for (const review of reviewRowsOf(state).filter((item) => item.source === 'review')) {
       const day = localDayOf(review.at);
       counts[day] = (counts[day] ?? 0) + 1;
     }
@@ -148,7 +175,7 @@ export function scheduledReviewsByDay(state: AppState): Record<string, number> {
 /** The newest answer instant, for `lastStudiedAt`. */
 export function lastAnswerAt(state: AppState): string | null {
   if (!hasLedger(state)) {
-    const rows = NO_REVIEWS;
+    const rows = reviewRowsOf(state);
     return rows.length === 0 ? null : rows.reduce((newest, row) => (row.at > newest ? row.at : newest), rows[0].at);
   }
   const rows = ledgerAnswers(state);
@@ -174,8 +201,8 @@ export function mistakeCountsByWord(state: AppState): Map<string, number> {
  * now has none, and a store written before still does. A reader that is not yet
  * on the ledger asks these, so `.length` and iteration never meet `undefined`.
  */
-export function reviewsOf(_state: AppState): ReviewEvent[] {
-  return NO_REVIEWS;
+export function reviewsOf(state: AppState): ReviewEvent[] {
+  return state.reviews ?? [];
 }
 
 export function mistakesOf(_state: AppState): { wordId: string; at: string; exercise: string; chosen: string; expected: string }[] {
