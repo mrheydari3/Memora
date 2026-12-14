@@ -7,6 +7,7 @@ import { pushOnce } from '../services/navigation';
 import { localDateKey, count, durationLabel, percent } from '../services/engines/format';
 import { overview } from '../services/engines/stats';
 import { findEntry } from '../services/content/vocabulary';
+import { answeredDays } from '../services/memory/ledgerProjections';
 import {
   AppText,
   Button,
@@ -48,7 +49,7 @@ export default function StatisticsScreen() {
   const view = useMemo(() => overview(state, now), [state, now]);
   const activeDays = useMemo(() => {
     const days = new Set<string>();
-    for (const review of state.reviews) days.add(localDateKey(review.at));
+    for (const at of answeredDays(state)) days.add(localDateKey(at));
     for (const result of state.practice) days.add(localDateKey(result.at));
     for (const entry of state.studyLog) days.add(localDateKey(entry.at));
     return days.size;

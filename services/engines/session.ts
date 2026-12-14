@@ -53,6 +53,7 @@ import type {
   StudyEntry,
   VocabWord,
 } from './types';
+import { allowanceUsed, mistakeCountsByWord, newWordsByDay } from '../memory/ledgerProjections';
 
 const PRACTICE_SIZE = 12;
 const SPEED_QUESTIONS = 6;
@@ -201,17 +202,12 @@ export type ReviewPlan = {
 export function reviewPlan(state: AppState, now: Date = new Date()): ReviewPlan {
   const queue = reviewQueue(state, now);
   const limit = Math.max(1, state.prefs.dailyReviewLimit);
-  const today = localDateKey(now);
-  const used = state.reviews.filter((review) => {
-    if (review.source !== 'review' || localDateKey(review.at) !== today) return false;
-    // A card in Learning or Relearning is repeating an FSRS step, not being
-    // reviewed on its schedule. Those steps are exempt from the day's review
-    // allowance (the rule `data/session.ts` states for deck queues); otherwise a
-    // fresh lesson can spend the whole limit on two-minute steps and leave a
-    // due card unreachable until tomorrow. Rows written before `stateBefore`
-    // existed cannot be classified, so they keep counting.
-    return review.stateBefore === undefined || review.stateBefore === 'Review';
-  }).length;
+  // The day's used reviews come from the ledger, which exempts Learning and
+  // Relearning steps by reading `stateBefore` on the row. A card in one of those
+  // states is repeating an FSRS step, not being reviewed on its schedule; a
+  // fresh lesson would otherwise spend the whole limit on two-minute steps and
+  // leave a due card unreachable until tomorrow.
+  const used = allowanceUsed(state, now);
   const allowance = Math.max(0, limit - used);
   const sessionSize = Math.min(queue.length, allowance);
   const overdue = queue.filter((wordId) => recordIsOverdue(state.memory[wordId], now)).length;
@@ -1317,7 +1313,7 @@ export function dueCount(state: AppState, now: Date = new Date()): number {
 }
 
 export function introducedToday(state: AppState, now: Date = new Date()): number {
-  return state.newByDay[localDateKey(now)] ?? 0;
+  return newWordsByDay(state)[localDateKey(now)] ?? 0;
 }
 
 /** The next uncompleted lesson in the level, or null when the level is done. */
@@ -1336,10 +1332,7 @@ export function weakWordIds(state: AppState, limit = WEAK_LIMIT): string[] {
   // D-4.3: count the mistake ledger once. A filter per memory entry made this
   // quadratic in words x mistakes, and it runs on Home, Practice and every
   // overview of the learned set.
-  const mistakesByWord = new Map<string, number>();
-  for (const entry of state.mistakes) {
-    mistakesByWord.set(entry.wordId, (mistakesByWord.get(entry.wordId) ?? 0) + 1);
-  }
+  const mistakesByWord = mistakeCountsByWord(state);
   return Object.entries(state.memory)
     .flatMap(([wordId, memory]) => {
       if (!memory.introducedAt || !getWord(wordId)) return [];

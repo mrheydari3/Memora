@@ -44,6 +44,16 @@ export function ledgerAnswers(state: AppState): LedgerEvent[] {
  */
 export function allowanceUsed(state: AppState, now: Date): number {
   const today = localDayOf(now);
+  if (!hasLedger(state)) {
+    // A store written before the ledger: the review rows are the only record it
+    // has, and they use the same two filters.
+    return (state.reviews ?? []).filter(
+      (review) =>
+        review.source === 'review' &&
+        localDayOf(review.at) === today &&
+        (review.stateBefore === undefined || review.stateBefore === 'Review')
+    ).length;
+  }
   let used = 0;
   for (const row of ledgerAnswers(state)) {
     if (row.source !== 'review') continue;
@@ -61,6 +71,14 @@ export function newWordsByDay(state: AppState): Record<string, number> {
     if (row.newWord !== true) continue;
     const day = localDayOf(row.at);
     counts[day] = (counts[day] ?? 0) + 1;
+  }
+  // A store written before the field existed has rows and no `newWord` on any
+  // of them. Its own count is the only record of what it introduced, so it is
+  // used rather than reported as zero. A store with one flagged row is a store
+  // that writes the field, and then the rows are the only source.
+  const flagged = counts;
+  if (Object.keys(flagged).length === 0 && Object.keys(state.newByDay ?? {}).length > 0) {
+    return { ...(state.newByDay ?? {}) };
   }
   return counts;
 }
@@ -86,5 +104,81 @@ export function mistakesFromLedger(state: AppState): LedgerMistake[] {
       expected: row.detail.expected,
     });
   }
+  // Same rule as the new-word count: a store whose rows predate `detail` keeps
+  // its own mistake list, which is the only record of both sides it has.
+  if (mistakes.length === 0 && (state.mistakes ?? []).length > 0) {
+    return (state.mistakes ?? []).map((mistake) => ({
+      wordId: mistake.wordId,
+      at: mistake.at,
+      exercise: mistake.exercise,
+      chosen: mistake.chosen,
+      expected: mistake.expected,
+    }));
+  }
   return mistakes;
+}
+
+/**
+ * A store written before the ledger has no rows to project from, so every
+ * projection here falls back to the collection it replaces. That keeps a 5.0
+ * store readable and countable; it is not a second source for a store that has
+ * a ledger, where the rows are the only source.
+ */
+function hasLedger(state: AppState): boolean {
+  return Array.isArray(state.ledger);
+}
+
+/** The words the ledger has an answer for (practice included). */
+export function reviewedWordIds(state: AppState): Set<string> {
+  if (!hasLedger(state)) return new Set((state.reviews ?? []).map((review) => review.wordId));
+  return new Set(ledgerAnswers(state).map((row) => row.wordId));
+}
+
+/** Local days with an answer, keyed the way the streak reader keys them. */
+export function answeredDays(state: AppState): string[] {
+  if (!hasLedger(state)) return (state.reviews ?? []).map((review) => review.at);
+  return ledgerAnswers(state).map((row) => row.at);
+}
+
+/** Scheduled reviews per local day, for the seven-day activity strip. */
+export function scheduledReviewsByDay(state: AppState): Record<string, number> {
+  const counts: Record<string, number> = {};
+  if (!hasLedger(state)) {
+    for (const review of (state.reviews ?? []).filter((item) => item.source === 'review')) {
+      const day = localDayOf(review.at);
+      counts[day] = (counts[day] ?? 0) + 1;
+    }
+    return counts;
+  }
+  for (const row of ledgerAnswers(state)) {
+    if (row.source !== 'review') continue;
+    const day = localDayOf(row.at);
+    counts[day] = (counts[day] ?? 0) + 1;
+  }
+  return counts;
+}
+
+/** The newest answer instant, for `lastStudiedAt`. */
+export function lastAnswerAt(state: AppState): string | null {
+  if (!hasLedger(state)) {
+    const rows = state.reviews ?? [];
+    return rows.length === 0 ? null : rows.reduce((newest, row) => (row.at > newest ? row.at : newest), rows[0].at);
+  }
+  const rows = ledgerAnswers(state);
+  return rows.length === 0 ? null : rows.reduce((newest, row) => (row.at > newest ? row.at : newest), rows[0].at);
+}
+
+/** Wrong answers per word, the number the weak-word ranking reads. */
+export function mistakeCountsByWord(state: AppState): Map<string, number> {
+  const counts = new Map<string, number>();
+  if (!hasLedger(state)) {
+    for (const mistake of state.mistakes ?? []) {
+      counts.set(mistake.wordId, (counts.get(mistake.wordId) ?? 0) + 1);
+    }
+    return counts;
+  }
+  for (const mistake of mistakesFromLedger(state)) {
+    counts.set(mistake.wordId, (counts.get(mistake.wordId) ?? 0) + 1);
+  }
+  return counts;
 }

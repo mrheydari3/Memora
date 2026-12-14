@@ -15,6 +15,13 @@ import { introducedToday, reviewPlan, weakWordIds } from './session';
 import { retrievabilityFor } from '../memory/policy/schedule';
 import { computeStreakStatsForDays, normalizeStreakSkips } from '../../data/streak';
 import { libraryTotals, masteryOf } from '../memory/model/projections';
+import {
+  answeredDays,
+  lastAnswerAt,
+  mistakeCountsByWord,
+  reviewedWordIds,
+  scheduledReviewsByDay,
+} from '../memory/ledgerProjections';
 import type { AppState, LevelCode, VocabWord } from './types';
 import type { EngineRecord } from '../memory/model/types';
 
@@ -55,7 +62,7 @@ export type LedgerAudit = {
 };
 
 export function auditLedger(state: AppState): LedgerAudit {
-  const reviewed = new Set(state.reviews.map((review) => review.wordId));
+  const reviewed = reviewedWordIds(state);
   let unscheduled = 0;
   for (const [wordId, memory] of Object.entries(state.memory)) {
     if (!getWord(wordId)) continue;
@@ -191,7 +198,7 @@ export function levelProgress(state: AppState, code: LevelCode): LevelProgress {
 /** A study day is any local date with a review, a practice result or a lesson. */
 function studyDays(state: AppState): Set<string> {
   const days = new Set<string>();
-  for (const review of state.reviews) days.add(localDateKey(review.at));
+  for (const at of answeredDays(state)) days.add(localDateKey(at));
   for (const result of state.practice) days.add(localDateKey(result.at));
   for (const entry of state.studyLog) days.add(localDateKey(entry.at));
   return days;
@@ -233,10 +240,8 @@ function forecast(state: AppState, now: Date): ForecastPoint[] {
 
 function activity(state: AppState, now: Date): ActivityPoint[] {
   const counts = new Map<string, number>();
-  for (const review of state.reviews) {
-    if (review.source !== 'review') continue;
-    const key = localDateKey(review.at);
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+  for (const [key, count] of Object.entries(scheduledReviewsByDay(state))) {
+    counts.set(key, (counts.get(key) ?? 0) + count);
   }
   return Array.from({ length: 7 }, (_, index) => {
     const date = addDays(startOfDay(now), index - 6);
@@ -304,10 +309,7 @@ function computeOverview(state: AppState, now: Date): Overview {
   // head it came from, instead of a private filter per surface. The number is
   // the same one the phase always showed; only its provenance is now stated.
   const totals = libraryTotals(state);
-  const scheduledReviews = state.reviews.filter((review) => review.source === 'review');
-  const reviewsToday = scheduledReviews.filter(
-    (review) => localDateKey(review.at) === localDateKey(now)
-  ).length;
+  const reviewsToday = scheduledReviewsByDay(state)[localDateKey(now)] ?? 0;
   const reviewAccuracy = totals.accuracy;
   const practiceTotal = state.practice.reduce((sum, result) => sum + result.total, 0);
   const practiceCorrect = state.practice.reduce((sum, result) => sum + result.correct, 0);
@@ -327,7 +329,8 @@ function computeOverview(state: AppState, now: Date): Overview {
   const newest = (at: string) => {
     if (lastStudiedAt === null || at > lastStudiedAt) lastStudiedAt = at;
   };
-  for (const review of state.reviews) newest(review.at);
+  const newestAnswer = lastAnswerAt(state);
+  if (newestAnswer !== null) newest(newestAnswer);
   for (const result of state.practice) newest(result.at);
   for (const entry of state.studyLog) newest(entry.at);
   const daysSinceStudy = lastStudiedAt
@@ -335,10 +338,7 @@ function computeOverview(state: AppState, now: Date): Overview {
     : null;
 
   // One pass over the mistake ledger instead of one filter per weak word.
-  const mistakeCounts = new Map<string, number>();
-  for (const mistake of state.mistakes) {
-    mistakeCounts.set(mistake.wordId, (mistakeCounts.get(mistake.wordId) ?? 0) + 1);
-  }
+  const mistakeCounts = mistakeCountsByWord(state);
 
   const weakness: WeakEntry[] = weakWordIds(state, 8).flatMap((wordId) => {
     const word = getWord(wordId);
