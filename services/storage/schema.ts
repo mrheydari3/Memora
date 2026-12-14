@@ -625,7 +625,9 @@ export function isProgressDescriptor(value: unknown): value is V4ProgressDescrip
     };
     return (
       refs(value.memory) &&
-      refs(value.reviews) &&
+      // The review part is deleted (WP-08): absent on a 5.1.0 store, read once
+      // on a store that still has one.
+      (value.reviews === undefined || refs(value.reviews)) &&
       // Absent until the store has answered something under Phase 3.
       (value.ledger === undefined || refs(value.ledger))
     );

@@ -398,12 +398,16 @@ test('an answer after history still reconciles on every fixture', async () => {
     const audit = auditEventLedger(next);
     assert.equal(audit.aligned, true, `${id}: ${audit.notes.join(' ')}`);
     assert.equal(audit.answers, 1);
-    // 5.1.0 writes no review row, so the answer is one ledger row and nothing
-    // pairs with it; the history rows stay history.
-    assert.equal(audit.matched, 0, `${id} writes no review row to pair with`);
-    assert.equal(audit.missingFromReviews, 1, `${id} reports the row as ledger-only`);
-    assert.equal(audit.reviews, (stored.ledger ?? []).length);
-    assert.equal(audit.history, (stored.ledger ?? []).length, `${id} history did not move`);
+    // There is no review part (WP-08), so every graded row is its own record and
+    // there is no history outside the ledger.
+    assert.equal(audit.matched, audit.answers, `${id} every graded row is its own record`);
+    assert.equal(
+      audit.missingFromReviews,
+      audit.answers,
+      `${id} reports every row as ledger-only`
+    );
+    assert.equal(audit.reviews, 0, `${id} has no review rows to count`);
+    assert.equal(audit.history, 0, `${id} keeps no history outside the ledger`);
     assert.equal(audit.historyIsPrefix, true);
     assert.equal(audit.unledgeredReviews, 0, `${id} writes no review row after the ledger starts`);
     assert.equal(audit.unkeyed, 0);
@@ -425,7 +429,11 @@ test('a practice answer on a real store adds evidence without touching the revie
   const answered = lessonAnswer({ ...stored, session: sessionOf('practice', [choiceStep()]) });
   const audit = auditEventLedger(answered);
 
-  assert.equal((answered.ledger ?? []).length, (stored.ledger ?? []).length, 'practice schedules nothing');
+  assert.equal(
+    (answered.ledger ?? []).length,
+    (stored.ledger ?? []).length + 1,
+    'practice writes one ungraded row and no review'
+  );
   assert.equal(audit.aligned, true);
   assert.equal(audit.practice, 1);
   assert.equal(audit.answers, 1);

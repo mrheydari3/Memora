@@ -81,7 +81,7 @@ test('a v2 descriptor reads its chunks under a real prefix, never `undefined0`',
   const storage = memStorage(map);
 
   const written = JSON.parse(map.get(`${STORE_KEY_PREFIX}:root`) as string) as {
-    progress: { reviews: { keys: string[] } };
+    progress: { reviews?: { keys: string[]; count: number }; ledger?: { count: number } };
   };
   for (const key of [...written.progress.reviews.keys]) {
     assert.match(key, new RegExp(`^${STORE_KEY_PREFIX.replace(/[:]/g, '\\:')}:progress:.+:`), 'the descriptor names a real prefix');

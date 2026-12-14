@@ -134,7 +134,11 @@ export type V4ProgressDescriptorV2 = {
   version: 2;
   id: string;
   memory: V4ChunkRefs;
-  reviews: V4ChunkRefs;
+  /**
+   * The review part is deleted (WP-08): a 5.1.0 store writes none, and a store
+   * that still has one is read once at launch and converted to the ledger.
+   */
+  reviews?: V4ChunkRefs;
   /** The cold collections. Absent until the store's first chunked save here. */
   records?: V4RecordsRefs;
   /**

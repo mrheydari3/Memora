@@ -147,7 +147,7 @@ test('an answer at 6,080 words and 18,250 reviews persists and survives a reload
   );
   const named = new Set([
     ...(reloaded.progress?.version === 2 ? reloaded.progress.memory.keys : []),
-    ...(reloaded.progress?.version === 2 ? reloaded.progress.reviews.keys : []),
+    ...(reloaded.progress?.version === 2 ? (reloaded.progress.reviews?.keys ?? []) : []),
     ...(reloaded.progress?.version === 2 ? (reloaded.progress.ledger?.keys ?? []) : []),
   ]);
   assert.deepEqual(
@@ -360,7 +360,7 @@ test('a migrated generation root keeps every review and writes no chunk data', a
     migrated.root.progress?.version === 2
       ? [
           ...migrated.root.progress.memory.keys,
-          ...migrated.root.progress.reviews.keys,
+          ...(migrated.root.progress.reviews?.keys ?? []),
           ...(migrated.root.progress.ledger?.keys ?? []),
         ]
       : []

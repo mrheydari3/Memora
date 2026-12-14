@@ -293,7 +293,7 @@ export async function migrateStoredEngine(input: {
   const chunks: MigrationChunkCounts = chunkPlan
     ? {
         memoryChunks: chunkPlan.descriptor.memory.keys.length,
-        reviewChunks: chunkPlan.descriptor.reviews.keys.length,
+        reviewChunks: chunkPlan.descriptor.reviews?.keys.length ?? 0,
         chunksWritten: chunkPlan.writes.length,
         chunksReused: chunkPlan.reused,
       }

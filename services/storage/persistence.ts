@@ -536,9 +536,9 @@ export function legacyChunkRefs(
   legacy: V4ProgressDescriptor,
   memoryItems: readonly (readonly (readonly [string, unknown])[])[],
   reviewItems: readonly (readonly unknown[])[]
-): { memory: V4ChunkRefs; reviews: V4ChunkRefs; ledger: V4ChunkRefs | null } {
+): { memory: V4ChunkRefs; reviews: V4ChunkRefs | null; ledger: V4ChunkRefs | null } {
   if (legacy.version === 2) {
-    return { memory: legacy.memory, reviews: (legacy.reviews ?? []), ledger: legacy.ledger ?? null };
+    return { memory: legacy.memory, reviews: legacy.reviews ?? null, ledger: legacy.ledger ?? null };
   }
   return {
     memory: {
@@ -607,12 +607,10 @@ export function planChunkSaveFromRefs(
   }
 ): { descriptor: V4ProgressDescriptorV2; writes: ChunkWrite[]; reused: number; chunkBytes: number } {
   const memoryChunks = chunkItems(Object.entries(encodedMemory(state)));
-  // A 5.1.0 store writes no review rows (WP-08): the part stays in the layout
-  // with nothing in it until the part itself is deleted, and a store that still
-  // holds review chunks keeps them on disk, where hydration reads them once.
-  const reviewChunks = chunkItems([]);
+  // No review part (WP-08): the descriptor a 5.1.0 store writes names memory,
+  // the ledger and the records, and nothing else. A store that still holds
+  // review chunks keeps them on disk, where hydration reads them once.
   const memory = planChunks('memory', previous.memory, memoryChunks, digestMemoryChunk);
-  const reviews = planChunks('reviews', previous.reviews, reviewChunks, digestReviewChunk);
   // The ledger exists only once the store has answered something under Phase 3,
   // and its absence is meaningful: an unledgered store writes no part for it,
   // so its root stays byte-identical to the one it had before the upgrade.
@@ -628,23 +626,17 @@ export function planChunkSaveFromRefs(
           digestReviewChunk
         );
   const records = planRecordChunks(state, previous.records ?? null);
-  const writes = [
-    ...memory.writes,
-    ...reviews.writes,
-    ...(ledger?.writes ?? []),
-    ...records.writes,
-  ];
+  const writes = [...memory.writes, ...(ledger?.writes ?? []), ...records.writes];
   return {
     descriptor: {
       version: 2,
       id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
       memory: memory.refs,
-      reviews: reviews.refs,
       ...(ledger ? { ledger: ledger.refs } : {}),
       records: records.refs,
     },
     writes,
-    reused: memory.reused + reviews.reused + (ledger?.reused ?? 0) + records.reused,
+    reused: memory.reused + (ledger?.reused ?? 0) + records.reused,
     chunkBytes: writes.reduce((sum, write) => sum + write.value.length, 0),
   };
 }
@@ -663,7 +655,7 @@ export function planChunkSave(
 ): { descriptor: V4ProgressDescriptorV2; writes: ChunkWrite[]; reused: number; chunkBytes: number } {
   return planChunkSaveFromRefs(state, {
     memory: previous?.version === 2 ? previous.memory : null,
-    reviews: previous?.version === 2 ? previous.reviews : null,
+    reviews: null,
     ledger: (previous?.version === 2 ? previous.ledger : null) ?? null,
     records: (previous?.version === 2 ? previous.records : null) ?? null,
   });
@@ -678,7 +670,7 @@ export function progressChunkKeys(progress: V4ProgressDescriptor | undefined): s
       : [];
     return [
       ...progress.memory.keys,
-      ...progress.reviews.keys,
+      ...(progress.reviews?.keys ?? []),
       ...(progress.ledger?.keys ?? []),
       ...records,
     ];
@@ -1963,8 +1955,11 @@ export async function hydrateLearningState(
     progress.version === 2
       ? progress.memory.keys
       : Array.from({ length: progress.memory.chunks }, (_, index) => `${progress.memory.prefix}${index}`);
-  const reviewKeys =
-    progress.version === 2
+  // A 5.1.0 root names no review part. A store that still has one is read here,
+  // once, so the conversion can turn its rows into ledger rows.
+  const reviewKeys = !progress.reviews
+    ? []
+    : progress.version === 2
       ? progress.reviews.keys
       : Array.from({ length: progress.reviews.chunks }, (_, index) => `${progress.reviews.prefix}${index}`);
 
@@ -2006,7 +2001,7 @@ export async function hydrateLearningState(
 
   if (
     memoryCount !== progress.memory.count ||
-    reviews.length !== progress.reviews.count ||
+    reviews.length !== (progress.reviews?.count ?? 0) ||
     ledger.length !== (ledgerPart?.count ?? 0)
   ) {
     throw new Error('Saved progress is incomplete; the chunk counts do not match the root.');

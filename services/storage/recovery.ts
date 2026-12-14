@@ -90,7 +90,7 @@ function countsOf(root: StorageV4): { words: number; reviews: number } {
       // A 5.1.0 store records its answers in the ledger part; a batch 7 root
       // recorded them as review rows. Both are history, and the row shows both.
       reviews:
-        root.progress.reviews.count +
+        (root.progress.reviews?.count ?? 0) +
         (root.progress.version === 2 ? (root.progress.ledger?.count ?? 0) : 0),
     };
   }

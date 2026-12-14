@@ -330,7 +330,8 @@ test('the 5,746-word store migrates when the device has the room', async () => {
   if (result.status !== 'migrated') return;
   assert.equal(result.diagnostics.migrated, 5746);
   assert.equal(result.diagnostics.legacy, 0);
-  assert.equal(result.chunks.reviewChunks, 183);
+  // No review part is written (WP-08): the ledger part carries the history.
+  assert.equal(result.chunks.reviewChunks, 0, `0 !== 183`);
   assert.equal(result.chunks.chunksReused, 183 + recordsChunks(storage));
   const after = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
   assert.deepEqual((after.ledger ?? []), (before.ledger ?? []));

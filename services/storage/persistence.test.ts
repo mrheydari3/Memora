@@ -203,7 +203,7 @@ test('a full 5,746-word root is written as bounded chunks and hydrates exactly',
   assert.ok(root.progress.ledger, 'the history is a chunked part of the root');
   assert.equal(root.progress.ledger.count, 5746);
   assert.equal(root.progress.ledger.keys.length, 58);
-  assert.equal(root.progress.reviews.count, 0, '5.1.0 writes no review rows');
+  assert.equal((root.progress.reviews?.count ?? 0), 0, '5.1.0 writes no review rows');
   assert.deepEqual(root.learning.memory, {});
   assert.deepEqual((root.learning.ledger ?? []), []);
 

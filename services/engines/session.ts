@@ -643,7 +643,12 @@ export function attemptAnswer(
   // daily allowance and put a rating in the history that scheduled nothing.
   const graded = scored && update.scheduled;
   const reviewId = session.kind === 'lesson' && graded ? eventId('review', now) : null;
-  const ledger = appendLedger(state, [
+  // A refused schedule writes no answer row at all (STAB-015, WP-08): the row is
+  // written only after the engine accepts it. A refusal changes no due date, no
+  // counter and no day, so nothing about it belongs in history; a counter can
+  // show refusals if a later screen needs them.
+  const writeRow = !scored || update.scheduled;
+  const ledger = writeRow ? appendLedger(state, [
     {
       id: reviewId ?? eventId('answer', now),
       key,
@@ -657,7 +662,7 @@ export function attemptAnswer(
       ...(update.firstIntroduction ? { newWord: true as const } : {}),
       stateBefore,
     },
-  ]);
+  ]) : {};
 
   const next: AppState = {
     ...state,
