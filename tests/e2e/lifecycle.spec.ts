@@ -1,12 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { getWord } from '../../services/engines/curriculum';
 import type { EngineRecord } from '../../services/memory/model/types';
-import type {
-  ActiveSession,
-  MistakeEvent,
-  SessionResult,
-  Step,
-} from '../../services/engines/types';
+import type { ActiveSession, LedgerEvent, SessionResult, Step } from '../../services/engines/types';
 import { openV4, readRoot, seedV4, waitForLaunch } from './v4';
 import { exitSession } from './session-exit';
 
@@ -19,9 +14,24 @@ type Learning = {
   session: ActiveSession | null;
   memory: Record<string, EngineRecord>;
   reviews: unknown[];
-  mistakes: MistakeEvent[];
+  ledger?: LedgerEvent[];
   lastResult: SessionResult | null;
 };
+
+/**
+ * A wrong answer is a wrong graded row with both sides, not a second collection.
+ * The seed carries its own wrong answers, so a premise about this run asks for
+ * the word it got wrong.
+ */
+function mistakesOf(learning: Learning, wordId?: string): number {
+  return (learning.ledger ?? []).filter(
+    (row) =>
+      row.kind === 'answer' &&
+      row.correct === false &&
+      row.detail !== undefined &&
+      (wordId === undefined || row.wordId === wordId)
+  ).length;
+}
 
 async function learning(page: Page): Promise<Learning> {
   return (await readRoot<{ learning: Learning }>(page)).learning;
@@ -86,7 +96,8 @@ test('a reload restores the same card, mode, scope, mistakes and score', async (
   expect(nextWord).toBeTruthy();
   expect(before.session!.done).toBe(1);
   expect(before.session!.answers).toHaveLength(1);
-  expect((before.mistakes ?? [])).toHaveLength(1);
+  expect(mistakesOf(before, step.wordId)).toBe(1);
+  expect(mistakesOf(before)).toBeGreaterThanOrEqual(1);
   expect(before.lastResult).toBeNull();
 
   // No settle delay: the answer and the advanced position must already be durable.
@@ -103,7 +114,8 @@ test('a reload restores the same card, mode, scope, mistakes and score', async (
   expect(after.session!.done).toBe(1);
   expect(after.session!.answers).toHaveLength(1);
   expect(after.session!.steps[1].wordId).toBe(next.wordId);
-  expect((after.mistakes ?? [])).toHaveLength(1);
+  expect(mistakesOf(after, step.wordId)).toBe(1);
+  expect(mistakesOf(after)).toBe(mistakesOf(before));
   expect(after.lastResult).toBeNull();
 
   await expect(page.getByText('Resumed', { exact: true })).toBeVisible();

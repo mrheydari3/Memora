@@ -9,8 +9,8 @@ import type {
   SessionResult,
   Step,
   StudyEntry,
-  MistakeEvent,
 } from '../../services/engines/types';
+import type { LedgerEvent } from '../../services/engines/types';
 import type { EngineRecord } from '../../services/memory/model/types';
 import { openV4, readRoot, seedV4, waitForLaunch } from './v4';
 import { exitControl, exitSession } from './session-exit';
@@ -51,9 +51,8 @@ type Root = {
     reviews: unknown[];
     lessons: Record<string, { completedAt: string | null }>;
     practice: PracticeResult[];
-    mistakes: MistakeEvent[];
+    ledger?: LedgerEvent[];
     studyLog: StudyEntry[];
-    newByDay: Record<string, number>;
     lastResult: SessionResult | null;
   };
 };
@@ -245,10 +244,17 @@ async function assertPracticeWrites(
   expect(after.lastResult?.words.filter((word) => !word.correct)).toHaveLength(expectedMistakes);
   expect((after.reviews ?? [])).toEqual((before.reviews ?? []));
   expect(after.lessons).toEqual(before.lessons);
-  expect((after.mistakes ?? [])).toHaveLength((before.mistakes ?? []).length + expectedMistakes);
+  // A wrong practice answer is a wrong graded row with `source: 'practice'`.
+  const wrongPractice = (rows: LedgerEvent[]) =>
+    rows.filter((row) => row.kind === 'answer' && row.source === 'practice' && row.correct === false);
+  expect(wrongPractice(after.ledger ?? [])).toHaveLength(
+    wrongPractice(before.ledger ?? []).length + expectedMistakes
+  );
   expect(after.studyLog).toHaveLength(before.studyLog.length + 1);
   expect(after.studyLog.at(-1)).toMatchObject({ kind: 'practice' });
-  expect((after.newByDay ?? {})).toEqual((before.newByDay ?? {}));
+  // A new word is a `newWord` row, and practice never writes one.
+  const introductions = (rows: LedgerEvent[]) => rows.filter((row) => row.newWord === true).length;
+  expect(introductions(after.ledger ?? [])).toBe(introductions(before.ledger ?? []));
 
   for (const [wordId, original] of Object.entries(before.memory)) {
     expect(after.memory[wordId], `memory for ${wordId} survives`).toBeTruthy();
@@ -652,7 +658,8 @@ test('practice on unseen words never introduces them or advances the new-word co
   await waitForIndex(page, 1);
 
   const after = await learning(page);
-  expect((after.newByDay ?? {})).toEqual((before.newByDay ?? {}));
+  const introductions = (rows: LedgerEvent[]) => rows.filter((row) => row.newWord === true).length;
+  expect(introductions(after.ledger ?? [])).toBe(introductions(before.ledger ?? []));
   expect((after.reviews ?? [])).toEqual((before.reviews ?? []));
   expect(after.session?.newlyIntroduced ?? 0).toBe(0);
 
