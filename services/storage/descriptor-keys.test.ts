@@ -92,7 +92,13 @@ test('a v2 descriptor reads its chunks under a real prefix, never `undefined0`',
   assert.ok(root, 'the v2 store is a valid root');
   const loaded = await hydrateLearningState(root, storage);
   assert.equal(Object.keys(loaded.memory).length, 12, 'the memory chunks are read by their keys');
-  assert.equal(loaded.ledger, undefined, 'no ledger part means no ledger, not an empty one');
+  // The history this store holds is the review part the descriptor names, and
+  // it loads as the ledger, row for row (WP-08).
+  assert.equal(
+    (loaded.ledger ?? []).length,
+    written.progress.reviews.count,
+    'the review part becomes the ledger, row for row'
+  );
 });
 
 test('an array where the descriptor belongs is refused, not used as one', () => {

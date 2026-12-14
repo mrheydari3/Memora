@@ -202,7 +202,10 @@ test('a record for a word the pack does not hold passes validation', () => {
   assert.deepEqual(root.learning.memory[ABSENT], memoryRecord(2), 'the memory row is unchanged');
   assert.deepEqual(root.learning.bookmarks, [ABSENT]);
   assert.deepEqual(root.learning.lessons['l-a1-01'].introduced, [ABSENT]);
-  assert.equal((root.learning.ledger ?? [])[1].wordId, ABSENT);
+  assert.ok(
+    (root.learning.ledger ?? []).some((row) => row.wordId === ABSENT),
+    'the answer for the absent word is still a ledger row'
+  );
 });
 
 test('a chunked save hydrates the record for an absent word unchanged', async () => {

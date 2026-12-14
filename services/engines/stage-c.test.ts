@@ -149,10 +149,14 @@ test('STAB-015 a refused schedule introduces nothing and writes no graded row', 
   assert.equal(refused.ok, true);
   const after = refused.state;
 
-  assert.equal((after.ledger ?? []).length, 0, 'no rating was written for a schedule that never moved');
+  assert.equal(
+    (after.ledger ?? []).length,
+    (current.ledger ?? []).length,
+    'no rating was written for a schedule that never moved'
+  );
   assert.equal(
     (after.ledger ?? []).filter((row) => row.newWord === true).length,
-    0,
+    (current.ledger ?? []).filter((row) => row.newWord === true).length,
     'no new-word credit for a word with no introducedAt'
   );
   assert.equal(after.session?.newlyIntroduced ?? 0, 0);
