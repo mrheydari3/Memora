@@ -110,8 +110,10 @@ async function prePartitionStore(id: FixtureId): Promise<{ storage: MemoryStorag
     lessons: state.lessons,
     practice: state.practice,
     studyLog: state.studyLog,
-    newByDay: (state.newByDay ?? {}),
-    mistakes: (state.mistakes ?? []),
+    // A 5.1.0 state carries neither collection, so the pre-partition root does
+    // not write an empty copy of one: the layout is the only difference.
+    ...(state.newByDay === undefined ? {} : { newByDay: state.newByDay }),
+    ...(state.mistakes === undefined ? {} : { mistakes: state.mistakes }),
     bookmarks: state.bookmarks,
     ...(state.streakSkips ? { streakSkips: state.streakSkips } : {}),
   };

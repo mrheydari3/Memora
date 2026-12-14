@@ -440,7 +440,12 @@ type RecordFields = Pick<AppState, RecordPartField>;
 /** What one collection contributes to a records chunk. */
 export function recordItemsOf(state: AppState, field: RecordPartField): unknown[] {
   if (field === 'lessons') return Object.entries(state.lessons);
-  if (field === 'newByDay') return [];
+  // `newByDay` and `mistakes` are gone from a 5.1.0 store: the ledger's answers
+  // carry both. A store that still has them keeps them until WP-08 removes the
+  // storage collection, so an upgrade does not drop the numbers a learner has.
+  if (field === 'newByDay') {
+    return state.newByDay === undefined ? [] : Object.entries(state.newByDay);
+  }
   if (field === 'streakSkips') return state.streakSkips ?? [];
   return [...(state[field] ?? [])] as unknown[];
 }

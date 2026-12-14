@@ -85,13 +85,16 @@ function durable(state: AppState) {
   return {
     prefs: state.prefs,
     memory: state.memory,
-    reviews: (state.reviews ?? []),
-    mistakes: (state.mistakes ?? []),
+    // A 5.1.0 store carries none of these, so they are compared by how much
+    // history they hold, not by whether the empty shape was written.
+    reviews: (state.reviews ?? []).length,
+    mistakes: (state.mistakes ?? []).length,
+    newByDay: Object.keys(state.newByDay ?? {}).length,
+    ledger: (state.ledger ?? []).length,
     bookmarks: state.bookmarks,
     lessons: state.lessons,
     practice: state.practice,
     session: state.session,
-    newByDay: (state.newByDay ?? {}),
     studyLog: state.studyLog,
     lastResult: state.lastResult,
     createdAt: state.createdAt,

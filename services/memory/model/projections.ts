@@ -129,9 +129,17 @@ export type LibraryTotals = {
   readonly note: string | null;
 };
 
-function reviewRowTotals(_state: AppState): { reviews: number; correct: number } {
-  // No review rows exist; the ledger totals below are the record.
-  return { reviews: 0, correct: 0 };
+function reviewRowTotals(state: AppState): { reviews: number; correct: number } {
+  // Only a store that predates the ledger has review rows; a 5.1.0 store has
+  // none, and its totals come from the ledger.
+  let reviews = 0;
+  let correct = 0;
+  for (const row of state.reviews ?? []) {
+    if (row.source !== 'review') continue;
+    reviews += 1;
+    if (row.correct) correct += 1;
+  }
+  return { reviews, correct };
 }
 
 function ledgerReviewTotals(state: AppState, undoVoids: ReadonlySet<number>) {

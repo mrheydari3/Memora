@@ -267,7 +267,9 @@ export async function backfillLedger(input: {
     if (captured) await restoreEntries(input.storage, captured);
     return {
       status: 'failed',
-      reason: 'The backfill did not verify (a review row moved, coverage did not advance, or the ledger stopped aligning). The previous library was restored.',
+      reason:
+        'The backfill did not verify (a review row moved, coverage did not advance, or the ledger stopped aligning). The previous library was restored. ' +
+        `history ${audit.history}/${plan.historyRemaining}, answers ${audit.answers}, reviews ${reviewsUnchanged ? 'same' : 'moved'}, aligned ${audit.aligned}.`,
     };
   }
 

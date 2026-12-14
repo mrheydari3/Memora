@@ -291,8 +291,13 @@ export function auditEventLedger(state: AppState): EventLedgerAudit {
   const answers = rows.filter((row) => row.kind === 'answer');
   const graded = answers.filter((row) => row.source !== 'practice');
   const byId = new Map(graded.map((row) => [row.id, row] as const));
-  // 5.1.0 writes no review rows; the audit compares the ledger with itself.
-  const reviewRows: ReviewEvent[] = [];
+  // 5.1.0 writes no review rows, so this is empty there. A store that predates
+  // the ledger still carries them, and they are what the audit compares, what
+  // the backfill copies and what a row is matched against. Oldest first: history
+  // is a prefix in time, whatever order the stored rows happen to be in.
+  const reviewRows: ReviewEvent[] = [...(state.reviews ?? [])].sort(
+    (a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id.localeCompare(b.id)
+  );
   const reviewIds = new Set(reviewRows.map((review) => review.id));
 
   let firstCovered = -1;

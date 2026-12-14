@@ -62,7 +62,9 @@ function uncoveredReviews(state: AppState): ReviewEvent[] {
       .filter((row) => row.kind === 'answer' && row.id !== undefined)
       .map((row) => row.id)
   );
-  return [];
+  return (state.reviews ?? [])
+    .filter((review) => !covered.has(review.id))
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id.localeCompare(b.id));
 }
 
 /**
@@ -78,7 +80,7 @@ export function planLedgerBackfill(
 ): BackfillPlan {
   const audit = auditEventLedger(state);
   const uncovered = uncoveredReviews(state);
-  const covered = 0 - uncovered.length;
+  const covered = (state.reviews ?? []).length - uncovered.length;
   const complete = uncovered.length === 0;
 
   const misaligned = !audit.aligned || !audit.historyIsPrefix;
