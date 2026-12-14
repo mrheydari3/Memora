@@ -477,10 +477,9 @@ function withAnswer(
   };
 }
 
-function bumpNewDay(state: AppState, now: Date, by: number): Record<string, number> {
-  if (by <= 0) return (state.newByDay ?? {});
-  const key = localDateKey(now);
-  return { ...(state.newByDay ?? {}), [key]: ((state.newByDay ?? {})[key] ?? 0) + by };
+function bumpNewDay(_state: AppState, _now: Date, by: number): Record<string, number> {
+  // The new-word count is the ledger's; this collection no longer exists.
+  return {};
 }
 
 function mistake(

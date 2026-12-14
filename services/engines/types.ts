@@ -286,19 +286,20 @@ export type AppState = {
   prefs: Prefs;
   memory: Record<string, EngineRecord>;
   /**
-   * Deleted by 5.1.0; the ledger is the record (WP-07). Optional while the last
-   * readers move, so nothing has to be deleted in one move. `reviewsOf` and its
-   * siblings are the only safe way to read them.
+   * @deprecated 5.1.0 writes none of these three and reads none of them; the
+   * ledger is the record. They stay on the type only so an old test can finish
+   * moving to the ledger, and `stateWith` writes the ledger alone.
    */
   reviews?: ReviewEvent[];
   /**
-   * The learning event ledger. Absent means the store predates it and seeds
-   * itself from `reviews` on load; present — even empty — means the ledger is
-   * authoritative for everything answered since.
+   * The learning event ledger: the one record of what was answered (WP-07).
+   * Absent means the store never answered under 5.1.0; present — even empty —
+   * means the rows are the record.
    */
   ledger?: LedgerEvent[];
   /** Highest sequence number ever assigned, so an undo never reuses one. */
   ledgerHead?: number;
+  /** @deprecated See `reviews`. */
   mistakes?: MistakeEvent[];
   bookmarks: string[];
   lessons: Record<string, LessonProgress>;
@@ -306,9 +307,9 @@ export type AppState = {
   session: ActiveSession | null;
   /** Local days covered by the weekly rest-day allowance (legacy v3 skips). */
   streakSkips?: { date: string; weekKey?: string; createdAt?: number }[];
-  /** Words introduced per local date key; see `newByDayOf`. */
-  newByDay?: Record<string, number>;
   /** Simulated device state for the offline journey. */
+  /** @deprecated See `reviews`. */
+  newByDay?: Record<string, number>;
   simulatedOffline: boolean;
   /** Completed sessions, for recorded study time. */
   studyLog: StudyEntry[];

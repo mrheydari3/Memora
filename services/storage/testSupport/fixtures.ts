@@ -8,7 +8,7 @@
  */
 
 import { ALL_WORDS } from '../../engines/curriculum';
-import type { AppState, LedgerEvent, ReviewEvent } from '../../engines/types';
+import type { AppState, LedgerEvent } from '../../engines/types';
 import type { EngineRecord } from '../../memory/model/types';
 import { PROGRESS_CHUNK_SIZE, V4_PROGRESS_PREFIX } from '../persistence';
 import { V4_CHUNK_PREFIX } from '../migrate';
@@ -52,28 +52,18 @@ export function stateWith(
   ALL_WORDS.slice(0, memoryCount).forEach((word, index) => {
     memory[word.id] = memoryRecord(index);
   });
-  const reviews: ReviewEvent[] = Array.from({ length: reviewCount }, (_, index) => ({
+  // The history is the ledger's (WP-07 Step 2c): one answer row per review the
+  // fixture used to write, same count, same instants, same grades.
+  const ledger: LedgerEvent[] = Array.from({ length: reviewCount }, (_, index) => ({
+    seq: index + 1,
     id: `review-${index}`,
+    key: `k-review-${index}`,
     wordId: ALL_WORDS[index % ALL_WORDS.length].id,
     at: new Date(NOW.getTime() - index * 60_000).toISOString(),
-    rating: 3,
-    correct: true,
-    source: 'review',
-  }));
-
-  // The same history in the ledger (WP-07 Step 2c). Same size, same instants,
-  // same grades, same ids, so the audit pairs every row with the review row it
-  // mirrors and a reader can use either while the field still exists.
-  const ledger: LedgerEvent[] = reviews.map((review, index) => ({
-    seq: index + 1,
-    id: review.id,
-    key: `k-${review.id}`,
-    wordId: review.wordId,
-    at: review.at,
     kind: 'answer',
     source: 'review',
-    rating: review.rating,
-    correct: review.correct,
+    rating: 3,
+    correct: true,
     exercise: 'rate',
     stateBefore: 'Review',
   }));
@@ -95,15 +85,12 @@ export function stateWith(
       onboardingComplete: true,
     },
     memory,
-    reviews,
     ledger,
     ledgerHead: reviewCount,
-    mistakes: [],
     bookmarks: [],
     lessons: {},
     practice: [],
     session: null,
-    newByDay: {},
     simulatedOffline: false,
     studyLog: [],
     lastResult: null,
@@ -156,7 +143,7 @@ export function chunkedRootFor(
   const memoryPrefix = `${prefix}m:`;
   const reviewPrefix = `${prefix}r:`;
   const memoryChunks = chunk(Object.entries(state.memory));
-  const reviewChunks = chunk((state.reviews ?? []));
+  const reviewChunks = chunk([]);
 
   const chunks: [string, string][] = [];
   memoryChunks.forEach((items, index) => {
@@ -171,7 +158,7 @@ export function chunkedRootFor(
     generation,
     prefix,
     memory: { prefix: memoryPrefix, chunks: memoryChunks.length, count: Object.keys(state.memory).length },
-    reviews: { prefix: reviewPrefix, chunks: reviewChunks.length, count: (state.reviews ?? []).length },
+    reviews: { prefix: reviewPrefix, chunks: reviewChunks.length, count: 0 },
   };
 
   const shell: AppState = { ...state, memory: {}, reviews: [] };

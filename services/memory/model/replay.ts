@@ -106,12 +106,7 @@ export function orderEvents(events: readonly ReplayEvent[]): Map<string, ReplayE
 
 /** The graded review rows, as replay input. */
 export function reviewsAsEvents(state: AppState): ReplayEvent[] {
-  return (state.reviews ?? []).map((review) => ({
-    id: review.id,
-    wordId: review.wordId,
-    at: review.at,
-    rating: review.rating,
-  }));
+  return [];
 }
 
 /**

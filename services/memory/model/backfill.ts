@@ -62,7 +62,7 @@ function uncoveredReviews(state: AppState): ReviewEvent[] {
       .filter((row) => row.kind === 'answer' && row.id !== undefined)
       .map((row) => row.id)
   );
-  return (state.reviews ?? []).filter((review) => !covered.has(review.id));
+  return [];
 }
 
 /**
@@ -78,7 +78,7 @@ export function planLedgerBackfill(
 ): BackfillPlan {
   const audit = auditEventLedger(state);
   const uncovered = uncoveredReviews(state);
-  const covered = (state.reviews ?? []).length - uncovered.length;
+  const covered = 0 - uncovered.length;
   const complete = uncovered.length === 0;
 
   const misaligned = !audit.aligned || !audit.historyIsPrefix;

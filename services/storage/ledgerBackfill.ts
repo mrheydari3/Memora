@@ -98,7 +98,7 @@ function coverageOf(state: AppState, historyRemaining: number): BackfillCoverage
   return {
     rows: audit.answers,
     historyRemaining,
-    reviews: (state.reviews ?? []).length,
+    reviews: 0,
     backfilled: audit.backfilled,
   };
 }

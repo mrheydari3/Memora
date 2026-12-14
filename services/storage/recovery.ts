@@ -186,7 +186,7 @@ export async function takeRecoverySnapshot(
     info = {
       takenAt: record.takenAt,
       words: Object.keys(state.memory).length,
-      reviews: (state.reviews ?? []).length,
+      reviews: 0,
     };
   } catch {
     try {

@@ -435,7 +435,7 @@ type RecordFields = Pick<AppState, RecordPartField>;
 /** What one collection contributes to a records chunk. */
 export function recordItemsOf(state: AppState, field: RecordPartField): unknown[] {
   if (field === 'lessons') return Object.entries(state.lessons);
-  if (field === 'newByDay') return Object.entries((state.newByDay ?? {}));
+  if (field === 'newByDay') return [];
   if (field === 'streakSkips') return state.streakSkips ?? [];
   return [...(state[field] ?? [])] as unknown[];
 }
@@ -605,7 +605,7 @@ export function planChunkSaveFromRefs(
   }
 ): { descriptor: V4ProgressDescriptorV2; writes: ChunkWrite[]; reused: number; chunkBytes: number } {
   const memoryChunks = chunkItems(Object.entries(encodedMemory(state)));
-  const reviewChunks = chunkItems((state.reviews ?? []));
+  const reviewChunks = chunkItems([]);
   const memory = planChunks('memory', previous.memory, memoryChunks, digestMemoryChunk);
   const reviews = planChunks('reviews', previous.reviews, reviewChunks, digestReviewChunk);
   // The ledger exists only once the store has answered something under Phase 3,
@@ -1837,7 +1837,7 @@ export function resetLearningSaveBackoff(): void {
 }
 
 function recordCount(state: AppState): number {
-  return Object.keys(state.memory).length + (state.reviews ?? []).length;
+  return Object.keys(state.memory).length;
 }
 
 function pausedResult(): LearningSaveResult {

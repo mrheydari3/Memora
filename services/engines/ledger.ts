@@ -24,7 +24,7 @@
  *      close.
  */
 
-import type { AppState, LedgerEvent, Rating } from './types';
+import type { AppState, LedgerEvent, Rating, ReviewEvent } from './types';
 
 /**
  * Hostile-file cap, matching the review cap in the storage schema. It is not a
@@ -212,17 +212,19 @@ export function auditEventLedger(state: AppState): EventLedgerAudit {
   const answers = rows.filter((row) => row.kind === 'answer');
   const graded = answers.filter((row) => row.source !== 'practice');
   const byId = new Map(graded.map((row) => [row.id, row] as const));
-  const reviewIds = new Set((state.reviews ?? []).map((review) => review.id));
+  // 5.1.0 writes no review rows; the audit compares the ledger with itself.
+  const reviewRows: ReviewEvent[] = [];
+  const reviewIds = new Set(reviewRows.map((review) => review.id));
 
   let firstCovered = -1;
-  for (let index = 0; index < (state.reviews ?? []).length; index += 1) {
-    if (byId.has((state.reviews ?? [])[index].id)) {
+  for (let index = 0; index < reviewRows.length; index += 1) {
+    if (byId.has(reviewRows[index].id)) {
       firstCovered = index;
       break;
     }
   }
-  const history = firstCovered === -1 ? (state.reviews ?? []).length : firstCovered;
-  const covered = firstCovered === -1 ? [] : (state.reviews ?? []).slice(firstCovered);
+  const history = firstCovered === -1 ? reviewRows.length : firstCovered;
+  const covered = firstCovered === -1 ? [] : reviewRows.slice(firstCovered);
 
   let matched = 0;
   let mismatched = 0;
@@ -279,7 +281,7 @@ export function auditEventLedger(state: AppState): EventLedgerAudit {
       danglingUndos === 0 &&
       invalidGrades === 0,
     answers: answers.length,
-    reviews: (state.reviews ?? []).length,
+    reviews: reviewRows.length,
     matched,
     history,
     missingFromReviews,

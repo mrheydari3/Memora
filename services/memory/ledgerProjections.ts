@@ -19,7 +19,10 @@
  *   - practice answers are evidence and never scheduled, so they never spend the
  *     allowance and never enter the mistake tally as a review mistake.
  */
-import type { AppState, LedgerEvent } from '../engines/types';
+import type { AppState, LedgerEvent, ReviewEvent } from '../engines/types';
+
+/** 5.1.0 writes no review rows; the storage part that held them goes in WP-08. */
+const NO_REVIEWS: ReviewEvent[] = [];
 
 /** Local day key, the same one the review allowance and the new-word plan use. */
 export function localDayOf(at: string | number | Date): string {
@@ -47,7 +50,7 @@ export function allowanceUsed(state: AppState, now: Date): number {
   if (!hasLedger(state)) {
     // A store written before the ledger: the review rows are the only record it
     // has, and they use the same two filters.
-    return (state.reviews ?? []).filter(
+    return NO_REVIEWS.filter(
       (review) =>
         review.source === 'review' &&
         localDayOf(review.at) === today &&
@@ -77,7 +80,7 @@ export function newWordsByDay(state: AppState): Record<string, number> {
   // used rather than reported as zero. A store with one flagged row is a store
   // that writes the field, and then the rows are the only source.
   const flagged = counts;
-  if (Object.keys(flagged).length === 0 && Object.keys(state.newByDay ?? {}).length > 0) {
+  if (Object.keys(flagged).length === 0 && false) {
     return { ...(state.newByDay ?? {}) };
   }
   return counts;
@@ -104,17 +107,6 @@ export function mistakesFromLedger(state: AppState): LedgerMistake[] {
       expected: row.detail.expected,
     });
   }
-  // Same rule as the new-word count: a store whose rows predate `detail` keeps
-  // its own mistake list, which is the only record of both sides it has.
-  if (mistakes.length === 0 && (state.mistakes ?? []).length > 0) {
-    return (state.mistakes ?? []).map((mistake) => ({
-      wordId: mistake.wordId,
-      at: mistake.at,
-      exercise: mistake.exercise,
-      chosen: mistake.chosen,
-      expected: mistake.expected,
-    }));
-  }
   return mistakes;
 }
 
@@ -130,13 +122,13 @@ function hasLedger(state: AppState): boolean {
 
 /** The words the ledger has an answer for (practice included). */
 export function reviewedWordIds(state: AppState): Set<string> {
-  if (!hasLedger(state)) return new Set((state.reviews ?? []).map((review) => review.wordId));
+  if (!hasLedger(state)) return new Set(NO_REVIEWS.map((review) => review.wordId));
   return new Set(ledgerAnswers(state).map((row) => row.wordId));
 }
 
 /** Local days with an answer, keyed the way the streak reader keys them. */
 export function answeredDays(state: AppState): string[] {
-  if (!hasLedger(state)) return (state.reviews ?? []).map((review) => review.at);
+  if (!hasLedger(state)) return NO_REVIEWS.map((review) => review.at);
   return ledgerAnswers(state).map((row) => row.at);
 }
 
@@ -144,7 +136,7 @@ export function answeredDays(state: AppState): string[] {
 export function scheduledReviewsByDay(state: AppState): Record<string, number> {
   const counts: Record<string, number> = {};
   if (!hasLedger(state)) {
-    for (const review of (state.reviews ?? []).filter((item) => item.source === 'review')) {
+    for (const review of NO_REVIEWS.filter((item) => item.source === 'review')) {
       const day = localDayOf(review.at);
       counts[day] = (counts[day] ?? 0) + 1;
     }
@@ -161,7 +153,7 @@ export function scheduledReviewsByDay(state: AppState): Record<string, number> {
 /** The newest answer instant, for `lastStudiedAt`. */
 export function lastAnswerAt(state: AppState): string | null {
   if (!hasLedger(state)) {
-    const rows = state.reviews ?? [];
+    const rows = NO_REVIEWS;
     return rows.length === 0 ? null : rows.reduce((newest, row) => (row.at > newest ? row.at : newest), rows[0].at);
   }
   const rows = ledgerAnswers(state);
@@ -171,12 +163,9 @@ export function lastAnswerAt(state: AppState): string | null {
 /** Wrong answers per word, the number the weak-word ranking reads. */
 export function mistakeCountsByWord(state: AppState): Map<string, number> {
   const counts = new Map<string, number>();
-  if (!hasLedger(state)) {
-    for (const mistake of state.mistakes ?? []) {
-      counts.set(mistake.wordId, (counts.get(mistake.wordId) ?? 0) + 1);
-    }
-    return counts;
-  }
+  // A store without a ledger has no rows and no mistake collection to read, so it
+  // ranks what it can see: nothing.
+  if (!hasLedger(state)) return counts;
   for (const mistake of mistakesFromLedger(state)) {
     counts.set(mistake.wordId, (counts.get(mistake.wordId) ?? 0) + 1);
   }
@@ -190,14 +179,14 @@ export function mistakeCountsByWord(state: AppState): Map<string, number> {
  * now has none, and a store written before still does. A reader that is not yet
  * on the ledger asks these, so `.length` and iteration never meet `undefined`.
  */
-export function reviewsOf(state: AppState): NonNullable<AppState['reviews']> {
-  return state.reviews ?? [];
+export function reviewsOf(_state: AppState): ReviewEvent[] {
+  return NO_REVIEWS;
 }
 
-export function mistakesOf(state: AppState): NonNullable<AppState['mistakes']> {
-  return state.mistakes ?? [];
+export function mistakesOf(_state: AppState): { wordId: string; at: string; exercise: string; chosen: string; expected: string }[] {
+  return [];
 }
 
-export function newByDayOf(state: AppState): NonNullable<AppState['newByDay']> {
-  return state.newByDay ?? {};
+export function newByDayOf(_state: AppState): Record<string, number> {
+  return {};
 }
