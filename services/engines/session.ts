@@ -1265,6 +1265,8 @@ function finishSession(state: AppState, session: ActiveSession, now: Date = new 
     label: session.label,
     ...(session.lessonId ? { lessonId: session.lessonId } : {}),
     ...(session.mode ? { mode: session.mode } : {}),
+    // 5.0.12: the result names the scope the run studied, not only the mode.
+    ...(session.scope ? { scope: session.scope } : {}),
     total: session.total,
     correct,
     durationMs,

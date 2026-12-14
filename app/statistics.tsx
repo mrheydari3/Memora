@@ -104,7 +104,7 @@ export default function StatisticsScreen() {
     () =>
       ledgerAnswers(state).filter(
         (row) =>
-          row.source !== 'practice' &&
+          row.source === 'review' &&
           (row.stateBefore === undefined || row.stateBefore === 'Review')
       ),
     [state.ledger]

@@ -25,9 +25,8 @@ import { useTextScale } from '../../hooks/useTextScale';
 import { useResponsive } from '../../hooks/useResponsive';
 import { primeSpeech, speak, speakCard, stopSpeaking } from '../../services/tts';
 import { useSettingsStore } from '../../store/useSettingsStore';
-import type { LevelCode, VocabWord } from '../../services/engines/types';
-import type { EngineRecord } from '../../services/memory/model/types';
-import { recordIsDue, recordMastery, recordStateName } from '../../services/memory/model/record';
+import type { LevelCode, Memory, VocabWord } from '../../services/engines/types';
+import { isMastered, isDue } from '../../services/engines/memory';
 
 /** Prototype page measure: 760px, with Home allowed the 980px wide canvas. */
 export const PAGE_MAX = 760;
@@ -39,6 +38,7 @@ export function V4Screen({
   actions,
   children,
   tabClearance = false,
+  bottomClearance,
   footer,
   overlay,
   maxWidth = PAGE_MAX,
@@ -49,6 +49,8 @@ export function V4Screen({
   actions?: React.ReactNode;
   children: React.ReactNode;
   tabClearance?: boolean;
+  /** A route's own minimum for the room under its last row (see Screen). */
+  bottomClearance?: number;
   footer?: React.ReactNode;
   /** A receipt that floats over the page (the toast), never inside the scroll. */
   overlay?: React.ReactNode;
@@ -59,6 +61,7 @@ export function V4Screen({
       scroll
       gutter
       tabClearance={tabClearance}
+      bottomClearance={bottomClearance}
       contentMaxWidth={maxWidth}
       header={<PageHeader title={title} brand={brand} back={back} actions={actions} maxWidth={maxWidth} />}
       footer={footer}
@@ -270,12 +273,20 @@ export function Meter({
   height?: number;
 }) {
   const clamped = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
+  const now = Math.round(clamped * 100);
   return (
     <View
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label}
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped * 100) }}
+      accessibilityValue={{ min: 0, max: 100, now }}
+      // React Native Web maps `accessibilityValue` to nothing, so every meter
+      // shipped as a progress bar with no value: a screen reader heard the
+      // label and then a bar it could not place. The `aria-*` props reach the
+      // DOM on web and are ignored on native, which keeps the object above.
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={now}
       style={{ height, borderRadius: radii.pill, backgroundColor: fills.track, overflow: 'hidden' }}
     >
       <View style={{ width: `${clamped * 100}%`, height: '100%', backgroundColor: color }} />
@@ -554,7 +565,7 @@ export function WordRow({
   onPress,
 }: {
   word: VocabWord;
-  memory?: EngineRecord;
+  memory?: Memory;
   saved?: boolean;
   /**
    * Save or unsave this word from the row itself (5.0, B14). It is a second
@@ -580,9 +591,9 @@ export function WordRow({
 }) {
   const status = !memory?.introducedAt
     ? 'New'
-    : (master ?? recordMastery(memory))
+    : (master ?? isMastered(memory))
       ? 'Mastered'
-      : recordIsDue(memory)
+      : isDue(memory)
         ? 'Due'
         : recordStateName(memory);
   const bookmarkGlyph = saved && !onSave;
