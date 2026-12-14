@@ -42,7 +42,16 @@ import type { ContentRepository } from './repository';
 import { PRESSURE_FREE_BYTES } from './budget';
 
 /** Five 24-card resources cover the 100-card target with room to spare. */
-export const PREFETCH_RESOURCES = 5;
+/**
+ * How many resources a run may fetch (WP-11).
+ *
+ * Five 24-card resources cover 100 contiguous cards, which is what the old
+ * ranking produced. The one order can leave a gap: introduced words that are not
+ * due sort behind new ones, so the 100 ranked ids can span six or seven
+ * resources. The count is therefore derived from the target with room for two
+ * gaps; the byte budget is still the real limit.
+ */
+export const PREFETCH_RESOURCES = 7;
 /** Declared bytes of resources in one run: five resources are ~31 KB raw. */
 export const PREFETCH_BYTES = 64 * 1024;
 /**
