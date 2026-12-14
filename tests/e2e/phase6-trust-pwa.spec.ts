@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openV4, seedV4, waitForLaunch } from './v4';
+import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
 
 /**
  * Phase 6 — trust surfaces and PWA (docs/ui-redesign-5.0.md §6).
@@ -228,7 +229,7 @@ test('a refused write shows its own row with Try again and covers no primary act
   await page.addInitScript(() => {
     const setItem = Storage.prototype.setItem;
     Storage.prototype.setItem = function set(key: string, value: string) {
-      if (String(key).startsWith('memory:v4:')) {
+      if (String(key).startsWith(`${STORE_KEY_PREFIX}:`)) {
         throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
       }
       return setItem.call(this, key, value);

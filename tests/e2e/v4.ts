@@ -283,10 +283,13 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
             })),
       session: null,
       simulatedOffline: options.offline ?? false,
-      studyLog: (options.study ?? []).map((entry, index) => ({
-        id: `seed-study-${index}`,
+      // A study entry is `at` + `kind` + `ms` + `items`; the screens read all
+      // four (5.1.0 keeps the shape 5.0 wrote).
+      studyLog: (options.study ?? []).map((entry) => ({
         at: new Date(now - entry.daysAgo * DAY).toISOString(),
+        kind: 'review' as const,
         ms: entry.ms,
+        items: 12,
       })),
       lastResult:
         options.lastResult === undefined

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { ActiveSession } from '../../services/engines/types';
 import { seedSession } from './session-fixtures';
 import { openV4 } from './v4';
+import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
 
 /**
  * The storage row never covers a practice answer (5.0.9).
@@ -61,10 +62,14 @@ async function seedUnwritableRun(page: Page) {
   await page.addInitScript((key) => {
     const original = Storage.prototype.setItem;
     Storage.prototype.setItem = function setItem(this: Storage, name: string, value: string) {
-      if (name === key) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+      // 5.1.0 writes the library in chunks under one prefix, so the failure is
+      // every key that carries the store, not the single legacy root.
+      if (String(name).startsWith(key)) {
+        throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+      }
       return original.call(this, name, value);
     };
-  }, 'memory:v4:root');
+  }, `${STORE_KEY_PREFIX}:`);
 }
 
 type Box = { top: number; bottom: number; left: number; right: number; height: number };

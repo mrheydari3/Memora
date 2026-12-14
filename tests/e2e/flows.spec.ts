@@ -101,7 +101,12 @@ test('a quota failure leaves the session usable and shows the quiet save notice'
   await expect(notice).toBeVisible();
   // The notice names what the learner sees, not the cause: a full store and a
   // refused write read the same, and both mean this session is not being saved.
-  await expect(notice).toHaveText('Progress isn’t being saved in this browser. This session will continue.');
+  // 5.0.12 put Try again inside the status node, so the row reads as its
+  // sentence plus the control. Same words, same place; the button is new.
+  await expect(notice).toContainText(
+    'Progress isn’t being saved in this browser. This session will continue.'
+  );
+  await expect(page.getByTestId('storage-notice-retry')).toBeVisible();
 
   // The write failed, but the session keeps its in-memory state and completes.
   await finishReview(page);

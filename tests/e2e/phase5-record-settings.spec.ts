@@ -246,12 +246,20 @@ test('the memory engine chapter offers only the new scheduler', async ({ page })
   await seedV4(page, { introduced: 4, due: 4, reviews: 40 });
   await openV4(page, '/settings');
 
-  // 5.0.3 removed the way back. Its confirmation card cannot open, and the
-  // library it would have restored is still stored and still on FSRS-7.
-  await expect(page.getByText('New scheduler', { exact: true })).toBeVisible();
+  // 5.1.0 states the engine and offers no control (WP-12). The 5.0.3 status
+  // row ("New scheduler") is gone with the switch it belonged to, so the page
+  // is asked for the five facts it prints and for the absence of every action.
+  await expect(page.getByText('Engine', { exact: true })).toBeVisible();
+  await expect(page.getByText('FSRS-7 · version 7.0.0', { exact: true })).toBeVisible();
+  await expect(page.getByText('Words on this engine', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('FSRS-7 schedules every word. There is nothing to switch.', { exact: true })
+  ).toBeVisible();
+  await expect(page.getByText('New scheduler', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Return to the previous scheduler')).toHaveCount(0);
   await expect(page.getByTestId('engine-return-count')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Stay on the new scheduler' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Switch/i })).toHaveCount(0);
 
   const stored = await readRoot<{ learning: { engine?: { id?: string } } }>(page);
   expect(stored.learning.engine?.id).toBe('FSRS-7');

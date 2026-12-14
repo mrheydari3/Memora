@@ -1,6 +1,4 @@
-import { hasEngine7State } from '../../services/memory/model/record';
-import { ENGINE_VERSION, LIBRARY_ID } from '../../services/memory/model/identity';
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
@@ -22,7 +20,10 @@ import {
   type RecoveryInfo,
 } from '../../services/storage/recovery';
 import { currentLearningStorage, learningBackend } from '../../services/storage/backend';
+import { readLatestLearningState } from '../../services/storage/learning';
 import type { AppState } from '../../services/engines/types';
+import { hasEngine7State } from '../../services/memory/model/record';
+import { ENGINE_VERSION, LIBRARY_ID } from '../../services/memory/model/identity';
 import {
   readBackupExportedAt,
   readRestoreReceipt,
@@ -40,7 +41,7 @@ import {
   SettingsHero,
   SettingsLine,
 } from '../../components/v3';
-import { colors, iconSize } from '../../theme/tokens';
+import { colors, fills, iconSize, radii } from '../../theme/tokens';
 import { v3 } from '../../theme/v3';
 
 /**
@@ -58,6 +59,20 @@ const APP_VERSION = Constants.expoConfig?.version;
 
 const formatCount = (value: number) => value.toLocaleString('en-US');
 
+/**
+ * How many words carry FSRS-7 state, read from the store.
+ *
+ * The same test `engineStateCounts` uses in the storage layer: a record is on the
+ * new scheduler only when it has the new model's fields, never because the store
+ * has a marker. A marker with legacy records is the split this screen exists to
+ * prevent, so it is counted, not assumed.
+ */
+function countEngines(state: AppState): { words: number; withState: number; legacy: number } {
+  const words = Object.keys(state.memory).length;
+  let withState = 0;
+  for (const record of Object.values(state.memory)) if (hasEngine7State(record)) withState += 1;
+  return { words, withState, legacy: words - withState };
+}
 const formatWhen = (iso: string) =>
   new Date(iso).toLocaleString('en-US', {
     month: 'short',
@@ -73,6 +88,10 @@ const formatWhen = (iso: string) =>
  * be read, a write that failed, and the result of a backup or restore. The glyph
  * names the kind, and the sentence remains the only signal that is read aloud:
  * the icon is hidden from assistive tech, so nothing in this line depends on it.
+ *
+ * It renders in the chapter that owns the action. Settings had one notice block
+ * at the foot of the page, so a failed save appeared below six chapters of
+ * controls that had nothing to do with it.
  */
 function NoticeLine({
   icon,
@@ -107,9 +126,17 @@ function NoticeLine({
  *
  * Configuration only: the page opens with the shared SettingsHero — an eyebrow,
  * the room's name, a status and a three-cell ledger read from the v4 course.
- * Below it each chapter is one 22px pane of 64px lines, so the settings read as
- * a desk drawer rather than a form. Progress and Statistics live on Profile;
- * Settings never duplicates them.
+ * Below it each chapter is one pane of 56px lines with a 34px tile, so the
+ * settings read as a desk drawer rather than a form. Progress and Statistics
+ * live on Profile; Settings never duplicates them.
+ *
+ * The chapters run in the order a learner meets them (5.0, Phase 5): Study,
+ * Interaction, Review, Memory engine, Data, Offline & install, About. The
+ * scheduler run is a chapter of its own with a four-step rail and a cancel while
+ * nothing has been written. The chapter offers the state it is in: on FSRS-7 it
+ * reports the new scheduler once, and only a library still on the old record
+ * gets the switch. The way back to the previous scheduler is not a control: it
+ * lives in the stored copy, not on this page.
  *
  * The interaction chapter owns the global haptics preference; the review chapter
  * keeps its sound switch. The switches keep the accessible names the
@@ -129,6 +156,9 @@ export default function SettingsScreen() {
   const nowValue = useToday();
   const now = useMemo(() => new Date(nowValue), [nowValue]);
   const [dataNotice, setDataNotice] = useState<string | null>(null);
+  // A restore that failed keeps its sheet open and says why inside it: the
+  // library and the chosen file are both untouched (plan §3.9.3 step 6).
+  const [restoreError, setRestoreError] = useState<string | null>(null);
   // A3: the receipt the reloaded page was opened with. It is read once from the
   // URL, so a restore that worked still says so after its own reload.
   const [receipt, setReceipt] = useState<RestoreReceipt | null>(null);
@@ -186,8 +216,10 @@ export default function SettingsScreen() {
       // The v4 root owns the learning state. Hydrate chunked progress before
       // writing the file so the backup is complete rather than a shell.
       const backup = await createV4Backup({ appVersion: APP_VERSION });
-      await exportJson('Memora backup', backup);
-      setDataNotice('Backup exported.');
+      const fileName = await exportJson('Memora backup', backup);
+      // The state names the file it produced: a success line with no file name
+      // cannot be checked against the downloads folder (plan §3.9.2).
+      setDataNotice(`Backup exported. ${fileName}`);
     } catch (error) {
       setDataNotice(error instanceof Error ? error.message : 'The backup could not be exported.');
     }
@@ -209,6 +241,7 @@ export default function SettingsScreen() {
       }
       const summary = inspectV4Backup(picked.text);
       setDataNotice(null);
+      setRestoreError(null);
       setPending({ kind: 'restore', raw: picked.text, summary });
     } catch (error) {
       setPending(null);
@@ -221,6 +254,7 @@ export default function SettingsScreen() {
   const applyPending = async () => {
     if (!pending || dataBusy) return;
     setDataBusy(true);
+    setRestoreError(null);
     try {
       const result =
         pending.kind === 'restore' ? await restoreV4Backup(pending.raw) : await recoverSnapshot();
@@ -241,7 +275,13 @@ export default function SettingsScreen() {
               applied?.words ?? Object.keys(result.root.learning.memory ?? {}).length,
             reviews:
               applied?.reviews ??
-              (result.root.learning.ledger ?? []).filter((row) => row.kind === 'answer').length,
+              // 5.1.0 keeps one record: the receipt's review count is the
+              // ledger's scheduled answers, the same filter Statistics uses.
+              (Array.isArray(result.root.learning.ledger)
+                ? result.root.learning.ledger.filter(
+                    (row) => row.kind === 'answer' && row.source === 'review'
+                  ).length
+                : 0),
             at: signals.at ?? result.root.migratedAt ?? null,
           };
           const next = new URL(window.location.href);
@@ -260,14 +300,16 @@ export default function SettingsScreen() {
         await refreshSnapshot();
         return;
       }
-      setDataNotice(
+      // The sheet stays open with the reason: a failed restore is a fact about
+      // this file, and closing the panel would hide it (plan §3.9.3).
+      setRestoreError(
         result.status === 'none'
           ? 'There is no recovery snapshot on this device.'
           : result.reason
       );
       await refreshSnapshot();
     } catch (error) {
-      setDataNotice(
+      setRestoreError(
         error instanceof Error ? error.message : 'Nothing was changed on this device.'
       );
     } finally {
@@ -275,11 +317,9 @@ export default function SettingsScreen() {
     }
   };
 
+  const engineCounts = useMemo(() => countEngines(learning), [learning]);
   // Read-only facts (WP-12): there is one engine, so Settings reports it.
-  const wordsOnEngine = useMemo(
-    () => Object.values(learning.memory).filter((record) => hasEngine7State(record)).length,
-    [learning]
-  );
+  const wordsOnEngine = engineCounts.withState;
 
   const confirmText =
     pending === null
@@ -330,13 +370,12 @@ export default function SettingsScreen() {
   ];
 
   return (
-    <Screen
-      scroll
-      gutter
-      tabClearance
-      header={header}
-    >
-      <View style={{ paddingBottom: 24 }}>
+    // No `tabClearance`: Settings is not one of the tab routes, so no dock
+    // floats over it. Asking for the dock's band left 112px of empty page
+    // under the About card. The shell ends the page with the safe-area inset
+    // plus one gutter step, so the last card keeps its breathing space.
+    <Screen scroll gutter header={header}>
+      <View>
         <View style={{ gap: 28 }}>
           <RevealItem index={0}>
             <SettingsHero
@@ -349,9 +388,18 @@ export default function SettingsScreen() {
             />
           </RevealItem>
 
+          {settingsWarning ? (
+            <RevealItem index={1}>
+              <View style={{ paddingHorizontal: 4 }} testID="settings-load-warning">
+                <NoticeLine icon="warning" tone={colors.warning} text={settingsWarning} />
+              </View>
+            </RevealItem>
+          ) : null}
+
           <RevealItem index={1}>
             <Chapter label="Study">
               <SettingsLine
+                testID="settings-row"
                 icon="user-sound"
                 title="Text-to-Speech"
                 subtitle="Read cards aloud in two voices"
@@ -365,6 +413,7 @@ export default function SettingsScreen() {
           <RevealItem index={2}>
             <Chapter label="Interaction">
               <SettingsLine
+                testID="settings-row"
                 icon="vibrate"
                 tone={colors.warning}
                 title="Haptic Feedback"
@@ -382,6 +431,7 @@ export default function SettingsScreen() {
                 }
               />
               <SettingsLine
+                testID="settings-row"
                 icon="person-arms-spread"
                 title="Reduce motion"
                 subtitle={
@@ -402,12 +452,27 @@ export default function SettingsScreen() {
                 }
                 last
               />
+              {/* A preference that fails to save says so in the chapter that
+                  owns the switch. It is a line, never a floating toast. */}
+              {settingsSaveError ? (
+                <View
+                  style={{ paddingHorizontal: 16, paddingBottom: 12 }}
+                  testID="settings-save-error"
+                >
+                  <NoticeLine
+                    icon="warning-circle"
+                    tone={colors.warning}
+                    text={settingsSaveError}
+                  />
+                </View>
+              ) : null}
             </Chapter>
           </RevealItem>
 
           <RevealItem index={3}>
             <Chapter label="Review">
               <SettingsLine
+                testID="settings-row"
                 icon="speaker-high"
                 tone={colors.warning}
                 title="Sound effects"
@@ -426,20 +491,24 @@ export default function SettingsScreen() {
 
           <RevealItem index={4}>
             <Chapter label="Memory engine">
+              {/* One engine (5.1.0): the chapter reports it and offers nothing. */}
               <SettingsLine
+                testID="settings-row"
                 icon="brain"
                 title="Engine"
                 subtitle={`FSRS-7 · version ${ENGINE_VERSION}`}
                 last
               />
-              <SettingsLine icon="stack" title="Library" subtitle={LIBRARY_ID} />
-              <SettingsLine icon="stack" title="Weights" subtitle="Shipped set" />
+              <SettingsLine testID="settings-row" icon="stack" title="Library" subtitle={LIBRARY_ID} />
+              <SettingsLine testID="settings-row" icon="stack" title="Weights" subtitle="Shipped set" />
               <SettingsLine
+                testID="settings-row"
                 icon="gear-six"
                 title="Policy"
                 subtitle="90% recall · 1m, 10m steps · 10m relearning · 36,500-day maximum"
               />
               <SettingsLine
+                testID="settings-row"
                 icon="book-open"
                 title="Words on this engine"
                 subtitle={`${formatCount(wordsOnEngine)} of ${formatCount(
@@ -454,33 +523,10 @@ export default function SettingsScreen() {
             </Chapter>
           </RevealItem>
 
-          {__DEV__ ? (
-            <RevealItem index={7}>
-              <Chapter label="Developer · storage">
-                <View style={{ paddingHorizontal: 16, paddingVertical: 14 }} testID="engine-diagnostics">
-                  <AppText variant="bodySm" tone="muted">
-                    {`Store: ${learningBackend().kind}` +
-                      ` · chunks in IndexedDB: ${formatCount(learningBackend().bulkKeys)}` +
-                      ` · persistent: ${learningBackend().persisted ? 'yes' : 'no'}` +
-                      ` · free: ${learningBackend().quotaBytes === null ? 'unknown' : `${Math.round((learningBackend().quotaBytes ?? 0) / (1024 * 1024))} MB`}` +
-                      ` · engine: ${learning.engine?.id ?? 'unknown'}` +
-                      ` · words on it: ${formatCount(wordsOnEngine)}/${formatCount(Object.keys(learning.memory).length)}`}
-                  </AppText>
-                </View>
-              </Chapter>
-            </RevealItem>
-          ) : null}
-
-          <RevealItem index={5}>
+          <RevealItem index={6}>
             <Chapter label="Data">
               <SettingsLine
-                icon="wifi-slash"
-                title="Offline & install"
-                subtitle={offlineSubtitle}
-                value={offlineValue}
-                onPress={() => pushOnce(router, '/settings/offline')}
-              />
-              <SettingsLine
+                testID="settings-row"
                 icon="upload-simple"
                 title="Export backup"
                 subtitle="Complete v4 progress, history and legacy data"
@@ -488,6 +534,7 @@ export default function SettingsScreen() {
               />
               {snapshot ? (
                 <SettingsLine
+                  testID="settings-row"
                   icon="clock-counter-clockwise"
                   title="Recover previous progress"
                   subtitle={`Snapshot from ${formatWhen(snapshot.takenAt)} · ${formatCount(
@@ -496,24 +543,77 @@ export default function SettingsScreen() {
                   onPress={() => setPending({ kind: 'recover', info: snapshot })}
                 />
               ) : null}
+              {/* The one row that replaces everything sits last and in the
+                  warning tone, not first like another export. */}
               <SettingsLine
+                testID="settings-row"
                 icon="download-simple"
+                tone={colors.warning}
                 title="Restore backup"
-                subtitle="Import a Memora v4 or older v3 JSON backup"
+                subtitle="Replaces this device's progress with a Memora v4 or v3 JSON backup"
                 onPress={handlePickBackup}
+                last={!dataNotice}
+              />
+              {dataNotice ? (
+                <View style={{ paddingHorizontal: 16, paddingBottom: 12 }} testID="settings-data-notice">
+                  <NoticeLine icon="info" tone={colors.outline} text={dataNotice} muted />
+                </View>
+              ) : null}
+            </Chapter>
+          </RevealItem>
+
+          <RevealItem index={7}>
+            <Chapter label="Offline & install">
+              <SettingsLine
+                testID="settings-row"
+                icon="wifi-slash"
+                title="Offline & install"
+                subtitle={offlineSubtitle}
+                value={offlineValue}
+                onPress={() => pushOnce(router, '/settings/offline')}
                 last
               />
             </Chapter>
           </RevealItem>
 
-          <RevealItem index={6}>
+          <RevealItem index={8}>
             <Suspense fallback={null}>
               <OfflineStorageSection />
             </Suspense>
           </RevealItem>
 
+          <RevealItem index={9}>
+            <Chapter label="About">
+              <SettingsLine
+                testID="settings-row"
+                icon="info"
+                title="Version"
+                subtitle="Stored on this device, with no account and no telemetry"
+                value={APP_VERSION ?? '—'}
+                last
+              />
+            </Chapter>
+          </RevealItem>
+
+          {__DEV__ ? (
+            <RevealItem index={10}>
+              <Chapter label="Developer · storage">
+                <View style={{ paddingHorizontal: 16, paddingVertical: 14 }} testID="engine-diagnostics">
+                  <AppText variant="bodySm" tone="muted">
+                    {`Store: ${learningBackend().kind}` +
+                      ` · chunks in IndexedDB: ${formatCount(learningBackend().bulkKeys)}` +
+                      ` · persistent: ${learningBackend().persisted ? 'yes' : 'no'}` +
+                      ` · free: ${learningBackend().quotaBytes === null ? 'unknown' : `${Math.round((learningBackend().quotaBytes ?? 0) / (1024 * 1024))} MB`}` +
+                      ` · scheduler: ${learning.engine?.id ?? 'FSRS-6'}` +
+                      ` · words on it: ${formatCount(engineCounts.withState)}/${formatCount(engineCounts.words)}`}
+                  </AppText>
+                </View>
+              </Chapter>
+            </RevealItem>
+          ) : null}
+
           {pending ? (
-            <RevealItem index={6}>
+            <RevealItem index={11}>
               <Chapter
                 label={pending.kind === 'restore' ? 'Confirm restore' : 'Confirm recovery'}
               >
@@ -522,6 +622,25 @@ export default function SettingsScreen() {
                     {confirmText}
                   </AppText>
                 </View>
+                {restoreError ? (
+                  <View
+                    testID="restore-failure-reason"
+                    accessibilityRole="alert"
+                    style={{
+                      paddingHorizontal: 16,
+                      paddingVertical: 12,
+                      gap: 4,
+                      backgroundColor: colors.warningSoft,
+                    }}
+                  >
+                    <AppText variant="bodySm" tone="warning">
+                      {restoreError}
+                    </AppText>
+                    <AppText variant="caption" tone="tertiary">
+                      Your library and this file are unchanged.
+                    </AppText>
+                  </View>
+                ) : null}
                 <SettingsLine
                   icon="warning"
                   tone={colors.warning}
@@ -545,7 +664,7 @@ export default function SettingsScreen() {
           ) : null}
 
           {receipt ? (
-            <RevealItem>
+            <RevealItem index={12}>
               <View accessibilityRole="alert" style={{ gap: 8 }}>
                 <Chapter
                   label={receipt.source === 'backup' ? 'Backup restored' : 'Progress recovered'}
@@ -561,6 +680,15 @@ export default function SettingsScreen() {
                     ) : null}
                   </View>
                   <SettingsLine
+                    icon="chart-bar"
+                    title="Open Statistics"
+                    subtitle="See the restored library as it now stands"
+                    onPress={() => {
+                      dismissReceipt();
+                      pushOnce(router, '/statistics');
+                    }}
+                  />
+                  <SettingsLine
                     icon="x"
                     title="Dismiss"
                     subtitle="This note leaves the page"
@@ -572,27 +700,8 @@ export default function SettingsScreen() {
             </RevealItem>
           ) : null}
 
-          {settingsWarning || settingsSaveError || dataNotice ? (
-            <View
-              style={{
-                gap: 6,
-                paddingHorizontal: 4,
-              }}
-            >
-              {settingsWarning ? (
-                <NoticeLine icon="warning" tone={colors.warning} text={settingsWarning} />
-              ) : null}
-              {settingsSaveError ? (
-                <NoticeLine icon="warning-circle" tone={colors.warning} text={settingsSaveError} />
-              ) : null}
-              {dataNotice ? (
-                <NoticeLine icon="info" tone={colors.outline} text={dataNotice} muted />
-              ) : null}
-            </View>
-          ) : null}
-
-          {/* 4.4.1 removed the lock footer. The version is in the app manifest,
-              and the backup rows above already say what a backup is. */}
+          {/* 4.4.1 removed the lock footer. The version is now the About
+              chapter, and the data rows say what a backup is. */}
         </View>
       </View>
     </Screen>
