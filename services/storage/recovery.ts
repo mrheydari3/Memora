@@ -28,13 +28,14 @@ import {
   type LearningStorage,
   type RootToken,
 } from './persistence';
+import { STORE_KEY_PREFIX } from './storeKeys';
 import { V4_STORAGE_VERSION, type StorageV4 } from './migrate';
 import { readStorageV4 } from './schema';
 import type { AppState } from '../engines/types';
 /** Its own writer id: a recovery is a commit, not a save by this tab. */
 export const RECOVERY_WRITER_ID = 'memora-recovery';
 
-export const V4_SNAPSHOT_KEY = 'memory:v4:snapshot:root';
+export const V4_SNAPSHOT_KEY = `${STORE_KEY_PREFIX}:snapshot:root`;
 export const V4_SNAPSHOT_FORMAT = 'memora-recovery';
 export const V4_SNAPSHOT_VERSION = 1;
 

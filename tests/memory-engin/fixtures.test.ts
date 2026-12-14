@@ -25,6 +25,7 @@ import {
 import { hydrateLearningState } from '../../services/storage/persistence';
 import type { AppState } from '../../services/engines/types';
 import { ALL_LESSONS, ALL_WORDS } from '../../services/engines/curriculum';
+import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
 import { recordStateName } from '../../services/memory/model/record';
 
 /** Fixed clock: every fixture must produce byte-identical output on both builds. */
@@ -247,7 +248,7 @@ test('F6 migrates a v3 store and keeps the rollback backup', async () => {
 test('F7 is a chunked v4 store that hydrates to exactly what it saved', async () => {
   const spec = await fixture('F7');
   assert.equal(spec.sentinel.layout, 'chunked');
-  const chunkKeys = Object.keys(spec.entries).filter((key) => key.startsWith('memory:v4:c:'));
+  const chunkKeys = Object.keys(spec.entries).filter((key) => key.startsWith(`${STORE_KEY_PREFIX}:c:`));
   assert.ok(chunkKeys.length > 0);
   assert.ok(spec.savedState);
   const state = await hydrate(spec);

@@ -12,6 +12,7 @@ import {
 import { createV4Backup, restoreV4Backup } from './backup';
 import { saveLearningStateToStorage } from './persistence';
 import { readRecoveryInfo } from './recovery';
+import { STORE_KEY_PREFIX, STORE_VERSION } from '../../services/storage/storeKeys';
 import { seedChunkedRoot, stateWith } from './testSupport/fixtures';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
@@ -145,7 +146,7 @@ function fullState(): AppState {
 
 function rootFor(state: AppState): StorageV4 {
   return {
-    version: 4,
+    version: STORE_VERSION,
     migratedAt: new Date(NOW.getTime() - DAY).toISOString(),
     source: 'v3',
     library: {
@@ -208,7 +209,7 @@ test('D-1.6 a restore collects orphaned chunk generations and keeps the snapshot
   seedChunkedRoot(storage, stateWith(2602, 2602), { revision: 1, generation: 'g0' });
   // Left behind by an earlier failed save: no root references it and no lease
   // protects it, so it is exactly what a restore should reclaim.
-  storage.map.set('memory:v4:progress:ghost:m:0', JSON.stringify({ items: [] }));
+  storage.map.set(`${STORE_KEY_PREFIX}:progress:ghost:m:0`, JSON.stringify({ items: [] }));
 
   const backup = await createV4Backup({ storage, now: NOW });
   const restored = await restoreV4Backup(JSON.stringify(backup), { storage, now: NOW });

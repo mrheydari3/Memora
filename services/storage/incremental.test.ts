@@ -27,6 +27,7 @@ import {
   quotaError,
   type InterleavingStorage,
 } from './testSupport/interleaving';
+import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
 import { rootFor, seedChunkedRoot, stateWith } from './testSupport/fixtures';
 
 const WORDS = ALL_WORDS.length;
@@ -226,7 +227,7 @@ test('an interrupted write mid-chunk leaves the committed root readable and lose
   assert.equal(storage.map.get(V4_ROOT_KEY), rootRaw, 'the committed root is untouched');
   const hydrated = await hydrateLearningState(root, storage);
   assert.equal(hydrated.reviews.length, REVIEWS);
-  assert.equal([...storage.map.keys()].some((key) => key.startsWith('memory:v4:lease:')), false);
+  assert.equal([...storage.map.keys()].some((key) => key.startsWith(`${STORE_KEY_PREFIX}:lease:`)), false);
 });
 
 test('quota failing on the last chunk fails loudly and keeps the old history', async () => {
@@ -273,7 +274,7 @@ test('a recovery snapshot pinned while chunks are rewritten still hydrates', asy
 
   // The save rewrote two chunks and collected the legacy generation, but the
   // snapshot's chunks must survive: it still has to hydrate to 260 reviews.
-  const snapshotRaw = storage.map.get('memory:v4:snapshot:root');
+  const snapshotRaw = storage.map.get(`${STORE_KEY_PREFIX}:snapshot:root`);
   assert.ok(snapshotRaw, 'the snapshot is still stored');
   const snapshotRoot = (JSON.parse(snapshotRaw) as { root: StorageV4 }).root;
   const recovered = await hydrateLearningState(snapshotRoot, storage);

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
 import { V4_KEY, openV4, readRoot, seedV4 } from './v4';
 
 /**
@@ -13,8 +14,8 @@ import { V4_KEY, openV4, readRoot, seedV4 } from './v4';
 
 const DB_NAME = 'memora-storage';
 const STORE = 'kv';
-const MARKER = 'memory:v4:backend';
-const CHUNK = 'memory:v4:c:e2e-moved-chunk';
+const MARKER = `${STORE_KEY_PREFIX}:backend`;
+const CHUNK = `${STORE_KEY_PREFIX}:c:e2e-moved-chunk`;
 
 async function idbGet(page: Page, key: string): Promise<string | null> {
   return page.evaluate(

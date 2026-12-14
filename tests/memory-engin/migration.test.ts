@@ -12,6 +12,7 @@ import { hydrateLearningState, readStoredV4Root } from '../../services/storage/p
 import type { LearningStorage } from '../../services/storage/persistence';
 import { readRecoveryInfo, V4_SNAPSHOT_KEY } from '../../services/storage/recovery';
 import { buildFixture, emptyState, recordOf, type FixtureId } from './fixtures';
+import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
 import { countsOf } from '../../services/memory/model/legacyStore';
 
 const NOW = new Date('2026-03-01T09:00:00.000Z');
@@ -40,7 +41,7 @@ class MemoryStorage implements LearningStorage {
 
 /** Chunks the cold partition names: a migration reuses them, never writes them. */
 function recordsChunks(storage: MemoryStorage): number {
-  const root = JSON.parse(storage.map.get('memory:v4:root')!) as {
+  const root = JSON.parse(storage.map.get(`${STORE_KEY_PREFIX}:root`)!) as {
     progress?: { records?: Record<string, { keys: string[] }> };
   };
   const records = root.progress?.records;

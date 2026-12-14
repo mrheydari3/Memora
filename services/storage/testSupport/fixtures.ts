@@ -12,6 +12,7 @@ import type { AppState, ReviewEvent } from '../../engines/types';
 import type { EngineRecord } from '../../memory/model/types';
 import { PROGRESS_CHUNK_SIZE, V4_PROGRESS_PREFIX } from '../persistence';
 import { V4_CHUNK_PREFIX } from '../migrate';
+import { STORE_KEY_PREFIX, STORE_VERSION } from '../storeKeys';
 import { V4_ROOT_KEY, type StorageV4, type V4ProgressDescriptor } from '../migrate';
 
 export const NOW = new Date('2026-12-05T12:00:00.000Z');
@@ -94,7 +95,7 @@ export function stateWith(
 
 export function rootFor(state: AppState, revision = 0): StorageV4 {
   return {
-    version: 4,
+    version: STORE_VERSION,
     migratedAt: NOW.toISOString(),
     source: 'v3',
     library: {
@@ -124,7 +125,7 @@ function chunk<T>(items: T[], size = PROGRESS_CHUNK_SIZE): T[][] {
 /**
  * A chunked root plus the generation keys it points at, exactly as
  * `writeChunked` leaves storage: a shell learning object in the root and the
- * memory/review records in bounded `memory:v4:progress:<gen>:*` keys.
+ * memory/review records in bounded `${STORE_KEY_PREFIX}:progress:<gen>:*` keys.
  */
 export function chunkedRootFor(
   state: AppState,

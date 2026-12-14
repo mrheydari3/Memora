@@ -26,6 +26,7 @@ import {
   saveLearningStateToStorage,
   type LearningStorage,
 } from './persistence';
+import { STORE_VERSION } from '../../services/storage/storeKeys';
 
 const NOW = new Date('2026-12-09T12:00:00.000Z');
 const DAY = 86_400_000;
@@ -115,7 +116,7 @@ function stateWithAbsentLesson(): AppState {
 
 function rootFor(state: AppState): StorageV4 {
   return {
-    version: 4,
+    version: STORE_VERSION,
     migratedAt: NOW.toISOString(),
     source: 'v3',
     library: {

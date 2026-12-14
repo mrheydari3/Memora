@@ -22,6 +22,7 @@ import {
   V4_ROOT_KEY,
   type StorageV4,
 } from './migrate';
+import { STORE_KEY_PREFIX, STORE_VERSION } from '../../services/storage/storeKeys';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
 
@@ -153,7 +154,7 @@ function stateWith(memoryCount: number, reviewCount = memoryCount): AppState {
 
 function rootFor(state: AppState): StorageV4 {
   return {
-    version: 4,
+    version: STORE_VERSION,
     migratedAt: NOW.toISOString(),
     source: 'v3',
     library: {
@@ -335,21 +336,21 @@ test('quota cleanup removes only stale progress generations and keeps the backup
     progress: {
       version: 1,
       generation: 'current',
-      prefix: 'memory:v4:progress:current:',
-      memory: { prefix: 'memory:v4:progress:current:m:', chunks: 0, count: 0 },
-      reviews: { prefix: 'memory:v4:progress:current:r:', chunks: 0, count: 0 },
+      prefix: `${STORE_KEY_PREFIX}:progress:current:`,
+      memory: { prefix: `${STORE_KEY_PREFIX}:progress:current:m:`, chunks: 0, count: 0 },
+      reviews: { prefix: `${STORE_KEY_PREFIX}:progress:current:r:`, chunks: 0, count: 0 },
     },
   };
   const storage = memoryStorage({
-    'memory:v4:progress:old:m:0': 'stale',
-    'memory:v4:progress:current:m:0': 'current',
+    [`${STORE_KEY_PREFIX}:progress:old:m:0`]: 'stale',
+    [`${STORE_KEY_PREFIX}:progress:current:m:0`]: 'current',
     [V4_BACKUP_KEY]: 'backup',
   });
 
   const removed = await trimStaleProgress(storage, root);
   assert.equal(removed, 1);
-  assert.equal(storage.map.has('memory:v4:progress:old:m:0'), false);
-  assert.equal(storage.map.has('memory:v4:progress:current:m:0'), true);
+  assert.equal(storage.map.has(`${STORE_KEY_PREFIX}:progress:old:m:0`), false);
+  assert.equal(storage.map.has(`${STORE_KEY_PREFIX}:progress:current:m:0`), true);
   assert.equal(storage.map.has(V4_BACKUP_KEY), true);
 });
 

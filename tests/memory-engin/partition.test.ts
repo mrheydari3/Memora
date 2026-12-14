@@ -35,6 +35,7 @@ import { createV4Backup, restoreV4Backup } from '../../services/storage/backup';
 import { ALL_WORDS } from '../../services/engines/curriculum';
 import type { AppState, LedgerEvent, ReviewEvent } from '../../services/engines/types';
 import { asFsrs7Card, buildFixture, type FixtureId } from './fixtures';
+import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
 import { installSchedulingEngine } from '../../services/memory/model/live';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
@@ -408,7 +409,7 @@ test('a quota failure before the swap leaves the old state live', async () => {
     { at: NOW.toISOString(), kind: 'review' as const, ms: 60_000, items: 1 },
   ];
   // Fail the root swap: every chunk lands, nothing is committed.
-  storage.failOn = (key) => key === 'memory:v4:root:tmp';
+  storage.failOn = (key) => key === `${STORE_KEY_PREFIX}:root:tmp`;
   const failed = await saveLearningStateToStorage(
     { ...state, studyLog },
     storage,

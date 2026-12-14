@@ -36,12 +36,21 @@ import type { EngineRecord } from '../memory/model/types';
 import { fromV4Record } from '../memory/model/legacyStore';
 import { readStorageV4 } from './schema';
 
-export const V4_STORAGE_VERSION = 4 as const;
-export const V4_ROOT_KEY = 'memory:v4:root';
-export const V4_BACKUP_KEY = 'memory:v4:backup:v3';
-export const V4_BACKUP_CARDS_PREFIX = `${V4_BACKUP_KEY}:cards:`;
+import {
+  STORE_BACKUP_CARDS_PREFIX,
+  STORE_BACKUP_KEY,
+  STORE_CHUNK_PREFIX,
+  STORE_RESTORE_BACKUP_KEY,
+  STORE_ROOT_KEY,
+  STORE_VERSION,
+} from './storeKeys';
+
+export const V4_STORAGE_VERSION = STORE_VERSION;
+export const V4_ROOT_KEY = STORE_ROOT_KEY;
+export const V4_BACKUP_KEY = STORE_BACKUP_KEY;
+export const V4_BACKUP_CARDS_PREFIX = STORE_BACKUP_CARDS_PREFIX;
 /** The root replaced by an explicit restore; kept for a manual recovery. */
-export const V4_RESTORE_BACKUP_KEY = 'memory:v4:backup:restore';
+export const V4_RESTORE_BACKUP_KEY = STORE_RESTORE_BACKUP_KEY;
 /** Small enough that one chunk stays far below Android's per-entry budget. */
 export const BACKUP_CARD_CHUNK_SIZE = 100;
 
@@ -143,7 +152,7 @@ export type V4ProgressDescriptorV2 = {
 export type V4ProgressDescriptor = V4ProgressDescriptorV1 | V4ProgressDescriptorV2;
 
 /** Content-addressed chunk keys: written once, never edited, never rewritten. */
-export const V4_CHUNK_PREFIX = 'memory:v4:c:';
+export const V4_CHUNK_PREFIX = STORE_CHUNK_PREFIX;
 
 export type StorageV4 = {
   version: typeof V4_STORAGE_VERSION;

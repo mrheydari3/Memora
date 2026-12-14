@@ -37,13 +37,19 @@ import {
   V4_STORAGE_VERSION,
 } from './migrate';
 import { STORAGE_KEYS } from '../../data/storageKeys';
+import {
+  STORE_PROGRESS_LEASE_PREFIX,
+  STORE_PROGRESS_PREFIX,
+  STORE_ROOT_TEMP_KEY,
+  STORE_SNAPSHOT_LEASE_PREFIX,
+} from './storeKeys';
 import { writerId } from './writer';
 import type { AppState, LedgerEvent, ReviewEvent } from '../engines/types';
 import type { EngineRecord } from '../memory/model/types';
 import { asEngineRecord, decodeStoredRecord, encodeStoredRecord, normalizeState, storeStampOf } from './recordShape';
 
-export const V4_ROOT_TEMP_KEY = 'memory:v4:root:tmp';
-export const V4_PROGRESS_PREFIX = 'memory:v4:progress:';
+export const V4_ROOT_TEMP_KEY = STORE_ROOT_TEMP_KEY;
+export const V4_PROGRESS_PREFIX = STORE_PROGRESS_PREFIX;
 export const PROGRESS_CHUNK_SIZE = 100;
 /** Above this, one monolithic localStorage write is no longer the safe path. */
 export const ROOT_MONOLITH_LIMIT_BYTES = 512_000;
@@ -51,7 +57,7 @@ export const ROOT_MONOLITH_LIMIT_BYTES = 512_000;
  * A generation lease. Written before a save's first chunk and removed after its
  * root swap, so a trim in another tab can tell work in progress from garbage.
  */
-export const V4_PROGRESS_LEASE_PREFIX = 'memory:v4:lease:';
+export const V4_PROGRESS_LEASE_PREFIX = STORE_PROGRESS_LEASE_PREFIX;
 /**
  * How long a lease counts as held. A tab closed mid-write stops refreshing it,
  * and after this its uncommitted generation is collectable. Committed data is
@@ -65,7 +71,7 @@ export const PROGRESS_LEASE_TTL_MS = 60_000;
  * snapshot has to survive reloads and the trim that follows the restore which
  * created it.
  */
-export const V4_SNAPSHOT_LEASE_PREFIX = `${V4_PROGRESS_LEASE_PREFIX}snap:`;
+export const V4_SNAPSHOT_LEASE_PREFIX = STORE_SNAPSHOT_LEASE_PREFIX;
 
 export type LearningStorage = StorageKV & {
   getAllKeys?: () => Promise<readonly string[]>;

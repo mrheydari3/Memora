@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { STORE_KEY_PREFIX, STORE_VERSION } from '../../services/storage/storeKeys';
 import { ALL_WORDS } from '../../services/engines/curriculum';
 
 /**
@@ -8,7 +9,7 @@ import { ALL_WORDS } from '../../services/engines/curriculum';
  * context, before the first app read, so a reload resumes the session the app
  * wrote rather than resetting the fixture.
  */
-export const V4_KEY = 'memory:v4:root';
+export const V4_KEY = `${STORE_KEY_PREFIX}:root`;
 export const DAY = 86_400_000;
 
 export type SeededResult = {
@@ -196,7 +197,7 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
   ).padStart(2, '0')}`;
 
   return JSON.stringify({
-    version: 4,
+    version: STORE_VERSION,
     migratedAt: new Date(now - DAY).toISOString(),
     source: 'v3',
     library: {

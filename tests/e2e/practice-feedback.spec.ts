@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
 import { openV4, seedV4 } from './v4';
 
 /**
@@ -165,7 +166,7 @@ async function startReverse(page: Page): Promise<void> {
 /** The card on screen, read from the root the app actually wrote. */
 async function currentStepOffsets(page: Page): Promise<{ correct: number; wrong: number }> {
   const session = await page.evaluate(() => {
-    const stored = localStorage.getItem('memory:v4:root');
+    const stored = localStorage.getItem(`${STORE_KEY_PREFIX}:root`);
     return stored ? JSON.parse(stored).learning?.session ?? null : null;
   });
   const options = session.steps[session.index].options as { correct: boolean }[];

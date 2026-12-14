@@ -28,6 +28,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { BUILD_HINT, DIST_EXISTS } from '../boot/distServer';
 import type { EngineRecord } from '../../services/memory/model/types';
+import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
 import { readRoot, seedV4, waitForLaunch } from './v4';
 
 const ROOT = process.cwd();
@@ -339,7 +340,7 @@ test('a cold offline start teaches A1 from the precached pack and keeps the reco
     try {
       // A worker-served body never writes to the app's storage: the stored
       // string is byte-identical before and after a content read with no network.
-      const snapshot = await page.evaluate(() => localStorage.getItem('memory:v4:root'));
+      const snapshot = await page.evaluate(() => localStorage.getItem(`${STORE_KEY_PREFIX}:root`));
       const served = await page.evaluate(async (path) => {
         const response = await fetch(path);
         return { status: response.status, bytes: (await response.text()).length };
@@ -347,7 +348,7 @@ test('a cold offline start teaches A1 from the precached pack and keeps the reco
       expect(served.status, 'the precached pack answers with no network').toBe(200);
       expect(served.bytes).toBeGreaterThan(0);
       expect(
-        await page.evaluate(() => localStorage.getItem('memory:v4:root')),
+        await page.evaluate(() => localStorage.getItem(`${STORE_KEY_PREFIX}:root`)),
         'a content read leaves the learning state byte-identical'
       ).toBe(snapshot);
 

@@ -28,6 +28,7 @@ import {
 import { V4_ROOT_KEY, inspectStoredV4Root, type StorageV4 } from './migrate';
 import { createV4Backup, restoreV4Backup } from './backup';
 import { readPickedFile } from '../import';
+import { STORE_VERSION } from '../../services/storage/storeKeys';
 import type { EngineRecord } from '../memory/model/types';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
@@ -99,7 +100,7 @@ function state(): AppState {
 
 function root(): StorageV4 {
   return {
-    version: 4,
+    version: STORE_VERSION,
     migratedAt: NOW.toISOString(),
     source: 'v3',
     library: {

@@ -26,6 +26,7 @@ import {
   ALL_WORDS,
   WORDS_PER_LESSON,
 } from '../../services/engines/curriculum';
+import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
 import type {
   ActiveSession,
   AppState,
@@ -94,7 +95,7 @@ export type FixtureCounts = {
   bookmarks: number;
   /** Every key this fixture writes. */
   keys: number;
-  /** `memory:v4:c:*` chunk keys. */
+  /** `${STORE_KEY_PREFIX}:c:*` chunk keys. */
   chunkKeys: number;
   /** Bytes of the root value itself. */
   rootBytes: number;
@@ -437,7 +438,7 @@ export class FixtureStorage implements LearningStorage {
 
 function isTransientKey(key: string): boolean {
   // Leases are locks, not content: they expire and are deleted after a commit.
-  return key.startsWith(`memory:v4:lease:`) || key === 'memory:v4:root:tmp';
+  return key.startsWith(`${STORE_KEY_PREFIX}:lease:`) || key === `${STORE_KEY_PREFIX}:root:tmp`;
 }
 
 /**
@@ -564,7 +565,7 @@ export function countsFromEntries(entries: Record<string, string>): FixtureCount
     mistakes: coldCount('mistakes', asArray(learning.mistakes).length),
     bookmarks: coldCount('bookmarks', asArray(learning.bookmarks).length),
     keys: keys.length,
-    chunkKeys: keys.filter((key) => key.startsWith('memory:v4:c:')).length,
+    chunkKeys: keys.filter((key) => key.startsWith(`${STORE_KEY_PREFIX}:c:`)).length,
     rootBytes: rootRaw === undefined ? 0 : byteLength(rootRaw),
     totalBytes: keys.reduce((sum, key) => sum + byteLength(key) + byteLength(entries[key]), 0),
   };
@@ -1238,7 +1239,7 @@ export async function buildFixture(id: FixtureId, now: Date): Promise<FixtureSpe
       if (!first.result.ok) throw new Error(`F8 seed save failed: ${first.result.error.message}`);
       // From here on every new chunk write is refused: the next save has to
       // fail without touching the root that already committed.
-      quotaStorage.armQuota(0, 'memory:v4:c:');
+      quotaStorage.armQuota(0, `${STORE_KEY_PREFIX}:c:`);
 
       const bigger = fullCurriculumState(at);
       bigger.reviews = Array.from({ length: 1_200 }, (_, index) =>

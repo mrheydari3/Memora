@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { finishReview, openV4, readRoot, seedV4, waitForLaunch } from './v4';
+import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
 import { exitSession } from './session-exit';
 
 /**
@@ -79,7 +80,7 @@ test('a quota failure leaves the session usable and shows the quiet save notice'
   await page.addInitScript(() => {
     const original = Storage.prototype.setItem;
     Storage.prototype.setItem = function setItem(key: string, value: string) {
-      if (String(key).startsWith('memory:v4:')) {
+      if (String(key).startsWith(`${STORE_KEY_PREFIX}:`)) {
         throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
       }
       return original.call(this, key, value);

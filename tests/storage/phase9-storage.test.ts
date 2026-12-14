@@ -26,6 +26,7 @@ import {
 } from '../../services/storage/persistence';
 import { V4_ROOT_KEY } from '../../services/storage/migrate';
 import { buildFixture, type FixtureId } from '../memory-engin/fixtures';
+import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
 import type { AppState } from '../../services/engines/types';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
@@ -150,7 +151,7 @@ test('a copy that does not verify is reported failed and marked not at all', asy
   if (result.status !== 'failed') return;
   t.diagnostic(`refused the move: ${result.reason}`);
   assert.equal(to.map.has(BACKEND_MARKER_KEY), false);
-  assert.equal(to.map.has('memory:v4:backend'), false);
+  assert.equal(to.map.has(`${STORE_KEY_PREFIX}:backend`), false);
 });
 
 test('an empty library has nothing to move', async () => {
