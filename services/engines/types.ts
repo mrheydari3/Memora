@@ -285,7 +285,12 @@ export type AppState = {
   };
   prefs: Prefs;
   memory: Record<string, EngineRecord>;
-  reviews: ReviewEvent[];
+  /**
+   * Deleted by 5.1.0; the ledger is the record (WP-07). Optional while the last
+   * readers move, so nothing has to be deleted in one move. `reviewsOf` and its
+   * siblings are the only safe way to read them.
+   */
+  reviews?: ReviewEvent[];
   /**
    * The learning event ledger. Absent means the store predates it and seeds
    * itself from `reviews` on load; present — even empty — means the ledger is
@@ -294,15 +299,15 @@ export type AppState = {
   ledger?: LedgerEvent[];
   /** Highest sequence number ever assigned, so an undo never reuses one. */
   ledgerHead?: number;
-  mistakes: MistakeEvent[];
+  mistakes?: MistakeEvent[];
   bookmarks: string[];
   lessons: Record<string, LessonProgress>;
   practice: PracticeResult[];
   session: ActiveSession | null;
   /** Local days covered by the weekly rest-day allowance (legacy v3 skips). */
   streakSkips?: { date: string; weekKey?: string; createdAt?: number }[];
-  /** Words introduced per local date key, for the daily new-word plan. */
-  newByDay: Record<string, number>;
+  /** Words introduced per local date key; see `newByDayOf`. */
+  newByDay?: Record<string, number>;
   /** Simulated device state for the offline journey. */
   simulatedOffline: boolean;
   /** Completed sessions, for recorded study time. */

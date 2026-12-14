@@ -26,8 +26,8 @@
 import type { AppState, LedgerEvent } from '../engines/types';
 import type { EngineRecord } from '../memory/model/types';
 
-type Review = AppState['reviews'][number];
-type Mistake = AppState['mistakes'][number];
+type Review = NonNullable<AppState['reviews']>[number];
+type Mistake = NonNullable<AppState['mistakes']>[number];
 type Practice = AppState['practice'][number];
 type StudyEntry = AppState['studyLog'][number];
 type Lesson = AppState['lessons'][string];
@@ -89,10 +89,10 @@ function mergeLessons(
 }
 
 function mergeNewByDay(
-  preferred: AppState['newByDay'],
-  other: AppState['newByDay']
-): AppState['newByDay'] {
-  const merged: AppState['newByDay'] = { ...other };
+  preferred: NonNullable<AppState['newByDay']>,
+  other: NonNullable<AppState['newByDay']>
+): NonNullable<AppState['newByDay']> {
+  const merged: NonNullable<AppState['newByDay']> = { ...other };
   for (const [day, count] of Object.entries(preferred)) {
     merged[day] = Math.max(merged[day] ?? 0, count);
   }
@@ -130,13 +130,13 @@ export function mergeLearningStates(preferred: AppState, other: AppState): AppSt
   return {
     ...preferred,
     memory: mergeMemory(preferred.memory, other.memory),
-    reviews: unionById<Review>(preferred.reviews, other.reviews),
+    reviews: unionById<Review>((preferred.reviews ?? []), (other.reviews ?? [])),
     ...(ledger === undefined ? {} : { ledger, ledgerHead }),
-    mistakes: unionById<Mistake>(preferred.mistakes, other.mistakes),
+    mistakes: unionById<Mistake>((preferred.mistakes ?? []), (other.mistakes ?? [])),
     practice: unionById<Practice>(preferred.practice, other.practice),
     bookmarks: [...new Set([...preferred.bookmarks, ...other.bookmarks])],
     lessons: mergeLessons(preferred.lessons, other.lessons),
-    newByDay: mergeNewByDay(preferred.newByDay, other.newByDay),
+    newByDay: mergeNewByDay((preferred.newByDay ?? {}), (other.newByDay ?? {})),
     studyLog: mergeStudyLog(preferred.studyLog, other.studyLog),
     session: preferred.session ?? other.session,
     lastResult: preferred.lastResult ?? other.lastResult,

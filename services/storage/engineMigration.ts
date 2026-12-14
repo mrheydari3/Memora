@@ -141,7 +141,7 @@ function preservedFieldsEqual(before: AppState, after: AppState): boolean {
     plain(before.lessons) === plain(after.lessons) &&
     plain(before.prefs) === plain(after.prefs) &&
     plain(before.practice) === plain(after.practice) &&
-    plain(before.newByDay) === plain(after.newByDay) &&
+    plain((before.newByDay ?? {})) === plain((after.newByDay ?? {})) &&
     plain(before.studyLog) === plain(after.studyLog) &&
     plain(before.createdAt) === plain(after.createdAt) &&
     plain(before.ledger ?? null) === plain(after.ledger ?? null) &&
@@ -294,7 +294,7 @@ export async function migrateStoredEngine(input: {
   const chunks: MigrationChunkCounts = chunkPlan
     ? {
         memoryChunks: chunkPlan.descriptor.memory.keys.length,
-        reviewChunks: chunkPlan.descriptor.reviews.keys.length,
+        reviewChunks: (chunkPlan.descriptor.reviews ?? []).keys.length,
         chunksWritten: chunkPlan.writes.length,
         chunksReused: chunkPlan.reused,
       }

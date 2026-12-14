@@ -182,3 +182,22 @@ export function mistakeCountsByWord(state: AppState): Map<string, number> {
   }
   return counts;
 }
+
+/**
+ * The three collections, read through one place (WP-07 Step 2a).
+ *
+ * They are optional on the record because 5.1.0 deletes them: a store written
+ * now has none, and a store written before still does. A reader that is not yet
+ * on the ledger asks these, so `.length` and iteration never meet `undefined`.
+ */
+export function reviewsOf(state: AppState): NonNullable<AppState['reviews']> {
+  return state.reviews ?? [];
+}
+
+export function mistakesOf(state: AppState): NonNullable<AppState['mistakes']> {
+  return state.mistakes ?? [];
+}
+
+export function newByDayOf(state: AppState): NonNullable<AppState['newByDay']> {
+  return state.newByDay ?? {};
+}

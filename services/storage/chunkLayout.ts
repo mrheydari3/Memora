@@ -57,11 +57,11 @@ export type ChunkMigrationResult = {
 function sameProgress(a: AppState, b: AppState): boolean {
   return (
     Object.keys(a.memory).length === Object.keys(b.memory).length &&
-    a.reviews.length === b.reviews.length &&
+    (a.reviews ?? []).length === (b.reviews ?? []).length &&
     (a.ledger?.length ?? 0) === (b.ledger?.length ?? 0) &&
     (a.ledgerHead ?? 0) === (b.ledgerHead ?? 0) &&
     JSON.stringify(a.memory) === JSON.stringify(b.memory) &&
-    JSON.stringify(a.reviews) === JSON.stringify(b.reviews) &&
+    JSON.stringify((a.reviews ?? [])) === JSON.stringify((b.reviews ?? [])) &&
     JSON.stringify(a.ledger ?? null) === JSON.stringify(b.ledger ?? null)
   );
 }
@@ -130,9 +130,9 @@ export async function migrateProgressLayout(
         await readChunkItems<[string, EngineRecord]>(storage, `${progress.memory.prefix}${index}`, 'memory')
       );
     }
-    for (let index = 0; index < progress.reviews.chunks; index += 1) {
+    for (let index = 0; index < (progress.reviews ?? []).chunks; index += 1) {
       reviewItems.push(
-        await readChunkItems<ReviewEvent>(storage, `${progress.reviews.prefix}${index}`, 'reviews')
+        await readChunkItems<ReviewEvent>(storage, `${(progress.reviews ?? []).prefix}${index}`, 'reviews')
       );
     }
   } catch (error) {

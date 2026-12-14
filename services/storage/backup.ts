@@ -228,7 +228,7 @@ export function inspectV4Backup(raw: string, options: { now?: Date } = {}): Back
   return {
     source,
     words: Object.keys(root.learning.memory ?? {}).length,
-    reviews: Array.isArray(root.learning.reviews) ? root.learning.reviews.length : 0,
+    reviews: Array.isArray((root.learning.reviews ?? [])) ? (root.learning.reviews ?? []).length : 0,
   };
 }
 

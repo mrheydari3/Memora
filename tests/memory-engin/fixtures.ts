@@ -543,10 +543,10 @@ export function countsFromEntries(entries: Record<string, string>): FixtureCount
   const learning = asRecord(root.learning);
 
   let words = Object.keys(asRecord(learning.memory)).length;
-  let reviews = asArray(learning.reviews).length;
+  let reviews = asArray((learning.reviews ?? [])).length;
   if (progress.memory) {
     words = Number(asRecord(progress.memory).count ?? 0);
-    reviews = Number(asRecord(progress.reviews).count ?? 0);
+    reviews = Number(asRecord((progress.reviews ?? [])).count ?? 0);
   }
 
   // The cold collections live in their own part once the store is saved under
@@ -562,7 +562,7 @@ export function countsFromEntries(entries: Record<string, string>): FixtureCount
     lessons: coldCount('lessons', Object.keys(asRecord(learning.lessons)).length),
     practiceResults: coldCount('practice', asArray(learning.practice).length),
     studyLog: coldCount('studyLog', asArray(learning.studyLog).length),
-    mistakes: coldCount('mistakes', asArray(learning.mistakes).length),
+    mistakes: coldCount('mistakes', asArray((learning.mistakes ?? [])).length),
     bookmarks: coldCount('bookmarks', asArray(learning.bookmarks).length),
     keys: keys.length,
     chunkKeys: keys.filter((key) => key.startsWith(`${STORE_KEY_PREFIX}:c:`)).length,
@@ -1291,14 +1291,14 @@ export async function buildFixture(id: FixtureId, now: Date): Promise<FixtureSpe
       const readByB = rootToken(JSON.parse(storage.map.get(V4_ROOT_KEY) as string) as never);
 
       const stateA2 = experiencedState(at);
-      stateA2.reviews = stateA2.reviews.slice(0, 300);
+      stateA2.reviews = (stateA2.reviews ?? []).slice(0, 300);
       const second = await saveLearningStateToStorage(stateA2, storage, rootToken(
         JSON.parse(storage.map.get(V4_ROOT_KEY) as string) as never
       ), { writerId: tabA });
       if (!second.ok) throw new Error(`F9 second save failed: ${second.error.message}`);
 
       const stateB = experiencedState(at);
-      stateB.reviews = stateB.reviews.slice(0, 40);
+      stateB.reviews = (stateB.reviews ?? []).slice(0, 40);
       const conflict = await saveLearningStateToStorage(stateB, storage, readByB, { writerId: tabB });
       if (conflict.ok) throw new Error('F9 expected a cross-tab conflict');
       if (!conflict.conflict) throw new Error('F9 expected the result to be a conflict, not a failure');

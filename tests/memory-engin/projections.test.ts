@@ -96,14 +96,14 @@ test('an unactivated store reports the numbers it always did, and derives nothin
   const { storage, state } = await load('F4');
   const before = storage.digest();
   const totals = libraryTotals(state);
-  const reviews = state.reviews.filter((review) => review.source === 'review');
+  const reviews = (state.reviews ?? []).filter((review) => review.source === 'review');
 
   t.diagnostic(
-    `F4 unactivated: ${totals.reviews} reviews, ${(totals.accuracy * 100).toFixed(1)}% accuracy, ` +
+    `F4 unactivated: ${(totals.reviews ?? [])} reviews, ${(totals.accuracy * 100).toFixed(1)}% accuracy, ` +
       `source ${totals.source}, engine ${totals.stamp.engine ? totals.stamp.engine.id : 'none'}`
   );
 
-  assert.equal(totals.reviews, reviews.length, 'the total is the review rows');
+  assert.equal((totals.reviews ?? []), reviews.length, 'the total is the review rows');
   assert.equal(
     totals.accuracy,
     reviews.filter((review) => review.correct).length / reviews.length,
@@ -146,11 +146,11 @@ test('an activated store reads its totals from the ledger, and derives each word
   assert.equal(audit.aligned, true, 'the ledger covers every review');
   const totals = libraryTotals(live);
   t.diagnostic(
-    `F3 activated: ${totals.reviews} reviews from ${totals.source}, ${totals.stamp.rows} ledger rows, ` +
+    `F3 activated: ${(totals.reviews ?? [])} reviews from ${totals.source}, ${totals.stamp.rows} ledger rows, ` +
       `head ${totals.stamp.head}, checksum ${totals.stamp.checksum}`
   );
   assert.equal(totals.source, 'ledger');
-  assert.equal(totals.reviews, live.reviews.filter((review) => review.source === 'review').length);
+  assert.equal((totals.reviews ?? []), (live.reviews ?? []).filter((review) => review.source === 'review').length);
 
   const [wordId] = Object.keys(live.memory).sort();
   const projected = projectWord({ state: live, wordId, now: NOW });
@@ -219,7 +219,7 @@ test('a partly switched store derives both engines side by side, and repairs not
   const report = reconcile({ state: mixed, now: NOW, limit: 300 });
   t.diagnostic(
     `F3 partially switched: ${keys(mixed)} words = ${modes.fsrs7} on FSRS-7 + ${modes.fsrs6} on FSRS-6; ` +
-      `totals ${totals.reviews} from ${totals.source}; reconcile checked ${report.checked} ` +
+      `totals ${(totals.reviews ?? [])} from ${totals.source}; reconcile checked ${report.checked} ` +
       `(${report.replayed} replayed), ${report.diverged} diverged, ${report.skipped.legacy} legacy skipped, ${report.ms} ms`
   );
 
@@ -450,7 +450,7 @@ test('a stamp follows the ledger head, not the clock', async () => {
   assert.equal(totalsWithCache(appended, { stamp: before, totals: libraryTotals(live) }).refusal, 'stale-head');
 
   await saveLearningStateToStorage(live, storage, rootToken((await readStoredV4Root(storage))!));
-  assert.equal((await stored(storage)).reviews.length, state.reviews.length);
+  assert.equal(((await stored(storage)).reviews ?? []).length, (state.reviews ?? []).length);
 });
 
 function keys(state: AppState): number {

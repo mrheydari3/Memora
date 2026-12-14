@@ -379,7 +379,7 @@ function computeOverview(state: AppState, now: Date): Overview {
     introduced: introducedMemories.length,
     learning,
     mastered,
-    totalReviews: totals.reviews,
+    totalReviews: (totals.reviews ?? []),
     reviewAccuracy,
     practiceAccuracy,
     studyMs,

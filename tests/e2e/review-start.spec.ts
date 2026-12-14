@@ -75,7 +75,7 @@ test('closing a practice run with the X ends it and unblocks Review', async ({ p
   expect(closed.session).toBeNull();
   expect(closed.practice).toHaveLength(before.practice.length);
   expect(closed.lastResult).toBeNull();
-  expect(closed.reviews).toEqual(before.reviews);
+  expect((closed.reviews ?? [])).toEqual((before.reviews ?? []));
   // Practice exposure counters may move; the review schedule must not.
   for (const [wordId, original] of Object.entries(before.memory)) {
     expect(scheduling(closed.memory[wordId]), `schedule for ${wordId} is untouched`).toEqual(

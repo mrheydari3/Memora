@@ -124,7 +124,7 @@ test('the planner replays history, keeps due dates and preserves counters', asyn
   assert.equal(typeof plan.state.memory.alpha!.stabilityFast, 'number');
   assert.notEqual(plan.state.memory.alpha!.stability, 9);
   assert.equal(stampModelName(plan.state.memory.alpha!.model), 'FSRS-7');
-  assert.equal(plan.state.reviews, state.reviews);
+  assert.equal((plan.state.reviews ?? []), (state.reviews ?? []));
 
   // No history is a labelled legacy record, not a migrated one.
   assert.equal(plan.state.memory.orphan!.legacy?.reason, 'no-history');
@@ -155,7 +155,7 @@ test('a real store migrates, verifies, and is left alone on a second run', async
   const root = (await readStoredV4Root(storage))!;
   const after = await hydrateLearningState(root, storage);
   assert.equal(after.engine?.id, 'FSRS-7');
-  assert.deepEqual(after.reviews, before.reviews);
+  assert.deepEqual((after.reviews ?? []), (before.reviews ?? []));
   for (const [wordId, memory] of Object.entries(before.memory)) {
     const next = after.memory[wordId]!;
     assert.equal(next.dueAt, memory.dueAt, `due changed for ${wordId}`);
@@ -282,7 +282,7 @@ test('a chunked store migrates for real, reusing unchanged review chunks', async
 
   const after = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
   assert.equal(after.engine?.id, 'FSRS-7');
-  assert.deepEqual(after.reviews, before.reviews);
+  assert.deepEqual((after.reviews ?? []), (before.reviews ?? []));
   for (const [wordId, memory] of Object.entries(before.memory)) {
     assert.equal(after.memory[wordId]!.dueAt, memory.dueAt, `due changed for ${wordId}`);
     assert.equal(after.memory[wordId]!.reps, memory.reps);
@@ -329,7 +329,7 @@ test('the 5,746-word store migrates when the device has the room', async () => {
   assert.equal(result.chunks.reviewChunks, 183);
   assert.equal(result.chunks.chunksReused, 183 + recordsChunks(storage));
   const after = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
-  assert.deepEqual(after.reviews, before.reviews);
+  assert.deepEqual((after.reviews ?? []), (before.reviews ?? []));
   for (const [wordId, memory] of Object.entries(before.memory)) {
     assert.equal(after.memory[wordId]!.dueAt, memory.dueAt, `due changed for ${wordId}`);
   }

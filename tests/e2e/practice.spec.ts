@@ -243,12 +243,12 @@ async function assertPracticeWrites(
   expect(after.practice.at(-1)).toMatchObject({ mode, total, correct });
   expect(after.lastResult).toMatchObject({ kind: 'practice', mode, total, correct });
   expect(after.lastResult?.words.filter((word) => !word.correct)).toHaveLength(expectedMistakes);
-  expect(after.reviews).toEqual(before.reviews);
+  expect((after.reviews ?? [])).toEqual((before.reviews ?? []));
   expect(after.lessons).toEqual(before.lessons);
-  expect(after.mistakes).toHaveLength(before.mistakes.length + expectedMistakes);
+  expect((after.mistakes ?? [])).toHaveLength((before.mistakes ?? []).length + expectedMistakes);
   expect(after.studyLog).toHaveLength(before.studyLog.length + 1);
   expect(after.studyLog.at(-1)).toMatchObject({ kind: 'practice' });
-  expect(after.newByDay).toEqual(before.newByDay);
+  expect((after.newByDay ?? {})).toEqual((before.newByDay ?? {}));
 
   for (const [wordId, original] of Object.entries(before.memory)) {
     expect(after.memory[wordId], `memory for ${wordId} survives`).toBeTruthy();
@@ -388,7 +388,7 @@ for (const mode of MODES) {
     const abandoned = await learning(page);
     expect(abandoned.practice).toHaveLength(before.practice.length);
     expect(abandoned.lastResult).toBeNull();
-    expect(abandoned.reviews).toEqual(before.reviews);
+    expect((abandoned.reviews ?? [])).toEqual((before.reviews ?? []));
 
     // A fresh run starts at the first card.
     await restart(page, mode);
@@ -652,8 +652,8 @@ test('practice on unseen words never introduces them or advances the new-word co
   await waitForIndex(page, 1);
 
   const after = await learning(page);
-  expect(after.newByDay).toEqual(before.newByDay);
-  expect(after.reviews).toEqual(before.reviews);
+  expect((after.newByDay ?? {})).toEqual((before.newByDay ?? {}));
+  expect((after.reviews ?? [])).toEqual((before.reviews ?? []));
   expect(after.session?.newlyIntroduced ?? 0).toBe(0);
 
   // Practice writes evidence, not a schedule: no record is created for a word

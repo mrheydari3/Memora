@@ -151,7 +151,7 @@ export function planEngineMigration(
   const selected = input.wordIds ? new Set(input.wordIds) : null;
   const diagnostics = emptyDiagnostics();
   const byWord = new Map<string, { rating: Rating; at: Date; order: number }[]>();
-  state.reviews.forEach((review, order) => {
+  (state.reviews ?? []).forEach((review, order) => {
     const at = new Date(review.at);
     if (!Number.isFinite(at.getTime())) return;
     const list = byWord.get(review.wordId) ?? [];

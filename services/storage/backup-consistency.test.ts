@@ -36,20 +36,20 @@ test('D-1.4 an export taken while another tab saves must not be torn', async () 
   // 155/125 to revision 5, and any cross pairing is a torn file.
   const first =
     backup.root.revision === 4 &&
-    backup.root.learning.reviews.length === 120 &&
+    (backup.root.learning.reviews ?? []).length === 120 &&
     Object.keys(backup.root.learning.memory).length === 150 &&
     backup.root.learning.bookmarks.length === 1 &&
     backup.root.learning.bookmarks[0] === 'base';
   const retried =
     backup.root.revision === 5 &&
-    backup.root.learning.reviews.length === 125 &&
+    (backup.root.learning.reviews ?? []).length === 125 &&
     Object.keys(backup.root.learning.memory).length === 155 &&
     backup.root.learning.bookmarks.length === 1 &&
     backup.root.learning.bookmarks[0] === 'other-tab';
   assert.ok(
     first || retried,
     `export must be one generation, got revision ${backup.root.revision} with ${
-      backup.root.learning.reviews.length
+      (backup.root.learning.reviews ?? []).length
     } reviews and ${Object.keys(backup.root.learning.memory).length} words`
   );
 });

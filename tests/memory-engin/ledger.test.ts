@@ -180,14 +180,14 @@ test('a lesson answer writes one review row and one ledger row that mirror it', 
   const state = baseState({ session: sessionOf('lesson', [choiceStep()]) });
   const after = lessonAnswer(state);
 
-  assert.equal(after.reviews.length, 1);
+  assert.equal((after.reviews ?? []).length, 1);
   assert.equal(after.ledger?.length, 1, 'exactly one row');
   const row = after.ledger![0];
   assert.equal(row.kind, 'answer');
   assert.equal(row.seq, 1);
-  assert.equal(row.id, after.reviews[0].id, 'the two collections share one id');
-  assert.equal(row.wordId, after.reviews[0].wordId);
-  assert.equal(row.at, after.reviews[0].at);
+  assert.equal(row.id, (after.reviews ?? [])[0].id, 'the two collections share one id');
+  assert.equal(row.wordId, (after.reviews ?? [])[0].wordId);
+  assert.equal(row.at, (after.reviews ?? [])[0].at);
   assert.equal(row.rating, 3);
   assert.equal(row.correct, true);
   assert.equal(row.source, 'lesson');
@@ -203,7 +203,7 @@ test('a scheduled review writes one row carrying the grade the learner gave', ()
   });
   const after = rateReview(state, 2);
 
-  assert.equal(after.reviews.length, 1);
+  assert.equal((after.reviews ?? []).length, 1);
   assert.equal(after.ledger?.length, 1);
   const row = after.ledger![0];
   assert.equal(row.source, 'review');
@@ -212,16 +212,16 @@ test('a scheduled review writes one row carrying the grade the learner gave', ()
   // `correct` used to say false here, which made accuracy disagree with the
   // counters for the same event. The grade itself is never lost: rating is 2.
   assert.equal(row.correct, true);
-  assert.equal(after.reviews[0].correct, true);
+  assert.equal((after.reviews ?? [])[0].correct, true);
   assert.equal(row.exercise, 'rate');
-  assert.equal(row.id, after.reviews[0].id);
+  assert.equal(row.id, (after.reviews ?? [])[0].id);
 });
 
 test('practice writes evidence and no review row', () => {
   const state = baseState({ session: sessionOf('practice', [choiceStep()]) });
   const after = lessonAnswer(state);
 
-  assert.equal(after.reviews.length, 0, 'practice never reschedules a word');
+  assert.equal((after.reviews ?? []).length, 0, 'practice never reschedules a word');
   assert.equal(after.ledger?.length, 1, 'but it is still evidence');
   assert.equal(after.ledger![0].source, 'practice');
   assert.equal(after.ledger![0].rating, null, 'no grade was given, so none is invented');
@@ -255,7 +255,7 @@ test('a matching round writes one row per pair, not one per round', () => {
 
   assert.equal(result.ok, true);
   const after = result.state;
-  assert.equal(after.reviews.length, 2);
+  assert.equal((after.reviews ?? []).length, 2);
   assert.equal(after.ledger?.length, 2);
   assert.deepEqual(after.ledger!.map((row) => row.seq), [1, 2]);
   assert.deepEqual(after.ledger!.map((row) => row.exercise), ['match', 'match']);
@@ -270,7 +270,7 @@ test('a repeated answer or a double tap appends nothing', () => {
 
   assert.equal(twice.ok, false);
   assert.equal(twice.state.ledger?.length, 1, 'one answer, one row');
-  assert.equal(twice.state.reviews.length, 1);
+  assert.equal((twice.state.reviews ?? []).length, 1);
 });
 
 test('the same key appended twice by hand is stored once', () => {
@@ -311,7 +311,7 @@ test('undo removes the answer row and records the sequence it voided', () => {
   assert.equal(undone.ok, true);
   const after = undone.state;
 
-  assert.equal(after.reviews.length, 0, 'the review row is removed, as before');
+  assert.equal((after.reviews ?? []).length, 0, 'the review row is removed, as before');
   assert.equal(auditEventLedger(after).answers, 0, 'the answer row is removed too');
   const undoRow = after.ledger!.find((row) => row.kind === 'undo');
   assert.ok(undoRow, 'the undo is explicit evidence, not a disappearance');
@@ -364,7 +364,7 @@ test('a store that predates the ledger reports its history and nothing else', as
     const audit = auditEventLedger(stored);
     assert.equal(audit.aligned, true, `${id}: ${audit.notes.join(' ')}`);
     assert.equal(audit.answers, 0);
-    assert.equal(audit.history, stored.reviews.length, `${id} counts every review as history`);
+    assert.equal(audit.history, (stored.reviews ?? []).length, `${id} counts every review as history`);
     assert.equal(audit.matched, 0);
     assert.equal(audit.missingFromReviews, 0);
     assert.equal(audit.practice, 0);
@@ -382,14 +382,14 @@ test('an answer after history still reconciles on every fixture', async () => {
     assert.equal(audit.aligned, true, `${id}: ${audit.notes.join(' ')}`);
     assert.equal(audit.answers, 1);
     assert.equal(audit.matched, 1, `${id} pairs the new answer with its review row`);
-    assert.equal(audit.reviews, stored.reviews.length + 1);
-    assert.equal(audit.history, stored.reviews.length, `${id} history did not move`);
+    assert.equal((audit.reviews ?? []), (stored.reviews ?? []).length + 1);
+    assert.equal(audit.history, (stored.reviews ?? []).length, `${id} history did not move`);
     assert.equal(audit.historyIsPrefix, true);
     assert.equal(audit.missingFromReviews, 0);
     assert.equal(audit.unkeyed, 0);
 
     const row = next.ledger![0];
-    const review = next.reviews[next.reviews.length - 1];
+    const review = (next.reviews ?? [])[(next.reviews ?? []).length - 1];
     assert.equal(row.id, review.id);
     assert.equal(row.rating, review.rating);
     assert.equal(row.at, review.at);
@@ -405,11 +405,11 @@ test('a practice answer on a real store adds evidence without touching the revie
   const answered = lessonAnswer({ ...stored, session: sessionOf('practice', [choiceStep()]) });
   const audit = auditEventLedger(answered);
 
-  assert.equal(answered.reviews.length, stored.reviews.length, 'practice schedules nothing');
+  assert.equal((answered.reviews ?? []).length, (stored.reviews ?? []).length, 'practice schedules nothing');
   assert.equal(audit.aligned, true);
   assert.equal(audit.practice, 1);
   assert.equal(audit.answers, 1);
-  assert.equal(audit.history, stored.reviews.length);
+  assert.equal(audit.history, (stored.reviews ?? []).length);
   assert.equal(audit.notes.length, 1, 'only the history note remains');
 });
 
@@ -680,7 +680,7 @@ test('prepareSession keeps the ledger intact', () => {
   assert.equal(prepared.ledgerHead, rated.ledgerHead);
   assert.equal(ledgerHead(prepared), 1);
 
-  const voided = undoLedger(rated, { id: rated.reviews[0].id, key: 'k', undoId: 'u1', at: NOW });
+  const voided = undoLedger(rated, { id: (rated.reviews ?? [])[0].id, key: 'k', undoId: 'u1', at: NOW });
   assert.equal(voided.ledgerHead, 2);
   assert.equal(voided.ledger?.filter((row) => row.kind === 'undo').length, 1);
 });

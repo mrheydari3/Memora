@@ -151,7 +151,7 @@ test('D-2.2 a forged correct flag cannot credit an answer that was never offered
   assert.equal(after, state, 'the state must be untouched');
   assert.equal(after.session?.answers.length, 0, 'no answer recorded');
   assert.equal(after.memory[WORD.id], undefined, 'no memory created');
-  assert.equal(after.reviews.length, 0, 'no ledger entry');
+  assert.equal((after.reviews ?? []).length, 0, 'no ledger entry');
 });
 
 test('D-2.2 an option id that is not in the step cannot be answered', () => {
@@ -167,7 +167,7 @@ test('D-2.2 a real option is resolved by the engine, not by the flag', () => {
 
   const correct = submitAnswer(state, false, WORD.id, WORD.fa, NOW);
   assert.equal(correct.session?.answers[0]?.correct, true, 'the engine ignores a false flag');
-  assert.equal(correct.reviews.length, 1, 'the ledger records the real outcome');
+  assert.equal((correct.reviews ?? []).length, 1, 'the ledger records the real outcome');
 
   const wrong = submitAnswer(baseState({ session: sessionOf('lesson', [choiceStep()]) }), true, OTHER.id, WORD.fa, NOW);
   assert.equal(wrong.session?.answers[0]?.correct, false, 'the engine ignores a true flag');
@@ -189,7 +189,7 @@ test('D-2.1 a matching round cannot credit a word outside the round', () => {
 
   assert.equal(after, state, 'a foreign id must leave the round untouched');
   assert.equal(after.session?.done, 0, 'no completion credit');
-  assert.equal(after.reviews.length, 0, 'no ledger entries');
+  assert.equal((after.reviews ?? []).length, 0, 'no ledger entries');
 });
 
 test('D-2.1 a partial matching round cannot complete the step', () => {
@@ -264,7 +264,7 @@ test('D-2.1 a complete round credits the pairs that were matched', () => {
   );
 
   assert.equal(after.session?.done, 2, 'two matched pairs, two points');
-  assert.equal(after.reviews.length, 2, 'one ledger row per pair');
+  assert.equal((after.reviews ?? []).length, 2, 'one ledger row per pair');
   // One matched pair, one advance of each per-word counter (D-2.8). The counter
   // is a reading now: the ledger holds the answer, the record holds the state.
   assert.equal(countsOf(after.memory[WORD.id]!, wordEvidence(after, WORD.id)).correct, 1);
@@ -344,14 +344,14 @@ test('D-2.3 undo restores exactly the step it undid', () => {
   const second = rateReview(revealAnswer(first), 1, NOW);
   const undone = undoLastReview(second);
 
-  assert.equal(undone.reviews.length, 1, 'only the second ledger row is removed');
-  assert.equal(undone.reviews[0]?.wordId, WORD.id);
+  assert.equal((undone.reviews ?? []).length, 1, 'only the second ledger row is removed');
+  assert.equal((undone.reviews ?? [])[0]?.wordId, WORD.id);
   assert.deepEqual(undone.memory[OTHER.id], first.memory[OTHER.id], 'the second card returns to its prior schedule');
   assert.deepEqual(undone.memory[WORD.id], second.memory[WORD.id], 'the first rating is untouched');
   assert.equal(undone.session?.index, 1, 'back to the second card');
 
   const twice = undoLastReview(undone);
-  assert.equal(twice.reviews.length, 0, 'undoing again removes the first step, once');
+  assert.equal((twice.reviews ?? []).length, 0, 'undoing again removes the first step, once');
   assert.equal(twice.session?.undo.length, 0);
 });
 

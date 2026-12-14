@@ -549,7 +549,7 @@ function isNumericalEpoch(value: unknown): boolean {
 function isNewByDay(value: unknown): boolean {
   if (!isRecord(value)) return false;
   const keys = Object.keys(value);
-  if (keys.length > SCHEMA_LIMITS.newByDay) return false;
+  if (keys.length > (SCHEMA_LIMITS.newByDay ?? {})) return false;
   return keys.every(
     (key) => /^\d{4}-\d{2}-\d{2}$/.test(key) && isInt(value[key], 0, 100_000)
   );
@@ -576,12 +576,12 @@ export function isAppState(value: unknown): value is AppState {
     ['state:engine', isRecord(value) && (value.engine === undefined || isEngineStamp(value.engine))],
     ['state:prefs', isRecord(value) && isPrefs(value.prefs)],
     ['state:memory', isRecord(value) && isMemoryMap(value.memory)],
-    ['state:reviews', isRecord(value) && isCappedArray(value.reviews, SCHEMA_LIMITS.reviews, isReview)],
+    ['state:reviews', isRecord(value) && isCappedArray((value.reviews ?? []), (SCHEMA_LIMITS.reviews ?? []), isReview)],
     // Absent on a store that predates the ledger; present means authoritative.
     ['state:ledger', isRecord(value) && (value.ledger === undefined ||
       isCappedArray(value.ledger, SCHEMA_LIMITS.ledger, isLedgerEvent))],
     ['state:ledgerHead', isRecord(value) && (value.ledgerHead === undefined || isInt(value.ledgerHead))],
-    ['state:mistakes', isRecord(value) && isCappedArray(value.mistakes, SCHEMA_LIMITS.mistakes, isMistake)],
+    ['state:mistakes', isRecord(value) && isCappedArray((value.mistakes ?? []), (SCHEMA_LIMITS.mistakes ?? []), isMistake)],
     // A bookmark is an address, not a lookup: any well-formed id is valid.
     ['state:bookmarks', isRecord(value) && isWordIdArray(value.bookmarks, SCHEMA_LIMITS.bookmarks, isRecordId)],
     // A lesson key is an address too (Phase 2): a lesson whose content is not
@@ -595,7 +595,7 @@ export function isAppState(value: unknown): value is AppState {
     ['state:session', isRecord(value) && (value.session === null || isSession(value.session))],
     ['state:streakSkips', isRecord(value) && (value.streakSkips === undefined ||
       isCappedArray(value.streakSkips, SCHEMA_LIMITS.streakSkips, isStreakSkip))],
-    ['state:newByDay', isRecord(value) && isNewByDay(value.newByDay)],
+    ['state:newByDay', isRecord(value) && isNewByDay((value.newByDay ?? {}))],
     ['state:simulatedOffline', isRecord(value) && isBool(value.simulatedOffline)],
     ['state:studyLog', isRecord(value) && isCappedArray(value.studyLog, SCHEMA_LIMITS.studyLog, isStudyEntry)],
     ['state:lastResult', isRecord(value) && (value.lastResult === null || isResult(value.lastResult))],
@@ -627,7 +627,7 @@ export function isProgressDescriptor(value: unknown): value is V4ProgressDescrip
     };
     return (
       refs(value.memory) &&
-      refs(value.reviews) &&
+      refs((value.reviews ?? [])) &&
       // Absent until the store has answered something under Phase 3.
       (value.ledger === undefined || refs(value.ledger))
     );
@@ -644,7 +644,7 @@ export function isProgressDescriptor(value: unknown): value is V4ProgressDescrip
     );
   };
   return (
-    part(value.memory, `${value.prefix}m:`) && part(value.reviews, `${value.prefix}r:`)
+    part(value.memory, `${value.prefix}m:`) && part((value.reviews ?? []), `${value.prefix}r:`)
   );
 }
 

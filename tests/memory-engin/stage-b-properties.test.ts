@@ -329,7 +329,7 @@ test('B-5 a rating before reveal is rejected and writes nothing', async () => {
   if (attempt.ok) return;
   assert.equal(attempt.reason, 'not-revealed');
   assert.equal(attempt.state, state, 'a rejected rating must return the state it was given');
-  assert.equal(attempt.state.reviews.length, 0);
+  assert.equal((attempt.state.reviews ?? []).length, 0);
   assert.equal(json(attempt.state.memory[WORD.id]), json(memory));
 
   const revealed = revealAnswer(state);
@@ -344,7 +344,7 @@ test('B-6 the same answer submitted twice writes exactly one of everything', asy
   const first = attemptAnswer(state, submission, NOW);
   assert.equal(first.ok, true);
   if (!first.ok) return;
-  assert.equal(first.state.reviews.length, 1);
+  assert.equal((first.state.reviews ?? []).length, 1);
   assert.equal(first.state.ledger?.length, 1);
   assert.equal(first.state.session?.answers.length, 1);
 
@@ -367,7 +367,7 @@ test('B-6 the same answer submitted twice writes exactly one of everything', asy
   assert.equal(retried.ok, false);
   if (retried.ok) return;
   assert.equal(retried.reason, 'duplicate-answer');
-  assert.equal(retried.state.reviews.length, 1);
+  assert.equal((retried.state.reviews ?? []).length, 1);
   assert.equal(retried.state.ledger?.length, 1);
   assert.equal(retried.state.session?.answers.length, 1);
 });
@@ -385,7 +385,7 @@ test('B-7 an interrupted session leaves one review and no duplicate step', async
   const rated = attemptRating(revealed, 3, NOW);
   assert.equal(rated.ok, true);
   if (!rated.ok) return;
-  assert.equal(rated.state.reviews.length, 1);
+  assert.equal((rated.state.reviews ?? []).length, 1);
   const repsAfterOne = rated.state.memory[WORD.id].reps;
   assert.equal(repsAfterOne, state.memory[WORD.id].reps + 1, 'one rating must advance reps once');
 
@@ -401,7 +401,7 @@ test('B-7 an interrupted session leaves one review and no duplicate step', async
   if (!next) return;
   const ids = next.steps.map((step) => (step.kind === 'rate' ? step.wordId : ''));
   assert.equal(ids.includes(WORD.id), false, 'the new session must not repeat the rated card');
-  assert.equal(interrupted.reviews.length, 1, 'discarding must not add or remove a review');
+  assert.equal((interrupted.reviews ?? []).length, 1, 'discarding must not add or remove a review');
   assert.equal(interrupted.memory[WORD.id].reps, repsAfterOne, 'discarding must not reschedule');
 });
 
@@ -415,14 +415,14 @@ test('B-8 one accepted review is one review, one ledger row and one update undo 
       { kind: 'rate', wordId: OTHER.id },
     ]),
   });
-  const reviewsBefore = state.reviews.length;
+  const reviewsBefore = (state.reviews ?? []).length;
   const ledgerBefore = state.ledger?.length ?? 0;
 
   const rated = attemptRating(revealAnswer(state), 2, NOW);
   assert.equal(rated.ok, true);
   if (!rated.ok) return;
 
-  assert.equal(rated.state.reviews.length, reviewsBefore + 1);
+  assert.equal((rated.state.reviews ?? []).length, reviewsBefore + 1);
   assert.equal(rated.state.ledger?.length, ledgerBefore + 1);
   assert.notEqual(json(rated.state.memory[WORD.id]), untouched, 'the schedule must move');
 
@@ -430,7 +430,7 @@ test('B-8 one accepted review is one review, one ledger row and one update undo 
   assert.equal(undone.ok, true);
   if (!undone.ok) return;
   assert.equal(json(undone.state.memory[WORD.id]), untouched, 'undo must restore the record byte for byte');
-  assert.equal(undone.state.reviews.length, reviewsBefore);
+  assert.equal((undone.state.reviews ?? []).length, reviewsBefore);
 });
 
 test('B-9 practice cannot move a schedule field, even on a wrong answer', async () => {
@@ -458,8 +458,8 @@ test('B-9 practice cannot move a schedule field, even on a wrong answer', async 
   if (!wrong.ok) return;
 
   assert.deepEqual(schedulingFields(wrong.state.memory[OTHER.id]), before);
-  assert.equal(wrong.state.reviews.length, 0, 'practice must write no review row');
+  assert.equal((wrong.state.reviews ?? []).length, 0, 'practice must write no review row');
   assert.equal(wrong.state.ledger?.length, 1, 'practice still records its answer in the ledger');
-  assert.equal(wrong.state.mistakes.length, 1, 'a wrong practice answer still records a mistake');
+  assert.equal((wrong.state.mistakes ?? []).length, 1, 'a wrong practice answer still records a mistake');
   assert.equal(wrong.state.session?.feedback?.correct, false);
 });

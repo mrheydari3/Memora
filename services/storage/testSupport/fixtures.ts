@@ -137,7 +137,7 @@ export function chunkedRootFor(
   const memoryPrefix = `${prefix}m:`;
   const reviewPrefix = `${prefix}r:`;
   const memoryChunks = chunk(Object.entries(state.memory));
-  const reviewChunks = chunk(state.reviews);
+  const reviewChunks = chunk((state.reviews ?? []));
 
   const chunks: [string, string][] = [];
   memoryChunks.forEach((items, index) => {
@@ -152,7 +152,7 @@ export function chunkedRootFor(
     generation,
     prefix,
     memory: { prefix: memoryPrefix, chunks: memoryChunks.length, count: Object.keys(state.memory).length },
-    reviews: { prefix: reviewPrefix, chunks: reviewChunks.length, count: state.reviews.length },
+    reviews: { prefix: reviewPrefix, chunks: reviewChunks.length, count: (state.reviews ?? []).length },
   };
 
   const shell: AppState = { ...state, memory: {}, reviews: [] };
@@ -216,7 +216,7 @@ export function foreignChunkedSave(
   if (previous?.progress) {
     // The generation this save replaced is garbage once its root is gone.
     const live = new Set(
-      root.progress?.version === 2 ? [...root.progress.memory.keys, ...root.progress.reviews.keys] : []
+      root.progress?.version === 2 ? [...root.progress.memory.keys, ...(root.progress.reviews ?? []).keys] : []
     );
     const previousPrefix = previous.progress.version === 1 ? previous.progress.prefix : null;
     for (const key of [...storage.map.keys()]) {

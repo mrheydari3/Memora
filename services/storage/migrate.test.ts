@@ -160,7 +160,7 @@ test('an existing install migrates to a versioned root without touching the libr
   assert.deepEqual(result.root.settings, snapshot.settings);
   assert.equal(result.root.initialized, true);
   assert.equal(result.counts.cards, 3);
-  assert.equal(result.counts.reviews, 4);
+  assert.equal((result.counts.reviews ?? []), 4);
 });
 
 test('reviewed cards keep their exact FSRS schedule; untouched cards stay out of memory', async () => {
@@ -194,7 +194,7 @@ test('every logged review becomes one event, including deleted cards', async () 
   const { result, snapshot } = await migratedFixture();
   assert.equal(result.status, 'migrated');
   if (result.status !== 'migrated') return;
-  const events = result.root.learning.reviews;
+  const events = (result.root.learning.reviews ?? []);
   assert.equal(events.length, snapshot.reviewLog.length);
   assert.equal(events.filter((event) => event.wordId === 'deleted-card').length, 1);
   assert.deepEqual(
@@ -213,7 +213,7 @@ test('new-word days, bookmarks and settings survive the upgrade', async () => {
   assert.equal(root.learning.prefs.offlineCache, true);
   assert.deepEqual(root.learning.bookmarks, [snapshot.cardsByDeck[snapshot.decks[0].id][0].id]);
   const introducedDay = localDateKey(NOW.getTime() - 10 * DAY);
-  assert.ok((root.learning.newByDay[introducedDay] ?? 0) >= 1);
+  assert.ok(((root.learning.newByDay ?? {})[introducedDay] ?? 0) >= 1);
   assert.equal(root.learning.prefs.onboardingComplete, true);
 });
 
@@ -304,7 +304,7 @@ test('rollback restores every v3 key exactly and removes the root', async () => 
   assert.equal(rolled.status, 'rolled-back');
   if (rolled.status !== 'rolled-back') return;
   assert.equal(rolled.counts.decks, snapshot.decks.length);
-  assert.equal(rolled.counts.reviews, snapshot.reviewLog.length);
+  assert.equal((rolled.counts.reviews ?? []), snapshot.reviewLog.length);
 
   assert.deepEqual(JSON.parse(storage.map.get(STORAGE_KEYS.decks) ?? '[]'), snapshot.decks);
   assert.deepEqual(JSON.parse(storage.map.get(STORAGE_KEYS.allCards) ?? '{}'), snapshot.cardsByDeck);

@@ -98,7 +98,7 @@ function coverageOf(state: AppState, historyRemaining: number): BackfillCoverage
   return {
     rows: audit.answers,
     historyRemaining,
-    reviews: state.reviews.length,
+    reviews: (state.reviews ?? []).length,
     backfilled: audit.backfilled,
   };
 }
@@ -258,7 +258,7 @@ export async function backfillLedger(input: {
   }
 
   const audit = auditEventLedger(verified);
-  const reviewsUnchanged = JSON.stringify(verified.reviews) === JSON.stringify(before.reviews);
+  const reviewsUnchanged = JSON.stringify((verified.reviews ?? [])) === JSON.stringify((before.reviews ?? []));
   const advanced =
     audit.history === plan.historyRemaining &&
     audit.answers === (before.ledger?.length ?? 0) + plan.rows.length &&

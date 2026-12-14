@@ -478,19 +478,19 @@ function withAnswer(
 }
 
 function bumpNewDay(state: AppState, now: Date, by: number): Record<string, number> {
-  if (by <= 0) return state.newByDay;
+  if (by <= 0) return (state.newByDay ?? {});
   const key = localDateKey(now);
-  return { ...state.newByDay, [key]: (state.newByDay[key] ?? 0) + by };
+  return { ...(state.newByDay ?? {}), [key]: ((state.newByDay ?? {})[key] ?? 0) + by };
 }
 
 function mistake(
-  existing: AppState['mistakes'],
+  existing: NonNullable<AppState['mistakes']>,
   wordId: string,
   step: Step,
   chosen: string,
   expected: string,
   now: Date
-): AppState['mistakes'] {
+): NonNullable<AppState['mistakes']> {
   return [
     ...existing,
     {
@@ -660,7 +660,7 @@ export function attemptAnswer(
   const reviews =
     reviewId !== null
       ? [
-          ...state.reviews,
+          ...(state.reviews ?? []),
           {
             id: reviewId,
             wordId: step.wordId,
@@ -671,7 +671,7 @@ export function attemptAnswer(
             stateBefore,
           },
         ]
-      : state.reviews;
+      : (state.reviews ?? []);
   const ledger = appendLedger(state, [
     {
       id: reviewId ?? eventId('answer', now),
@@ -689,8 +689,8 @@ export function attemptAnswer(
   ]);
 
   const mistakes = correct
-    ? state.mistakes
-    : mistake(state.mistakes, step.wordId, step, chosen, expected, now);
+    ? (state.mistakes ?? [])
+    : mistake((state.mistakes ?? []), step.wordId, step, chosen, expected, now);
 
   const next: AppState = {
     ...state,
@@ -851,8 +851,8 @@ export function attemptMatch(
   const answers: Answer[] = [...session.answers];
   const updates: { wordId: string; memory: EngineRecord | undefined }[] = [];
   const ledgerAnswers: LedgerAnswer[] = [];
-  let reviews = state.reviews;
-  let mistakes = state.mistakes;
+  let reviews = (state.reviews ?? []);
+  let mistakes = (state.mistakes ?? []);
   let firstIntroductions = 0;
 
   // Every pair of the step is credited, in the step's own order, and its
@@ -998,7 +998,7 @@ export function attemptRating(
     },
   ];
   const reviews = [
-    ...state.reviews,
+    ...(state.reviews ?? []),
     {
       id: reviewId,
       wordId: step.wordId,
@@ -1061,10 +1061,10 @@ export function attemptUndo(state: AppState, now: Date = new Date()): EngineResu
   );
   if (answerIndex < 0) return reject(state, 'nothing-to-undo');
   const reviewIndex = last.reviewId
-    ? state.reviews.findIndex((review) => review.id === last.reviewId)
+    ? (state.reviews ?? []).findIndex((review) => review.id === last.reviewId)
     : -1;
   const reviews =
-    reviewIndex >= 0 ? state.reviews.filter((_, index) => index !== reviewIndex) : state.reviews;
+    reviewIndex >= 0 ? (state.reviews ?? []).filter((_, index) => index !== reviewIndex) : (state.reviews ?? []);
   // The ledger records the undo itself, not only its effect: the answer row is
   // removed and a compensating row names the sequence it voided.
   const ledger = undoLedger(state, {

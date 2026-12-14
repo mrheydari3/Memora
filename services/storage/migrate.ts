@@ -508,7 +508,7 @@ function verifyCounts(snapshot: StorageV3Snapshot, root: StorageV4): boolean {
     root.version === V4_STORAGE_VERSION &&
     root.library.decks.length === expected.decks &&
     root.library.cards.count === expected.cards &&
-    root.legacy.reviewLog.length === expected.reviews &&
+    root.legacy.reviewLog.length === (expected.reviews ?? []) &&
     Object.keys(root.learning.memory).length === expected.introduced
   );
 }

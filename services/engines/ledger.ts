@@ -206,17 +206,17 @@ export function auditEventLedger(state: AppState): EventLedgerAudit {
   const answers = rows.filter((row) => row.kind === 'answer');
   const graded = answers.filter((row) => row.source !== 'practice');
   const byId = new Map(graded.map((row) => [row.id, row] as const));
-  const reviewIds = new Set(state.reviews.map((review) => review.id));
+  const reviewIds = new Set((state.reviews ?? []).map((review) => review.id));
 
   let firstCovered = -1;
-  for (let index = 0; index < state.reviews.length; index += 1) {
-    if (byId.has(state.reviews[index].id)) {
+  for (let index = 0; index < (state.reviews ?? []).length; index += 1) {
+    if (byId.has((state.reviews ?? [])[index].id)) {
       firstCovered = index;
       break;
     }
   }
-  const history = firstCovered === -1 ? state.reviews.length : firstCovered;
-  const covered = firstCovered === -1 ? [] : state.reviews.slice(firstCovered);
+  const history = firstCovered === -1 ? (state.reviews ?? []).length : firstCovered;
+  const covered = firstCovered === -1 ? [] : (state.reviews ?? []).slice(firstCovered);
 
   let matched = 0;
   let mismatched = 0;
@@ -254,7 +254,7 @@ export function auditEventLedger(state: AppState): EventLedgerAudit {
       historyIsPrefix &&
       duplicateSeqs === 0,
     answers: answers.length,
-    reviews: state.reviews.length,
+    reviews: (state.reviews ?? []).length,
     matched,
     history,
     missingFromReviews,

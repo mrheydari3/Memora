@@ -144,7 +144,7 @@ function normalize(root: Root, now: number, mode: 'full' | 'practice' = 'full'):
     words[wordId] = schedule;
   }
 
-  const reviews = [...learning.reviews]
+  const reviews = [...(learning.reviews ?? [])]
     .map((entry) => ({
       wordId: entry.wordId,
       rating: entry.rating,

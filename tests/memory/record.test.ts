@@ -383,5 +383,5 @@ test('a 5.0.10 store opens with every count exactly as it was saved', () => {
   }
 
   // The answers themselves are still all there: nothing was reset or dropped.
-  assert.equal(root.learning.reviews.length, 10);
+  assert.equal((root.learning.reviews ?? []).length, 10);
 });

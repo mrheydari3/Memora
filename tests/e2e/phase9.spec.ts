@@ -25,7 +25,7 @@ test('a 1,000-word / 2,000-review history renders without rewriting it', async (
     learning: { memory: Record<string, unknown>; reviews: unknown[] };
   }>(page);
   expect(Object.keys(root.learning.memory)).toHaveLength(1_000);
-  expect(root.learning.reviews).toHaveLength(2_000);
+  expect((root.learning.reviews ?? [])).toHaveLength(2_000);
 
   await page.goto('/review');
   await waitForLaunch(page);

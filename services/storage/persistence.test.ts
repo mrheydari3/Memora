@@ -194,10 +194,10 @@ test('a full 5,746-word root is written as bounded chunks and hydrates exactly',
   if (root.progress?.version !== 2) return;
   assert.equal(root.progress.memory.count, 5746);
   assert.equal(root.progress.memory.keys.length, 58);
-  assert.equal(root.progress.reviews.count, 5746);
-  assert.equal(root.progress.reviews.keys.length, 58);
+  assert.equal((root.progress.reviews ?? []).count, 5746);
+  assert.equal((root.progress.reviews ?? []).keys.length, 58);
   assert.deepEqual(root.learning.memory, {});
-  assert.deepEqual(root.learning.reviews, []);
+  assert.deepEqual((root.learning.reviews ?? []), []);
 
   const chunkKeys = [...storage.map.keys()].filter(
     (key) => key.startsWith(V4_PROGRESS_PREFIX) || key.startsWith(V4_CHUNK_PREFIX)
@@ -209,7 +209,7 @@ test('a full 5,746-word root is written as bounded chunks and hydrates exactly',
 
   const hydrated = await hydrateLearningState(root, storage);
   assert.equal(Object.keys(hydrated.memory).length, 5746);
-  assert.equal(hydrated.reviews.length, 5746);
+  assert.equal((hydrated.reviews ?? []).length, 5746);
   assert.deepEqual(hydrated.memory['en-a1-0001'], state.memory['en-a1-0001']);
   assert.equal(hydrated.memory[ALL_WORDS[0].id].dueAt, state.memory[ALL_WORDS[0].id].dueAt);
 });
@@ -224,7 +224,7 @@ test('legacy streak skips hydrate into v4 state without touching history', async
   assert.deepEqual(hydrated.streakSkips, [
     { date: '2026-12-04', weekKey: '2026-W49', createdAt: NOW.getTime() },
   ]);
-  assert.deepEqual(hydrated.reviews, []);
+  assert.deepEqual((hydrated.reviews ?? []), []);
   assert.deepEqual(hydrated.memory, {});
 });
 
@@ -238,7 +238,7 @@ test('a fresh install creates its first root on the first save', async () => {
   const root = JSON.parse(storage.map.get(V4_ROOT_KEY) ?? '{}') as StorageV4;
   assert.equal(root.source, 'fresh');
   assert.equal(Object.keys(root.learning.memory).length, 1);
-  assert.equal(root.learning.reviews.length, 1);
+  assert.equal((root.learning.reviews ?? []).length, 1);
 });
 
 test('a quota failure reports the real error and leaves the previous root intact', async () => {

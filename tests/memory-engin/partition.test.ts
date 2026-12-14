@@ -110,8 +110,8 @@ async function prePartitionStore(id: FixtureId): Promise<{ storage: MemoryStorag
     lessons: state.lessons,
     practice: state.practice,
     studyLog: state.studyLog,
-    newByDay: state.newByDay,
-    mistakes: state.mistakes,
+    newByDay: (state.newByDay ?? {}),
+    mistakes: (state.mistakes ?? []),
     bookmarks: state.bookmarks,
     ...(state.streakSkips ? { streakSkips: state.streakSkips } : {}),
   };
@@ -160,7 +160,7 @@ async function answer(
   const answered: AppState = {
     ...state,
     memory: { ...state.memory, [word.id]: next.record },
-    reviews: [...state.reviews, review],
+    reviews: [...(state.reviews ?? []), review],
     ...(state.ledger ? { ledger: [...state.ledger, ledgerRow] } : {}),
   };
   const saved = await saveLearningStateToStorage(
@@ -460,7 +460,7 @@ test('a second tab reads what the first wrote, and its own save keeps both', asy
     {
       ...tabB,
       mistakes: [
-        ...tabB.mistakes,
+        ...(tabB.mistakes ?? []),
         {
           id: 'phase7-mistake',
           wordId: ALL_WORDS[1].id,
@@ -477,7 +477,7 @@ test('a second tab reads what the first wrote, and its own save keeps both', asy
   assert.equal(savedB.ok, true);
   const final = await hydrateLearningState(storedRoot(storage) as never, storage);
   assert.deepEqual(final.bookmarks, tabA.bookmarks, 'A’s bookmark survived B’s save');
-  assert.equal(final.mistakes.length, tabB.mistakes.length + 1);
+  assert.equal((final.mistakes ?? []).length, (tabB.mistakes ?? []).length + 1);
 });
 
 test('an export carries the cold collections, and a restore puts them back', async () => {

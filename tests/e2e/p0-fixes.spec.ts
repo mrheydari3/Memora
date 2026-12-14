@@ -180,7 +180,7 @@ test.describe('A3 · a restore leaves a receipt', () => {
       root: restored,
     });
     const counts = `${Object.keys(restored.learning.memory).length} words · ${
-      restored.learning.reviews.length
+      (restored.learning.reviews ?? []).length
     } reviews`;
 
     const chooser = page.waitForEvent('filechooser');

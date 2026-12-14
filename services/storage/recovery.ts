@@ -85,17 +85,17 @@ function recordOf(raw: string | null): SnapshotRecord | null {
 
 function countsOf(root: StorageV4): { words: number; reviews: number } {
   if (root.progress) {
-    return { words: root.progress.memory.count, reviews: root.progress.reviews.count };
+    return { words: root.progress.memory.count, reviews: (root.progress.reviews ?? []).count };
   }
   return {
     words: Object.keys(root.learning.memory ?? {}).length,
-    reviews: Array.isArray(root.learning.reviews) ? root.learning.reviews.length : 0,
+    reviews: Array.isArray((root.learning.reviews ?? [])) ? (root.learning.reviews ?? []).length : 0,
   };
 }
 
 function infoOf(record: SnapshotRecord): RecoveryInfo {
   const counts = countsOf(record.root);
-  return { takenAt: record.takenAt, words: counts.words, reviews: counts.reviews };
+  return { takenAt: record.takenAt, words: counts.words, reviews: (counts.reviews ?? []) };
 }
 
 function leaseKeyFor(root: StorageV4): string | null {
@@ -186,7 +186,7 @@ export async function takeRecoverySnapshot(
     info = {
       takenAt: record.takenAt,
       words: Object.keys(state.memory).length,
-      reviews: state.reviews.length,
+      reviews: (state.reviews ?? []).length,
     };
   } catch {
     try {

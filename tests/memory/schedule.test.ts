@@ -166,7 +166,7 @@ test('an answer with no engine is refused and writes no row', () => {
     assert.equal(result.ok, false);
     if (result.ok) return;
     assert.equal(result.reason, 'engine-unavailable');
-    assert.equal(result.state.reviews.length, 0, 'no review row');
+    assert.equal((result.state.reviews ?? []).length, 0, 'no review row');
     assert.equal(result.state.ledger?.length ?? 0, 0, 'no ledger row');
     assert.equal(result.state.memory[WORD], undefined, 'no card was created');
 

@@ -132,7 +132,7 @@ export type LibraryTotals = {
 function reviewRowTotals(state: AppState): { reviews: number; correct: number } {
   let reviews = 0;
   let correct = 0;
-  for (const review of state.reviews) {
+  for (const review of (state.reviews ?? [])) {
     if (review.source !== 'review') continue;
     reviews += 1;
     if (review.correct) correct += 1;
@@ -192,13 +192,13 @@ function computeTotals(state: AppState): LibraryTotals {
     // The audit proves one row per review; this guard is for a store whose
     // practice rows are the only ledger content, where "aligned" can be true
     // while the review count comes from an unledgered history.
-    if (totals.reviews === rows.reviews) {
+    if (totals.reviews === (rows.reviews ?? [])) {
       return {
         stamp,
         source: 'ledger',
-        reviews: totals.reviews,
+        reviews: (totals.reviews ?? []),
         correct: totals.correct,
-        accuracy: totals.reviews === 0 ? 0 : totals.correct / totals.reviews,
+        accuracy: totals.reviews === 0 ? 0 : totals.correct / (totals.reviews ?? []),
         practiceAnswers: totals.practice,
         lessonAnswers: totals.lessons,
         audited: audit,
@@ -210,9 +210,9 @@ function computeTotals(state: AppState): LibraryTotals {
   return {
     stamp,
     source: 'reviews',
-    reviews: rows.reviews,
+    reviews: (rows.reviews ?? []),
     correct: rows.correct,
-    accuracy: rows.reviews === 0 ? 0 : rows.correct / rows.reviews,
+    accuracy: rows.reviews === 0 ? 0 : rows.correct / (rows.reviews ?? []),
     practiceAnswers: 0,
     lessonAnswers: 0,
     audited: audit,

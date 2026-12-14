@@ -64,7 +64,7 @@ function reviewed(state: AppState, wordIndex: number, reviewIndex: number): AppS
       },
     },
     reviews: [
-      ...state.reviews,
+      ...(state.reviews ?? []),
       {
         id: `answer-${reviewIndex}`,
         wordId: word.id,
@@ -92,7 +92,7 @@ test('an answer at 6,080 words and 18,250 reviews persists and survives a reload
   const { storage, state } = await seedFullHistory();
   const root = JSON.parse(storage.map.get(V4_ROOT_KEY) ?? '{}') as StorageV4;
   assert.equal(root.progress?.version, 2);
-  assert.equal(root.progress?.version === 2 ? root.progress.reviews.count : 0, REVIEWS);
+  assert.equal(root.progress?.version === 2 ? (root.progress.reviews ?? []).count : 0, REVIEWS);
 
   const before = storage.ops.length;
   const answer = reviewed(state, 3, REVIEWS);
@@ -115,8 +115,8 @@ test('an answer at 6,080 words and 18,250 reviews persists and survives a reload
   // Reload: the stored root must hydrate to the answered history.
   const reloaded = JSON.parse(storage.map.get(V4_ROOT_KEY) ?? '{}') as StorageV4;
   const hydrated = await hydrateLearningState(reloaded, storage);
-  assert.equal(hydrated.reviews.length, REVIEWS + 1);
-  assert.equal(hydrated.reviews[REVIEWS].id, `answer-${REVIEWS}`);
+  assert.equal((hydrated.reviews ?? []).length, REVIEWS + 1);
+  assert.equal((hydrated.reviews ?? [])[REVIEWS].id, `answer-${REVIEWS}`);
   assert.equal(hydrated.memory[ALL_WORDS[3].id].reps, state.memory[ALL_WORDS[3].id].reps + 1);
   assert.equal(Object.keys(hydrated.memory).length, WORDS);
 
@@ -126,7 +126,7 @@ test('an answer at 6,080 words and 18,250 reviews persists and survives a reload
   );
   const named = new Set([
     ...(reloaded.progress?.version === 2 ? reloaded.progress.memory.keys : []),
-    ...(reloaded.progress?.version === 2 ? reloaded.progress.reviews.keys : []),
+    ...(reloaded.progress?.version === 2 ? (reloaded.progress.reviews ?? []).keys : []),
   ]);
   assert.deepEqual(
     chunkKeys.filter((key) => !named.has(key)),
@@ -172,7 +172,7 @@ test('an answer is savable inside a 5 MiB browser area at 4.4 MB of history', as
 
   const reloaded = JSON.parse(storage.map.get(V4_ROOT_KEY) ?? '{}') as StorageV4;
   const hydrated = await hydrateLearningState(reloaded, storage);
-  assert.equal(hydrated.reviews.length, REVIEWS + 1, 'the answer survived the quota that used to refuse it');
+  assert.equal((hydrated.reviews ?? []).length, REVIEWS + 1, 'the answer survived the quota that used to refuse it');
 });
 
 test('a second tab answering at the same revision loses cleanly and is merged, not dropped', async () => {
@@ -197,7 +197,7 @@ test('a second tab answering at the same revision loses cleanly and is merged, n
   assert.equal(merged.ok, true);
   const reloaded = JSON.parse(storage.map.get(V4_ROOT_KEY) ?? '{}') as StorageV4;
   const hydrated = await hydrateLearningState(reloaded, storage);
-  const ids = new Set(hydrated.reviews.map((review) => review.id));
+  const ids = new Set((hydrated.reviews ?? []).map((review) => review.id));
   assert.equal(ids.has(`answer-${REVIEWS}`), true, 'the first tab kept its answer');
 });
 
@@ -226,7 +226,7 @@ test('an interrupted write mid-chunk leaves the committed root readable and lose
 
   assert.equal(storage.map.get(V4_ROOT_KEY), rootRaw, 'the committed root is untouched');
   const hydrated = await hydrateLearningState(root, storage);
-  assert.equal(hydrated.reviews.length, REVIEWS);
+  assert.equal((hydrated.reviews ?? []).length, REVIEWS);
   assert.equal([...storage.map.keys()].some((key) => key.startsWith(`${STORE_KEY_PREFIX}:lease:`)), false);
 });
 
@@ -254,7 +254,7 @@ test('quota failing on the last chunk fails loudly and keeps the old history', a
   assert.match(result.error.stage, /write-(memory|review)-chunk/);
 
   const hydrated = await hydrateLearningState(root, storage);
-  assert.equal(hydrated.reviews.length, REVIEWS, 'no review is silently dropped');
+  assert.equal((hydrated.reviews ?? []).length, REVIEWS, 'no review is silently dropped');
   const reloaded = JSON.parse(storage.map.get(V4_ROOT_KEY) ?? '{}') as StorageV4;
   assert.equal(reloaded.revision, root.revision);
 });
@@ -266,7 +266,7 @@ test('a recovery snapshot pinned while chunks are rewritten still hydrates', asy
   assert.equal(seeded.progress?.version, 1);
 
   const info = await takeRecoverySnapshot(storage, seeded);
-  assert.equal(info.reviews, 260);
+  assert.equal((info.reviews ?? []), 260);
 
   const answer = reviewed(state, 12, 260);
   const result = await saveLearningStateToStorage(answer, storage, 4);
@@ -278,10 +278,10 @@ test('a recovery snapshot pinned while chunks are rewritten still hydrates', asy
   assert.ok(snapshotRaw, 'the snapshot is still stored');
   const snapshotRoot = (JSON.parse(snapshotRaw) as { root: StorageV4 }).root;
   const recovered = await hydrateLearningState(snapshotRoot, storage);
-  assert.equal(recovered.reviews.length, 260);
+  assert.equal((recovered.reviews ?? []).length, 260);
   assert.deepEqual(
-    recovered.reviews.map((review) => review.id).sort(),
-    state.reviews.map((review) => review.id).sort()
+    (recovered.reviews ?? []).map((review) => review.id).sort(),
+    (state.reviews ?? []).map((review) => review.id).sort()
   );
 });
 
@@ -311,17 +311,17 @@ test('a migrated generation root keeps every review and writes no chunk data', a
   );
 
   const hydrated = await hydrateLearningState(migrated.root, storage);
-  assert.equal(hydrated.reviews.length, 900);
+  assert.equal((hydrated.reviews ?? []).length, 900);
   assert.equal(Object.keys(hydrated.memory).length, 1_200);
   assert.deepEqual(
-    hydrated.reviews.map((review) => review.id).sort(),
-    state.reviews.map((review) => review.id).sort()
+    (hydrated.reviews ?? []).map((review) => review.id).sort(),
+    (state.reviews ?? []).map((review) => review.id).sort()
   );
 
   // The migrated root names its chunks; the generation it replaced is gone.
   const live = new Set(
     migrated.root.progress?.version === 2
-      ? [...migrated.root.progress.memory.keys, ...migrated.root.progress.reviews.keys]
+      ? [...migrated.root.progress.memory.keys, ...(migrated.root.progress.reviews ?? []).keys]
       : []
   );
   const leftovers = [...storage.map.keys()].filter(
@@ -352,10 +352,10 @@ test('a migrated monolith root keeps every review and becomes chunked', async ()
 
   const reloaded = JSON.parse(storage.map.get(V4_ROOT_KEY) ?? '{}') as StorageV4;
   const hydrated = await hydrateLearningState(reloaded, storage);
-  assert.equal(hydrated.reviews.length, 4_000);
+  assert.equal((hydrated.reviews ?? []).length, 4_000);
   assert.deepEqual(
-    hydrated.reviews.map((review) => review.id).sort(),
-    state.reviews.map((review) => review.id).sort()
+    (hydrated.reviews ?? []).map((review) => review.id).sort(),
+    (state.reviews ?? []).map((review) => review.id).sort()
   );
 
   // And the answer after that is incremental again.

@@ -152,7 +152,7 @@ test('the full 6,080-word curriculum survives a save and reload inside the root 
 
   const reloaded = await hydrate(storage);
   assert.equal(Object.keys(reloaded.memory).length, ALL_WORDS.length);
-  assert.equal(reloaded.reviews.length, ALL_WORDS.length);
+  assert.equal((reloaded.reviews ?? []).length, ALL_WORDS.length);
   assert.deepEqual(reloaded, state, 'every record and every review came back unchanged');
 });
 
@@ -169,10 +169,10 @@ test('a 2,000-row history keeps every row, in order', async () => {
   assert.equal(saved.ok, true);
 
   const reloaded = await hydrate(storage);
-  assert.equal(reloaded.reviews.length, 2_000, 'no review row was dropped');
+  assert.equal((reloaded.reviews ?? []).length, 2_000, 'no review row was dropped');
   assert.deepEqual(
-    reloaded.reviews.map((row) => row.id),
-    state.reviews.map((row) => row.id),
+    (reloaded.reviews ?? []).map((row) => row.id),
+    (state.reviews ?? []).map((row) => row.id),
     'history order is preserved'
   );
   assert.deepEqual(reloaded.memory, state.memory);
@@ -267,7 +267,7 @@ test('a legacy install migrates once and a second run is a byte-identical no-op'
   const root = await readStoredV4Root(storage);
   assert.ok(root);
   const state = await hydrateLearningState(root, storage);
-  assert.equal(state.reviews.length, 1, 'the legacy review log survived');
+  assert.equal((state.reviews ?? []).length, 1, 'the legacy review log survived');
   assert.equal(Object.keys(state.memory).length, 2, 'both cards survived');
 });
 
@@ -282,7 +282,7 @@ test('a missing chunk is a typed failure, never a silent truncation', async () =
   assert.ok(root?.progress && root.progress.version === 1);
 
   // Remove the second review chunk only.
-  const reviewPrefix = root.progress.reviews.prefix;
+  const reviewPrefix = (root.progress.reviews ?? []).prefix;
   storage.map.delete(`${reviewPrefix}1`);
 
   await assert.rejects(
@@ -339,7 +339,7 @@ test('a migration that fails at the root write leaves the legacy store intact, a
   assert.equal(retried.status, 'migrated', 'the retry completes');
   const root = await readStoredV4Root(storage);
   assert.ok(root);
-  assert.equal((await hydrateLearningState(root, storage)).reviews.length, 1);
+  assert.equal(((await hydrateLearningState(root, storage)).reviews ?? []).length, 1);
 });
 
 /* ------------------------------------------------------------------ */
@@ -366,7 +366,7 @@ test('a save that hits quota reports failure and leaves the previous library loa
 
   const reloaded = await hydrate(storage);
   assert.deepEqual(reloaded.bookmarks, ['before-quota'], 'the committed library is the old one');
-  assert.deepEqual(reloaded.reviews, original.reviews);
+  assert.deepEqual((reloaded.reviews ?? []), (original.reviews ?? []));
   assert.deepEqual(
     [...storedBefore.keys()].sort(),
     [...storage.map.keys()].sort(),
@@ -393,7 +393,7 @@ test('after storage recovers, the retry commits the answer that failed', async (
     ...base,
     bookmarks: ['pending-answer'],
     reviews: [
-      ...base.reviews,
+      ...(base.reviews ?? []),
       {
         id: 'retry-answer',
         wordId: ALL_WORDS[0].id,
@@ -412,7 +412,7 @@ test('after storage recovers, the retry commits the answer that failed', async (
   const retried = await saveLearningStateToStorage(answer, storage);
   assert.equal(retried.ok, true, 'the retry succeeds once storage accepts writes');
   const reloaded = await hydrate(storage);
-  assert.equal(reloaded.reviews.at(-1)?.id, 'retry-answer', 'the pending answer is committed');
+  assert.equal((reloaded.reviews ?? []).at(-1)?.id, 'retry-answer', 'the pending answer is committed');
   assert.deepEqual(reloaded.bookmarks, ['pending-answer']);
 });
 
@@ -435,7 +435,7 @@ test('a process that dies before the root swap leaves the old or the new library
   // that window must see the old library, complete.
   const during = await hydrate(storage);
   assert.deepEqual(during.bookmarks, ['base']);
-  assert.equal(during.reviews.length, 400, 'the old root still hydrates completely');
+  assert.equal((during.reviews ?? []).length, 400, 'the old root still hydrates completely');
 
   gate.release();
   const saved = await saving;
@@ -443,7 +443,7 @@ test('a process that dies before the root swap leaves the old or the new library
 
   const after = await hydrate(storage);
   assert.deepEqual(after.bookmarks, ['next']);
-  assert.equal(after.reviews.length, 401, 'the new root hydrates completely');
+  assert.equal((after.reviews ?? []).length, 401, 'the new root hydrates completely');
   assert.equal(Object.keys(after.memory).length, 600, 'no word was lost in either phase');
 });
 
@@ -460,7 +460,7 @@ test('two tabs each save one answer and a third load contains both, once', async
   const tabA = {
     ...base,
     reviews: [
-      ...base.reviews,
+      ...(base.reviews ?? []),
       { id: 'tab-a', wordId: ALL_WORDS[0].id, at: NOW.toISOString(), rating: 3 as const, correct: true, source: 'review' as const },
     ],
   };
@@ -472,7 +472,7 @@ test('two tabs each save one answer and a third load contains both, once', async
   const tabB = {
     ...seenByB,
     reviews: [
-      ...seenByB.reviews,
+      ...(seenByB.reviews ?? []),
       { id: 'tab-b', wordId: ALL_WORDS[1].id, at: NOW.toISOString(), rating: 4 as const, correct: true, source: 'review' as const },
     ],
   };
@@ -480,7 +480,7 @@ test('two tabs each save one answer and a third load contains both, once', async
   assert.equal(b.ok, true, 'tab B saved');
 
   const loaded = await hydrate(storage);
-  const ids = loaded.reviews.map((row) => row.id);
+  const ids = (loaded.reviews ?? []).map((row) => row.id);
   assert.ok(ids.includes('tab-a') && ids.includes('tab-b'), 'both answers survived');
   assert.equal(new Set(ids).size, ids.length, 'no answer was duplicated');
   assert.equal(ids.length, 12);

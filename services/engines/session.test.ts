@@ -147,9 +147,9 @@ test('a clean lesson credits each scored answer once and records 12 reviews', ()
   assert.equal(finished.lastResult.total, 12);
   assert.equal(finished.lastResult.correct, 12);
   assert.equal(finished.lastResult.newWords, 12);
-  assert.equal(finished.reviews.length, 12);
+  assert.equal((finished.reviews ?? []).length, 12);
   assert.equal(finished.studyLog.length, 1);
-  assert.equal(finished.newByDay['2026-12-05'], 12);
+  assert.equal((finished.newByDay ?? {})['2026-12-05'], 12);
   assert.equal(Object.keys(finished.memory).length, 12);
   assert.equal(finished.lessons['l-a1-01']?.completedAt !== null, true);
   assert.equal(finished.lessons['l-a1-01']?.introduced.length, 12);
@@ -160,8 +160,8 @@ test('an all-wrong lesson is scored over 12, not 24', () => {
   assert.ok(finished.lastResult);
   assert.equal(finished.lastResult.total, 12);
   assert.equal(finished.lastResult.correct, 0);
-  assert.equal(finished.mistakes.length, 12);
-  assert.equal(finished.reviews.length, 12);
+  assert.equal((finished.mistakes ?? []).length, 12);
+  assert.equal((finished.reviews ?? []).length, 12);
 });
 
 test('the same step cannot be answered twice', () => {
@@ -173,8 +173,8 @@ test('the same step cannot be answered twice', () => {
   const answer = expectedAnswer(step);
   const once = submitAnswer(current, true, answer, answer, NOW);
   const twice = submitAnswer(once, true, answer, answer, NOW);
-  assert.equal(once.reviews.length, 1);
-  assert.equal(twice.reviews.length, 1);
+  assert.equal((once.reviews ?? []).length, 1);
+  assert.equal((twice.reviews ?? []).length, 1);
   assert.equal(twice.session?.answers.length, 1);
   current = once;
   assert.equal(current.session?.feedback?.correct, true);
@@ -241,14 +241,14 @@ test('a review step must be revealed before it can be rated, and undo restores i
   const original = first.wordId === 'en-a1-0001' ? memory : second;
 
   const rated = rateReview(revealed, 4, NOW);
-  assert.equal(rated.reviews.length, 1);
-  assert.equal(rated.reviews[0].source, 'review');
+  assert.equal((rated.reviews ?? []).length, 1);
+  assert.equal((rated.reviews ?? [])[0].source, 'review');
   assert.notEqual(rated.memory[first.wordId].dueAt, original.dueAt);
   assert.equal(rated.session?.index, 1);
 
   const undone = undoLastReview(rated);
   assert.deepEqual(undone.memory[first.wordId], original);
-  assert.equal(undone.reviews.length, 0);
+  assert.equal((undone.reviews ?? []).length, 0);
   assert.equal(undone.session?.answers.length, 0);
   assert.equal(undone.session?.index, 0);
 });
@@ -259,7 +259,7 @@ test('practice never writes a schedule, a review or a lesson completion', () => 
   assert.ok(session);
   const finished = drive({ ...started, session }, true);
 
-  assert.equal(finished.reviews.length, 0);
+  assert.equal((finished.reviews ?? []).length, 0);
   assert.equal(finished.practice.length, 1);
   assert.equal(finished.practice[0].total, session.total);
   assert.equal(finished.practice[0].correct, session.total);
@@ -344,9 +344,9 @@ test('a matching round keeps a mistake for every missed pair', () => {
     }),
     NOW
   );
-  assert.equal(after.mistakes.length, 2);
+  assert.equal((after.mistakes ?? []).length, 2);
   assert.deepEqual(
-    after.mistakes.map((entry) => entry.wordId),
+    (after.mistakes ?? []).map((entry) => entry.wordId),
     step.pairs.slice(0, 2).map((pair) => pair.id)
   );
 });
@@ -546,7 +546,7 @@ test('the daily review limit is a day-level allowance across sessions', () => {
   const withLesson = {
     ...started,
     reviews: [
-      ...started.reviews,
+      ...(started.reviews ?? []),
       {
         id: 'lesson-today',
         wordId: 'en-a1-0001',
@@ -562,7 +562,7 @@ test('the daily review limit is a day-level allowance across sessions', () => {
   const afterFirstSession = {
     ...started,
     reviews: [
-      ...started.reviews,
+      ...(started.reviews ?? []),
       ...Array.from({ length: 8 }, (_, index) => ({
         id: `review-first-session-${index}`,
         wordId: `en-a1-${String(index + 1).padStart(4, '0')}`,
@@ -645,8 +645,8 @@ test('a rating records the state it replaced', () => {
   const session = buildReviewSession(started, NOW);
   assert.ok(session);
   const after = rateReview({ ...started, session: { ...session, revealed: true } }, 3, NOW);
-  assert.equal(after.reviews.length, 1);
-  assert.equal(after.reviews[0].stateBefore, 'Review');
+  assert.equal((after.reviews ?? []).length, 1);
+  assert.equal((after.reviews ?? [])[0].stateBefore, 'Review');
 });
 
 test('practice over unseen words changes exposure but not introduction or FSRS state', () => {
@@ -657,8 +657,8 @@ test('practice over unseen words changes exposure but not introduction or FSRS s
   assert.ok(step && step.kind !== 'intro' && step.kind !== 'match' && step.kind !== 'rate');
 
   const after = submitAnswer({ ...started, session }, true, expectedAnswer(step), expectedAnswer(step), NOW);
-  assert.deepEqual(after.newByDay, { '2026-12-05': 3 });
-  assert.equal(after.reviews.length, 0);
+  assert.deepEqual((after.newByDay ?? {}), { '2026-12-05': 3 });
+  assert.equal((after.reviews ?? []).length, 0);
   assert.equal(after.session?.newlyIntroduced ?? 0, 0);
 
   // An unseen word practised once is still unseen: no record, no introduction,
@@ -765,7 +765,7 @@ test('a Hard rating is recorded as a successful recall and keeps its grade', () 
   assert.equal(result.ok, true);
   if (!result.ok) return;
 
-  const review = result.state.reviews.at(-1);
+  const review = (result.state.reviews ?? []).at(-1);
   assert.ok(review);
   // Hard is a successful recall. The row used to say `correct: false` while both
   // schedulers counted it as a success, so accuracy and the counters disagreed
@@ -789,7 +789,7 @@ test('an Again rating is still a failed recall', () => {
   const result = attemptRating(revealAnswer({ ...started, session: built }), 1, NOW);
   assert.equal(result.ok, true);
   if (!result.ok) return;
-  const review = result.state.reviews.at(-1);
+  const review = (result.state.reviews ?? []).at(-1);
   assert.equal(review?.correct, false);
   const wrongAfter = countsOf(result.state.memory[wordId]!, wordEvidence(result.state, wordId));
   const wrongBefore = countsOf(memory[wordId], wordEvidence(started, wordId));
@@ -847,7 +847,7 @@ test('closing a practice run changes no schedule, and Review still opens immedia
   assert.equal(closed.session, null);
 
   // Practice is exposure only: no review row, no scheduling field moved.
-  assert.equal(closed.reviews.length, 0);
+  assert.equal((closed.reviews ?? []).length, 0);
   for (const id of ids) {
     const before = memory[id];
     const afterWord = closed.memory[id];

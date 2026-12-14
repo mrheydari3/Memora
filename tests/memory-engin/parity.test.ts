@@ -147,9 +147,9 @@ function recordedCorpus(): { state: AppState; now: Date } {
 test('the corpus is 500 answers and the collections still hold them', () => {
   const { state } = recordedCorpus();
   assert.equal(ledgerAnswers(state).length, 500, 'the ledger holds 500 answers');
-  assert.ok((state.reviews?.length ?? 0) > 0, 'the review rows still hold the graded answers');
-  assert.ok(state.mistakes.length > 0, 'the corpus has wrong answers');
-  assert.ok(Object.keys(state.newByDay).length > 0, 'the corpus introduced words');
+  assert.ok(((state.reviews ?? [])?.length ?? 0) > 0, 'the review rows still hold the graded answers');
+  assert.ok((state.mistakes ?? []).length > 0, 'the corpus has wrong answers');
+  assert.ok(Object.keys((state.newByDay ?? {})).length > 0, 'the corpus introduced words');
 });
 
 test('the day allowance from the ledger equals the one the review rows give', () => {
@@ -163,10 +163,10 @@ test('the new-word count from the ledger equals `newByDay`', () => {
   const fromLedger = newWordsByDay(state);
   assert.deepEqual(
     Object.keys(fromLedger).sort(),
-    Object.keys(state.newByDay).sort(),
+    Object.keys((state.newByDay ?? {})).sort(),
     'the same days carry new words'
   );
-  for (const [day, count] of Object.entries(state.newByDay)) {
+  for (const [day, count] of Object.entries((state.newByDay ?? {}))) {
     assert.equal(fromLedger[day] ?? 0, count, `${day} counts the same introductions`);
   }
 });
@@ -174,7 +174,7 @@ test('the new-word count from the ledger equals `newByDay`', () => {
 test('the mistake list from the ledger equals the mistake rows', () => {
   const { state } = recordedCorpus();
   const fromLedger = mistakesFromLedger(state);
-  const rows = state.mistakes.map((mistake) => ({
+  const rows = (state.mistakes ?? []).map((mistake) => ({
     wordId: mistake.wordId,
     at: mistake.at,
     exercise: mistake.exercise,

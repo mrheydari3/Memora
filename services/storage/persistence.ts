@@ -435,9 +435,9 @@ type RecordFields = Pick<AppState, RecordPartField>;
 /** What one collection contributes to a records chunk. */
 export function recordItemsOf(state: AppState, field: RecordPartField): unknown[] {
   if (field === 'lessons') return Object.entries(state.lessons);
-  if (field === 'newByDay') return Object.entries(state.newByDay);
+  if (field === 'newByDay') return Object.entries((state.newByDay ?? {}));
   if (field === 'streakSkips') return state.streakSkips ?? [];
-  return [...state[field]] as unknown[];
+  return [...(state[field] ?? [])] as unknown[];
 }
 
 /**
@@ -536,7 +536,7 @@ export function legacyChunkRefs(
   reviewItems: readonly (readonly unknown[])[]
 ): { memory: V4ChunkRefs; reviews: V4ChunkRefs; ledger: V4ChunkRefs | null } {
   if (legacy.version === 2) {
-    return { memory: legacy.memory, reviews: legacy.reviews, ledger: legacy.ledger ?? null };
+    return { memory: legacy.memory, reviews: (legacy.reviews ?? []), ledger: legacy.ledger ?? null };
   }
   return {
     memory: {
@@ -545,9 +545,9 @@ export function legacyChunkRefs(
       count: legacy.memory.count,
     },
     reviews: {
-      keys: Array.from({ length: legacy.reviews.chunks }, (_, index) => `${legacy.reviews.prefix}${index}`),
+      keys: Array.from({ length: (legacy.reviews ?? []).chunks }, (_, index) => `${(legacy.reviews ?? []).prefix}${index}`),
       hashes: reviewItems.map((chunk) => digestReviewChunk(chunk)),
-      count: legacy.reviews.count,
+      count: (legacy.reviews ?? []).count,
     },
     // A batch 7 root predates the ledger, so there is never an adoption to make.
     ledger: null,
@@ -605,7 +605,7 @@ export function planChunkSaveFromRefs(
   }
 ): { descriptor: V4ProgressDescriptorV2; writes: ChunkWrite[]; reused: number; chunkBytes: number } {
   const memoryChunks = chunkItems(Object.entries(encodedMemory(state)));
-  const reviewChunks = chunkItems(state.reviews);
+  const reviewChunks = chunkItems((state.reviews ?? []));
   const memory = planChunks('memory', previous.memory, memoryChunks, digestMemoryChunk);
   const reviews = planChunks('reviews', previous.reviews, reviewChunks, digestReviewChunk);
   // The ledger exists only once the store has answered something under Phase 3,
@@ -651,7 +651,7 @@ export function planChunkSave(
 ): { descriptor: V4ProgressDescriptorV2; writes: ChunkWrite[]; reused: number; chunkBytes: number } {
   return planChunkSaveFromRefs(state, {
     memory: previous?.version === 2 ? previous.memory : null,
-    reviews: previous?.version === 2 ? previous.reviews : null,
+    reviews: previous?.version === 2 ? (previous.reviews ?? []) : null,
     ledger: (previous?.version === 2 ? previous.ledger : null) ?? null,
     records: (previous?.version === 2 ? previous.records : null) ?? null,
   });
@@ -666,7 +666,7 @@ export function progressChunkKeys(progress: V4ProgressDescriptor | undefined): s
       : [];
     return [
       ...progress.memory.keys,
-      ...progress.reviews.keys,
+      ...(progress.reviews ?? []).keys,
       ...(progress.ledger?.keys ?? []),
       ...records,
     ];
@@ -675,8 +675,8 @@ export function progressChunkKeys(progress: V4ProgressDescriptor | undefined): s
   for (let index = 0; index < progress.memory.chunks; index += 1) {
     keys.push(`${progress.memory.prefix}${index}`);
   }
-  for (let index = 0; index < progress.reviews.chunks; index += 1) {
-    keys.push(`${progress.reviews.prefix}${index}`);
+  for (let index = 0; index < (progress.reviews ?? []).chunks; index += 1) {
+    keys.push(`${(progress.reviews ?? []).prefix}${index}`);
   }
   return keys;
 }
@@ -1837,7 +1837,7 @@ export function resetLearningSaveBackoff(): void {
 }
 
 function recordCount(state: AppState): number {
-  return Object.keys(state.memory).length + state.reviews.length;
+  return Object.keys(state.memory).length + (state.reviews ?? []).length;
 }
 
 function pausedResult(): LearningSaveResult {
@@ -1956,8 +1956,8 @@ export async function hydrateLearningState(
       : Array.from({ length: progress.memory.chunks }, (_, index) => `${progress.memory.prefix}${index}`);
   const reviewKeys =
     progress.version === 2
-      ? progress.reviews.keys
-      : Array.from({ length: progress.reviews.chunks }, (_, index) => `${progress.reviews.prefix}${index}`);
+      ? (progress.reviews ?? []).keys
+      : Array.from({ length: (progress.reviews ?? []).chunks }, (_, index) => `${(progress.reviews ?? []).prefix}${index}`);
 
   // The store header carries the stamp once; a record that agrees with it was
   // stored without one, so it is put back here before any reader sees it.
@@ -1996,7 +1996,7 @@ export async function hydrateLearningState(
 
   if (
     memoryCount !== progress.memory.count ||
-    reviews.length !== progress.reviews.count ||
+    reviews.length !== (progress.reviews ?? []).count ||
     ledger.length !== (ledgerPart?.count ?? 0)
   ) {
     throw new Error('Saved progress is incomplete; the chunk counts do not match the root.');

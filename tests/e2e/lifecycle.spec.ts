@@ -86,7 +86,7 @@ test('a reload restores the same card, mode, scope, mistakes and score', async (
   expect(nextWord).toBeTruthy();
   expect(before.session!.done).toBe(1);
   expect(before.session!.answers).toHaveLength(1);
-  expect(before.mistakes).toHaveLength(1);
+  expect((before.mistakes ?? [])).toHaveLength(1);
   expect(before.lastResult).toBeNull();
 
   // No settle delay: the answer and the advanced position must already be durable.
@@ -103,7 +103,7 @@ test('a reload restores the same card, mode, scope, mistakes and score', async (
   expect(after.session!.done).toBe(1);
   expect(after.session!.answers).toHaveLength(1);
   expect(after.session!.steps[1].wordId).toBe(next.wordId);
-  expect(after.mistakes).toHaveLength(1);
+  expect((after.mistakes ?? [])).toHaveLength(1);
   expect(after.lastResult).toBeNull();
 
   await expect(page.getByText('Resumed', { exact: true })).toBeVisible();
@@ -157,6 +157,6 @@ test('a second mode offers Resume, Start new, Discard and Cancel before replacin
   const after = await learning(page);
   expect(after.session?.mode).toBe('quick');
   expect(after.session?.scope).toBe('A1');
-  expect(after.reviews).toHaveLength(before.reviews.length);
+  expect((after.reviews ?? [])).toHaveLength((before.reviews ?? []).length);
   expect(after.lastResult).toBeNull();
 });

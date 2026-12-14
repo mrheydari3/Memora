@@ -99,14 +99,14 @@ test('the plan copies the newest history first and leaves a strict prefix', asyn
   assert.equal(plan.complete, false);
   assert.equal(plan.misaligned, false);
 
-  const newest = state.reviews.slice(-5).map((review) => review.id);
+  const newest = (state.reviews ?? []).slice(-5).map((review) => review.id);
   assert.deepEqual(
     plan.rows.map((row) => row.id),
     newest,
     'the copied rows are the newest five, in their order'
   );
   for (const row of plan.rows) {
-    const review = state.reviews.find((candidate) => candidate.id === row.id)!;
+    const review = (state.reviews ?? []).find((candidate) => candidate.id === row.id)!;
     assert.equal(row.key, `history:${review.id}`);
     assert.equal(row.wordId, review.wordId);
     assert.equal(row.at, review.at);
@@ -210,8 +210,8 @@ test('the replay digest is stable across runs and across engine boots', async ()
   // A changed history must change the digest, or the digest proves nothing.
   const changed: AppState = {
     ...state,
-    reviews: state.reviews.map((review, index) =>
-      index === state.reviews.length - 1 ? { ...review, rating: 1 as const } : review
+    reviews: (state.reviews ?? []).map((review, index) =>
+      index === (state.reviews ?? []).length - 1 ? { ...review, rating: 1 as const } : review
     ),
   };
   const runC = replayWords({
@@ -246,7 +246,7 @@ test('a full history replays in measured time at the worst case', async (t) => {
 test('a complete backfill covers F1, verifies by replay, and leaves the review rows alone', async () => {
   const { storage, state } = await load('F1');
   const boot = await engine();
-  const reviewsBefore = JSON.stringify(state.reviews);
+  const reviewsBefore = JSON.stringify((state.reviews ?? []));
 
   const outcome = expectBackfilled(await backfillLedger({ storage, engine: boot }));
   assert.equal(outcome.rowsWritten, 12);
@@ -256,13 +256,13 @@ test('a complete backfill covers F1, verifies by replay, and leaves the review r
 
   const root = JSON.parse(storage.map.get(V4_ROOT_KEY)!) as never;
   const after = await hydrateLearningState(root, storage);
-  assert.equal(JSON.stringify(after.reviews), reviewsBefore, 'no review row changed');
+  assert.equal(JSON.stringify((after.reviews ?? [])), reviewsBefore, 'no review row changed');
   assert.equal(after.ledger?.length, 12);
   assert.equal(after.ledger?.every((row) => row.backfilled === true), true);
   const audit = auditEventLedger(after);
   assert.equal(audit.aligned, true, audit.notes.join(' '));
   assert.equal(audit.history, 0);
-  assert.equal(audit.matched, after.reviews.length);
+  assert.equal(audit.matched, (after.reviews ?? []).length);
   assert.equal(audit.backfilled, 12);
   assert.ok(readAppState(after), 'the backfilled state still validates');
 });
@@ -299,7 +299,7 @@ test('F4 is refused under the 5 MiB floor before anything is written', async (t)
 test('F4 backfills when the budget allows, and the copy is replay-identical', async (t) => {
   const { storage, state } = await load('F4');
   const boot = await engine();
-  const reviewsBefore = JSON.stringify(state.reviews);
+  const reviewsBefore = JSON.stringify((state.reviews ?? []));
 
   const outcome = expectBackfilled(
     await backfillLedger({ storage, engine: boot, budgetBytes: 64 * 1024 * 1024 })
@@ -314,15 +314,15 @@ test('F4 backfills when the budget allows, and the copy is replay-identical', as
   assert.equal(outcome.coverage.historyRemaining, 0);
   assert.ok(outcome.replay?.verified);
   assert.equal(
-    outcome.replay?.reviews.digest,
+    (outcome.replay?.reviews ?? []).digest,
     outcome.replay?.ledger.digest,
     'the ledger replays exactly like the review rows'
   );
-  assert.equal(outcome.replay?.reviews.events, 18_250);
+  assert.equal((outcome.replay?.reviews ?? []).events, 18_250);
 
   const root = JSON.parse(storage.map.get(V4_ROOT_KEY)!) as never;
   const after = await hydrateLearningState(root, storage);
-  assert.equal(JSON.stringify(after.reviews), reviewsBefore, 'no review row changed');
+  assert.equal(JSON.stringify((after.reviews ?? [])), reviewsBefore, 'no review row changed');
   assert.equal(auditEventLedger(after).aligned, true);
   assert.equal(auditEventLedger(after).history, 0);
 });
@@ -354,7 +354,7 @@ test('a quota failure mid-write restores the store byte for byte', async () => {
   assert.equal(storage.digest(), before, 'no orphan chunk and no half-written root');
   const root = JSON.parse(storage.map.get(V4_ROOT_KEY)!) as never;
   const after = await hydrateLearningState(root, storage);
-  assert.equal(auditEventLedger(after).history, state.reviews.length, 'coverage did not advance');
+  assert.equal(auditEventLedger(after).history, (state.reviews ?? []).length, 'coverage did not advance');
 });
 
 test('a bounded run is resumable and keeps the prefix invariant', async () => {
@@ -392,14 +392,14 @@ test('a ledger that is not a clean prefix is refused, not extended', async () =>
   // ledger no longer covers a suffix and copying more would preserve a gap.
   const gapped: LedgerEvent = {
     seq: 1,
-    id: state.reviews[0].id,
-    key: `history:${state.reviews[0].id}`,
-    wordId: state.reviews[0].wordId,
-    at: state.reviews[0].at,
+    id: (state.reviews ?? [])[0].id,
+    key: `history:${(state.reviews ?? [])[0].id}`,
+    wordId: (state.reviews ?? [])[0].wordId,
+    at: (state.reviews ?? [])[0].at,
     kind: 'answer',
-    source: state.reviews[0].source,
-    rating: state.reviews[0].rating,
-    correct: state.reviews[0].correct,
+    source: (state.reviews ?? [])[0].source,
+    rating: (state.reviews ?? [])[0].rating,
+    correct: (state.reviews ?? [])[0].correct,
     exercise: 'unknown',
     backfilled: true,
   };
@@ -428,7 +428,7 @@ test('backfill evidence survives the schema and a reload', async () => {
   const root = JSON.parse(storage.map.get(V4_ROOT_KEY)!) as never;
   const reloaded = await hydrateLearningState(root, storage);
   assert.ok(readAppState(reloaded));
-  assert.equal(reloaded.ledger?.length, reloaded.reviews.length);
+  assert.equal(reloaded.ledger?.length, (reloaded.reviews ?? []).length);
   assert.equal(
     reloaded.ledger?.every((row) => typeof row.key === 'string' && row.key.startsWith('history:')),
     true

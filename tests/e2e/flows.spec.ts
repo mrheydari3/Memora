@@ -66,7 +66,7 @@ test('review: rate, resume after reload with the same denominator, then Results'
       lastResult: { kind: string; total: number; correct: number } | null;
     };
   }>(page);
-  expect(root.learning.reviews).toHaveLength(32);
+  expect((root.learning.reviews ?? [])).toHaveLength(32);
   expect(root.learning.session).toBeNull();
   expect(root.learning.lastResult).toMatchObject({ kind: 'review', total: 4, correct: 4 });
 });
@@ -103,7 +103,7 @@ test('a quota failure leaves the session usable and shows the quiet save notice'
   await expect(notice).toBeVisible();
 
   const root = await readRoot<{ learning: { reviews: unknown[]; session: unknown } }>(page);
-  expect(root.learning.reviews).toHaveLength(28);
+  expect((root.learning.reviews ?? [])).toHaveLength(28);
   expect(root.learning.session).toBeNull();
 });
 

@@ -152,8 +152,8 @@ test('STAB-015 a refused schedule introduces nothing and writes no graded row', 
   assert.equal(refused.ok, true);
   const after = refused.state;
 
-  assert.equal(after.reviews.length, 0, 'no rating was written for a schedule that never moved');
-  assert.deepEqual(after.newByDay, {}, 'no new-word credit for a word with no introducedAt');
+  assert.equal((after.reviews ?? []).length, 0, 'no rating was written for a schedule that never moved');
+  assert.deepEqual((after.newByDay ?? {}), {}, 'no new-word credit for a word with no introducedAt');
   assert.equal(after.session?.newlyIntroduced ?? 0, 0);
   assert.equal(after.memory[wordId]?.introducedAt ?? null, null, 'and the word stays unintroduced');
 });
@@ -172,7 +172,7 @@ test('STAB-015 with the engine installed the same answer does introduce', () => 
   const expected = expectedAnswer(step);
   const answered = attemptAnswer(current, { kind: 'legacy', chosen: expected, expected }, NOW);
   assert.equal(answered.ok, true);
-  assert.equal(answered.state.reviews.length, 1);
+  assert.equal((answered.state.reviews ?? []).length, 1);
   assert.equal(answered.state.memory[step.wordId]?.introducedAt !== null, true);
 });
 
@@ -224,7 +224,7 @@ test('STAB-020 a summary of per-word flags is not accepted at all', () => {
   );
   assert.equal(result.ok, false);
   assert.equal(result.ok ? 'ok' : result.reason, 'round-invalid');
-  assert.equal(result.state.reviews.length, 0);
+  assert.equal((result.state.reviews ?? []).length, 0);
 });
 
 test('STAB-023 a repaired session does not credit an introduction step', () => {
