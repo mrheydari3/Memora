@@ -88,6 +88,7 @@ type LearningStore = {
    * Shown as a notice so the first launch of an older library is never silent,
    * and so a refusal reaches a learner without a console.
    */
+  engineNotice: string | null;
   /**
    * One line, once, when an answer had to repair an unreadable schedule. The
    * counters and introduction date were kept; the learner is told instead of the
@@ -121,6 +122,8 @@ type LearningStore = {
   pause: () => void;
   resume: () => void;
   discard: () => void;
+  /** Write the current state again, after a refused save. */
+  retrySave: () => Promise<LearningSaveResult>;
   toggleBookmark: (wordId: string) => Promise<BookmarkResult>;
   setLevel: (level: LevelCode) => void;
   setPrefs: (patch: Partial<AppState['prefs']>) => void;
@@ -337,6 +340,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     loadError: null,
     actionError: null,
     engineIssue: null,
+    engineNotice: null,
     repairNotice: null,
     saveNotice: null,
     storageRevision: 0,
@@ -371,13 +375,11 @@ export const useLearningStore = create<LearningStore>((set, get) => {
         // moved once, here, before the first screen reads a due date. The move
         // is the same all-or-nothing migration Settings offers, so a library it
         // cannot complete is left exactly as it was and the reason is shown.
-        let setupNotice: string | null = null;
+        let engineNotice: string | null = null;
         try {
           const setup = await ensureDefaultEngine({
             storage: currentLearningStorage(),
-            // A setup problem is one message (WP-12): it lands on `engineIssue`,
-            // the same field a failed engine boot uses, so the shell has one row.
-            onStatus: (text) => set({ engineIssue: text }),
+            onStatus: (text) => set({ engineNotice: text }),
           });
           if (setup.status === 'activated' || setup.status === 'rolled-back') {
             // Read the root that was just written, not the one hydration started
@@ -386,10 +388,10 @@ export const useLearningStore = create<LearningStore>((set, get) => {
             snapshot = (await readLatestLearningState(currentLearningStorage())) ?? snapshot;
           }
           if (isEngineSetupProblem(setup)) {
-            setupNotice = 'message' in setup ? setup.message : null;
+            engineNotice = 'message' in setup ? setup.message : null;
           }
         } catch {
-          setupNotice =
+          engineNotice =
             'The new scheduler could not be set up, so your library is unchanged and keeps working. Reopen Memora to try again.';
         }
         // An activated store schedules on FSRS-7; installing the engine is part
@@ -399,7 +401,8 @@ export const useLearningStore = create<LearningStore>((set, get) => {
           state: restoredState(snapshot.state),
           storageRevision: snapshot.revision,
           storageToken: { revision: snapshot.revision, writerId: snapshot.writerId },
-          engineIssue: installed.ok ? setupNotice : installed.message,
+          engineIssue: installed.ok ? null : installed.message,
+          engineNotice,
           loaded: true,
         });
         if (!stopExternal) {
@@ -477,6 +480,9 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     pause: () => run((state) => (state.session ? pauseSession(state) : state)),
     resume: () => run((state) => (state.session ? resumeSession(state) : state)),
     discard: () => run((state) => discardSession(state)),
+
+    /** The write-failure row's Try again: one more attempt, same state. */
+    retrySave: () => persist(get().state),
 
     toggleBookmark: async (wordId) => {
       const before = get().state;

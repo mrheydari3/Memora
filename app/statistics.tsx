@@ -1,14 +1,20 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLearningStore } from '../store/useLearningStore';
 import { useToday } from '../hooks/useToday';
 import { pushOnce } from '../services/navigation';
-import { count, durationLabel, percent } from '../services/engines/format';
+import {
+  addDays,
+  localDateKey,
+  count,
+  durationLabel,
+  percent,
+  startOfDay,
+} from '../services/engines/format';
 import { overview } from '../services/engines/stats';
+import { ledgerAnswers } from '../services/memory/ledgerProjections';
 import { findEntry } from '../services/content/vocabulary';
-// One statistics module (WP-10): the study-day set and the retention rule.
-import { studyDays } from '../services/view/overview';
 import {
   AppText,
   Button,
@@ -29,7 +35,26 @@ import {
   spacing,
   useSectionGap,
 } from '../components/v4';
+import { Chip } from '../components/Chip';
 import { MiniBarChart } from '../components/MiniBarChart';
+
+/**
+ * The record is a measurement over a chosen span. Before 5.0 the page said
+ * "in this range" with no control, and every total was all time, so the words
+ * and the numbers disagreed. The range below is real: the four figures, the
+ * activity chart and the section copy are computed from it.
+ */
+type RangeKey = '7d' | '30d' | 'all';
+
+const RANGES: { key: RangeKey; label: string; caption: string }[] = [
+  { key: '7d', label: '7 days', caption: 'Last 7 days' },
+  { key: '30d', label: '30 days', caption: 'Last 30 days' },
+  { key: 'all', label: 'All time', caption: 'All time' },
+];
+
+const DAY_MS = 86_400_000;
+
+type Bar = { value: number; label: string; highlight?: boolean };
 
 export default function StatisticsScreen() {
   const router = useRouter();
@@ -42,15 +67,147 @@ export default function StatisticsScreen() {
   const state = useLearningStore((store) => store.state);
   const loaded = useLearningStore((store) => store.loaded);
   const load = useLearningStore((store) => store.load);
+  const [range, setRange] = useState<RangeKey>('7d');
 
   useEffect(() => {
     if (!loaded) void load();
   }, [loaded, load]);
 
   const view = useMemo(() => overview(state, now), [state, now]);
-  // One definition (WP-10): the study-day set lives in `services/view/overview`.
-  const activeDays = useMemo(() => studyDays(state).size, [state]);
-  const hasActivity = view.totalReviews > 0 || state.practice.length > 0 || state.studyLog.length > 0;
+  const rangeText = RANGES.find((entry) => entry.key === range) ?? RANGES[0];
+
+  // The range starts at the beginning of its first day, so a review made this
+  // morning counts in every range and a week means seven whole local days.
+  const since = useMemo(() => {
+    if (range === 'all') return null;
+    const days = range === '7d' ? 7 : 30;
+    return addDays(startOfDay(now), -(days - 1)).getTime();
+  }, [range, now]);
+
+  const inRange = useMemo(() => {
+    return (at: string) => {
+      if (since === null) return true;
+      const time = Date.parse(at);
+      return Number.isFinite(time) && time >= since;
+    };
+  }, [since]);
+
+  /**
+   * The scheduled reviews, from the ledger (5.1.0).
+   *
+   * A practice answer never reschedules, so it is not a review. A Learning or
+   * Relearning step repeats an FSRS step instead of answering a scheduled
+   * review, and `stateBefore` is what tells it apart; rows written before that
+   * field existed count, the same rule the review allowance uses.
+   */
+  const scheduled = useMemo(
+    () =>
+      ledgerAnswers(state).filter(
+        (row) =>
+          row.source !== 'practice' &&
+          (row.stateBefore === undefined || row.stateBefore === 'Review')
+      ),
+    [state.ledger]
+  );
+
+  const rangeReviews = useMemo(
+    () => scheduled.filter((review) => inRange(review.at)),
+    [scheduled, inRange]
+  );
+
+  const recalled = useMemo(() => {
+    if (rangeReviews.length === 0) return null;
+    const hit = rangeReviews.filter((row) => row.correct === true).length;
+    return hit / rangeReviews.length;
+  }, [rangeReviews]);
+
+  const rangeDays = useMemo(() => {
+    const days = new Set<string>();
+    for (const row of ledgerAnswers(state)) if (inRange(row.at)) days.add(localDateKey(row.at));
+    for (const result of state.practice) if (inRange(result.at)) days.add(localDateKey(result.at));
+    for (const entry of state.studyLog) if (inRange(entry.at)) days.add(localDateKey(entry.at));
+    return days.size;
+  }, [state.ledger, state.practice, state.studyLog, inRange]);
+
+  const rangeStudyMs = useMemo(
+    () =>
+      state.studyLog.reduce((sum, entry) => (inRange(entry.at) ? sum + entry.ms : sum), 0),
+    [state.studyLog, inRange]
+  );
+
+  /**
+   * Bars for the chosen span. Seven days are single days, thirty days are
+   * single days with a label every fifth one, and all time is one bar per month
+   * from the first recorded review to this month.
+   */
+  const chart = useMemo<{ bars: Bar[]; total: number; title: string; empty: string }>(() => {
+    if (range !== 'all') {
+      const days = range === '7d' ? 7 : 30;
+      const counts = new Map<string, number>();
+      for (const row of scheduled) {
+        const key = localDateKey(row.at);
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+      const bars: Bar[] = Array.from({ length: days }, (_, index) => {
+        const date = addDays(startOfDay(now), index - (days - 1));
+        const key = localDateKey(date);
+        const isToday = index === days - 1;
+        const showLabel = days === 7 || isToday || index % 5 === 4;
+        return {
+          value: counts.get(key) ?? 0,
+          label: showLabel
+            ? days === 7
+              ? date.toLocaleDateString('en-US', { weekday: 'narrow' })
+              : String(date.getDate())
+            : '',
+          highlight: isToday,
+        };
+      });
+      return {
+        bars,
+        total: bars.reduce((sum, bar) => sum + bar.value, 0),
+        title: days === 7 ? 'This week' : 'Last 30 days',
+        empty: `No reviews in the last ${days} days.`,
+      };
+    }
+
+    const counts = new Map<string, number>();
+    let oldest = now.getTime();
+    for (const row of scheduled) {
+      const time = Date.parse(row.at);
+      if (!Number.isFinite(time)) continue;
+      const date = new Date(time);
+      const key = `${date.getFullYear()}-${date.getMonth()}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+      if (time < oldest) oldest = time;
+    }
+    const base = startOfDay(now);
+    const first = new Date(oldest);
+    const months =
+      (base.getFullYear() - first.getFullYear()) * 12 + (base.getMonth() - first.getMonth()) + 1;
+    // One bar per month, capped at three years so an old library still reads.
+    const span = Math.min(36, Math.max(1, months));
+    const bars: Bar[] = Array.from({ length: span }, (_, index) => {
+      const date = new Date(base.getFullYear(), base.getMonth() - (span - 1 - index), 1);
+      const key = `${date.getFullYear()}-${date.getMonth()}`;
+      return {
+        value: counts.get(key) ?? 0,
+        label: date.toLocaleDateString('en-US', { month: 'narrow' }),
+        highlight: index === span - 1,
+      };
+    });
+    return {
+      bars,
+      total: bars.reduce((sum, bar) => sum + bar.value, 0),
+      title: 'All time',
+      empty: 'No reviews recorded yet.',
+    };
+  }, [range, scheduled, now]);
+
+  const hasActivity =
+    rangeReviews.length > 0 ||
+    state.practice.some((result) => inRange(result.at)) ||
+    state.studyLog.some((entry) => inRange(entry.at));
 
   if (!loaded) {
     return (
@@ -64,24 +221,37 @@ export default function StatisticsScreen() {
     <V4Screen title="Statistics" back>
       <View style={{ paddingTop: 8, gap: sectionGap }}>
         <Pane tone="scene" style={{ gap: 12 }}>
-          <Eyebrow>All time · on this device</Eyebrow>
+          <Eyebrow>{`${rangeText.caption} · on this device`}</Eyebrow>
           <SectionTitle level={2}>Your record</SectionTitle>
+          {/* One control, and every figure below it answers to it. */}
+          <View
+            style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Statistics range"
+          >
+            {RANGES.map((option) => (
+              <Chip
+                key={option.key}
+                label={option.label}
+                accessibilityLabel={`Show the ${option.caption} range`}
+                active={range === option.key}
+                onPress={() => setRange(option.key)}
+              />
+            ))}
+          </View>
           <StatStrip
             items={[
-              { value: count(view.totalReviews), label: 'Reviews done' },
-              {
-                value: view.totalReviews > 0 ? percent(view.reviewAccuracy) : '—',
-                label: 'Recalled',
-              },
-              { value: count(activeDays), label: 'Days studied' },
-              { value: durationLabel(view.studyMs), label: 'Time studied' },
+              { value: count(rangeReviews.length), label: 'Reviews done' },
+              { value: recalled === null ? '—' : percent(recalled), label: 'Recalled' },
+              { value: count(rangeDays), label: 'Days studied' },
+              { value: durationLabel(rangeStudyMs), label: 'Time studied' },
             ]}
           />
           {/* One line where three chips used to restate the figures above. */}
           <AppText variant="caption" tone="tertiary">
             {view.streak} day streak · longest {view.longestStreak} ·{' '}
             {view.estimatedRetention === null
-              ? 'no recall data yet'
+              ? 'no recall data in this range'
               : `${percent(view.estimatedRetention)} expected recall`}
           </AppText>
         </Pane>
@@ -97,22 +267,16 @@ export default function StatisticsScreen() {
 
         <Pane style={{ gap: 12 }}>
           <SectionTitle
-            meta={`${count(view.activity.reduce((sum, day) => sum + day.count, 0))} ${
-              view.activity.reduce((sum, day) => sum + day.count, 0) === 1 ? 'review' : 'reviews'
-            }`}
+            meta={`${count(chart.total)} ${chart.total === 1 ? 'review' : 'reviews'}`}
           >
-            This week
+            {chart.title}
           </SectionTitle>
           <MiniBarChart
-            data={view.activity.map((day, index) => ({
-              value: day.count,
-              label: day.label,
-              highlight: index === view.activity.length - 1,
-            }))}
+            data={chart.bars}
             height={90}
-            showValues
+            showValues={range === '7d'}
             staticBars
-            emptyLabel="No reviews in the last seven days."
+            emptyLabel={chart.empty}
           />
         </Pane>
 
@@ -225,9 +389,10 @@ export default function StatisticsScreen() {
          * and two of them repeated the reading rule the labels already show.
          */}
         <AppText variant="caption" tone="tertiary">
-          All-time totals. The charts count the reviews you finished each day; the accent bar is
-          today. The forecast counts every word ready now, including words that waited. Practice
-          is activity, never a review or a schedule change.
+          The four figures and the chart follow the range you choose; the streak, the forecast and
+          the level coverage are always all time. The charts count the reviews you finished in each
+          day or month, and the accent bar is the current one. Practice is activity, never a review
+          or a schedule change.
         </AppText>
       </View>
     </V4Screen>

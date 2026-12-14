@@ -51,6 +51,17 @@ export type TtsAdapter = {
     }
   ) => void;
   stop: () => Promise<void> | void;
+  /**
+   * Make the engine ready for speech that does not start inside a tap.
+   *
+   * iOS Safari refuses every utterance until the page has spoken once inside a
+   * real gesture, and then allows later ones from a timer or a state update. A
+   * card that reads itself as it opens has no gesture to lean on, so the first
+   * tap of the session calls this: one silent utterance, and the engine stays
+   * open for the rest of the page's life. A platform that needs no unlock omits
+   * it, and the controller then treats the engine as already open.
+   */
+  unlock?: () => void;
 };
 
 type ControllerOptions = {
@@ -89,6 +100,25 @@ export function languageName(language: string): string {
   return LANGUAGE_NAMES[language] ?? language;
 }
 
+/**
+ * Whether the installed catalogue can speak this language.
+ *
+ * The same rule `pickVoice` applies: the exact BCP-47 tag, or a voice of the
+ * same base language (fa for fa-IR). A voice of another base language is not a
+ * match, so this can never report Persian as covered by an English voice.
+ */
+export function languageIsInstalled(
+  languages: readonly string[],
+  language: string
+): boolean {
+  const wanted = normalizeLanguage(language);
+  const base = wanted.split('-')[0] ?? wanted;
+  return languages.some((entry) => {
+    const installed = normalizeLanguage(entry);
+    return installed === wanted || installed.split('-')[0] === base;
+  });
+}
+
 export function missingVoiceMessage(language: string): string {
   return `No ${languageName(language)} voice is installed on this device.`;
 }
@@ -114,6 +144,10 @@ export function createTtsController({
 }: ControllerOptions) {
   let generation = 0;
   let cachedVoices: TtsVoice[] | null = null;
+  // Whether a real tap has opened the engine for speech that starts on its own.
+  // One per controller (one per page), because the unlock is a fact about this
+  // document, not about a card or a screen.
+  let unlocked = false;
 
   /** The catalogue without waiting, when the platform can answer now. */
   const readyVoices = (): TtsVoice[] => {
@@ -255,6 +289,25 @@ export function createTtsController({
   };
 
   /**
+   * The languages this device can actually speak, or null when the engine has
+   * no catalogue at all.
+   *
+   * A screen uses it to say "no Persian voice is installed" before the learner
+   * taps, instead of after: null (speech is unavailable) and a list that lacks
+   * fa-IR (a voice is missing) are two different sentences.
+   */
+  const installedLanguages = async (): Promise<string[] | null> => {
+    const found = await voices();
+    if (found.length === 0) return null;
+    const languages: string[] = [];
+    for (const voice of found) {
+      const language = normalizeLanguage(voice.language);
+      if (!languages.includes(language)) languages.push(language);
+    }
+    return languages;
+  };
+
+  /**
    * Read the front, then optionally the back, without letting the first
    * utterance's stop event cancel the second one.
    */
@@ -278,6 +331,26 @@ export function createTtsController({
     speak,
     speakCard,
     prime,
+    installedLanguages,
+    /**
+     * Open the engine from inside a real tap, once.
+     *
+     * Deliberately independent of the settings: the utterance it speaks is
+     * silent, so a learner who has never turned speech on hears nothing. That
+     * is what lets the first turn-on be the gesture — the switch's own tap
+     * unlocks, and the card after it speaks.
+     */
+    unlock: (): boolean => {
+      if (unlocked) return false;
+      unlocked = true;
+      try {
+        adapter.unlock?.();
+      } catch {
+        // A platform without an unlock must not turn a tap into an error.
+      }
+      return true;
+    },
+    isUnlocked: (): boolean => unlocked,
     stop: (): Promise<void> => {
       stopInternal();
       return Promise.resolve();

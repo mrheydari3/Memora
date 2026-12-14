@@ -204,7 +204,9 @@ export default function OfflineScreen() {
         <PageHeader title="Offline" back onBack={() => goBackOr(router, '/settings')} />
       }
     >
-      <View style={{ paddingBottom: 24 }}>
+      {/* No tail of its own: the shell ends a route that has no dock with the
+          safe-area inset plus one gutter step, and a page must not add a second. */}
+      <View>
         <View style={{ gap: 28 }}>
           <RevealItem index={0}>
             <SettingsHero
@@ -235,19 +237,44 @@ export default function OfflineScreen() {
                 last
               />
             </SettingsChapter>
-            {failed && offline.detail ? (
-              <View style={{ marginTop: 10, paddingHorizontal: 4 }}>
-                <SettingsFootnote icon="warning-circle">{offline.detail}</SettingsFootnote>
-              </View>
-            ) : null}
-            {offline.updateWaiting ? (
-              <View style={{ marginTop: 10, paddingHorizontal: 4 }}>
-                <SettingsFootnote icon="arrows-clockwise">
-                  A newer offline version is ready. Reopen Memora to apply it.
-                </SettingsFootnote>
-              </View>
-            ) : null}
           </RevealItem>
+
+          {/*
+            The two state notes are rows now, not footnotes: a learner who came
+            here because the cache failed, or because an update is waiting, meets
+            the same 56px line and 34px tile as every other setting on the page.
+          */}
+          {failed && offline.detail ? (
+            <RevealItem index={2}>
+              <SettingsChapter label="Cache status">
+                <SettingsLine
+                  icon="warning-circle"
+                  tone={colors.warning}
+                  title="Cache problem"
+                  subtitle={offline.detail}
+                  accessibilityLabel={`Cache problem. ${offline.detail}`}
+                  last
+                />
+              </SettingsChapter>
+            </RevealItem>
+          ) : null}
+
+          {offline.updateWaiting ? (
+            <RevealItem index={2}>
+              <SettingsChapter label="Offline update">
+                <SettingsLine
+                  icon="arrows-clockwise"
+                  tone={colors.info}
+                  title="Update available"
+                  subtitle="Reload Memora to apply it"
+                  value="Reload"
+                  onPress={() => window.location.reload()}
+                  accessibilityLabel="Update available — reload Memora"
+                  last
+                />
+              </SettingsChapter>
+            </RevealItem>
+          ) : null}
 
           <RevealItem index={2}>
             <SettingsChapter label="How it works">

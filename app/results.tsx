@@ -6,13 +6,14 @@ import { pushOnce, goBackOr } from '../services/navigation';
 import { findEntry } from '../services/content/vocabulary';
 import { count, durationLabel, percent } from '../services/engines/format';
 import { PRACTICE_LABELS } from '../services/engines/exercises';
-import { nextLessonId } from '../services/engines/session';
+import { nextLessonId, sessionScopeLabel } from '../services/engines/session';
 import {
   AppText,
   Button,
   EmptyPanel,
   Eyebrow,
   Pane,
+  Row,
   SectionTitle,
   SkeletonBlock,
   SkeletonGroup,
@@ -37,6 +38,7 @@ export default function ResultsScreen() {
   const load = useLearningStore((store) => store.load);
   const result = state.lastResult;
   const startPractice = useLearningStore((store) => store.startPractice);
+  const startLesson = useLearningStore((store) => store.startLesson);
 
   useEffect(() => {
     if (!loaded) void load();
@@ -136,7 +138,15 @@ export default function ResultsScreen() {
             <Button
               label="Next lesson"
               variant="secondary"
-              onPress={() => pushOnce(router, `/lesson/${nextId}`)}
+              /*
+               * The button starts the run it names (B20). The lesson page is
+               * still reachable from Learn, so a button labelled like the Today
+               * action never opens a page that asks the same question again.
+               */
+              onPress={() => {
+                if (startLesson(nextId)) pushOnce(router, '/session');
+                else pushOnce(router, `/lesson/${nextId}`);
+              }}
             />
           ) : null}
           {result.kind === 'practice' && result.mode ? (
@@ -165,29 +175,33 @@ export default function ResultsScreen() {
             {result.words.map((entry) => {
               const word = findEntry(entry.wordId);
               if (!word) return null;
+              // Each word opens its own page: the moment after a session is
+              // when a learner wants to look at the word they missed (B20).
               return (
-                <View
+                <Row
                   key={`${entry.wordId}-${entry.correct}`}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46 }}
-                >
-                  <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-                    <AppText variant="body" weight="semibold">
-                      {word.en}
-                    </AppText>
-                    <AppText variant="caption" tone="tertiary" language="fa" style={{ textAlign: 'left' }}>
-                      {word.fa}
-                    </AppText>
-                  </View>
-                  <Tag tone={entry.correct ? 'success' : 'error'}>{entry.correct ? 'Correct' : 'Missed'}</Tag>
-                </View>
+                  title={word.en}
+                  subtitle={word.fa}
+                  subtitleLanguage="fa"
+                  onPress={() => pushOnce(router, `/word/${entry.wordId}`)}
+                  right={
+                    <Tag tone={entry.correct ? 'success' : 'error'}>
+                      {entry.correct ? 'Correct' : 'Missed'}
+                    </Tag>
+                  }
+                />
               );
             })}
           </Pane>
         ) : null}
 
-        <AppText variant="caption" tone="tertiary">
+        {/* The scope is part of the result, not only of the run that made it
+            (B6): a level-scoped practice run and an all-level one end here with
+            the same mode name, and this line is what tells them apart. */}
+        <AppText variant="caption" tone="tertiary" testID="results-label">
           {result.mode ? `${PRACTICE_LABELS[result.mode]?.title ?? result.mode} · ` : ''}
-          Finished {new Date(result.finishedAt).toLocaleString()}.
+          {sessionScopeLabel(result)} · Finished{' '}
+          {new Date(result.finishedAt).toLocaleString()}.
         </AppText>
       </View>
     </V4Screen>

@@ -1,4 +1,4 @@
-import { Image, View } from 'react-native';
+import { Image, Platform, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { goBackOr } from '../../services/navigation';
 import { AppText } from '../AppText';
@@ -158,12 +158,21 @@ export function PageHeader({
                   ) : null}
                 </View>
                 {largeText ? null : (
+                  // One word cannot wrap at a space, so on the web it is allowed
+                  // to break inside the word while the bar is still measuring a
+                  // text-only zoom. The wordmark is never clipped: it either
+                  // fits on one line, breaks onto two, or steps aside for the
+                  // hidden h1 above once `useTextScale` has read the new size.
                   <AppText
                     variant="headline"
                     weight="semibold"
                     headingLevel={1}
-                    numberOfLines={1}
-                    style={{ letterSpacing: -0.4, flexShrink: 1 }}
+                    style={{
+                      letterSpacing: -0.4,
+                      flexShrink: 1,
+                      minWidth: 0,
+                      ...(Platform.OS === 'web' ? { overflowWrap: 'anywhere' as const } : null),
+                    }}
                   >
                     Memora
                   </AppText>

@@ -30,6 +30,7 @@ import { PageHeader } from '../components/v3/PageHeader';
 import { HeaderIcon } from '../components/v3/HeaderIcon';
 import { ActionButton } from '../components/v3/ActionButton';
 import { RatingButtons } from '../components/RatingButtons';
+import { LabTag, QuietLinks } from '../components/v4';
 import { HapticPressable } from '../components/haptics/HapticPressable';
 import { HapticLabContext } from '../components/haptics/HapticLabContext';
 import {
@@ -134,6 +135,7 @@ function InteractionLab() {
           leading={
             <HeaderIcon icon="arrow-left" label="Back to Home" onPress={() => router.replace('/home')} />
           }
+          actions={<LabTag />}
         />
       }
     >
@@ -293,6 +295,11 @@ function InteractionLab() {
             </View>
           </Card>
         </Section>
+        <QuietLinks
+          links={[
+            { label: 'Back to Today', onPress: () => router.replace('/home'), testID: 'lab-back-to-today' },
+          ]}
+        />
       </View>
     </Screen>
   );

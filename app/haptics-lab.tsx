@@ -36,6 +36,7 @@ import { HeaderIcon } from '../components/v3/HeaderIcon';
 import { PageHeader } from '../components/v3/PageHeader';
 import { Screen } from '../components/Screen';
 import { RatingButtons } from '../components/RatingButtons';
+import { LabTag, QuietLinks } from '../components/v4';
 import { HapticLabContext } from '../components/haptics/HapticLabContext';
 import { VisibleNativeSwitch } from '../components/haptics/NativeSwitchOverlay';
 import { useHapticSwitchLayer } from '../components/haptics/HapticPressable';
@@ -143,6 +144,7 @@ function HapticLab() {
               onPress={() => router.replace('/home')}
             />
           }
+          actions={<LabTag />}
         />
       }
     >
@@ -350,6 +352,14 @@ function HapticLab() {
             </AppText>
           </Card>
         </Section>
+
+        {/* The bench keeps one way out beside the header's back control, so a
+            tester who scrolled to the last counter is never stranded (C10). */}
+        <QuietLinks
+          links={[
+            { label: 'Back to Today', onPress: () => router.replace('/home'), testID: 'lab-back-to-today' },
+          ]}
+        />
       </View>
     </Screen>
   );

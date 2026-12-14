@@ -17,7 +17,7 @@ test('populated totals and the seven-day chart come from stored reviews', async 
   await seedV4(page, { reviews: 28, due: 4, overdue: 0 });
   await openV4(page, '/statistics');
 
-  await expect(page.getByText('All time · on this device', { exact: true })).toBeVisible();
+  await expect(page.getByText('Last 7 days · on this device', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Your record' })).toBeVisible();
   await expect(page.getByText('Reviews done', { exact: true }).locator('..')).toContainText('28');
   await expect(page.getByText('This week', { exact: true })).toBeVisible();

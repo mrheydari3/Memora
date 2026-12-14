@@ -45,6 +45,8 @@ export type V4SeedOptions = {
   dailyReviewLimit?: number;
   /** Put every review this many days ago (for the inactive state). */
   reviewDaysAgo?: number;
+  /** Study-log entries, so the time figure has something to measure. */
+  study?: { daysAgo: number; ms: number }[];
   /** Words counted as introduced today for the daily goal. */
   newToday?: number;
   /** Give this many words lapses/misses so practice is recommended. */
@@ -281,7 +283,11 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
             })),
       session: null,
       simulatedOffline: options.offline ?? false,
-      studyLog: [],
+      studyLog: (options.study ?? []).map((entry, index) => ({
+        id: `seed-study-${index}`,
+        at: new Date(now - entry.daysAgo * DAY).toISOString(),
+        ms: entry.ms,
+      })),
       lastResult:
         options.lastResult === undefined
           ? null

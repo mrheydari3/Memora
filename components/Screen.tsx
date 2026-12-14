@@ -35,6 +35,14 @@ type ScreenProps = {
   gutter?: boolean;
   /** Reserve room for the floating tab capsule. */
   tabClearance?: boolean;
+  /**
+   * A route's own minimum for the room under its last row.
+   *
+   * The shell's figure comes from the dock token; a page that measures the dock
+   * it actually gets — Practice does — passes a larger number on a phone, where
+   * the home indicator lifts the bar. It can only add room, never take it away.
+   */
+  bottomClearance?: number;
   /** Let a single scroll child fill the viewport instead of packing at the top. */
   fill?: boolean;
   contentClassName?: string;
@@ -102,9 +110,10 @@ type ScreenProps = {
  * shadows, so the page costs one paint and then nothing at all.
  *
  * It owns the three numbers every screen used to re-declare inline: the top
- * gap, the side gutter and the bottom clearance (104 under the tab capsule, 40
- * otherwise). It also owns the page entrance, so navigation motion is a property
- * of the shell rather than a line each screen has to remember.
+ * gap, the side gutter and the bottom clearance (the dock's band under the tab
+ * capsule, the safe-area inset plus one gutter step otherwise). It also owns the
+ * page entrance, so navigation motion is a property of the shell rather than a
+ * line each screen has to remember.
  */
 export function Screen({
   children,
@@ -115,6 +124,7 @@ export function Screen({
   scroll = false,
   gutter = false,
   tabClearance = false,
+  bottomClearance = 0,
   fill = false,
   contentClassName = '',
   contentMaxWidth = v3.layout.contentMaxWidth,
@@ -286,7 +296,16 @@ export function Screen({
               focusable
               contentContainerStyle={{
                 paddingTop: headerHeight + spacing.screen,
-                paddingBottom: tabClearance ? dockClearance : spacing.screenBottom,
+                // A route with the floating dock still reserves the bar, its
+                // offset and the indicator. A route without it — Settings and
+                // its children — ends after its last card plus the indicator
+                // and one gutter step. That step is the page's own breathing
+                // space, not a band: without it the last card sat glued to the
+                // edge in 5.0.4, and the fixed 40px pad it replaced was empty
+                // space nobody could use.
+                paddingBottom: tabClearance
+                  ? Math.max(dockClearance, bottomClearance)
+                  : viewport.bottom + spacing.screen,
                 ...(gutter ? { paddingHorizontal: spacing.screen } : {}),
                 ...(fill ? { flexGrow: 1 } : null),
                 width: '100%',

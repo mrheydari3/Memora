@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { ALL_ENTRIES } from '../../services/content/vocabulary';
 import { LEVELS } from '../../services/engines/curriculum';
+import { PRACTICE_LABELS } from '../../services/engines/exercises';
 import { searchCurriculum } from '../../services/engines/persian';
 import { openV4, readRoot, seedV4, waitForLaunch } from './v4';
 import { settle } from './session-fixtures';
@@ -17,6 +18,18 @@ import { settle } from './session-fixtures';
  */
 
 const PHONE = { width: 390, height: 844 };
+
+const MODES = [
+  'quick',
+  'reverse',
+  'spelling',
+  'listening',
+  'matching',
+  'cloze',
+  'speed',
+  'difficult',
+  'mixed',
+] as const;
 
 const MODE_TITLES = [
   'Quick Recall',
@@ -71,26 +84,151 @@ async function resultTotal(page: Page): Promise<number> {
 
 test.use({ viewport: PHONE, reducedMotion: 'reduce' });
 
-test('Practice: all nine modes are on screen without a scroll at 390 × 844', async ({ page }) => {
+/**
+ * The nine modes are nine full-width rows, one column (5.0.10).
+ *
+ * This replaces the 5.0 tile-grid assertion (nine cards on one screen, no
+ * scroll): that layout is gone, Hadi asked for the rows he had before 5.0, so
+ * nine rows no longer fit above the fold by design. The behaviour checks below
+ * (one control per mode, its wording, its state, its destination) are untouched.
+ */
+test('Practice: nine modes are full-width rows in one column', async ({ page }) => {
   await seedV4(page, { introduced: 40 });
   await openV4(page, '/practice');
   await settle(page);
 
-  for (const title of MODE_TITLES) {
-    const tile = page.getByRole('button', { name: new RegExp(`^${title}`) });
-    await expect(tile, `${title} is on the page`).toHaveCount(1);
-    const box = await tile.boundingBox();
-    expect(box, `${title} has a box`).not.toBeNull();
-    expect(box!.y, `${title} starts below the app bar`).toBeGreaterThanOrEqual(0);
-    expect(box!.y + box!.height, `${title} ends above the fold`).toBeLessThanOrEqual(PHONE.height);
-    expect(box!.height, `${title} is a 44 px target`).toBeGreaterThanOrEqual(44);
+  // Nothing above the first row says what the old hero said.
+  await expect(page.getByText('Choose an exercise', { exact: true })).toHaveCount(0);
+  await expect(
+    page.getByText('Words on this device. Practice never changes the schedule.', { exact: true })
+  ).toHaveCount(0);
+
+  const rows = await page.evaluate(() =>
+    [...document.querySelectorAll('[role="button"]')]
+      .map((element) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          label: (element.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 30),
+          top: Math.round(rect.top),
+          left: Math.round(rect.left),
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+        };
+      })
+      .filter((row) => row.width > 0)
+  );
+
+  const modeRows = MODE_TITLES.map((title) => {
+    const row = rows.find((entry) => entry.label.startsWith(title));
+    expect(row, `${title} is one row`).toBeTruthy();
+    return { title, ...row! };
+  });
+
+  for (const row of modeRows) {
+    // Full width: the row fills the content column, not half of it.
+    expect(row.width, `${row.title} is the content width`).toBeGreaterThan(
+      Math.round(PHONE.width * 0.6)
+    );
+    expect(row.width, `${row.title} matches the first row's width`).toBeCloseTo(modeRows[0].width, 0);
+    expect(row.left, `${row.title} shares the column`).toBeCloseTo(modeRows[0].left, 0);
+    expect(row.height, `${row.title} is at least 56 px tall`).toBeGreaterThanOrEqual(56);
   }
 
-  // Nothing was scrolled to reach the ninth mode: the body still sits at zero.
-  const scrollTop = await page.evaluate(
-    () => document.querySelector<HTMLElement>('[data-testid="screen-scroll"]')?.scrollTop ?? -1
+  // One column: each row starts below the one before it.
+  for (let index = 1; index < modeRows.length; index += 1) {
+    expect(modeRows[index].top, `${modeRows[index].title} is under the row before it`).toBeGreaterThan(
+      modeRows[index - 1].top
+    );
+  }
+
+  // Every row still shows its title and its own instruction. Listening ships
+  // with speech off, so its line is the 5.0 state, not the blurb.
+  for (const [mode, title] of MODE_TITLES.entries()) {
+    const label = PRACTICE_LABELS[MODES[mode]];
+    const row = page.getByRole('button', { name: new RegExp(`^${title}`) });
+    await expect(row, `${title} shows its title`).toContainText(title);
+    const instruction =
+      title === 'Listening' ? 'Text-to-Speech is off' : (label?.blurb ?? '');
+    await expect(row, `${title} shows its instruction`).toContainText(instruction);
+  }
+});
+
+/**
+ * The three Practice row defects Hadi reported (5.0.12).
+ *
+ * A two-line instruction made its row taller than a one-line row, the leading
+ * icon then sat against the text block instead of the row, and the last row
+ * could finish under the floating dock. Each of the three is measured here, at
+ * 393 × 852, with the shipped blurbs (Quick Recall, Reverse Recall, Listening
+ * and Speed Challenge are the two-line ones).
+ */
+test('Practice rows: one height, centred icons, and a last row that clears the dock', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await seedV4(page, { introduced: 40 });
+  await openV4(page, '/practice');
+  await settle(page);
+
+  const measure = async () =>
+    page.evaluate(() => {
+      const rows = [...document.querySelectorAll('[role="button"]')]
+        .filter((element) => {
+          const width = element.getBoundingClientRect().width;
+          return width > 0 && /^(Quick Recall|Reverse Recall|Spelling|Listening|Word Matching|Fill in the Blank|Speed Challenge|Difficult Words|Mixed Practice)/.test((element.textContent ?? '').trim());
+        })
+        .map((element) => {
+          const rect = element.getBoundingClientRect();
+          const icon = element.querySelector('svg')?.getBoundingClientRect();
+          return {
+            label:
+              (element.textContent ?? '').trim().match(/^(Quick Recall|Reverse Recall|Spelling|Listening|Word Matching|Fill in the Blank|Speed Challenge|Difficult Words|Mixed Practice)/)?.[0] ?? '',
+            top: rect.top,
+            bottom: rect.bottom,
+            height: rect.height,
+            centre: rect.top + rect.height / 2,
+            iconCentre: icon ? icon.top + icon.height / 2 : null,
+          };
+        });
+      const bar = document.querySelector('[role="tablist"]')?.getBoundingClientRect();
+      return { rows, dockTop: bar ? bar.top : null };
+    });
+
+  const { rows, dockTop } = await measure();
+  expect(rows.length, 'nine mode rows').toBe(9);
+  expect(dockTop, 'the floating dock is on screen').not.toBeNull();
+
+  // 1. Every row is the same height: two lines of instruction are reserved in
+  //    all nine, so a two-line row and a one-line row are one height.
+  const heights = rows.map((row) => row.height);
+  expect(
+    Math.max(...heights) - Math.min(...heights),
+    `rows share one height: ${rows.map((row) => `${row.label} ${Math.round(row.height)}`).join(', ')}`
+  ).toBeLessThanOrEqual(1);
+  const twoLine = rows.filter((row) => ['Quick Recall', 'Reverse Recall', 'Listening'].includes(row.label));
+  expect(twoLine.length, 'the fixture has two-line instructions').toBeGreaterThanOrEqual(2);
+
+  // 2. The leading icon is centred on its row, not on the first text line.
+  for (const row of rows) {
+    expect(row.iconCentre, `${row.label} has an icon`).not.toBeNull();
+    expect(
+      Math.abs((row.iconCentre ?? 0) - row.centre),
+      `${row.label}: icon centre ${Math.round(row.iconCentre ?? 0)} vs row centre ${Math.round(row.centre)}`
+    ).toBeLessThanOrEqual(1);
+  }
+
+  // 3. Scrolled to the end, the last row finishes above the dock: the tail pads
+  //    the dock's drawn height, the safe area and one gutter step.
+  await page.evaluate(() => {
+    const scroll = document.querySelector('[data-testid="screen-scroll"]');
+    if (scroll) scroll.scrollTop = scroll.scrollHeight;
+  });
+  await page.waitForTimeout(400);
+  const atEnd = await measure();
+  const last = atEnd.rows[atEnd.rows.length - 1];
+  expect(last.bottom, `the last row (${last.label}) clears the dock`).toBeLessThanOrEqual(
+    (atEnd.dockTop ?? 0) - 8
   );
-  expect(scrollTop).toBe(0);
 });
 
 test('Mode state: Listening with TTS off explains itself and opens Speech settings in one press', async ({
@@ -338,6 +476,8 @@ test('Saved run: "Practise these N words" starts a run whose result names the sa
 
   await expect(page).toHaveURL(/\/results$/, { timeout: 20_000 });
   await expect(page.getByRole('heading', { name: 'Saved words' })).toBeVisible();
+  // The scope line prints the shelf's name, not the stored 'SAVED' token.
+  await expect(page.getByTestId('results-label')).toContainText('Saved words');
   expect((await learning(page)).lastResult?.label).toBe('Saved words');
   expect((await learning(page)).lastResult?.kind).toBe('practice');
 });

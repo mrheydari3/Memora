@@ -31,6 +31,258 @@ scheduler in the app and removes everything that described a choice.
 Verified by eleven gates on this branch, recorded in
 `docs/plans/5.1.0-verification.md`.
 
+## 5.0.12 — 13 December 2026
+
+The nine Practice rows are one height, their icons sit on the row, and the last
+row clears the tab bar on a phone.
+
+- **One height for nine rows.** A row with a two-line instruction was 76 px and
+  a row with a one-line one was 59 px. Every row now reserves two caption lines
+  (2 × 17 px) and a longer instruction is clamped at a line boundary, so nothing
+  is cut mid-line and no row is taller than the next.
+- **The icon follows the row.** The leading icon sits in a fixed box centred on
+  the row, not in the text flow beside the first line, so a two-line row holds
+  its icon in the middle exactly as a one-line row does.
+- **The last row clears the bar.** The page's tail is now the dock's measured
+  height plus the safe area plus one gutter step, instead of the dock's token
+  height plus a fixed offset. On a phone the bar sits above the home indicator,
+  which is why the token was short and the last row finished under the bar. No
+  other screen changes: the shell's figure is a floor, and Practice raises it.
+
+## 5.0.11 — 13 December 2026
+
+New words and review cards no longer arrive in alphabet order.
+
+- **The cause.** The word list is filed alphabetically, and the ids were minted
+  from the word text, so every lesson was twelve words on one letter. A1 holds
+  51 words that begin with "a", which is four lessons: a fresh device met
+  "a, about, above…" for days, and its review queue followed the same order.
+  The code that picks the next lesson and builds a lesson's steps already
+  followed the course; the course itself was alphabetical.
+- **Lessons spread the letters.** The course keeps every word, every id and
+  every lesson; only the order the lessons are cut in changes. A lesson now
+  takes one word per starting letter per turn, so Lesson 1 of A1 is "a, baby,
+  cafe, dad, each, face, game, hair, I, jacket, keep, land" instead of twelve
+  "a" words. The dictionary still reads alphabetically.
+- **A due-date tie follows the course.** Two words can share a due second — a
+  lesson introduces twelve of them in a row. The queue then used the stored key
+  order, which is the word id, which is the word text. It now falls to the
+  course's own order: level, lesson, place inside the lesson.
+- **Nothing else moves.** No word is renumbered, no record is rewritten, no due
+  date changes and no count changes. An existing device keeps its due dates;
+  its queue only changes its order.
+
+## 5.0.10 — 13 December 2026
+
+The Practice screen is back to the layout Hadi had before 5.0. The tile grid and
+the hero card above it are gone.
+
+- **Nine rows, one under the other.** The big "Choose an exercise" card is
+  removed; the page title and the count are the header again. The one wide
+  recommended card and the 2 × 5 tile grid are gone. Quick Recall, Reverse
+  Recall, Spelling, Listening, Word Matching, Fill in the Blank, Speed
+  Challenge, Difficult Words and Mixed Practice are nine full-width rows, each
+  one tap target with its icon on the left, its title, and its one-line
+  instruction under the title. The words, icons, colours and the scope chips are
+  the same.
+
+## 5.0.9 — 13 December 2026
+
+One row moves house. Nothing else changes.
+
+- **The storage message sits in the dock.** When storage is full, or a save
+  fails, Memora says so in a row. In a live session that row floated above the
+  dock and covered the bottom of the fourth answer on a four-option card. It now
+  takes the line the dock already keeps for a verdict: one line, cut with an
+  ellipsis, inside space the card has already given up. The four answers stay
+  whole, the card keeps its height, and nothing is drawn over anything. A
+  verdict still owns that line while it is up, and the row returns on the next
+  step.
+
+## 5.0.8 — 13 December 2026
+
+A bug round on the live app, done by using it rather than by reading it. One
+fault is fixed here; the other is a layout decision that goes to Hadi with
+screenshots. Nothing moves to a new place, and no word, rating or schedule
+changes.
+
+- **A meter says where it is.** The session progress bar, the daily goal bar and
+  every level meter gave a screen reader their name and nothing else: on web the
+  value was dropped before it reached the page. They now report a value from 0 to
+  100, so "Session progress, 1 of 3" can be heard as a position, not just a bar.
+
+## 5.0.7 — 12 December 2026
+
+Two places on the session screen were drawn with the wrong spacing. Hadi marked
+both on his iPhone. Nothing moves to a new place, and no word changes.
+
+- **The header row reads as one line.** The kind and scope, the Resumed marker
+  and the counter were three boxes of three heights: the marker carried its own
+  chip padding, so it stood 10 px taller than the captions and its text sat
+  lower than theirs. All three are caption lines now, on one centre line, with
+  one gap between them, and the marker is a quiet wash behind its own text. The
+  row never wraps: at 320 px the scope shortens with an ellipsis and the counter
+  keeps its width.
+- **The card reaches the rating bar.** A revealed rating card has nothing to say
+  above its ratings, but the dock still reserved a note line there, so a 54 px
+  band of empty screen sat between the card and the bar. That slot now collapses
+  when a step never shows a note, the card takes the room, and the rating bar
+  does not move: the dock is anchored at the bottom, so the gap is the same 12 px
+  block gap the screen uses between blocks.
+- **Everywhere else keeps its frame.** A step that can still show a verdict or a
+  line of guidance keeps the reserved note line, so an answer never moves the
+  action under it.
+
+## 5.0.6 — 12 December 2026
+
+A card now reads itself aloud as it opens, on the iPhone, in the installed app.
+No stored data changes, no word is scheduled differently, and nothing on the
+screen moves.
+
+- **The card speaks when it opens.** The session card had a speaker button and
+  no automatic read, so a learner with speech on heard nothing on a new word.
+  The card now reads its English word as it appears — once per card, never when
+  the answer is revealed, and never twice for one card.
+- **The first tap opens the speech engine.** iOS Safari refuses speech that
+  does not start inside a touch, and an opening card is not a touch. The first
+  tap anywhere in the app — Start, Continue, a rating, a switch — speaks one
+  silent utterance that opens the engine for the rest of the session. Every
+  card after that tap is read as it opens.
+- **Speech stays the learner's choice.** Speech is still off until the switch
+  in Settings is turned on; a muted profile reads no card and asks the engine
+  for nothing. The first turn-on is itself a tap, so it also opens the engine.
+- **One voice at a time.** A new card stops the old one before it speaks, and
+  the silent unlock is never cancelled by the word that follows it.
+
+## 5.0.5 — 12 December 2026
+
+The last card of Settings breathes again. 5.0.4 removed the empty block but left
+the card touching the bottom edge; a page that draws no floating dock now ends
+with the safe-area inset plus one 20 px gap. No stored data changes, the docked
+tabs do not move, and the logo is untouched.
+
+- **One gutter step under the last card.** A route without the dock ends with
+  `viewport.bottom + spacing.screen` instead of the inset alone, so the page
+  still looks finished instead of empty. The safe-area inset is still paid once:
+  0 px in a browser tab, the home indicator's height on a phone.
+- **The docked routes are unchanged.** Today, Learn, Practice and You still
+  reserve the dock, its offset and the indicator. The 112 px band and the 24 px
+  wrapper do not come back.
+- **Every no-dock route shares the rule.** Settings, `/settings/offline`,
+  `/settings/tts` and `/level/[code]` end on the same gap; the two child pages
+  no longer add a 24 px tail of their own.
+
+## 5.0.4 — 12 December 2026
+
+The empty block at the end of Settings is gone. No stored data changes and no
+other page moves.
+
+- **Settings ends after its last card.** The page asked the shared shell for the
+  floating dock's band, but no dock floats over Settings: that request left
+  112 px of empty page, and the page added 24 px of its own. Both are gone, and
+  the body now ends with the safe-area inset alone — 0 px in a browser, the home
+  indicator's height on a phone.
+- **Routes without the dock share the rule.** Settings and its children now end
+  at their last card plus the inset instead of a fixed 40 px pad. The tab routes
+  are unchanged: they still reserve the dock, its offset and the indicator, so
+  no row scrolls under the bar.
+
+## 5.0.3 — 12 December 2026
+
+One row removed. Settings no longer offers "Return to the previous scheduler" in
+the Memory engine chapter. Nothing stored changes: the copy saved before the
+switch, every word and every answer stay on the device, and a library that is
+already on the previous scheduler is still recognised as one.
+
+- **The Memory engine chapter reports the scheduler once.** A library on FSRS-7
+  shows the "New scheduler" row alone; a library that kept the previous
+  scheduler still shows "Switch to the new scheduler". Same rows, same order,
+  same look.
+- **No migration, no deletion.** The store, its snapshot and the engine default
+  code are untouched; only the control that opened the confirmation is gone.
+
+## 5.0.2 — 12 December 2026
+
+Fixes only. On an iPhone at 393 px, three Settings descriptions were cut at the
+right edge and the "About" heading lost its top. No redesign, and nothing stored
+changes.
+
+- **A Settings row no longer clamps its text.** The description held a
+  three-line clamp, and the row could also wrap, so the tile climbed above the
+  title, the state dropped under it, and the clamped sentence was cut mid-line
+  with no ellipsis. WebKit measures the same sentence a little wider than
+  Chromium, which is why the defect only showed on the phone. The title and the
+  description now wrap to as many lines as they need and the row grows; the
+  56 px minimum and the section look stay as they are.
+- **The state moves under the label at large text.** At 320 px with 200 % text
+  the tile, the state and the switch left 45 px for the title. The state now
+  sits under the label there, so nothing competes with the label for width.
+- **A section heading keeps its full height.** The wrapped rows made a card
+  taller than its measured box, and the overflow covered the top of the next
+  heading. With one row shape the heading sits clear again.
+
+## 5.0.1 — 12 December 2026
+
+Fixes only. Four places clipped or under-sized their text at 320 px with 200 %
+browser text, and each is fixed at its cause. No redesign, no new feature, and
+nothing stored changes.
+
+- **The wordmark no longer clips.** On a tab page the bar hides the visible
+  "Memora" wordmark once the text scale is large, and leaves the mark plus the
+  hidden h1. The scale is now read from three witnesses, not one: a mutation of
+  the root element, a resize of the body, and a one-second read of the root font
+  size, because Safari reports neither of the first two for a text-only zoom. A
+  single word cannot wrap at a space, so on the web it may also break inside the
+  word while the bar is still measuring.
+- **A Settings row wraps instead of squeezing its title.** At 320 px with 200 %
+  text the fixed parts left 45 px for the label, and "Reduce motion" clipped.
+  The row wraps, so the value and the switch move to a second line there. At
+  100 % nothing moves.
+- **A lesson row keeps a 44 px hit area.** On `/level/[code]` the Start button
+  left the row's link 37 px wide. The link holds a 44 px minimum, and the button
+  drops to a second line in the tight case.
+
+## 5.0.0 — 12 December 2026
+
+Memora 5.0.0 is the mobile-first redesign in `docs/ui-redesign-5.0.md`. It ships
+in six phases, and it changes no stored data: same keys, same chunking, same v4
+root, same backup object, no migration. The scheduler, the lesson composition,
+the nine practice modes and the review limit are untouched. Phases 2 to 6 are
+also recorded in this file as 4.5.2 through 4.5.5 on their own branches; 5.0.0 is
+their sum.
+
+### Today and the shell
+
+The Today hero carries one figure and one action, with the review pill in the bar
+on a review day. Learn shows the path, the level, the unit and the lesson. The
+dock holds four destinations at 44 px, becomes the rail at 1440, and every stack
+screen keeps its own back control.
+
+### The session and the review
+
+One card, one dock. Answering moves nothing, the four ratings sit 2 × 2 at large
+text, each echoes its interval, and Undo restores the card and the schedule. The
+exit names its outcome, and the keyboard keeps **Check answer** in the visual
+viewport.
+
+### Words
+
+The dictionary keeps its query through a refresh, pages past 60, and saves with
+one toast and one **Undo**. `/saved` names the run it starts.
+
+### Settings and trust
+
+Export names its file; restore leaves a receipt in the URL and names a failure
+without changing anything; a refused write has **Try again**; the storage levels
+have their own surfaces. One install row appears after the third session, one
+update bar sits above the dock, the 404 says "We can't find that page", `/` and
+`/library` hold a skeleton, and the labs carry a **Developer build** tag.
+
+### Verification
+
+Every gate in the plan's order passes. The environment sweep, the screenshot set
+and the four checks that need a real phone are in `docs/release/5.0.0/README.md`.
+
 ## 4.5.1 — 11 December 2026
 
 Version only: the "Choose the Persian meaning" label was already removed in 4.4.4 (`998b615`), and the app has no code change in 4.5.1.

@@ -43,7 +43,7 @@ test.describe('A1 · the exit names its outcome', () => {
     await expect(page.getByTestId('session-footer')).toBeVisible();
 
     await exitControl(page).click();
-    await page.getByRole('button', { name: 'End run' }).click();
+    await page.getByRole('button', { name: 'Leave and lose this run' }).click();
     await expect(page).toHaveURL(/\/home$/);
 
     const after = await readRoot<{ learning: { lastResult: unknown; session: unknown } }>(page);
@@ -63,7 +63,7 @@ test.describe('A1 · the exit names its outcome', () => {
     await expect(
       page.getByText('Your answers are saved. Today will offer Resume.', { exact: true })
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Pause', exact: true }).click();
+    await page.getByRole('button', { name: 'Leave, resume later' }).click();
     await expect(page).toHaveURL(/\/home$/);
 
     const root = await readRoot<{ learning: { session: { kind: string } | null } }>(page);
@@ -82,7 +82,7 @@ test.describe('A1 · the exit names its outcome', () => {
     await expect(
       page.getByText(/answers? (is|are) saved\. Their next dates are already set\./)
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Pause', exact: true }).click();
+    await page.getByRole('button', { name: 'Leave, resume later' }).click();
     await expect(page).toHaveURL(/\/home$/);
 
     const root = await readRoot<{ learning: { session: { kind: string } | null } }>(page);

@@ -138,7 +138,9 @@ for (const title of modes) {
   const exit = page.getByRole('button', { name: /^(End practice|Pause lesson|Pause review)$/ });
   await expect(exit).toBeVisible();
   await exit.click();
-  await page.getByRole('button', { name: /^(Pause|End run)$/ }).click();
+  await page
+    .getByRole('button', { name: /^(Leave, resume later|Leave and lose this run)$/ })
+    .click();
   await page.waitForURL('**/home');
   console.log('practice mode OK:', title);
 }

@@ -159,7 +159,8 @@ test('every glyph the app names resolves through the registry', () => {
     { file: 'app/achievements.tsx', marker: 'const ICONS' },
     { file: 'app/(tabs)/practice.tsx', marker: 'const MODE_ICONS' },
     { file: 'components/RatingButtons.tsx', marker: 'const RATING_ICONS' },
-    { file: 'app/(tabs)/profile.tsx', marker: 'const ACHIEVEMENT_ICONS' },
+    // You no longer draws achievements (5.0, Phase 5): the preview and its
+    // icon map left the screen, so the pack has one achievement table to scan.
   ];
   for (const { file, marker } of maps) {
     const text = source(file);

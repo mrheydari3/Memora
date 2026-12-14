@@ -12,7 +12,13 @@ function safeFileName(name: string): string {
   return name.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'memora-export';
 }
 
-export async function exportJson(fileName: string, data: unknown): Promise<void> {
+/**
+ * Write one JSON file and return the name it was written under.
+ *
+ * The caller reports that name: "Backup exported." alone leaves the learner
+ * unable to connect the line with the file in their downloads (plan §3.9.2).
+ */
+export async function exportJson(fileName: string, data: unknown): Promise<string> {
   const json = JSON.stringify(data, null, 2);
 
   if (Platform.OS === 'web' && typeof document !== 'undefined') {
@@ -27,8 +33,9 @@ export async function exportJson(fileName: string, data: unknown): Promise<void>
     // Revoking synchronously can cancel the download before the browser has
     // read the blob (Safari/Firefox). Give it a tick, then release the URL.
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    return;
+    return `${safeFileName(fileName)}.json`;
   }
 
   await Share.share({ message: json, title: `${safeFileName(fileName)}.json` });
+  return `${safeFileName(fileName)}.json`;
 }

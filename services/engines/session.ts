@@ -186,6 +186,31 @@ export function reviewQueue(state: AppState, now: Date = new Date()): string[] {
   });
 }
 
+/**
+ * What a session is studying, in words the header and the result can print.
+ *
+ * The chosen scope lives on the session object, and this is the one place that
+ * turns the stored value into the line both screens show, so they can never
+ * disagree.
+ */
+export function sessionScopeLabel(input: {
+  kind: ActiveSession['kind'];
+  label: string;
+  scope?: PracticeScope;
+}): string {
+  if (input.kind === 'practice') {
+    // The saved shelf is a place, not a level code: it prints its own name
+    // rather than the stored 'SAVED' token (B15).
+    if (input.scope === 'SAVED') return 'Saved words';
+    return input.scope && input.scope !== 'ALL' ? input.scope : 'All levels';
+  }
+  // A review draws from every due word, whatever level it came from.
+  if (input.kind === 'review') return 'All levels';
+  // A lesson's label is "<level> · <lesson name>", so the level is its scope.
+  const level = input.label.split(' · ')[0]?.trim() ?? '';
+  return /^[ABC][12]$/.test(level) ? level : 'All levels';
+}
+
 export type ReviewPlan = {
   /** Every known word that is due right now. */
   due: number;

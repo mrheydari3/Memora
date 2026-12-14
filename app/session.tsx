@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { engineMessage, useLearningStore } from '../store/useLearningStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useAnswerSounds } from '../hooks/useAnswerSounds';
@@ -8,6 +8,7 @@ import {
   currentStep,
   expectedAnswer,
   sessionProgress,
+  sessionScopeLabel,
   stepWord,
   type MatchTap,
 } from '../services/engines/session';
@@ -28,15 +29,17 @@ import {
   SkeletonBlock,
   SkeletonGroup,
   SkeletonText,
-  Tag,
   colors,
   fills,
   iconSize,
   radii,
 } from '../components/v4';
 import { Screen } from '../components/Screen';
+import { StorageNotice, useStorageNoticeCount } from '../components/StorageNotice';
+import { usePageDrawsNotice } from '../components/noticePlacement';
+import { useResponsive } from '../hooks/useResponsive';
 import { BottomSheetModal } from '../components/BottomSheetModal';
-import { RatingButtons, type RatingPreview } from '../components/RatingButtons';
+import { RatingButtons, RATING_LABELS, ratingLayout, type RatingPreview } from '../components/RatingButtons';
 import { HapticPressable } from '../components/haptics/HapticPressable';
 import { AnswerTile, type AnswerTileState } from '../components/session/AnswerTile';
 import { SessionDock } from '../components/session/SessionDock';
@@ -45,6 +48,7 @@ import { ListeningPrompt } from '../components/session/ListeningPrompt';
 import { deliverInteraction } from '../services/interaction-runtime';
 import { PageHeader } from '../components/v3/PageHeader';
 import { spacing, typography } from '../theme/tokens';
+import { useTextScale } from '../hooks/useTextScale';
 
 const SESSION_MAX_WIDTH = 760;
 
@@ -69,6 +73,14 @@ export default function SessionScreen() {
 
   const session = state.session;
   const step = session ? currentStep(session) : null;
+  // The storage rows belong to the dock on a phone (5.0.9): its note line is
+  // already reserved, so the row costs the card nothing and covers nothing.
+  // The shell's floating row stands down because this screen draws the row.
+  const { mobile } = useResponsive();
+  const focused = useIsFocused();
+  const noticeCount = useStorageNoticeCount();
+  const dockNotice = mobile && noticeCount > 0;
+  usePageDrawsNotice(dockNotice && focused);
   // The device's store answers first, the bundle second. Both carry the same
   // card — same entry, same two examples, same spans — so what the screen shows
   // does not change; only the path the text came from does.
@@ -112,19 +124,34 @@ export default function SessionScreen() {
   const playAnswerSound = useAnswerSounds(soundEnabled);
   const lastFeedback = useRef(feedback);
   const [typed, setTyped] = useState('');
-  // Quick Recall shows the time spent on the current card, beside the title. It
-  // is a readout, not a control: hidden from assistive tech so a ticking number
-  // never interrupts the card, and the header's own row carries its box, so it
-  // adds no touch target. It restarts for each card.
-  const [cardSeconds, setCardSeconds] = useState(0);
-  const cardTimer = session?.kind === 'practice' && session.mode === 'quick';
-  const cardKey = session ? `${session.id}:${session.index}` : '';
+  // One total clock for Speed Challenge, and none for Quick Recall (B7). The
+  // run is timed, not the card: the learner asked for speed, so the number
+  // counts the session's own active time, is read-only, and never resets per
+  // card. It restarts only when a different session opens.
+  const speedClock = session?.kind === 'practice' && session.mode === 'speed';
+  const [speedSeconds, setSpeedSeconds] = useState(0);
   useEffect(() => {
-    setCardSeconds(0);
-    if (!cardTimer) return;
-    const tick = setInterval(() => setCardSeconds((value) => value + 1), 1000);
+    if (!speedClock || !session) return;
+    const read = () => {
+      const open = session.activeSince ? Date.now() - Date.parse(session.activeSince) : 0;
+      const active = (session.activeMs ?? 0) + (Number.isFinite(open) ? open : 0);
+      setSpeedSeconds(Math.max(0, Math.floor(active / 1000)));
+    };
+    read();
+    const tick = setInterval(read, 1000);
     return () => clearInterval(tick);
-  }, [cardKey, cardTimer]);
+  }, [speedClock, session?.id, session?.activeSince, session?.activeMs]);
+  // The receipt for the tap that just happened (B9): after a rating, the note
+  // slot says which interval was applied and offers Undo, on the next card.
+  const [applied, setApplied] = useState<{ rating: Rating; label: string } | null>(null);
+  // The grid the rating step will show decides how much room the dock reserves
+  // before the reveal, so turning "Show answer" into four tiles moves nothing.
+  const { width: windowWidth } = useWindowDimensions();
+  const { largeText } = useTextScale();
+  const ratings = ratingLayout(windowWidth, largeText);
+  // The stage's own scroll region, for a typed step: the field and its button
+  // must be scrolled into the space the keyboard leaves (A2).
+  const stageScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   // The store hydrates after the first render, so read the starting index when
   // the loaded session arrives; otherwise a reload always looks like index 0
   // and the “Resumed” marker never appears.
@@ -181,6 +208,14 @@ export default function SessionScreen() {
     clearActionError();
   }, [session?.index, clearActionError]);
 
+  // The rating receipt lives only until the next card is opened: revealing its
+  // meaning, or judging it, is the learner moving on, and the guidance the
+  // note usually carries is more useful then.
+  useEffect(() => {
+    if (!session) return;
+    if (session.revealed || session.feedback) setApplied(null);
+  }, [session?.revealed, session?.feedback, session?.id]);
+
   useEffect(() => {
     const previous = lastFeedback.current;
     lastFeedback.current = feedback;
@@ -209,6 +244,24 @@ export default function SessionScreen() {
     }
     return undefined;
   }, [step, feedback]);
+
+  /**
+   * Keep a typed step's field and its own button in the visible band.
+   *
+   * With a keyboard open the stage is the only part of the screen that can
+   * give way, and the field block is its last content: scrolling it to the end
+   * puts the input, "Check answer" and, after the check, the new "Continue"
+   * directly above the dock instead of under the keys (A2). Runs on the card,
+   * on focus and on the verdict, because each of those can change the height.
+   */
+  const showTypedBlock = () => {
+    if (typeof window === 'undefined') return;
+    setTimeout(() => stageScroll.current?.scrollToEnd?.({ animated: false }), 0);
+  };
+
+  useEffect(() => {
+    if (step?.kind === 'spell' || step?.kind === 'cloze') showTypedBlock();
+  }, [session?.index, feedback, step?.kind]);
 
   const advance = () => {
     if (feedback) {
@@ -241,7 +294,9 @@ export default function SessionScreen() {
         label: 'End practice',
         title: 'End this practice?',
         body: 'This run ends and its result is not saved. Your review schedule does not change.',
-        confirm: 'End run',
+        // Names the loss and the only thing that does not change.
+        confirm: 'Leave and lose this run',
+        keep: 'Keep going',
         destructive: true,
       };
     }
@@ -250,8 +305,9 @@ export default function SessionScreen() {
       return {
         label: 'Pause review',
         title: 'Pause this review?',
-        body: `${answers} ${answers === 1 ? 'answer is' : 'answers are'} saved. Their next dates are already set. Today will offer Resume.`,
-        confirm: 'Pause',
+        body: `${answers} ${answers === 1 ? 'answer is' : 'answers are'} saved. Their next dates are already set.`,
+        confirm: 'Leave, resume later',
+        keep: 'Keep going',
         destructive: false,
       };
     }
@@ -259,7 +315,8 @@ export default function SessionScreen() {
       label: 'Pause lesson',
       title: 'Pause this lesson?',
       body: 'Your answers are saved. Today will offer Resume.',
-      confirm: 'Pause',
+      confirm: 'Leave, resume later',
+      keep: 'Keep going',
       destructive: false,
     };
   })();
@@ -293,7 +350,13 @@ export default function SessionScreen() {
         return;
       }
       if (step?.kind === 'rate' && session?.revealed && /^[1-4]$/.test(event.key)) {
-        rate(Number(event.key) as Rating);
+        const value = Number(event.key) as Rating;
+        // The keyboard path gets the same receipt as the button (B9).
+        setApplied({
+          rating: value,
+          label: previews.find((entry) => entry.rating === value)?.label ?? '',
+        });
+        rate(value);
         return;
       }
       if (event.key === 'Enter') {
@@ -334,8 +397,13 @@ export default function SessionScreen() {
   const resumed = (startIndex ?? 0) > 0 || (startDone ?? 0) > 0;
   const title = session.kind === 'review' ? 'Review' : session.label;
   const isVocabStep = step.kind === 'intro' || step.kind === 'rate';
-  const cardClock = `${String(Math.floor(cardSeconds / 60)).padStart(2, '0')}:${String(
-    cardSeconds % 60
+  const isTypedStep = step.kind === 'spell' || step.kind === 'cloze';
+  // The scope the run studies, in the same words the result will use (B6).
+  const scope = sessionScopeLabel(session);
+  // Speed's one clock, in minutes and seconds (B7): the session's own active
+  // time, never a per-card stopwatch and never reset by an answer.
+  const sessionClock = `${Math.floor(speedSeconds / 60)}:${String(
+    speedSeconds % 60
   ).padStart(2, '0')}`;
 
   const header = (
@@ -345,7 +413,7 @@ export default function SessionScreen() {
         <HeaderIcon icon="x" label={exitCopy.label} onPress={() => setExitOpen(true)} />
       }
       actions={
-        cardTimer ? (
+        speedClock ? (
           <View
             testID="session-timer"
             aria-hidden
@@ -354,13 +422,18 @@ export default function SessionScreen() {
             style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}
           >
             <AppText variant="caption" tone="tertiary" style={{ fontVariant: ['tabular-nums'] }}>
-              {cardClock}
+              {sessionClock}
             </AppText>
           </View>
         ) : session.kind === 'review' && session.undo.length > 0 ? (
           <HapticPressable
             intent="review.undo"
-            onPress={undo}
+            onPress={() => {
+              // A late change clears the receipt too: it describes a rating
+              // that no longer exists.
+              setApplied(null);
+              undo();
+            }}
             accessibilityRole="button"
             accessibilityLabel="Undo last review"
             style={{
@@ -388,7 +461,60 @@ export default function SessionScreen() {
    * is left is guidance, plus the one thing the learner cannot see — the
    * correct spelling of a typed answer.
    */
+  const receipt =
+    applied &&
+    step.kind === 'rate' &&
+    !session.revealed &&
+    session.kind === 'review' &&
+    // The engine can only undo a rating it wrote into a schedule. A practice
+    // run writes none, so it never offers the control (B9).
+    session.undo.length > 0
+      ? applied
+      : null;
+
   const note = (() => {
+    if (receipt) {
+      return (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            flexWrap: 'wrap',
+          }}
+        >
+          <AppText
+            testID="rating-echo"
+            variant="caption"
+            tone="muted"
+            style={{ flexShrink: 1 }}
+          >
+            {`${RATING_LABELS[receipt.rating]} · next in ${receipt.label || '—'}`}
+          </AppText>
+          <HapticPressable
+            testID="rating-echo-undo"
+            intent="review.undo"
+            onPress={() => {
+              setApplied(null);
+              undo();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Undo last rating"
+            style={{
+              minHeight: 44,
+              minWidth: 44,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <AppText variant="bodySm" tone="accent" weight="semibold">
+              Undo
+            </AppText>
+          </HapticPressable>
+        </View>
+      );
+    }
     if (step.kind === 'match') {
       return feedback ? 'Round complete.' : 'Match all four pairs to continue.';
     }
@@ -437,12 +563,18 @@ export default function SessionScreen() {
   })();
 
   const action = (() => {
+    // A typed step carries its own action, in the stage, under the field (A2).
+    if (isTypedStep) return undefined;
     if (step.kind === 'rate' && session.revealed) {
       return (
         <RatingButtons
           previews={previews as readonly RatingPreview[]}
           onRate={(value) => {
             playAnswerSound(value >= 3);
+            const label =
+              (previews as readonly RatingPreview[]).find((entry) => entry.rating === value)
+                ?.label ?? '';
+            setApplied({ rating: value, label });
             rate(value);
           }}
         />
@@ -463,16 +595,6 @@ export default function SessionScreen() {
     if (step.kind === 'rate') {
       return <Button label="Show answer" icon="eye" onPress={reveal} />;
     }
-    if (step.kind === 'spell' || step.kind === 'cloze') {
-      return (
-        <Button
-          label="Check answer"
-          icon="check"
-          onPress={submitText}
-          disabled={!typed.trim()}
-        />
-      );
-    }
     // A choice is answered in its own row, and a matching round advances itself.
     // The action stays in the same slot, disabled, so the button does not jump
     // into existence when the engine answers.
@@ -490,6 +612,7 @@ export default function SessionScreen() {
 
   const dock = (
     <SessionDock
+      notice={dockNotice ? <StorageNotice variant="dock" /> : undefined}
       note={
         typeof note === 'string' ? (
           <AppText variant="caption" tone="tertiary" align="center" numberOfLines={2}>
@@ -501,6 +624,19 @@ export default function SessionScreen() {
       }
       noteAlert={Boolean(feedback) && step.kind !== 'choice' && step.kind !== 'match'}
       action={action}
+      // A rating step reserves the grid it is about to show, so the note keeps
+      // its place when the reveal replaces one button with four tiles.
+      actionMinHeight={step.kind === 'rate' ? ratings.reserved : undefined}
+      // A revealed rating card has nothing to say above its rating row, so its
+      // note slot collapses and the card takes that room (5.0.7). Every other
+      // step keeps the slot, because that is where its verdict or guidance
+      // lands.
+      // A row needs the slot even on a revealed rating card, whose note would
+      // otherwise collapse: the row is the one thing that must not float.
+      reserveNote={dockNotice || !(step.kind === 'rate' && session.revealed)}
+      // A typed step keeps its action in the stage; the dock then holds only
+      // the note and the promise, which is the room the keyboard does not take.
+      compact={isTypedStep}
       promise={
         promise ? (
           <AppText variant="caption" tone="tertiary" align="center">
@@ -539,18 +675,105 @@ export default function SessionScreen() {
       }}
     >
         <View style={{ gap: 6 }} testID="session-progress">
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-            <AppText variant="caption" tone="tertiary" numberOfLines={1} style={{ flex: 1 }}>
-              {session.kind === 'lesson'
-                ? 'Lesson session'
-                : session.kind === 'review'
-                  ? 'Scheduled review'
-                  : 'Practice session'}
-            </AppText>
+          {/*
+           * One row, one line (5.0.7).
+           *
+           * The kind and scope, the restored marker and the counter were three
+           * boxes of three heights: the marker carried chip padding, so it stood
+           * 10 px taller than the captions and its text sat lower than theirs,
+           * and the row itself had no vertical rule, so nothing agreed. They are
+           * now three caption lines on one centre line with one gap between
+           * them, and the marker is a wash behind its own text rather than a
+           * taller chip.
+           *
+           * The row never wraps. The label takes the squeeze and truncates with
+           * an ellipsis, while the counter keeps its width, so "10 of 34" is
+           * whole at 320 px and the header stays one line.
+           */}
+          <View
+            testID="session-headline"
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              // At large text there is no one line to keep: the words are the
+              // content, so the row is allowed to take the next line instead of
+              // cutting them off (WCAG 1.4.4). At every normal size it is one
+              // line, and the scope shortens.
+              flexWrap: largeText ? 'wrap' : 'nowrap',
+            }}
+          >
+            {/* "Scheduled review · A1" says what state the session is in and
+                what it is studying (C12, B6), and the result screen prints the
+                same scope from the same helper. */}
+            <View
+              style={{
+                flex: 1,
+                minWidth: 0,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                flexWrap: largeText ? 'wrap' : 'nowrap',
+              }}
+            >
+              <AppText
+                testID="session-kind"
+                variant="caption"
+                tone="tertiary"
+                numberOfLines={largeText ? undefined : 1}
+                // The kind keeps its words where it can: the scope gives way
+                // first, so the row reads "Scheduled review · All le…" rather
+                // than cutting the name of the run.
+                style={{ flexShrink: largeText ? 1 : 0 }}
+              >
+                {session.kind === 'lesson'
+                  ? 'Lesson session'
+                  : session.kind === 'review'
+                    ? 'Scheduled review'
+                    : 'Practice session'}
+              </AppText>
+              <AppText variant="caption" tone="tertiary" style={{ flexShrink: 0 }}>
+                ·
+              </AppText>
+              <AppText
+                testID="session-scope"
+                variant="caption"
+                tone="muted"
+                numberOfLines={largeText ? undefined : 1}
+                style={{ flexShrink: 1 }}
+              >
+                {scope}
+              </AppText>
+            </View>
             {/* Restoration is a real state, so it says so once — beside the
                 progress it describes, not in a row of chips over the card. */}
-            {resumed ? <Tag>Resumed</Tag> : null}
-            <AppText variant="caption" tone="tertiary">
+            {resumed ? (
+              <View
+                testID="session-resumed"
+                style={{
+                  backgroundColor: fills.tile,
+                  borderRadius: radii.pill,
+                  paddingHorizontal: 8,
+                  justifyContent: 'center',
+                }}
+              >
+                <AppText
+                  variant="caption"
+                  weight="semibold"
+                  tone="muted"
+                  numberOfLines={largeText ? undefined : 1}
+                >
+                  Resumed
+                </AppText>
+              </View>
+            ) : null}
+            <AppText
+              testID="session-count"
+              variant="caption"
+              tone="tertiary"
+              numberOfLines={largeText ? undefined : 1}
+              style={{ flexShrink: 0 }}
+            >
               {session.done} of {session.total}
             </AppText>
           </View>
@@ -590,6 +813,7 @@ export default function SessionScreen() {
               onChoose={choose}
               onSubmitText={submitText}
               onContinue={() => next()}
+              onTypedFocus={showTypedBlock}
               memory={memory}
               onMatch={match}
               speechRate={state.prefs.speechRate}
@@ -599,6 +823,7 @@ export default function SessionScreen() {
               // This is the screen's scroll region: the shell no longer supplies
               // one for the session, so the body that scrolls is this one.
               testID="screen-scroll"
+              ref={stageScroll}
               style={{ flex: 1 }}
               contentContainerStyle={{ flexGrow: 1, gap: 12 }}
               // Reachable and scrollable from the keyboard: the body no longer
@@ -619,6 +844,7 @@ export default function SessionScreen() {
                 onChoose={choose}
                 onSubmitText={submitText}
                 onContinue={() => next()}
+                onTypedFocus={showTypedBlock}
                 memory={memory}
                 onMatch={match}
                 speechRate={state.prefs.speechRate}
@@ -649,6 +875,14 @@ export default function SessionScreen() {
         compact
       >
         <View style={{ gap: 10 }}>
+          {/* The safe control comes first for the one case that loses work, so
+              the destructive button is never the one under the thumb or the
+              first in the tab order. */}
+          <Button
+            label={exitCopy.keep}
+            variant="secondary"
+            onPress={() => setExitOpen(false)}
+          />
           <Button
             label={exitCopy.confirm}
             destructive={exitCopy.destructive}
@@ -656,11 +890,6 @@ export default function SessionScreen() {
               setExitOpen(false);
               closeSession();
             }}
-          />
-          <Button
-            label="Keep going"
-            variant="secondary"
-            onPress={() => setExitOpen(false)}
           />
         </View>
       </BottomSheetModal>
@@ -723,6 +952,7 @@ function StepView({
   onChoose,
   onSubmitText,
   onContinue,
+  onTypedFocus,
   memory,
   onMatch,
   speechRate,
@@ -741,6 +971,8 @@ function StepView({
   onContinue: () => void;
   memory?: EngineRecord;
   onMatch: (taps: MatchTap[]) => void;
+  /** Scrolls the field's own block into view when a typed step takes focus. */
+  onTypedFocus: () => void;
   /** The learner's configured English rate, for the card's three audio controls. */
   speechRate?: number;
 }) {
@@ -886,7 +1118,14 @@ function StepView({
           value={typed}
           onChangeText={setTyped}
           onSubmitEditing={() => (feedback ? onContinue() : onSubmitText())}
+          onFocus={onTypedFocus}
           editable={!feedback}
+          // One English word: no autocapitalisation, no autocorrect, no spell
+          // check, and the phone's return key says what the app does with it.
+          enterKeyHint="done"
+          inputMode="text"
+          autoComplete="off"
+          spellCheck={false}
           placeholder={step.kind === 'spell' ? 'Type the word' : 'Missing word'}
           placeholderTextColor={colors.outline}
           autoCapitalize="none"
@@ -909,6 +1148,26 @@ function StepView({
             fontSize: typography.bodyLg.fontSize,
           }}
         />
+        {/* The action sits under the field it acts on, inside the same scroll
+            region, so a keyboard can never cover it (A2). After the check the
+            same control becomes Continue: the learner's finger stays put. */}
+        <View style={{ gap: 6 }}>
+          {feedback ? (
+            <Button label="Continue" icon="arrow-right" onPress={onContinue} />
+          ) : (
+            <Button
+              label="Check answer"
+              icon="check"
+              onPress={onSubmitText}
+              disabled={!typed.trim()}
+            />
+          )}
+          <AppText variant="caption" tone="tertiary" align="center">
+            {feedback
+              ? 'Press the return key to go on.'
+              : 'Press the return key when you are done.'}
+          </AppText>
+        </View>
       </View>
     );
   }

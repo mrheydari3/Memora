@@ -9,7 +9,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveViewportInsets, type ViewportMetrics } from './viewport';
+import { dockClearance, resolveViewportInsets, type ViewportMetrics } from './viewport';
 
 const FULL: ViewportMetrics = {
   layoutHeight: 844,
@@ -97,4 +97,21 @@ test('unmeasured windows fall back to the platform insets', () => {
     bottom: 34,
     reserved: 0,
   });
+});
+
+test('the dock clearance is the drawn bar, the safe area and one gutter step', () => {
+  // A browser tab: no home indicator, so the bar and one gutter step.
+  assert.equal(dockClearance(70, 0, 20), 90);
+  // A phone: the same bar, lifted by the home indicator. The page has to give
+  // the indicator's height back or the last row finishes under the bar.
+  assert.equal(dockClearance(70, 34, 20), 124);
+  assert.equal(
+    dockClearance(70, 34, 20) - dockClearance(70, 0, 20),
+    34,
+    'the two cases differ by exactly the inset'
+  );
+  // A negative measurement is never a negative box.
+  assert.equal(dockClearance(-5, -1, 20), 20);
+  // The rule names its parts, in order.
+  assert.equal(dockClearance(68.4, 33.6, 20), 122);
 });

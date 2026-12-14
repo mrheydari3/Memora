@@ -1,8 +1,9 @@
 # Memora 5.0 — mobile-first UI/UX redesign plan
 
-Status: **plan only**. This document changes no app code, style, test, version, logo
-or design-system doc. It describes the next interface, the reasons for each change
-and how to prove the change worked.
+Status: **shipped in 5.0.0** on 12 December 2026. Phases 0 to 7 were built on
+their own branches and merged in order; the evidence, the environment sweep and
+the four checks that need a real phone are in §8 and
+`docs/release/5.0.0/README.md`.
 
 Audience: the person who will implement it, and the person who will review it.
 
@@ -2519,6 +2520,39 @@ Settings and the exit sheet. No control may overlap, clip or leave the column.
 **Offline (E6).** After one warm load, turn the network off and cold start. Run all
 three journeys. Restore and export must fail with a sentence, not a blank screen;
 the review must keep its schedule; the dictionary must keep its 6,080 words.
+
+---
+
+## 8. Handoff — what 5.0.0 shipped and what is still open
+
+### 8.1 What shipped
+
+Nine trust surfaces (Phase 6) on top of the six earlier phases: the Today hero and
+the review pill, the four-destination dock and the 1440 rail, the one-card
+session with 2 × 2 ratings at large text, the dictionary's URL-borne query and one
+toast per save, the four-step engine switch, the restore receipt, the named export
+file, the three storage levels with **Try again**, one install row, one update bar,
+the new 404 and the redirect skeletons. No stored data changed: same keys, same v4
+root, same backup object, no migration.
+
+### 8.2 What was measured
+
+Run in the plan's order on the release tree: `tsc` 0, `check:design` 0, unit 862
+passed, surfaces 0, fixtures 0, engine 0, `build:web` 0, `test:boot` 0, dev-server
+`test:e2e` 377 passed, the eight-spec route audit 124 passed, and the Phase 0
+behaviour baseline matching on all four flows.
+
+The sweep in `scripts/verify-5.0.mjs` ran 288 route runs (24 routes × 3 widths ×
+2 text sizes × 2 engines) and found 0 axe violations, 0 focus-ring misses, 0
+horizontal overflow, 2 undersized targets and 3 clipped text runs — all five at
+320 px with 200 % text. They are listed, unfixed and open, in
+`docs/release/5.0.0/README.md`.
+
+### 8.3 Open for the owner's phone
+
+E1 (iPhone Safari tab), E2 (installed PWA), E3 (Android Chrome) and E4 (landscape)
+cannot be proven from a desktop browser. Each is named with its pass line in
+`docs/release/5.0.0/README.md` and is open for Hadi to check.
 
 ---
 

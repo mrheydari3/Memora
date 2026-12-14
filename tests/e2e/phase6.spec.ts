@@ -32,11 +32,15 @@ function fakeSpeechScript({ fail = false }: { fail?: boolean } = {}) {
   const synth = {
     getVoices: () => voices,
     speak: (utterance: SpeechSynthesisUtterance) => {
-      target.__spoken.push({
-        text: utterance.text,
-        lang: utterance.lang,
-        voice: utterance.voice?.voiceURI,
-      });
+      // Volume 0 is the silent utterance that opens the speech engine on a tap;
+      // nobody hears it, so the log of heard speech does not hold it.
+      if ((utterance.volume ?? 1) !== 0) {
+        target.__spoken.push({
+          text: utterance.text,
+          lang: utterance.lang,
+          voice: utterance.voice?.voiceURI,
+        });
+      }
       setTimeout(() => {
         if (fail) utterance.onerror?.(new Event('error') as SpeechSynthesisErrorEvent);
         else utterance.onend?.(new Event('end') as SpeechSynthesisEvent);
@@ -157,8 +161,10 @@ test('speech is silent when muted and names a missing Persian voice', async ({ p
   await speech.click();
   await expect(speech).toBeChecked();
   await page.getByRole('button', { name: /Preview voices/ }).click();
+  // The Voices chapter states the missing voice before any tap, and the preview
+  // adds the controller's own sentence after one: the same fact, twice on screen.
   await expect(
-    page.getByText('No Persian (fa-IR) voice is installed on this device.')
+    page.getByText('No Persian (fa-IR) voice is installed on this device.').first()
   ).toBeVisible();
   const heard = await spoken(page);
   expect(heard).toHaveLength(1);
@@ -188,15 +194,17 @@ test('an async speech failure is shown on the card control', async ({ page }) =>
   await expect(page.getByText('The speech engine could not play this card.')).toBeVisible();
 });
 
-test('automatic playback off leaves a new card silent until the button is pressed', async ({
+test('a card reads itself on open, and the button reads it again', async ({
   page,
 }) => {
   await page.addInitScript(fakeSpeechScript, { fail: false });
   await seedV4(page, { introduced: 12, due: 4, reviews: 0 });
   await openV4(page, '/settings/tts');
 
-  // Speech is opted in here so the test is about autoplay, not about the mute
-  // that now ships as the default; automatic playback stays at its off default.
+  // Speech is opted in here so the test is about the read, not about the mute
+  // that ships as the default. Automatic playback stays off: since 5.0.6 the
+  // session card reads itself whenever speech is on, and that switch now speaks
+  // for listening practice, where the prompt appears without a card.
   await page.getByRole('switch', { name: 'Text-to-Speech', exact: true }).click();
   await expect(page.getByRole('switch', { name: 'Automatic Playback' })).not.toBeChecked();
   // The next line reloads the document; wait for the write it must read back.
@@ -211,12 +219,14 @@ test('automatic playback off leaves a new card silent until the button is presse
   await openV4(page, '/review');
   await page.getByRole('button', { name: 'Review 4 words' }).click();
   await expect(page).toHaveURL(/\/session$/);
-  await page.waitForTimeout(500);
-  expect(await spoken(page)).toHaveLength(0);
-
-  // …until the button is pressed, which is the half the name promises.
-  await page.getByRole('button', { name: /Play (the word|pronunciation)/ }).first().click();
+  // The card opened, so it read its word: one utterance, before any press.
   await expect.poll(() => spoken(page)).toHaveLength(1);
+  const headword = await page.getByTestId('vocab-headword').innerText();
+  expect((await spoken(page))[0].text).toBe(headword);
+
+  // The button reads the same word again, on demand.
+  await page.getByRole('button', { name: /Play (the word|pronunciation)/ }).first().click();
+  await expect.poll(() => spoken(page)).toHaveLength(2);
 });
 
 test('answer sounds are silent when the sound switch is off and play when it is on', async ({

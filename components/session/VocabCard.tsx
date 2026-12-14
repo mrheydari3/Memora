@@ -21,6 +21,7 @@ import { IconButton } from '../IconButton';
 import { Pane, Eyebrow, LevelBadge, SavedButton } from '../v4';
 import { GrammarText } from './GrammarText';
 import { useSpeechPlayback } from '../../hooks/useSpeechPlayback';
+import { createCardSpeech } from '../../services/speech/card-speech';
 import {
   alpha,
   colors,
@@ -78,14 +79,21 @@ export function VocabCard({
   const role = grammarRoleOf(word);
   const examples = examplesOf(word);
   const wordKey = `${word.id}:word`;
+  // The card reads its own word as it opens — once, and never on the reveal.
+  // The gate is keyed by the card, so the re-renders an answer causes cannot
+  // read it a second time, and a card shown while speech is off is still
+  // unread if the learner turns speech on with it open.
+  const autoRead = useRef(createCardSpeech());
   // A new card starts silent: the previous card's sentence must never leak into
   // the next question, which is the same rule the answer reveal follows.
   const previous = useRef(word.id);
   useEffect(() => {
-    if (previous.current === word.id) return;
+    const changed = previous.current !== word.id;
     previous.current = word.id;
-    speech.stop();
-  }, [word.id, speech]);
+    if (changed) speech.stop();
+    if (!autoRead.current.opened(word.id, speech.enabled)) return;
+    speech.play({ key: wordKey, text: word.en });
+  }, [word.id, word.en, wordKey, speech]);
 
   const speakingWord = speech.active === wordKey;
 

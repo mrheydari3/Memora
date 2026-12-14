@@ -220,6 +220,8 @@ type LineProps = {
   /** Disclosure state for a row that opens a menu or a dialog. */
   ariaExpanded?: boolean;
   ariaHasPopup?: 'menu' | 'dialog';
+  /** A stable handle for geometry checks; the row shape itself is unchanged. */
+  testID?: string;
 };
 
 /**
@@ -245,6 +247,7 @@ export function SettingsLine({
   accessibilityLabel,
   ariaExpanded,
   ariaHasPopup,
+  testID,
 }: LineProps) {
   const [hovered, setHovered] = useState(false);
   const { largeText: large } = useTextScale();
@@ -255,6 +258,7 @@ export function SettingsLine({
       {/* Both glyphs are decoration: hidden from the tree, they cannot leak
           into the row's visible text and break its accessible name. */}
       <View
+        testID="settings-tile"
         aria-hidden
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
@@ -272,23 +276,34 @@ export function SettingsLine({
       </View>
 
       <View style={{ flex: 1, minWidth: 0 }}>
-        <AppText variant="body" weight="semibold" numberOfLines={large ? 4 : 2}>
+        {/* Neither line is clamped. A row's description is prose a reader may
+            need whole, and a clamp turns a long sentence into a cut with no
+            ellipsis once a narrower engine measures it. The row grows instead;
+            the 56px minimum keeps the list rhythm. */}
+        <AppText variant="body" weight="semibold">
           {title}
         </AppText>
         {subtitle && (
           <AppText
+            testID="settings-row-description"
             variant="bodySm"
             tone="muted"
-            numberOfLines={large ? 8 : 3}
             style={{ marginTop: 2 }}
           >
             {subtitle}
           </AppText>
         )}
+        {/* At large text the state moves under the label. Beside it, the tile,
+            the state and the switch left 45px for a title at 320px. */}
+        {value && large ? (
+          <AppText variant="caption" tone="tertiary" style={{ marginTop: 2 }}>
+            {value}
+          </AppText>
+        ) : null}
       </View>
 
-      {value ? (
-        <AppText variant="caption" tone="tertiary" numberOfLines={2} style={{ flexShrink: 1 }}>
+      {value && !large ? (
+        <AppText variant="caption" tone="tertiary" style={{ flexShrink: 0 }}>
           {value}
         </AppText>
       ) : null}
@@ -305,6 +320,11 @@ export function SettingsLine({
     </>
   );
 
+  // One row, one line of structure: tile, text column, state. The row never
+  // wraps. `flexWrap` here stacked the tile above the label on a narrow engine,
+  // made each row 159px tall, and the taller rows then ran over the next
+  // section's heading. The state moves inside the text column at large text
+  // instead, so nothing competes with the label for width.
   const baseStyle = {
     minHeight: mobile ? 56 : 64,
     paddingHorizontal: 16,
@@ -318,6 +338,7 @@ export function SettingsLine({
     <View>
       {onPress ? (
         <Pressable
+          testID={testID}
           onPress={onPress}
           onHoverIn={() => setHovered(true)}
           onHoverOut={() => setHovered(false)}
@@ -335,6 +356,7 @@ export function SettingsLine({
         // to be one. When it carries a label it is one labelled group, so a
         // screen reader reads the fact once instead of three fragments.
         <View
+          testID={testID}
           style={baseStyle}
           {...(accessibilityLabel
             ? { accessible: true, accessibilityLabel, accessibilityRole: 'text' as const }

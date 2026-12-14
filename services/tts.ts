@@ -20,6 +20,7 @@ import { createTtsController, type TtsResult, type TtsVoice } from './tts-core';
 import { createWebSpeechAdapter, type WebSpeech, type WebUtterance } from './tts-web';
 
 export type { TtsResult, TtsVoice } from './tts-core';
+export { languageIsInstalled } from './tts-core';
 
 const nativeAdapter = {
   getVoices: async (): Promise<TtsVoice[]> => {
@@ -111,3 +112,26 @@ export const speakCard = (options: {
   );
 
 export const stopSpeaking = (): Promise<void> => controller.stop();
+
+/**
+ * Open the speech engine from inside the learner's first real tap.
+ *
+ * iOS plays nothing until the page has spoken once inside a gesture, and from
+ * then on plays what it is asked for. A card now reads itself as it opens, and
+ * an open is not a gesture — so the first tap anywhere in the app unlocks the
+ * engine with one silent utterance. The call is silent by design, so it says
+ * nothing even when speech is off: the learner's switch still decides that.
+ * Returns true for the tap that opened the engine.
+ */
+export const unlockSpeech = (): boolean => controller.unlock();
+
+export const speechIsUnlocked = (): boolean => controller.isUnlocked();
+
+/**
+ * The languages this device can speak, or null when it has no voice catalogue.
+ *
+ * Settings uses it to name a missing voice before a sample is tapped; it never
+ * changes which voice a card is read in.
+ */
+export const installedLanguages = (): Promise<string[] | null> =>
+  controller.installedLanguages();

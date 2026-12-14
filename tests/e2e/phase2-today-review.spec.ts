@@ -53,9 +53,11 @@ test('one number: Today, /review and You each print the due count once', async (
 
   await openV4(page, '/profile');
   await settle(page);
+  // 5.0 took the due count off You (plan B19, Phase 5): the page carries three
+  // figures, and a due number on the tab with no review action was a dead end.
   const onYou = await numberPrints(page, 3);
-  expect(onYou).toHaveLength(1);
-  expect(onYou[0]!.text).toBe('3');
+  expect(onYou).toHaveLength(0);
+  await expect(page.getByText('Ready to review', { exact: true })).toHaveCount(0);
 });
 
 test('one tap: Today starts the review, and the pill opens the review page', async ({ page }) => {

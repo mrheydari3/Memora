@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { finishReview, openV4, readRoot, seedV4, waitForLaunch } from './v4';
 import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
 import { exitSession } from './session-exit';
+import { getLesson, getWord } from '../../services/engines/curriculum';
 
 /**
  * Phase 4 core learning flows.
@@ -124,8 +125,12 @@ test('lesson: introduction advances, recall keeps the fixed 12-recall denominato
     page.getByRole('progressbar', { name: 'Session progress: 0 of 12 steps' })
   ).toBeVisible();
 
+  // The gloss of the lesson's first word, read from the course itself: which
+  // word opens a lesson is the course's business, not this test's.
+  const opener = getWord(getLesson('l-a1-09')?.wordIds[0] ?? '');
+  expect(opener, 'the lesson has an opener').toBeTruthy();
   await page.getByRole('button', { name: 'Show meaning' }).click();
-  await expect(page.getByText('هر دو', { exact: true }).last()).toBeVisible();
+  await expect(page.getByText(opener!.fa, { exact: true }).last()).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('radio').first().click();
   await expect(page.getByText(/Correct|Not quite/).first()).toBeVisible();

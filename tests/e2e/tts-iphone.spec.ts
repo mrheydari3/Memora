@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { Step } from '../../services/engines/types';
 import { openV4, seedV4, waitForLaunch } from './v4';
+import { rateSession, seedSession } from './session-fixtures';
 
 /**
  * Text-to-Speech on an iPhone, against the real bundle.
@@ -19,6 +21,13 @@ import { openV4, seedV4, waitForLaunch } from './v4';
  *      started from a tap, later ones from timers play normally, which is what
  *      `unlocked` models; that is also why automatic playback may stay silent
  *      until the learner taps once.
+ *
+ * 5.0.6 adds the third device rule, and it is the one that made a card silent:
+ * nothing in the session spoke when a card opened, and even a card that did
+ * would have been refused by WebKit, because an open is not a gesture. The app
+ * now spends the learner's first tap on one silent utterance that opens the
+ * engine, and reads each card once as it opens. The unlock is logged apart from
+ * the spoken words, so "what did the learner hear" stays a strict list.
  *
  * What is real: the exported/dev app bundle, the settings store and its gate,
  * the TTS controller, the AudioButton, the native-switch haptic overlay, the
@@ -53,6 +62,8 @@ type SpeechLog = {
   cancels: number;
   resumes: number;
   hapticToggles: number;
+  /** Silently spoken utterances — the ones that open the engine. */
+  silent: number;
 };
 
 type SpeechHarness = {
@@ -84,6 +95,7 @@ function installIosSpeechModel() {
     cancels: 0,
     resumes: 0,
     hapticToggles: 0,
+    silent: 0,
   };
   window.__speech = log;
 
@@ -143,6 +155,12 @@ function installIosSpeechModel() {
         return;
       }
       unlocked = true;
+      // A zero-volume utterance is the unlock: the engine counts it, the learner
+      // does not hear it. It is logged apart so `spoken` stays what was heard.
+      if ((utterance.volume ?? 1) === 0) {
+        log.silent += 1;
+        return;
+      }
       speaking = true;
       const assigned = (utterance as SpeechSynthesisUtterance & {
         __modelVoice?: { voiceURI?: string };
@@ -316,6 +334,83 @@ test('the settings preview speaks the front and then the back', async ({ page })
   const log = await speech(page);
   expect(log.dropped, `the engine refused it: ${JSON.stringify(log.dropped)}`).toEqual([]);
   expect(log.spoken.slice(0, 2).map((entry) => entry.lang)).toEqual(['en-US', 'fa-IR']);
+});
+
+/**
+ * A two-card review, so a rating opens a second card. Both words are in the
+ * seeded library, and the tap that opens the session is the tap that unlocks
+ * speech — the real order on a phone.
+ */
+function twoCardReview() {
+  const first = rateSession('en-a1-0360');
+  const steps: Step[] = [
+    { kind: 'rate', wordId: 'en-a1-0360' },
+    { kind: 'rate', wordId: 'en-a1-0002' },
+  ];
+  return { ...first, steps, total: steps.length };
+}
+
+/** Open the seeded session with a real tap, the way a learner starts one. */
+async function startSeededSession(page: Page) {
+  await openV4(page, '/level/A1');
+  await page.getByRole('button', { name: /^(Start|Continue|Revisit) ·/ }).tap();
+  await expect(page).toHaveURL(/\/session$/, { timeout: 15_000 });
+  await expect(page.getByTestId('vocab-headword')).toBeVisible({ timeout: 15_000 });
+}
+
+test('a session card reads its word as it opens, once, on an iPhone', async ({ page }) => {
+  await seedSettings(page, { ttsEnabled: true });
+  await seedSession(page, twoCardReview(), { introduced: 12, due: 0, reviews: 0 });
+  await startSeededSession(page);
+
+  const firstWord = await page.getByTestId('vocab-headword').innerText();
+  await expect
+    .poll(() => speech(page).then((log) => log.spoken.length), {
+      message: 'opening the card never reached the speech engine',
+    })
+    .toBeGreaterThan(0);
+
+  const log = await speech(page);
+  expect(log.dropped, `the engine refused it: ${JSON.stringify(log.dropped)}`).toEqual([]);
+  expect(log.silent, 'the first tap must open the engine').toBeGreaterThanOrEqual(1);
+  expect(log.spoken[0].text, 'the card is not the first thing said').toBe(firstWord);
+  // The read happens when the card opens, which is not a tap: the unlock is
+  // what allows it. This is the whole of 5.0.6.
+  expect(log.spoken[0].inGesture).toBe(false);
+  expect(log.spoken[0].lang).toBe('en-US');
+  expect(log.spoken.filter((entry) => entry.text === firstWord)).toHaveLength(1);
+
+  // Showing the answer re-renders the card and must not read it again.
+  await page.getByRole('button', { name: 'Show answer' }).tap();
+  await expect(page.getByTestId('vocab-meaning')).toBeVisible();
+  await page.waitForTimeout(600);
+  const revealed = await speech(page);
+  expect(revealed.spoken.filter((entry) => entry.text === firstWord)).toHaveLength(1);
+
+  // The next card is a new open, so it is read — once.
+  await page.getByRole('button', { name: /^Good/ }).tap();
+  await expect
+    .poll(() => speech(page).then((log) => log.spoken.length), {
+      message: 'the next card was never read',
+    })
+    .toBeGreaterThan(1);
+  const secondWord = await page.getByTestId('vocab-headword').innerText();
+  const next = await speech(page);
+  expect(next.spoken[next.spoken.length - 1].text).toBe(secondWord);
+  expect(next.spoken.filter((entry) => entry.text === secondWord)).toHaveLength(1);
+});
+
+test('a muted profile reads no card when a session opens', async ({ page }) => {
+  await seedSession(page, twoCardReview(), { introduced: 12, due: 0, reviews: 0 });
+  await openV4(page, '/session');
+  await expect(page.getByTestId('vocab-headword')).toBeVisible({ timeout: 30_000 });
+  // A tap would unlock the engine; without speech on, it must stay quiet.
+  await page.getByTestId('vocab-headword').tap();
+  await page.waitForTimeout(800);
+
+  const log = await speech(page);
+  expect(log.spoken, 'a muted profile said something').toEqual([]);
+  expect(log.dropped, 'a muted profile asked the engine to speak').toEqual([]);
 });
 
 test('a muted profile still says nothing', async ({ page }) => {
