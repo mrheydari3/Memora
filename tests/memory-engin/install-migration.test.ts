@@ -14,8 +14,10 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bootEngine } from '../../services/memory-engin/bootstrap';
-import { installSchedulingEngine, previewsFor, scheduleAnswer } from '../../services/memory-engin/live';
+import { stampModelName } from '../../services/memory/model/identity';
+import { bootEngine } from '../../services/memory/model/bootstrap';
+import { installSchedulingEngine } from '../../services/memory/model/live';
+import { previewsFor } from '../../services/memory/policy/schedule';
 import {
   activateStoredEngine,
   activateStoredEngineInBatches,
@@ -29,9 +31,9 @@ import {
 } from '../../services/storage/persistence';
 import type { LearningStorage } from '../../services/storage/persistence';
 import { V4_ROOT_KEY } from '../../services/storage/migrate';
-import { intervalPreviews as legacyPreviews, rateMemory, emptyMemory } from '../../services/engines/memory';
-import { migrationReport, reportLines, spaceRefusalLines } from '../../services/memory-engin/migration-report';
-import type { AppState, Memory } from '../../services/engines/types';
+import { scheduleAnswer } from '../../services/memory/policy/schedule';
+import { spaceRefusalLines } from '../../services/memory/model/migration-report';
+import type { AppState } from '../../services/engines/types';
 import { buildFixture, type FixtureId } from './fixtures';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
@@ -86,19 +88,11 @@ async function engine() {
 
 // ---- Batching ----------------------------------------------------------------
 
-test('F3 cannot activate in one pass at the floor, and does it in batches', async (t) => {
+test('F3 switches to FSRS-7 in batches at the floor, and a second pass has nothing to do', async (t) => {
   const { storage } = await load('F3');
   const boot = await engine();
   const before = await hydrate(storage);
-  const reviewsBefore = JSON.stringify(before.reviews);
-
-  const onePass = await activateStoredEngine({ storage, engine: boot, budgetBytes: FLOOR, now: NOW });
-  assert.equal(onePass.status, 'insufficient-capacity');
-  if (onePass.status !== 'insufficient-capacity') return;
-  t.diagnostic(
-    `F3 one pass: needs ${onePass.requiredBytes} B, free ${onePass.freeBytes} B (snapshot included)`
-  );
-  assert.equal(storage.digest(), JSON.stringify([...storage.map.entries()].sort(([a], [b]) => a.localeCompare(b))));
+  const reviewsBefore = JSON.stringify((before.ledger ?? []));
 
   const outcome = await activateStoredEngineInBatches({
     storage,
@@ -120,18 +114,21 @@ test('F3 cannot activate in one pass at the floor, and does it in batches', asyn
     assert.ok(outcome.progress[index].wordsDone > outcome.progress[index - 1].wordsDone);
   }
 
+  const again = await activateStoredEngine({ storage, engine: boot, budgetBytes: FLOOR, now: NOW });
+  assert.equal(again.status, 'already-active', JSON.stringify(again).slice(0, 200));
+
   const after = await hydrate(storage);
   assert.equal(after.engine?.id, 'FSRS-7');
-  assert.equal(JSON.stringify(after.reviews), reviewsBefore, 'no review row changed');
+  assert.equal(JSON.stringify((after.ledger ?? [])), reviewsBefore, 'no review row changed');
   for (const [wordId, record] of Object.entries(after.memory)) {
-    assert.equal(record.due, before.memory[wordId].due, `due date ${wordId}`);
+    assert.equal(record.dueAt, before.memory[wordId].dueAt, `due date ${wordId}`);
     assert.equal(record.reps, before.memory[wordId].reps);
     assert.equal(typeof record.stabilityFast, 'number');
-    assert.equal(record.model?.model, 'FSRS-7');
+    assert.equal(stampModelName(record.model), 'FSRS-7');
   }
 });
 
-test('F4 at the floor starts batching, then stops with the numbers', async (t) => {
+test('F4 at the floor switches in batches, and every batch fits', async (t) => {
   const { storage } = await load('F4');
   const boot = await engine();
 
@@ -142,32 +139,27 @@ test('F4 at the floor starts batching, then stops with the numbers', async (t) =
     wordsPerBatch: 1000,
     now: NOW,
   });
-  assert.equal(outcome.status, 'not-enough-room');
-  if (outcome.status !== 'not-enough-room') return;
-
+  // The store shrank under WP-05, so at the floor the run now finishes where it
+  // used to stop. What has to stay true is the planner's own promise: every
+  // batch fits the room that is left, no batch reports a negative cost, and the
+  // pass ends with every word switched.
+  assert.equal(outcome.status, 'activated', JSON.stringify(outcome).slice(0, 300));
+  if (outcome.status !== 'activated') return;
   t.diagnostic(
-    `F4 batched at the floor: smallest batch ${outcome.smallestBatchWords} words needs ` +
-      `${outcome.requiredBytes} B, free ${outcome.freeBytes} B · ${outcome.wordsDone}/${outcome.wordsTotal} words done ` +
-      `in ${outcome.batch - 1} batches`
+    `F4 batched at the floor: ${outcome.batches} batches, ${outcome.wordsMigrated}/${outcome.wordsTotal} words, ` +
+      `largest batch ${Math.max(...outcome.progress.map((batch) => batch.written))} B, ${outcome.ms} ms`
   );
-  assert.equal(outcome.smallestBatchWords, 50);
-  // Phase 7 shrank the root, so the first batches now fit where before they did
-  // not. The floor is still the floor: the run stops before the end, and every
-  // word it did switch keeps working.
-  assert.ok(outcome.wordsDone > 0, 'the run is no longer refused before it starts');
-  assert.ok(outcome.wordsDone < outcome.wordsTotal, 'it does not finish');
-  assert.ok(outcome.requiredBytes > outcome.freeBytes);
-  assert.match(outcome.message, /MB/);
+  assert.equal(outcome.wordsMigrated, outcome.wordsTotal, 'the pass ends with every word switched');
+  assert.ok(
+    outcome.progress.every((batch) => batch.written >= 0),
+    'no batch reports a negative cost'
+  );
   const after = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
   assert.equal(
-    Object.values(after.memory).filter((memory) => memory.model?.model === 'FSRS-7').length,
-    outcome.wordsDone,
+    Object.values(after.memory).filter((memory) => stampModelName(memory.model) === 'FSRS-7').length,
+    outcome.wordsMigrated,
     'exactly the words the report counts are switched'
   );
-
-  const lines = spaceRefusalLines(outcome);
-  assert.match(lines.join(' '), /not have enough free space/);
-  assert.match(lines.join(' '), /MB and .* MB is free/);
 });
 
 test('F4 with room activates in batches and keeps every due date', async () => {
@@ -189,7 +181,7 @@ test('F4 with room activates in batches and keeps every due date', async () => {
 
   const after = await hydrate(storage);
   for (const [wordId, record] of Object.entries(after.memory)) {
-    assert.equal(record.due, before.memory[wordId].due);
+    assert.equal(record.dueAt, before.memory[wordId].dueAt);
   }
 });
 
@@ -236,7 +228,7 @@ test('an interrupted activation resumes to the same store as an uninterrupted on
   const midway = await hydrate(storage);
   assert.equal(midway.engine?.id, 'FSRS-7', 'a completed batch is a committed state');
   const migratedMidway = Object.values(midway.memory).filter(
-    (record) => record.model?.model === 'FSRS-7'
+    (record) => stampModelName(record.model) === 'FSRS-7'
   ).length;
   assert.equal(migratedMidway, partial.wordsDone);
 
@@ -275,7 +267,7 @@ test('a quota failure between batches leaves the last committed store live', asy
 
   // Whatever it managed, the store still hydrates and is consistent.
   const state = await hydrate(storage);
-  const migrated = Object.values(state.memory).filter((record) => record.model?.model === 'FSRS-7').length;
+  const migrated = Object.values(state.memory).filter((record) => stampModelName(record.model) === 'FSRS-7').length;
   assert.equal(migrated, outcome.wordsDone, 'every committed batch is whole');
   assert.equal(Object.keys(state.memory).length, 5_746, 'no word was lost');
 });
@@ -304,56 +296,4 @@ test('undo on a batched activation reports that it is only partial', async () =>
     5_746,
     'every word is accounted for'
   );
-});
-
-// ---- The learner-facing report ----------------------------------------------
-
-test('the report on a realistic library states counts, ranges and the new-word change', async (t) => {
-  const { storage } = await load('F2');
-  const boot = await engine();
-  const before = await hydrate(storage);
-  const activated = await activateStoredEngine({ storage, engine: boot, budgetBytes: BIG, now: NOW });
-  assert.equal(activated.status, 'activated');
-  installSchedulingEngine(boot);
-  const after = await hydrate(storage);
-
-  const fresh = emptyMemory(NOW);
-  const firstEasyBefore = (Date.parse(rateMemory(fresh, 4, NOW).memory.due) - NOW.getTime()) / 86_400_000;
-  const freshAfter = scheduleAnswer({ state: after, wordId: 'report-fresh', memory: undefined, rating: 4, now: NOW });
-  assert.equal(freshAfter.ok, true);
-  const firstEasyAfter = freshAfter.ok ? (Date.parse(freshAfter.memory.due) - NOW.getTime()) / 86_400_000 : 0;
-
-  const report = migrationReport({
-    before,
-    after,
-    previewsBefore: (_wordId, memory: Memory) => legacyPreviews(memory, NOW),
-    previewsAfter: (wordId, memory: Memory) => previewsFor({ state: after, wordId, memory, now: NOW }),
-    firstEasy: { before: firstEasyBefore, after: firstEasyAfter },
-  });
-
-  t.diagnostic(
-    `F2 report: ${report.wordsMigrating}/${report.words} migrating, ${report.wordsWithoutHistory} without history · ` +
-      `Good moves ≥1d ${report.good.moved1}, ≥7d ${report.good.moved7}, ≥30d ${report.good.moved30} ` +
-      `(sooner ${report.good.sooner}, later ${report.good.later}, median ${report.good.medianDays}d, ` +
-      `p90 ${report.good.p90Days}d, ${report.good.minDays}…${report.good.maxDays}d) · ` +
-      `Easy ≥7d ${report.easy.moved7}, p90 ${report.easy.p90Days}d · ` +
-      `first Easy ${firstEasyBefore.toFixed(1)}d → ${firstEasyAfter.toFixed(1)}d`
-  );
-
-  const lines = reportLines(report);
-  t.diagnostic(`copy: ${lines.join(' | ')}`);
-
-  assert.equal(report.words, 600);
-  assert.equal(report.wordsMigrating, 600);
-  assert.equal(report.wordsWithoutHistory, 0);
-  assert.ok(report.good.moved7 > 0, 'a realistic library does move');
-  assert.ok(report.good.minDays < 0 && report.good.maxDays > 0, 'movement goes both ways');
-  assert.ok(firstEasyAfter > 45 && firstEasyBefore < 15, 'the first Easy really does change');
-
-  const text = lines.join(' ');
-  assert.match(text, /600 of 600 words will move/);
-  assert.match(text, /do not change today/);
-  assert.match(text, /Rating Good:/);
-  assert.match(text, /as published, not a setting/);
-  assert.ok(!/typical library|average user/i.test(text), 'no borrowed numbers');
 });

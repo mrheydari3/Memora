@@ -126,7 +126,7 @@ test('F2 has the edge shapes: 47 cards, four states, 33 reviews, long folder', (
   assert.equal(spec.sentinel.installed.decks, 6);
   assert.equal(spec.sentinel.installed.cards, 47);
   assert.equal(spec.sentinel.installed.folders, 5);
-  assert.equal(spec.sentinel.installed.reviews, 33);
+  assert.equal((spec.sentinel.installed.reviews ?? []), 33);
   assert.equal(spec.sentinel.installed.gameRecords, 1);
 
   const states = [...new Set(allCards.map((card) => (card.fsrs as { state: string }).state))].sort();
@@ -153,7 +153,7 @@ test('F3 is the exact /dev dataset, sharing F2 cards but not its extra folder', 
   assert.equal(dev.sentinel.installed.decks, 6);
   assert.equal(dev.sentinel.installed.cards, 47);
   assert.equal(dev.sentinel.installed.folders, 4);
-  assert.equal(dev.sentinel.installed.reviews, 33);
+  assert.equal((dev.sentinel.installed.reviews ?? []), 33);
   assert.equal(dev.entries[K.allCards], edge.entries[K.allCards]);
   assert.notEqual(dev.entries[K.folders], edge.entries[K.folders]);
 });

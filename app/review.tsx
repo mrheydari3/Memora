@@ -7,7 +7,7 @@ import { pushOnce } from '../services/navigation';
 import { findEntry } from '../services/content/vocabulary';
 import { reviewPlan } from '../services/engines/session';
 import { overview } from '../services/engines/stats';
-import { masteryOf } from '../services/memory-engin/projections';
+import { masteryOf } from '../services/memory/model/projections';
 import { count, percent } from '../services/engines/format';
 import {
   AppText,

@@ -89,7 +89,7 @@ The engines are pure and unit-tested:
 | `stats.ts` | Overview, level progress, achievements and forecasts derived from the log. |
 | `format.ts` | Dates, counts, percentages, durations and stable event ids. |
 
-`services/memory-engin/` is the shipping scheduler: FSRS-7 through `ts-fsrs`
+`services/memory/` is the shipping scheduler: FSRS-7 through `ts-fsrs`
 6.0.1, with one boot, one adapter and one policy. `memory-engin/live.ts` decides
 per word which engine schedules it; `storage/engineDefault.ts` marks a new
 library at launch and moves an existing one by replay, once, or leaves it

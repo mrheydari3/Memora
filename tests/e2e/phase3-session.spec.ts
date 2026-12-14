@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import type { ActiveSession, Memory, Step } from '../../services/engines/types';
+import type { ActiveSession, Step } from '../../services/engines/types';
+import type { EngineRecord } from '../../services/memory/model/types';
 import { PRACTICE_LABELS } from '../../services/engines/exercises';
 import { buildV4Root, openV4, readRoot, V4_KEY } from './v4';
 import { choiceSession, clozeSession, introSession, rateSession, seedSession, settle } from './session-fixtures';
@@ -40,7 +41,7 @@ const OPTIONS = [
 
 type Learning = {
   session: ActiveSession | null;
-  memory: Record<string, Memory>;
+  memory: Record<string, EngineRecord>;
   practice: { mode: string; total: number; correct: number }[];
   reviews: unknown[];
   lastResult: { kind: string } | null;
@@ -50,15 +51,22 @@ async function learning(page: Page): Promise<Learning> {
   return (await readRoot<{ learning: Learning }>(page)).learning;
 }
 
-function scheduling(memory: Memory) {
+/**
+ * The schedule fields a test compares, in the 5.1.0 record's names.
+ *
+ * 5.1.0 keeps one record per word (`EngineRecord`), so the flat `due`,
+ * `lastReview` and `state` of the 5.0 shape are `dueAt`, `lastReviewAt` and
+ * `state`. The assertions below are unchanged; only the field names moved.
+ */
+function scheduling(memory: EngineRecord) {
   return {
-    due: memory.due,
+    due: memory.dueAt,
     stability: memory.stability,
     difficulty: memory.difficulty,
     reps: memory.reps,
     lapses: memory.lapses,
     state: memory.state,
-    lastReview: memory.lastReview,
+    lastReview: memory.lastReviewAt,
     introducedAt: memory.introducedAt,
   };
 }
@@ -75,7 +83,7 @@ function twoCardReview(first: string = WORD, second: string = SECOND_WORD): Acti
 
 /** Two words the seeded library already carries a schedule for. */
 async function scheduledWords(page: Page): Promise<string[]> {
-  const state = (await readRoot<{ learning: { memory: Record<string, Memory> } }>(page)).learning;
+  const state = (await readRoot<{ learning: { memory: Record<string, EngineRecord> } }>(page)).learning;
   const ids = Object.keys(state.memory).slice(0, 2);
   if (ids.length < 2) throw new Error('the seed carries fewer than two scheduled words');
   return ids;

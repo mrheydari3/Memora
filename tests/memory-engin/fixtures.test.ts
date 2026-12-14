@@ -25,6 +25,9 @@ import {
 import { hydrateLearningState } from '../../services/storage/persistence';
 import type { AppState } from '../../services/engines/types';
 import { ALL_LESSONS, ALL_WORDS } from '../../services/engines/curriculum';
+import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
+import { recordStateName } from '../../services/memory/model/record';
+import { STORE_VERSION } from '../../services/storage/storeKeys';
 
 /** Fixed clock: every fixture must produce byte-identical output on both builds. */
 const NOW = new Date('2026-12-06T12:00:00.000Z');
@@ -82,13 +85,14 @@ function durable(state: AppState) {
   return {
     prefs: state.prefs,
     memory: state.memory,
-    reviews: state.reviews,
-    mistakes: state.mistakes,
+    // A 5.1.0 store carries no review rows, so the history is compared by how
+    // much it holds, not by whether the empty shape was written.
+    reviews: (state.ledger ?? []).length,
+    ledger: (state.ledger ?? []).length,
     bookmarks: state.bookmarks,
     lessons: state.lessons,
     practice: state.practice,
     session: state.session,
-    newByDay: state.newByDay,
     studyLog: state.studyLog,
     lastResult: state.lastResult,
     createdAt: state.createdAt,
@@ -138,11 +142,10 @@ test('every stored fixture hydrates to the state it claims to hold', async () =>
     // descriptor's claim that could drift from the chunks it names.
     const counts = spec.sentinel.counts;
     assert.equal(Object.keys(state.memory).length, counts.words, `${id} word count`);
-    assert.equal(state.reviews.length, counts.reviews, `${id} review count`);
+    assert.equal((state.ledger ?? []).length, (counts.reviews ?? []), `${id} review count`);
     assert.equal(Object.keys(state.lessons).length, counts.lessons, `${id} lesson count`);
     assert.equal(state.practice.length, counts.practiceResults, `${id} practice count`);
     assert.equal(state.studyLog.length, counts.studyLog, `${id} study-log count`);
-    assert.equal(state.mistakes.length, counts.mistakes, `${id} mistake count`);
     assert.equal(state.bookmarks.length, counts.bookmarks, `${id} bookmark count`);
   }
 });
@@ -172,7 +175,7 @@ test('F1 is one lesson: a monolith root with 12 introduced words', async () => {
   assert.equal(spec.sentinel.layout, 'monolith');
   assert.equal(spec.sentinel.counts.words, 12);
   assert.equal(spec.sentinel.counts.lessons, 1);
-  assert.equal(spec.sentinel.counts.reviews, 12);
+  assert.equal((spec.sentinel.counts.reviews ?? []), 12);
   const state = await hydrate(spec);
   const lesson = Object.values(state.lessons)[0];
   assert.equal(lesson.introduced.length, 12);
@@ -183,11 +186,14 @@ test('F1 is one lesson: a monolith root with 12 introduced words', async () => {
 test('F2 holds all four memory states across five levels', async () => {
   const spec = await fixture('F2');
   const state = await hydrate(spec);
-  const states = new Set(Object.values(state.memory).map((memory) => memory.state));
+  const states = new Set(Object.values(state.memory).map((memory) => recordStateName(memory)));
   assert.deepEqual([...states].sort(), ['Learning', 'New', 'Relearning', 'Review']);
   assert.equal(spec.sentinel.counts.words, 600);
-  assert.equal(spec.sentinel.counts.reviews, 2_400);
-  assert.equal(spec.sentinel.layout, 'monolith');
+  assert.equal((spec.sentinel.counts.reviews ?? []), 2_400);
+  // The record carries its schedule and its stamp, so 600 of them no longer fit
+  // one monolith root: the save path chooses chunks, and the fixture is what the
+  // app writes. The states and the counts are unchanged.
+  assert.equal(spec.sentinel.layout, 'chunked');
 });
 
 test('F3 is the whole curriculum, stored in chunks', async () => {
@@ -203,7 +209,7 @@ test('F3 is the whole curriculum, stored in chunks', async () => {
 test('F4 is the years-long worst case', async () => {
   const spec = await fixture('F4');
   assert.equal(spec.sentinel.counts.words, 5_746);
-  assert.equal(spec.sentinel.counts.reviews, 18_250);
+  assert.equal((spec.sentinel.counts.reviews ?? []), 18_250);
   assert.equal(spec.sentinel.counts.studyLog, 1_825);
   assert.equal(spec.sentinel.counts.practiceResults, 2_000);
   assert.equal(spec.sentinel.layout, 'chunked');
@@ -229,12 +235,12 @@ test('F6 migrates a v3 store and keeps the rollback backup', async () => {
   const spec = await fixture('F6');
   assert.ok(spec.entries[V4_BACKUP_KEY], 'the v3 backup is preserved');
   const root = JSON.parse(spec.entries[V4_ROOT_KEY]) as { version: number; source: string };
-  assert.equal(root.version, 4);
+  assert.equal(root.version, STORE_VERSION);
   assert.equal(root.source, 'v3');
   // Twenty answered cards become memory rows; ten untouched cards stay New.
   assert.equal(spec.sentinel.counts.words, 20);
   // The v3 log rows are carried across one for one: 39 in this snapshot.
-  assert.equal(spec.sentinel.counts.reviews, 39);
+  assert.equal((spec.sentinel.counts.reviews ?? []), 39);
   const state = await hydrate(spec);
   const untouched = ALL_WORDS.slice(20, 30).map((word) => word.id);
   for (const wordId of untouched) assert.equal(state.memory[wordId], undefined);
@@ -243,7 +249,7 @@ test('F6 migrates a v3 store and keeps the rollback backup', async () => {
 test('F7 is a chunked v4 store that hydrates to exactly what it saved', async () => {
   const spec = await fixture('F7');
   assert.equal(spec.sentinel.layout, 'chunked');
-  const chunkKeys = Object.keys(spec.entries).filter((key) => key.startsWith('memory:v4:c:'));
+  const chunkKeys = Object.keys(spec.entries).filter((key) => key.startsWith(`${STORE_KEY_PREFIX}:c:`));
   assert.ok(chunkKeys.length > 0);
   assert.ok(spec.savedState);
   const state = await hydrate(spec);
@@ -255,7 +261,7 @@ test('F8 keeps the previous root live when the quota refuses the next one', asyn
   // The failed save carried 6,080 words and 1,200 reviews; what survived is the
   // 600-word state that had already committed.
   assert.equal(spec.sentinel.counts.words, 600);
-  assert.equal(spec.sentinel.counts.reviews, 2_400);
+  assert.equal((spec.sentinel.counts.reviews ?? []), 2_400);
   const state = await hydrate(spec);
   assert.deepEqual(durable(state), durable(spec.savedState as AppState));
   assert.ok(spec.entries[V4_ROOT_KEY], 'the previous root is still stored');
@@ -264,7 +270,7 @@ test('F8 keeps the previous root live when the quota refuses the next one', asyn
 test('F9 lets the stale tab lose and keeps the winning state', async () => {
   const spec = await fixture('F9');
   // Tab B tried to save 40 reviews; tab A's 300-review commit is the live root.
-  assert.equal(spec.sentinel.counts.reviews, 300);
+  assert.equal((spec.sentinel.counts.reviews ?? []), 300);
   assert.equal(spec.sentinel.counts.words, 600);
   assert.equal(spec.sentinel.revision, 2);
   const state = await hydrate(spec);

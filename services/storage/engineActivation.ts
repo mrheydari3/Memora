@@ -2,7 +2,7 @@
  * Switching a stored library onto FSRS-7, and back (Phase 5).
  *
  * Activation is one state change: the `engine` marker on the store. Live
- * scheduling reads that field in `services/memory-engin/live.ts`; nothing else
+ * scheduling reads that field in `services/memory/model/live.ts`; nothing else
  * anywhere decides which engine runs. This module is the only way to write it.
  *
  * Activation cannot be "just the flag": a record carries FSRS-7 state only if it
@@ -27,7 +27,7 @@
  */
 
 import type { AppState } from '../engines/types';
-import type { BootedEngine } from '../memory-engin/bootstrap';
+import type { BootedEngine } from '../memory/model/bootstrap';
 import {
   migrateStoredEngine,
   STORAGE_BUDGET_BYTES,
@@ -38,6 +38,8 @@ import { resolveBudget } from './backend';
 import { hydrateLearningState, readStoredV4Root, type LearningStorage } from './persistence';
 import { readRecoveryInfo } from './recovery';
 import { answersAfterSwitch } from '../settings/schedulerAnswers';
+
+import { hasEngine7State } from '../memory/model/record';
 
 export type ActivationOutcome =
   | {
@@ -75,16 +77,16 @@ function engineStateCounts(state: AppState): { withState: number; legacy: number
   let withState = 0;
   let legacy = 0;
   for (const record of Object.values(state.memory)) {
-    if (typeof record.stabilityFast === 'number' && record.model?.model === 'FSRS-7') withState += 1;
-    else if (record.legacy) legacy += 1;
+    if (hasEngine7State(record)) withState += 1;
+    else if (record.state !== null) legacy += 1;
   }
   return { withState, legacy };
 }
 
 /** Due dates as a comparable map, for the zero-movement check. */
-function duesOf(state: AppState): Map<string, string> {
-  const dues = new Map<string, string>();
-  for (const [wordId, record] of Object.entries(state.memory)) dues.set(wordId, record.due);
+function duesOf(state: AppState): Map<string, string | null> {
+  const dues = new Map<string, string | null>();
+  for (const [wordId, record] of Object.entries(state.memory)) dues.set(wordId, record.dueAt);
   return dues;
 }
 
@@ -161,7 +163,7 @@ export async function activateStoredEngine(input: {
   const duesBefore = duesOf(before);
   let movedDueDates = 0;
   for (const [wordId, record] of Object.entries(after.memory)) {
-    if (duesBefore.get(wordId) !== record.due) movedDueDates += 1;
+    if (duesBefore.get(wordId) !== record.dueAt) movedDueDates += 1;
   }
 
   if (migrated.status !== 'migrated') {
@@ -314,7 +316,10 @@ export type BatchProgress = {
   readonly words: number;
   readonly wordsDone: number;
   readonly wordsTotal: number;
+  /** The change in stored bytes: negative when the batch made the store smaller. */
   readonly bytes: number;
+  /** What the batch really wrote: its root and its chunks, never negative. */
+  readonly written: number;
   readonly ms: number;
 };
 
@@ -382,10 +387,7 @@ export async function activateStoredEngineInBatches(input: {
   }
 
   const allWords = Object.keys(state.memory);
-  const pending = allWords.filter((wordId) => {
-    const record = state.memory[wordId];
-    return !(typeof record.stabilityFast === 'number' && record.model?.model === 'FSRS-7');
-  });
+  const pending = allWords.filter((wordId) => !hasEngine7State(state.memory[wordId]));
   const wordsTotal = pending.length;
   if (wordsTotal === 0) {
     const counts = engineStateCounts(state);
@@ -420,6 +422,14 @@ export async function activateStoredEngineInBatches(input: {
     });
 
     if (outcome.status === 'activated') {
+      const written = outcome.rootBytes + outcome.chunkBytes;
+      // A batch that wrote a negative number of bytes is a planner bug, and it
+      // is what a delta measured against the old store looked like. Written
+      // bytes are a sum of two sizes, so this can only fire if that stops being
+      // true; it is kept so the failure is loud instead of a negative report.
+      if (!(written >= 0)) {
+        throw new Error(`A batch cannot write ${written} bytes; a written size is never negative.`);
+      }
       done += slice.length;
       bytes += outcome.bytes;
       progress.push({
@@ -428,8 +438,17 @@ export async function activateStoredEngineInBatches(input: {
         wordsDone: done,
         wordsTotal,
         bytes: outcome.bytes,
+        written,
         ms: outcome.ms,
       });
+      // Plan the next batch from the bytes this one really wrote, not from a
+      // count and not from an average of the whole library: a chunk costs what
+      // its own words cost.
+      if (allowSplit && slice.length > 0) {
+        const perWord = Math.max(1, Math.ceil(written / slice.length));
+        const wordsThatFit = Math.max(minWords, Math.floor((budget - written) / perWord));
+        size = Math.min(size, Math.max(minWords, wordsThatFit));
+      }
       continue;
     }
     if (outcome.status === 'nothing-to-do') {
@@ -653,7 +672,7 @@ export async function activateStoredEngineAllOrNothing(input: {
   let movedDueDates = 0;
   if (duesBefore) {
     for (const [wordId, record] of Object.entries(after.memory)) {
-      if (duesBefore.get(wordId) !== record.due) movedDueDates += 1;
+      if (duesBefore.get(wordId) !== record.dueAt) movedDueDates += 1;
     }
   }
 

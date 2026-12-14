@@ -20,7 +20,8 @@ import { ENGLISH_GRAMMAR } from '../../data/englishVocab/grammar';
 import type { StoredGrammar } from '../../data/englishVocab/grammar';
 import { SYNC_LEVEL_DATA, loadLevelData } from '../../data/englishVocab/levelData';
 import type { LevelWords } from '../../data/englishVocab/levels/types';
-import type { LevelCode, Memory, VocabWord } from '../engines/types';
+import type { LevelCode, VocabWord } from '../engines/types';
+import type { EngineRecord } from '../memory/model/types';
 import { contentDelivery, type ContentDelivery, type DeliveredCard } from './delivery';
 import { contentRepository, type ContentRepository } from './repository';
 
@@ -176,13 +177,13 @@ export function resolveEntries(ids: readonly string[]): EntryResolution[] {
 export type CardResolution = {
   wordId: string;
   entry: VocabWord | null;
-  record: Memory | null;
+  record: EngineRecord | null;
   status: 'ready' | 'unresolved-entry';
 };
 
 export function resolveCards(
   wordIds: readonly string[],
-  memory: Readonly<Record<string, Memory>>
+  memory: Readonly<Record<string, EngineRecord>>
 ): CardResolution[] {
   return wordIds.map((wordId) => {
     const entry = ENTRY_INDEX.get(wordId) ?? null;
@@ -238,7 +239,7 @@ export type DeliveredCardResolution = CardResolution & {
  */
 export async function resolveCardsWithDelivery(
   wordIds: readonly string[],
-  memory: Readonly<Record<string, Memory>>,
+  memory: Readonly<Record<string, EngineRecord>>,
   delivery: ContentDelivery = contentDelivery,
   repository: ContentRepository = contentRepository
 ): Promise<DeliveredCardResolution[]> {

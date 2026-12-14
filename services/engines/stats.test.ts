@@ -1,11 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { emptyMemory } from './memory';
+import { createRecord } from '../memory/model/record';
+import type { EngineRecord } from '../memory/model/types';
 import { achievements, overview } from './stats';
 import { reviewPlan } from './session';
 import { recommend } from './recommendation';
 import type { AppState, Prefs, ReviewEvent } from './types';
+import { ledgerOf } from '../memory/ledgerRows';
+
+const TEST_IDENTITY = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:test',
+  policy: 'ptest',
+};
+
+function blankRecord(now: Date): EngineRecord {
+  return createRecord({ now, identity: TEST_IDENTITY });
+}
+
 
 const PREFS: Prefs = {
   level: 'A1',
@@ -27,13 +42,10 @@ function state(overrides: Partial<AppState> = {}): AppState {
     scenario: 'test',
     prefs: PREFS,
     memory: {},
-    reviews: [],
-    mistakes: [],
     bookmarks: [],
     lessons: {},
     practice: [],
     session: null,
-    newByDay: {},
     simulatedOffline: false,
     studyLog: [],
     lastResult: null,
@@ -46,6 +58,7 @@ function reviewAt(wordId: string, at: Date, source: ReviewEvent['source'] = 'rev
   return {
     id: `review-${wordId}-${at.getTime()}-${source}`,
     wordId,
+
     at: at.toISOString(),
     rating: 3,
     correct: true,
@@ -69,7 +82,7 @@ test('a 23:50 and a 00:10 session are two local calendar days', () => {
   const second = new Date(2026, 11, 5, 0, 10);
   const view = overview(
     state({
-      reviews: [reviewAt('en-a1-0001', first), reviewAt('en-a1-0002', second)],
+      ...ledgerOf([reviewAt('en-a1-0001', first), reviewAt('en-a1-0002', second)]),
     }),
     new Date(2026, 11, 5, 12)
   );
@@ -88,9 +101,9 @@ test('a gap breaks the streak, while a protected day bridges it without incremen
   const reviews = dates.map((date, index) => reviewAt(`en-a1-000${index + 1}`, date));
   const now = new Date(2026, 10, 20, 18);
 
-  assert.equal(overview(state({ reviews }), now).streak, 2);
+  assert.equal(overview(state({ ...ledgerOf(reviews) }), now).streak, 2);
   const protectedView = overview(
-    state({ reviews, streakSkips: [{ date: '2026-11-18' }] }),
+    state({ ...ledgerOf(reviews), streakSkips: [{ date: '2026-11-18' }] }),
     now
   );
   assert.equal(protectedView.streak, 4);
@@ -112,7 +125,7 @@ test('Berlin spring and autumn DST transitions keep the calendar run intact', ()
       new Date(2026, 2, 30, 12),
     ];
     const springView = overview(
-      state({ reviews: spring.map((date, index) => reviewAt(`en-a1-000${index + 1}`, date)) }),
+      state({ ...ledgerOf(spring.map((date, index) => reviewAt(`en-a1-000${index + 1}`, date))) }),
       new Date(2026, 2, 30, 18)
     );
     assert.equal(springView.streak, 3);
@@ -124,7 +137,7 @@ test('Berlin spring and autumn DST transitions keep the calendar run intact', ()
       new Date(2026, 9, 26, 12),
     ];
     const autumnView = overview(
-      state({ reviews: autumn.map((date, index) => reviewAt(`en-a1-000${index + 1}`, date)) }),
+      state({ ...ledgerOf(autumn.map((date, index) => reviewAt(`en-a1-000${index + 1}`, date))) }),
       new Date(2026, 9, 26, 18)
     );
     assert.equal(autumnView.streak, 3);
@@ -141,7 +154,7 @@ test('the same local-date history gives the same streak in every time zone', () 
         new Date(2026, 2, 30, 12),
       ];
       const view = overview(
-        state({ reviews: dates.map((date, index) => reviewAt(`en-a1-000${index + 1}`, date)) }),
+        state({ ...ledgerOf(dates.map((date, index) => reviewAt(`en-a1-000${index + 1}`, date))) }),
         new Date(2026, 2, 30, 18)
       );
       assert.equal(view.streak, 3, zone);
@@ -153,7 +166,7 @@ test('the same local-date history gives the same streak in every time zone', () 
 test('scheduled reviews drive review figures; lesson answers do not', () => {
   const now = new Date(2026, 11, 5, 12);
   const lessonOnly = state({
-    reviews: [reviewAt('en-a1-0001', new Date(2026, 11, 5, 9), 'lesson')],
+    ...ledgerOf([reviewAt('en-a1-0001', new Date(2026, 11, 5, 9), 'lesson')]),
   });
   const lessonView = overview(lessonOnly, now);
   assert.equal(lessonView.totalReviews, 0);
@@ -166,11 +179,11 @@ test('scheduled reviews drive review figures; lesson answers do not', () => {
   assert.equal(lessonView.streak, 1);
 
   const mixed = state({
-    reviews: [
+    ...ledgerOf([
       reviewAt('en-a1-0001', new Date(2026, 11, 5, 9), 'lesson'),
       reviewAt('en-a1-0002', new Date(2026, 11, 5, 10), 'review'),
       reviewAt('en-a1-0003', new Date(2026, 11, 5, 11), 'review'),
-    ],
+    ]),
   });
   const mixedView = overview(mixed, now);
   assert.equal(mixedView.totalReviews, 2);
@@ -184,18 +197,21 @@ test('an overdue backlog is the actionable Today bucket, not seven zeroes', () =
   const now = new Date(2026, 11, 5, 12);
   const yesterday = new Date(2026, 11, 4, 12).toISOString();
   const justDue = new Date(2026, 11, 5, 11).toISOString();
-  const memory = Object.fromEntries(
+  const memory: Record<string, EngineRecord> = Object.fromEntries(
     Array.from({ length: 24 }, (_, index) => [
       `en-a1-${String(index + 1).padStart(4, '0')}`,
       {
-        ...emptyMemory(now),
+        ...blankRecord(now),
         introducedAt: new Date(2026, 10, 1, 12).toISOString(),
-        state: 'Review' as const,
+        lastReviewAt: new Date(2026, 11, 2, 12).toISOString(),
+        dueAt: index < 16 ? yesterday : justDue,
         reps: 3,
-        stability: 10,
-        difficulty: 5,
-        lastReview: new Date(2026, 11, 2, 12).toISOString(),
-        due: index < 16 ? yesterday : justDue,
+          stability: 10,
+          stabilityFast: 6.5,
+          difficulty: 5,
+          state: 'review',
+          scheduledDays: 10,
+          learningStep: 0,
       },
     ])
   );
@@ -214,14 +230,17 @@ test('an overdue backlog is the actionable Today bucket, not seven zeroes', () =
   const noToday = state({
     memory: {
       'en-a1-0001': {
-        ...emptyMemory(now),
+        ...blankRecord(now),
         introducedAt: new Date(2026, 10, 1, 12).toISOString(),
-        state: 'Review' as const,
+        lastReviewAt: new Date(2026, 11, 2, 12).toISOString(),
+        dueAt: yesterday,
         reps: 3,
-        stability: 10,
-        difficulty: 5,
-        lastReview: new Date(2026, 11, 2, 12).toISOString(),
-        due: yesterday,
+          stability: 10,
+          stabilityFast: 7,
+          difficulty: 5,
+          state: 'review',
+          scheduledDays: 10,
+          learningStep: 0,
       },
     },
   });

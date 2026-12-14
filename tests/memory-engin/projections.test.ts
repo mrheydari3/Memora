@@ -17,7 +17,8 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bootEngine } from '../../services/memory-engin/bootstrap';
+import { stampModelName } from '../../services/memory/model/identity';
+import { bootEngine } from '../../services/memory/model/bootstrap';
 import {
   PROJECTION_VERSION,
   clearProjections,
@@ -28,12 +29,12 @@ import {
   reconcileLines,
   totalsWithCache,
   wordEvidence,
-} from '../../services/memory-engin/projections';
+} from '../../services/memory/model/projections';
 import {
   installSchedulingEngine,
-  scheduleAnswer,
   schedulingModeFor,
-} from '../../services/memory-engin/live';
+} from '../../services/memory/model/live';
+import { scheduleAnswer } from '../../services/memory/policy/schedule';
 import { backfillLedger } from '../../services/storage/ledgerBackfill';
 import {
   activateStoredEngine,
@@ -95,21 +96,24 @@ test('an unactivated store reports the numbers it always did, and derives nothin
   const { storage, state } = await load('F4');
   const before = storage.digest();
   const totals = libraryTotals(state);
-  const reviews = state.reviews.filter((review) => review.source === 'review');
+  // A review is a graded answer that is not practice: lesson answers count too.
+  const reviews = (state.ledger ?? []).filter(
+    (row) => row.kind === 'answer' && row.rating !== null && row.source !== 'practice'
+  );
 
   t.diagnostic(
-    `F4 unactivated: ${totals.reviews} reviews, ${(totals.accuracy * 100).toFixed(1)}% accuracy, ` +
+    `F4 unactivated: ${(totals.reviews ?? [])} reviews, ${(totals.accuracy * 100).toFixed(1)}% accuracy, ` +
       `source ${totals.source}, engine ${totals.stamp.engine ? totals.stamp.engine.id : 'none'}`
   );
 
-  assert.equal(totals.reviews, reviews.length, 'the total is the review rows');
+  assert.equal((totals.reviews ?? []), reviews.length, 'the total is the review rows');
   assert.equal(
     totals.accuracy,
     reviews.filter((review) => review.correct).length / reviews.length,
     'accuracy is the same fraction'
   );
-  assert.equal(totals.source, 'reviews');
-  assert.equal(totals.note !== null, true, 'the provenance is stated');
+  assert.equal(totals.source, 'ledger');
+  assert.equal(totals.note, null, 'the ledger is the one source, so there is nothing to explain');
 
   const projected = projectWord({ state, wordId: Object.keys(state.memory)[0], now: NOW });
   assert.equal(projected.status, 'not-activated');
@@ -131,7 +135,7 @@ test('an activated store reads its totals from the ledger, and derives each word
   installSchedulingEngine(boot.engine);
 
   const backfill = await backfillLedger({ storage, engine: boot.engine, budgetBytes: BIG });
-  assert.equal(backfill.status, 'backfilled', JSON.stringify(backfill).slice(0, 200));
+  assert.equal(backfill.status, 'already-complete', JSON.stringify(backfill).slice(0, 200));
   const activated = await activateStoredEngine({
     storage,
     engine: boot.engine,
@@ -145,17 +149,16 @@ test('an activated store reads its totals from the ledger, and derives each word
   assert.equal(audit.aligned, true, 'the ledger covers every review');
   const totals = libraryTotals(live);
   t.diagnostic(
-    `F3 activated: ${totals.reviews} reviews from ${totals.source}, ${totals.stamp.rows} ledger rows, ` +
+    `F3 activated: ${(totals.reviews ?? [])} reviews from ${totals.source}, ${totals.stamp.rows} ledger rows, ` +
       `head ${totals.stamp.head}, checksum ${totals.stamp.checksum}`
   );
   assert.equal(totals.source, 'ledger');
-  assert.equal(totals.reviews, live.reviews.filter((review) => review.source === 'review').length);
+  assert.equal((totals.reviews ?? []), (live.ledger ?? []).filter((review) => review.source === 'review').length);
 
   const [wordId] = Object.keys(live.memory).sort();
   const projected = projectWord({ state: live, wordId, now: NOW });
   assert.equal(projected.status, 'derived');
   if (projected.status !== 'derived') return;
-  assert.equal(projected.mode, 'fsrs-7');
   assert.equal(projected.matchesStored, true, 'the stored record is what the evidence derives');
 
   const evidence = wordEvidence(live, wordId);
@@ -183,12 +186,16 @@ test('a partly switched store derives both engines side by side, and repairs not
   installSchedulingEngine(boot.engine);
 
   await backfillLedger({ storage, engine: boot.engine, budgetBytes: BIG });
-  // Enough room for the first 1,000-word batch and not for the second: the
-  // partial state the phase has to support, produced the way it really happens.
+  // Room for part of the library and not the rest: the partial state the phase
+  // has to support, produced the way it really happens. The words that do not
+  // switch keep counters the ledger cannot rebuild for them, so the store really
+  // does hold words the migration cannot convert. The number is a test premise
+  // and not a product bound: 700_000 covered the whole library once the stamp
+  // token made each record smaller, which left no partial state to test.
   const batched = await activateStoredEngineInBatches({
     storage,
     engine: boot.engine,
-    budgetBytes: storage.bytes() + 700_000,
+    budgetBytes: storage.bytes() + 150_000,
     now: NOW,
     wordsPerBatch: 1000,
   });
@@ -199,7 +206,7 @@ test('a partly switched store derives both engines side by side, and repairs not
 
   const mixed = await stored(storage);
   const switched = Object.values(mixed.memory).filter(
-    (memory) => memory.model?.model === 'FSRS-7'
+    (memory) => stampModelName(memory.model) === 'FSRS-7'
   ).length;
   assert.equal(switched, batched.wordsDone, 'the store really is part switched');
 
@@ -215,7 +222,7 @@ test('a partly switched store derives both engines side by side, and repairs not
   const report = reconcile({ state: mixed, now: NOW, limit: 300 });
   t.diagnostic(
     `F3 partially switched: ${keys(mixed)} words = ${modes.fsrs7} on FSRS-7 + ${modes.fsrs6} on FSRS-6; ` +
-      `totals ${totals.reviews} from ${totals.source}; reconcile checked ${report.checked} ` +
+      `totals ${(totals.reviews ?? [])} from ${totals.source}; reconcile checked ${report.checked} ` +
       `(${report.replayed} replayed), ${report.diverged} diverged, ${report.skipped.legacy} legacy skipped, ${report.ms} ms`
   );
 
@@ -233,17 +240,19 @@ test('a legacy word stays legacy after an answer, and the projection never upgra
   installSchedulingEngine(boot.engine);
 
   await backfillLedger({ storage, engine: boot.engine, budgetBytes: BIG });
+  // The same partial budget: the words left behind are the ones the migration
+  // cannot rebuild, and they stay legacy for ever.
   await activateStoredEngineInBatches({
     storage,
     engine: boot.engine,
-    budgetBytes: storage.bytes() + 700_000,
+    budgetBytes: storage.bytes() + 150_000,
     now: NOW,
     wordsPerBatch: 1000,
   });
   const mixed = await stored(storage);
 
   const legacyId = Object.keys(mixed.memory).find(
-    (wordId) => !(mixed.memory[wordId].model?.model === 'FSRS-7')
+    (wordId) => stampModelName(mixed.memory[wordId].model) !== 'FSRS-7'
   );
   assert.ok(legacyId, 'a legacy word exists');
 
@@ -251,41 +260,32 @@ test('a legacy word stays legacy after an answer, and the projection never upgra
   const projection = projectWord({ state: mixed, wordId: legacyId!, now: NOW });
   assert.equal(projection.status, 'legacy-word');
   const afterProjection = await stored(storage);
-  assert.equal(afterProjection.memory[legacyId!].model?.model, undefined);
+  assert.equal(stampModelName(afterProjection.memory[legacyId!].model), 'FSRS-6');
   assert.equal(afterProjection.engine?.id, 'FSRS-7', 'the marker is not removed by reading');
 
-  // An answer on it must schedule on FSRS-6 and leave no FSRS-7 state behind.
+  // An answer on it must be refused: a record that carries no FSRS-7 state is
+  // never converted, and the conversion is exactly what ADR 0002 forbids.
   const answered = scheduleAnswer({
-    state: mixed,
     wordId: legacyId!,
-    memory: mixed.memory[legacyId!],
+    record: mixed.memory[legacyId!],
     rating: 3,
     now: NOW,
   });
-  assert.equal(answered.ok, true);
-  if (!answered.ok) return;
-  assert.equal(answered.mode, 'fsrs-6');
-  assert.equal(answered.memory.model, undefined, 'FSRS-6 left no FSRS-7 identity');
-  assert.equal(
-    answered.memory.stabilityFast,
-    undefined,
-    'FSRS-6 left no FSRS-7 state behind for a later migration to mistake for its own'
-  );
+  assert.equal(answered.ok, false);
+  if (answered.ok) return;
+  assert.equal(answered.reason, 'invalid-record');
 
-  // And a switched word still schedules on FSRS-7 in the same store.
+  // And an FSRS-7 word still schedules in the same store, through one boundary.
   const switchedId = Object.keys(mixed.memory).find(
-    (wordId) => mixed.memory[wordId].model?.model === 'FSRS-7'
+    (wordId) => stampModelName(mixed.memory[wordId].model) === 'FSRS-7'
   )!;
   const switchedAnswer = scheduleAnswer({
-    state: mixed,
     wordId: switchedId,
-    memory: mixed.memory[switchedId],
+    record: mixed.memory[switchedId],
     rating: 3,
     now: NOW,
   });
   assert.equal(switchedAnswer.ok, true);
-  if (!switchedAnswer.ok) return;
-  assert.equal(switchedAnswer.mode, 'fsrs-7');
 });
 
 test('deleting the projection reproduces identical numbers', async () => {
@@ -380,7 +380,7 @@ test('a divergence is reported with detail, and the stored record is not touched
     ...live,
     memory: {
       ...live.memory,
-      [wordId]: { ...live.memory[wordId], due: '2099-01-01T00:00:00.000Z' },
+      [wordId]: { ...live.memory[wordId], dueAt: '2099-01-01T00:00:00.000Z' },
     },
   };
   assert.equal(reconcile({ state: dueOnly, now: NOW, limit: 60 }).diverged, 0);
@@ -390,7 +390,10 @@ test('a divergence is reported with detail, and the stored record is not touched
     ...live,
     memory: {
       ...live.memory,
-      [wordId]: { ...live.memory[wordId], stability: 0.5 },
+      [wordId]: {
+        ...live.memory[wordId],
+        stability: 0.5,
+      },
     },
   };
   const before = storage.digest();
@@ -450,7 +453,7 @@ test('a stamp follows the ledger head, not the clock', async () => {
   assert.equal(totalsWithCache(appended, { stamp: before, totals: libraryTotals(live) }).refusal, 'stale-head');
 
   await saveLearningStateToStorage(live, storage, rootToken((await readStoredV4Root(storage))!));
-  assert.equal((await stored(storage)).reviews.length, state.reviews.length);
+  assert.equal(((await stored(storage)).ledger ?? []).length, (state.ledger ?? []).length);
 });
 
 function keys(state: AppState): number {

@@ -34,22 +34,25 @@ test('D-1.4 an export taken while another tab saves must not be torn', async () 
   // A retried export returns a complete snapshot, so it may be the newer one.
   // What it must never be is a mixture: 150/120 belong to revision 4 and
   // 155/125 to revision 5, and any cross pairing is a torn file.
+  // The history is the ledger, so its row count is what tells the two
+  // generations apart: 120 rows belong to revision 4, 125 to revision 5.
+  const historyRows = (backup.root.learning.ledger ?? []).length;
   const first =
     backup.root.revision === 4 &&
-    backup.root.learning.reviews.length === 120 &&
+    historyRows === 120 &&
     Object.keys(backup.root.learning.memory).length === 150 &&
     backup.root.learning.bookmarks.length === 1 &&
     backup.root.learning.bookmarks[0] === 'base';
   const retried =
     backup.root.revision === 5 &&
-    backup.root.learning.reviews.length === 125 &&
+    historyRows === 125 &&
     Object.keys(backup.root.learning.memory).length === 155 &&
     backup.root.learning.bookmarks.length === 1 &&
     backup.root.learning.bookmarks[0] === 'other-tab';
   assert.ok(
     first || retried,
-    `export must be one generation, got revision ${backup.root.revision} with ${
-      backup.root.learning.reviews.length
-    } reviews and ${Object.keys(backup.root.learning.memory).length} words`
+    `export must be one generation, got revision ${backup.root.revision} with ${historyRows} answers and ${
+      Object.keys(backup.root.learning.memory).length
+    } words`
   );
 });

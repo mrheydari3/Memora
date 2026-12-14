@@ -27,7 +27,8 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 import { BUILD_HINT, DIST_EXISTS } from '../boot/distServer';
-import type { Memory } from '../../services/engines/types';
+import type { EngineRecord } from '../../services/memory/model/types';
+import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
 import { readRoot, seedV4, waitForLaunch } from './v4';
 
 const ROOT = process.cwd();
@@ -332,14 +333,15 @@ test('a cold offline start teaches A1 from the precached pack and keeps the reco
     await waitForLaunch(page);
     await page.getByRole('button', { name: /^Review 2 words$/ }).click();
     await expect(page).toHaveURL(/\/session$/);
-    type Root = { learning: { memory: Record<string, Memory> } };
+    type Root = { learning: { memory: Record<string, EngineRecord> } };
     const before = await readRoot<Root>(page);
 
     await context.setOffline(true);
     try {
       // A worker-served body never writes to the app's storage: the stored
       // string is byte-identical before and after a content read with no network.
-      const snapshot = await page.evaluate(() => localStorage.getItem('memory:v4:root'));
+      const rootKey = `${STORE_KEY_PREFIX}:root`;
+      const snapshot = await page.evaluate((key) => localStorage.getItem(key), rootKey);
       const served = await page.evaluate(async (path) => {
         const response = await fetch(path);
         return { status: response.status, bytes: (await response.text()).length };
@@ -347,7 +349,7 @@ test('a cold offline start teaches A1 from the precached pack and keeps the reco
       expect(served.status, 'the precached pack answers with no network').toBe(200);
       expect(served.bytes).toBeGreaterThan(0);
       expect(
-        await page.evaluate(() => localStorage.getItem('memory:v4:root')),
+        await page.evaluate((key) => localStorage.getItem(key), rootKey),
         'a content read leaves the learning state byte-identical'
       ).toBe(snapshot);
 
@@ -359,14 +361,13 @@ test('a cold offline start teaches A1 from the precached pack and keeps the reco
           Object.entries(root.learning.memory).map(([id, record]) => [
             id,
             {
-              due: record.due,
-              stability: record.stability,
-              difficulty: record.difficulty,
-              state: record.state,
+              dueAt: record.dueAt,
+              stability: record.stability ?? null,
+              difficulty: record.difficulty ?? null,
+              state: record.state ?? null,
               reps: record.reps,
               lapses: record.lapses,
-              scheduledDays: record.scheduledDays,
-              elapsedDays: record.elapsedDays,
+              scheduledDays: record.scheduledDays ?? null,
             },
           ])
         );

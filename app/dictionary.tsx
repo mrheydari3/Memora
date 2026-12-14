@@ -5,7 +5,8 @@ import { useLearningStore } from '../store/useLearningStore';
 import { pushOnce } from '../services/navigation';
 import { ALL_ENTRIES } from '../services/content/vocabulary';
 import { count } from '../services/engines/format';
-import { masteryOf } from '../services/memory-engin/projections';
+// One statistics module (WP-10): the mastered set comes from `overview`.
+import { overview } from '../services/view/overview';
 import { searchCurriculum } from '../services/engines/persian';
 import type { LevelCode, VocabWord } from '../services/engines/types';
 import {
@@ -132,6 +133,8 @@ export default function DictionaryScreen() {
     setVisible(PAGE_SIZE);
   }, [query, filter, level]);
 
+  const masteredIds = useMemo(() => overview(state).masteredIds, [state]);
+
   const matches = useMemo(() => {
     // Every word is searched and every match is filtered; the old code took the
     // first 500 hits and then filtered them, so a level filter could hide
@@ -143,13 +146,13 @@ export default function DictionaryScreen() {
       if (level !== 'ALL' && word.level !== level) return false;
       const memory = state.memory[word.id];
       if (filter === 'learning') {
-        return Boolean(memory?.introducedAt) && !masteryOf(state, word.id).mastered;
+        return Boolean(memory?.introducedAt) && !masteredIds.has(word.id);
       }
-      if (filter === 'mastered') return masteryOf(state, word.id).mastered;
+      if (filter === 'mastered') return masteredIds.has(word.id);
       if (filter === 'saved') return state.bookmarks.includes(word.id);
       return true;
     });
-  }, [query, filter, level, state.memory, state.bookmarks, state.ledger]);
+  }, [query, filter, level, state.memory, state.bookmarks, state.ledger, masteredIds]);
 
   const total = matches.length;
   const rows = matches.slice(0, visible);
@@ -306,7 +309,7 @@ export default function DictionaryScreen() {
                 key={word.id}
                 word={word}
                 memory={state.memory[word.id]}
-                master={masteryOf(state, word.id).mastered}
+                master={masteredIds.has(word.id)}
                 saved={state.bookmarks.includes(word.id)}
                 /* The list is not the place to stamp a state on every word:
                    the filters above already say what this list holds. */

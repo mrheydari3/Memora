@@ -56,6 +56,7 @@ type Root = {
   learning: {
     memory: Record<string, Record<string, unknown> & { due: string }>;
     reviews: { wordId: string; rating: number; correct: boolean; source: string; at: string }[];
+    ledger?: { kind: string; wordId: string; rating: number | null; correct: boolean; source: string; at: string }[];
     practice: { mode: string; total: number; correct: number; durationMs: number }[];
     lessons: Record<string, { introduced?: string[] } | string[]>;
     lastResult: Baseline['lastResult'] extends null ? never : unknown;
@@ -63,8 +64,47 @@ type Root = {
   };
 };
 
+import { decodeLegacyCounters } from '../../services/storage/recordShape';
+
 const round = (value: number) => Math.round(value);
 const norm = (value: string) => value.replace(/\u200c/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+/**
+ * 5.1.0 stores the record flat (`dueAt`, `lastReviewAt`, lowercase `state`, and
+ * the legacy counters as one ordered array). The compared facts are the same
+ * ones the 5.0.10 files hold, so they are read by name here and the vocabulary
+ * of the files does not change: the baseline still compares state, interval and
+ * counters, not field names.
+ */
+const STATE_LABEL: Record<string, string> = {
+  new: 'New',
+  learning: 'Learning',
+  review: 'Review',
+  relearning: 'Relearning',
+};
+
+type StoredRow = Record<string, unknown> & {
+  state?: unknown;
+  due?: unknown;
+  dueAt?: unknown;
+  lastReview?: unknown;
+  lastReviewAt?: unknown;
+  legacy?: unknown;
+};
+
+function fieldsOf(row: StoredRow): Record<string, unknown> {
+  // The store may keep the counters as the 5.1.0 ordered array or as the 5.0.10
+  // scalars; the product's own decoder reads both.
+  const counters = decodeLegacyCounters(row.legacy) ?? {};
+  const state = String(row.state ?? '');
+  return {
+    ...row,
+    state: STATE_LABEL[state.toLowerCase()] ?? state,
+    due: (row.dueAt ?? row.due) as string,
+    lastReview: (row.lastReviewAt ?? row.lastReview) as string | null,
+    ...counters,
+  };
+}
 
 function normalize(root: Root, now: number, mode: 'full' | 'practice' = 'full'): unknown {
   const learning = root.learning;
@@ -72,36 +112,43 @@ function normalize(root: Root, now: number, mode: 'full' | 'practice' = 'full'):
   const counters = { correct: 0, wrong: 0, exposures: 0 };
 
   for (const wordId of Object.keys(learning.memory).sort()) {
-    const row = learning.memory[wordId];
+    const row = fieldsOf(learning.memory[wordId] as StoredRow);
     // The interval is measured from the card's own last review, not from the
     // clock, so a run at 09:00 and the same run at 15:00 record one number.
     const anchor = typeof row.lastReview === 'string' ? Date.parse(row.lastReview) : now;
     const schedule: Record<string, string | number> = {
       state: String(row.state),
-      dueInDays: Number(((Date.parse(row.due) - anchor) / DAY).toFixed(2)),
-      stability: Number(row.stability),
-      difficulty: Number(row.difficulty),
-      scheduledDays: Number(row.scheduledDays),
-      reps: Number(row.reps),
-      lapses: Number(row.lapses),
-      lastRating: Number(row.lastRating),
+      dueInDays: Number(((Date.parse(String(row.due)) - anchor) / DAY).toFixed(2)),
+      // FSRS-7 reads the time elapsed since the last review, and in a browser run
+      // that interval is wall-clock. The stored numbers differ in their last
+      // digits between two runs, so they are compared at the precision the model
+      // promises; dates, states and counters stay exact.
+      stability: Number(Number(row.stability as number).toFixed(2)),
+      difficulty: Number(Number(row.difficulty as number).toFixed(2)),
+      scheduledDays: Number(Number(row.scheduledDays as number).toFixed(4)),
+      reps: Number(row.reps as number),
+      lapses: Number(row.lapses as number),
+      lastRating: Number(row.lastRating as number),
     };
     if (mode === 'full') {
-      schedule.correct = Number(row.correct);
-      schedule.wrong = Number(row.wrong);
-      schedule.exposures = Number(row.exposures);
+      schedule.correct = Number(row.correct as number);
+      schedule.wrong = Number(row.wrong as number);
+      schedule.exposures = Number(row.exposures as number);
     } else {
       // A practice run reviews a drawn set of words, so the per-word counters
       // move with the draw. Their sum is what the run proves, and it moves by
       // exactly one per answered card.
-      counters.correct += Number(row.correct);
-      counters.wrong += Number(row.wrong);
-      counters.exposures += Number(row.exposures);
+      counters.correct += Number(row.correct as number);
+      counters.wrong += Number(row.wrong as number);
+      counters.exposures += Number(row.exposures as number);
     }
     words[wordId] = schedule;
   }
 
-  const reviews = [...learning.reviews]
+  // The review log is the ledger's answer rows. A store that predates the ledger
+  // still has the review rows, and the same facts, so one reader covers both.
+  const log = (learning.ledger ?? []).filter((row) => row.kind === 'answer');
+  const reviews = (log.length > 0 ? log : (learning.reviews ?? []))
     .map((entry) => ({
       wordId: entry.wordId,
       rating: entry.rating,

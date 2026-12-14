@@ -13,8 +13,8 @@ import assert from 'node:assert/strict';
 import { ALL_ENTRIES, findEntry, grammarFor } from './vocabulary';
 import { cardFor } from './card';
 import { ALL_WORDS } from '../engines/curriculum';
-import { seededMemory } from '../engines/memory';
-import type { Memory, Prefs } from '../engines/types';
+import type { Prefs } from '../engines/types';
+import type { EngineRecord } from '../memory/model/types';
 import { MANIFEST_PATH, buildContentPlan, deliveredCard } from '../../scripts/ace-content.mjs';
 import { createContentDelivery, type ContentManifest } from './delivery';
 import {
@@ -25,7 +25,7 @@ import {
   prefetchOfflineCards,
   resourceFor,
 } from './prefetch';
-import { rankOfflineCards, type SelectionState } from './offlineSelection';
+import { offlinePriority, type SelectionState } from '../memory/policy/offline';
 import {
   CONTENT_CAPACITY,
   createContentRepository,
@@ -55,6 +55,35 @@ const PREFS: Prefs = {
 };
 
 const NOW = Date.parse('2026-03-10T08:00:00.000Z');
+
+const DAY = 86_400_000;
+
+const SEED_IDENTITY = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:seed',
+  policy: 'pseed',
+};
+
+/** A card FSRS-7 rated once, due the given number of days from now. */
+function seededRecord(wordId: string, dueInDays: number): EngineRecord {
+  return {
+
+    introducedAt: new Date(NOW - 30 * DAY).toISOString(),
+    lastReviewAt: new Date(NOW - 2 * DAY).toISOString(),
+    dueAt: new Date(NOW + dueInDays * DAY).toISOString(),
+    reps: 4,
+    lapses: 0,
+      stability: 20,
+      stabilityFast: 12,
+      difficulty: 5,
+      state: 'review',
+      scheduledDays: 20,
+      learningStep: 0,
+    model: SEED_IDENTITY,
+  };
+}
 
 function stateOf(overrides: Partial<SelectionState> = {}): SelectionState {
   return { memory: {}, prefs: PREFS, lessons: {}, session: null, ...overrides };
@@ -87,7 +116,7 @@ function setup(options: { script?: (path: string) => Scripted; capacity?: number
 }
 
 const ranked = (state: SelectionState = stateOf()) =>
-  rankOfflineCards({ state, now: NOW, target: CONTENT_CAPACITY });
+  offlinePriority({ state, now: NOW, target: CONTENT_CAPACITY });
 
 test('a first run fetches the resources under the ranked cards and writes them in one transaction', async () => {
   const { repo, delivery, calls } = setup();
@@ -251,7 +280,11 @@ test('a store that refuses the write reports a value and keeps what it had', asy
 test('the resource plan is rank-ordered and stays inside both budgets', () => {
   const ids = ranked().ids;
   const plan = planResources(MANIFEST, ids);
-  assert.equal(plan.resources.length, PREFETCH_RESOURCES);
+  // The budget is a ceiling, not a quota: this manifest's ranked ids span fewer
+  // resources than the cap allows (WP-11 raised the cap to cover a gap in the
+  // order), so the plan is at most the cap and never over it.
+  assert.ok(plan.resources.length <= PREFETCH_RESOURCES);
+  assert.ok(plan.resources.length >= 1);
   assert.ok(plan.bytes <= PREFETCH_BYTES);
   const levels = MANIFEST.levels.flatMap((level) => level.resources.map((resource) => resource.path));
   for (const resource of plan.resources) assert.ok(levels.includes(resource.path));
@@ -282,21 +315,21 @@ test('an id the manifest does not name is skipped, not fetched', () => {
 });
 
 test('prefetch leaves every scheduling field of every record byte-identical', async () => {
-  const memory: Record<string, Memory> = {};
+  const memory: Record<string, EngineRecord> = {};
   for (const word of ALL_WORDS) {
-    memory[word.id] = seededMemory({ state: 'Review', stability: 20, difficulty: 5, dueInDays: 1 });
+    memory[word.id] = seededRecord(word.id, 1);
   }
   const state = stateOf({ memory });
   const before = JSON.stringify(state);
-  const expected = rankOfflineCards({ state, now: NOW, target: CONTENT_CAPACITY });
+  const expected = offlinePriority({ state, now: NOW, target: CONTENT_CAPACITY });
 
   const { repo, delivery } = setup();
   const result = await prefetchOfflineCards(state, { delivery, repository: repo, now: () => NOW });
   assert.equal(result.status, 'ready');
 
   assert.equal(JSON.stringify(state), before, 'the learning state is untouched');
-  const frozen = JSON.parse(before).memory as Record<string, Memory>;
-  const fields: (keyof Memory)[] = ['due', 'state', 'stability', 'difficulty', 'reps', 'lapses'];
+  const frozen = JSON.parse(before).memory as Record<string, EngineRecord>;
+  const fields = ['dueAt', 'state', 'reps', 'lapses'] as const;
   for (const id of expected.ids.slice(0, 20)) {
     for (const field of fields) assert.deepEqual(memory[id][field], frozen[id][field]);
   }

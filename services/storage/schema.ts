@@ -15,6 +15,7 @@
  * Bounded collections keep a hostile file from turning validation into an OOM.
  */
 
+import { STORE_VERSION } from './storeKeys';
 import type { Settings } from '../../data/types';
 import type {
   ActiveSession,
@@ -22,7 +23,6 @@ import type {
   AppState,
   LedgerEvent,
   LessonProgress,
-  Memory,
   MistakeEvent,
   PracticeMode,
   PracticeResult,
@@ -32,6 +32,8 @@ import type {
   Step,
   StudyEntry,
 } from '../engines/types';
+import { identityFromStamp } from '../memory/model/identity';
+import type { EngineRecord } from '../memory/model/types';
 import type { StorageV4, V4ProgressDescriptor } from './migrate';
 
 /** A backup larger than this is not a real Memora export. */
@@ -180,7 +182,93 @@ function isEngineStamp(value: unknown): boolean {
   );
 }
 
-function isMemory(value: unknown): value is Memory {
+const SCHEDULED_STATES = new Set(['learning', 'review', 'relearning']);
+
+function isIdentity(value: unknown): boolean {
+  // The stored stamp is either the compact token or the full object.
+  if (typeof value === 'string') return identityFromStamp(value) !== null;
+  return (
+    isRecord(value) &&
+    isBoundedString(value.engine) &&
+    isBoundedString(value.model) &&
+    isBoundedString(value.library) &&
+    isBoundedString(value.weights) &&
+    isBoundedString(value.policy)
+  );
+}
+
+/** The four counters a 5.0.10 store kept in the record. */
+function isLegacyCounters(value: unknown): boolean {
+  // Stored as four numbers in order: [exposures, correct, wrong, lastRating].
+  if (Array.isArray(value)) {
+    if (value.length !== 4) return false;
+    return value.every((entry) => entry === null || isInt(entry));
+  }
+  if (!isRecord(value)) return false;
+  return (
+    (value.exposures === undefined || isInt(value.exposures)) &&
+    (value.correct === undefined || isInt(value.correct)) &&
+    (value.wrong === undefined || isInt(value.wrong)) &&
+    (value.lastRating === undefined || value.lastRating === null || isRating(value.lastRating))
+  );
+}
+
+function isSchedule(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  return (
+    isNumber(value.stability) &&
+    (value.stabilityFast === undefined ||
+      (isNumber(value.stabilityFast) && value.stabilityFast >= 0)) &&
+    isNumber(value.difficulty) &&
+    typeof value.state === 'string' &&
+    SCHEDULED_STATES.has(value.state) &&
+    isNumber(value.scheduledDays) &&
+    isInt(value.learningStep)
+  );
+}
+
+/** The one stored record, since 5.1.0. */
+function isEngineRecordShape(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  // The word is the map key; a record does not repeat it.
+  if (
+    !isNullableIso(value.introducedAt) ||
+    !isNullableIso(value.lastReviewAt) ||
+    !isNullableIso(value.dueAt)
+  ) {
+    return false;
+  }
+  if (!isInt(value.reps) || !isInt(value.lapses)) return false;
+  // A record may leave its stamp to the store header; hydration puts it back.
+  if (value.model !== undefined && !isIdentity(value.model)) return false;
+  // `dueAt` is the 5.1.0 name; a 5.0.10 record carries `due` instead and is read
+  // by `isFlatMemory`.
+  if (!('dueAt' in value)) return false;
+  if (value.legacy !== undefined && !isLegacyCounters(value.legacy)) return false;
+  if (value.state === null) {
+    // A card without a schedule has never been rated and has no due date.
+    if (value.dueAt !== null || value.lastReviewAt !== null) return false;
+    return (
+      value.stability === null &&
+      value.stabilityFast === null &&
+      value.difficulty === null &&
+      value.scheduledDays === null &&
+      value.learningStep === null
+    );
+  }
+  // The schedule is flat: its six fields are the record's own.
+  if (value.stability !== null && !isNumber(value.stability)) return false;
+  if (value.stabilityFast !== null && !isNumber(value.stabilityFast)) return false;
+  if (value.difficulty !== null && !isNumber(value.difficulty)) return false;
+  if (value.scheduledDays !== null && !isNumber(value.scheduledDays)) return false;
+  if (!isInt(value.learningStep)) return false;
+  // The record's own state names, not the 5.0.10 'New'/'Review' labels.
+  if (value.state !== 'learning' && value.state !== 'review' && value.state !== 'relearning') return false;
+  return value.dueAt !== null && value.lastReviewAt !== null;
+}
+
+/** The flat record a pre-5.1.0 store wrote. Readable, converted on hydration. */
+function isFlatMemory(value: unknown): boolean {
   if (!isRecord(value)) return false;
   return (
     isIso(value.due) &&
@@ -199,21 +287,14 @@ function isMemory(value: unknown): value is Memory {
     isInt(value.wrong) &&
     isNullableIso(value.introducedAt) &&
     (value.lastRating === null || isRating(value.lastRating)) &&
-    // FSRS-7 fields are optional so an un-migrated store still validates.
     (value.stabilityFast === undefined ||
       (isNumber(value.stabilityFast) && value.stabilityFast >= 0)) &&
-    (value.model === undefined ||
-      (isRecord(value.model) &&
-        isBoundedString(value.model.engine) &&
-        isBoundedString(value.model.model) &&
-        isBoundedString(value.model.library) &&
-        isBoundedString(value.model.weights) &&
-        isBoundedString(value.model.policy))) &&
-    (value.legacy === undefined ||
-      (isRecord(value.legacy) &&
-        isBoundedString(value.legacy.reason) &&
-        isIso(value.legacy.at)))
+    (value.model === undefined || isIdentity(value.model))
   );
+}
+
+function isMemory(value: unknown): boolean {
+  return isEngineRecordShape(value) || isFlatMemory(value);
 }
 
 function isReview(value: unknown): value is ReviewEvent {
@@ -289,7 +370,7 @@ function isPrefs(value: unknown): value is Prefs {
   );
 }
 
-function isMemoryMap(value: unknown): value is Record<string, Memory> {
+function isMemoryMap(value: unknown): boolean {
   if (!isRecord(value)) return false;
   const keys = Object.keys(value);
   if (keys.length > SCHEMA_LIMITS.memory) return false;
@@ -313,11 +394,11 @@ function isStep(value: unknown): value is Step {
   if (!isRecord(value) || typeof value.kind !== 'string' || !STEP_KINDS.has(value.kind)) {
     return false;
   }
-  if (!isRecordId(value.wordId)) return false;
   switch (value.kind) {
     case 'intro':
     case 'rate':
-      return true;
+      // A step names its word; a memory record does not (the map key does).
+      return isRecordId(value.wordId);
     case 'choice': {
       if (value.direction !== 'en-fa' && value.direction !== 'fa-en') return false;
       if (!isBoundedString(value.prompt)) return false;
@@ -468,7 +549,7 @@ function isNumericalEpoch(value: unknown): boolean {
 function isNewByDay(value: unknown): boolean {
   if (!isRecord(value)) return false;
   const keys = Object.keys(value);
-  if (keys.length > SCHEMA_LIMITS.newByDay) return false;
+  if (keys.length > (SCHEMA_LIMITS.newByDay ?? {})) return false;
   return keys.every(
     (key) => /^\d{4}-\d{2}-\d{2}$/.test(key) && isInt(value[key], 0, 100_000)
   );
@@ -495,12 +576,11 @@ export function isAppState(value: unknown): value is AppState {
     ['state:engine', isRecord(value) && (value.engine === undefined || isEngineStamp(value.engine))],
     ['state:prefs', isRecord(value) && isPrefs(value.prefs)],
     ['state:memory', isRecord(value) && isMemoryMap(value.memory)],
-    ['state:reviews', isRecord(value) && isCappedArray(value.reviews, SCHEMA_LIMITS.reviews, isReview)],
+    ['state:reviews', isRecord(value) && isCappedArray(value.reviews ?? [], SCHEMA_LIMITS.reviews, isReview)],
     // Absent on a store that predates the ledger; present means authoritative.
     ['state:ledger', isRecord(value) && (value.ledger === undefined ||
       isCappedArray(value.ledger, SCHEMA_LIMITS.ledger, isLedgerEvent))],
     ['state:ledgerHead', isRecord(value) && (value.ledgerHead === undefined || isInt(value.ledgerHead))],
-    ['state:mistakes', isRecord(value) && isCappedArray(value.mistakes, SCHEMA_LIMITS.mistakes, isMistake)],
     // A bookmark is an address, not a lookup: any well-formed id is valid.
     ['state:bookmarks', isRecord(value) && isWordIdArray(value.bookmarks, SCHEMA_LIMITS.bookmarks, isRecordId)],
     // A lesson key is an address too (Phase 2): a lesson whose content is not
@@ -514,7 +594,6 @@ export function isAppState(value: unknown): value is AppState {
     ['state:session', isRecord(value) && (value.session === null || isSession(value.session))],
     ['state:streakSkips', isRecord(value) && (value.streakSkips === undefined ||
       isCappedArray(value.streakSkips, SCHEMA_LIMITS.streakSkips, isStreakSkip))],
-    ['state:newByDay', isRecord(value) && isNewByDay(value.newByDay)],
     ['state:simulatedOffline', isRecord(value) && isBool(value.simulatedOffline)],
     ['state:studyLog', isRecord(value) && isCappedArray(value.studyLog, SCHEMA_LIMITS.studyLog, isStudyEntry)],
     ['state:lastResult', isRecord(value) && (value.lastResult === null || isResult(value.lastResult))],
@@ -546,7 +625,9 @@ export function isProgressDescriptor(value: unknown): value is V4ProgressDescrip
     };
     return (
       refs(value.memory) &&
-      refs(value.reviews) &&
+      // The review part is deleted (WP-08): absent on a 5.1.0 store, read once
+      // on a store that still has one.
+      (value.reviews === undefined || refs(value.reviews)) &&
       // Absent until the store has answered something under Phase 3.
       (value.ledger === undefined || refs(value.ledger))
     );
@@ -607,7 +688,7 @@ export function readAppState(value: unknown): AppState | null {
  */
 export function readStorageV4(value: unknown): StorageV4 | null {
   if (!isRecord(value)) return bad('root');
-  if (value.version !== 4) return bad('version');
+  if (value.version !== STORE_VERSION) return bad('version');
   if (!isIso(value.migratedAt)) return bad('migratedAt');
   if (value.source !== 'v3' && value.source !== 'fresh') return bad('source');
   if (!isRecord(value.library)) return bad('library');

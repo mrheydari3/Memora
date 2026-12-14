@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 5.0.12](https://img.shields.io/badge/version-5.0.12-blue)
+![Version 5.1.0](https://img.shields.io/badge/version-5.1.0-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -15,9 +15,40 @@ are files and code on the device.
 
 | Part | Version | What it does |
 | --- | --- | --- |
-| App | **5.0.12** | The four screens: Today, Learn, Practice, You |
+| App | **5.1.0** | The four screens: Today, Learn, Practice, You |
 | Memory 7 engine | **7.0.0** | Schedules each card with FSRS-7 |
 | Interaction Engine | **1.1.0** | Motion, colour and the touch feedback rules |
+
+## Verification — 5.1.0
+
+Eleven checks run on this branch, and all eleven pass:
+
+| Check | Result |
+| --- | --- |
+| `tsc --noEmit` | 0 errors |
+| `npm test` | 809 unit tests |
+| `npm run test:engine` | 163 engine tests |
+| `npm run test:surfaces` | 16 |
+| `npm run test:fixtures` | 13 |
+| `npm run check:design` | clean |
+| `npm run build:web` | exit 0 |
+| `npm run test:boot` | 37 |
+| `stage-c-sweep` | 25 |
+| `npm run test:e2e` | 346 |
+| cross-browser, Chromium and WebKit | 658 (329 each, 0 failed) |
+
+Two budgets are measured on the whole shipped pack (5,746 words, 11,492
+ledger rows):
+
+| Measure | Value |
+| --- | --- |
+| bytes per ledger row | 124.9 B |
+| bytes per answer | 114 B |
+| free space at the 5 MiB floor | 211,638 B |
+| answers of headroom at 80 a day | 1,925 (24.1 days) |
+
+One budget is missed: `overview` takes 304 ms on a new state, against a
+budget of 25 ms. The budget is not raised; the gap is open work.
 
 ## What the app does
 
@@ -253,7 +284,7 @@ never moves backwards and no card is reset. A due card stays ratable.
 whether the answer was right, and which mistakes were made. It never calls the
 scheduler and never changes a due date, a stability or a state.
 
-The policy is one fixed set of values in `services/memory-engin/policy.ts`:
+The policy is one fixed set of values in `services/memory/policy.ts`:
 
 | Parameter | Value |
 | --- | ---: |
@@ -283,7 +314,7 @@ scheduler), the per-record model stamp, the review ledger, the clock-skew clamp,
 and the rule that practice never schedules.
 
 Planned and **not started**: phases 11–16 in
-[the memory plan](docs/memory-engin/plan-phases-1-16.md) — the planner, the
+[the memory plan](docs/memory/plan-phases-1-16.md) — the planner, the
 adaptation and analysis layers, and the longer-term retention work. Nothing in
 that list is described here as working, and no part of Memory 7 is claimed as
 production-ready: it has tests and a research record, not a body of users.
@@ -293,10 +324,10 @@ curriculum, a long history, a quota failure, a cross-tab conflict and others).
 Each declares its record counts and a SHA-256 digest of its stored bytes, so a
 silent change fails a test instead of surprising someone later.
 
-Read more: [Memory Engin 7.0](docs/memory-engin/README.md),
-[why the engine has its own version](docs/memory-engin/adr/0001-engine-versioning-independence.md),
-[why FSRS-7](docs/memory-engin/adr/0002-fsrs-7-adoption.md),
-[how a library moves](docs/memory-engin/adr/0003-replay-migration.md),
+Read more: [Memory Engin 7.0](docs/memory/README.md),
+[why the engine has its own version](docs/memory/adr/0001-engine-versioning-independence.md),
+[why FSRS-7](docs/memory/adr/0002-fsrs-7-adoption.md),
+[how a library moves](docs/memory/adr/0003-replay-migration.md),
 [the learning engine](docs/learning-engine.md).
 
 ## The Adaptive Cache Engine (4.2.0)
@@ -454,7 +485,7 @@ All of it lives under [`docs/`](docs/).
 - [Architecture](docs/architecture.md)
 - [Curriculum](docs/curriculum.md)
 - [Learning engine](docs/learning-engine.md)
-- [Memory Engin 7.0](docs/memory-engin/README.md)
+- [Memory Engin 7.0](docs/memory/README.md)
 - [The vocabulary research](docs/vocab/00-research.md)
 - [The British spelling pass](docs/vocab/03-spelling.md)
 - [Phase 10b — the trim](docs/ace/10b-trim.md)

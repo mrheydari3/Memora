@@ -5,9 +5,11 @@ import { useLearningStore } from '../../store/useLearningStore';
 import { pushOnce } from '../../services/navigation';
 import { findEntry } from '../../services/content/vocabulary';
 import { count, percent } from '../../services/engines/format';
-import { formatDueIn, isDue } from '../../services/engines/memory';
-import { masteryOf } from '../../services/memory-engin/projections';
-import { retrievabilityFor } from '../../services/memory-engin/live';
+import { recordIsDue, recordStateName } from '../../services/memory/model/record';
+import { countsOf } from '../../services/memory/model/legacyStore';
+// One statistics module (WP-10): the page reads `wordView`, so it cannot say a
+// different due date, mastery or chance-you-recall than any other screen.
+import { wordView } from '../../services/view/overview';
 import {
   AppText,
   AudioButton,
@@ -87,14 +89,14 @@ export default function WordScreen() {
     );
   }
 
-  const status = !memory?.introducedAt
-    ? 'New'
-    : masteryOf(state, word.id).mastered
-      ? 'Mastered'
-      : memory.state;
-  const retention = word
-    ? retrievabilityFor({ state, wordId: word.id, memory: state.memory[word.id] })
-    : null;
+  const view = wordView(state, word.id);
+  const status = view.mastered
+    ? 'Mastered'
+    : view.status === 'new'
+      ? 'New'
+      : recordStateName(memory);
+  const retention = view.retrievability;
+  const nextDue = view.due === null ? '—' : view.dueLabel;
   const savedWords = state.bookmarks
     .map((id) => findEntry(id))
     .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
@@ -224,14 +226,21 @@ export default function WordScreen() {
               <StatStrip
                 items={[
                   { value: count(memory.reps), label: 'Reviews' },
-                  { value: percent(retention ?? 0), label: 'Chance you recall' },
+                  {
+                    // Null means never assessed: a dash, never "0%".
+                    value: retention === null ? '—' : percent(retention),
+                    label: 'Chance you recall',
+                  },
                   { value: count(memory.lapses), label: 'Times forgotten' },
-                  { value: formatDueIn(memory.due), label: isDue(memory) ? 'Ready now' : 'Next review' },
+                  {
+                    value: nextDue,
+                    label: recordIsDue(memory) ? 'Ready now' : 'Next review',
+                  },
                 ]}
               />
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                <Tag>{memory.state}</Tag>
-                <Tag>Last rating {memory.lastRating ?? '—'}/4</Tag>
+                <Tag>{recordStateName(memory)}</Tag>
+                <Tag>Last rating {countsOf(memory).lastRating ?? '—'}/4</Tag>
               </View>
               <AppText variant="bodySm" tone="muted">
                 “Mastered” means you recalled this word three times and it should stay in memory

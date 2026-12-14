@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { ALL_WORDS } from '../engines/curriculum';
-import type { AppState, Memory, ReviewEvent } from '../engines/types';
+import type { AppState, LedgerEvent } from '../engines/types';
+import type { EngineRecord } from '../memory/model/types';
 import {
   V4_PROGRESS_PREFIX,
   V4_ROOT_TEMP_KEY,
@@ -21,6 +22,7 @@ import {
   V4_ROOT_KEY,
   type StorageV4,
 } from './migrate';
+import { STORE_KEY_PREFIX, STORE_VERSION } from '../../services/storage/storeKeys';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
 
@@ -78,39 +80,52 @@ function memoryStorage(initial: Record<string, string> = {}, options: StubOption
   return storage;
 }
 
-function memoryRecord(index: number): Memory {
+const RECORD_IDENTITY = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:test',
+  policy: 'ptest',
+} as const;
+
+function memoryRecord(index: number): EngineRecord {
   const due = new Date(NOW.getTime() + index * 86_400_000).toISOString();
   return {
-    due,
-    stability: 31.5,
-    difficulty: 5.2,
-    elapsedDays: 6,
-    scheduledDays: 10,
+    introducedAt: due,
+    lastReviewAt: due,
+    dueAt: due,
     reps: 5,
     lapses: 1,
-    state: 'Review',
-    lastReview: due,
-    learningSteps: 0,
-    exposures: 5,
-    correct: 4,
-    wrong: 1,
-    introducedAt: due,
-    lastRating: 3,
+      stability: 31.5,
+      stabilityFast: 19.4,
+      difficulty: 5.2,
+      state: 'review',
+      scheduledDays: 10,
+      learningStep: 0,
+    model: RECORD_IDENTITY,
+    legacy: { exposures: 5, correct: 4, wrong: 1, lastRating: 3 },
   };
 }
 
 function stateWith(memoryCount: number, reviewCount = memoryCount): AppState {
-  const memory: Record<string, Memory> = {};
+  const memory: Record<string, EngineRecord> = {};
   ALL_WORDS.slice(0, memoryCount).forEach((word, index) => {
     memory[word.id] = memoryRecord(index);
   });
-  const reviews: ReviewEvent[] = Array.from({ length: reviewCount }, (_, index) => ({
+  // The history is the ledger's (WP-07): one answer row per review the fixture
+  // used to write, same count, same instants.
+  const ledger: LedgerEvent[] = Array.from({ length: reviewCount }, (_, index) => ({
+    seq: index + 1,
     id: `review-${index}`,
+    key: `k-review-${index}`,
     wordId: ALL_WORDS[index % ALL_WORDS.length].id,
     at: new Date(NOW.getTime() - index * 60_000).toISOString(),
+    kind: 'answer',
+    source: 'review',
     rating: 3,
     correct: true,
-    source: 'review',
+    exercise: 'rate',
+    stateBefore: 'Review',
   }));
 
   return {
@@ -130,13 +145,12 @@ function stateWith(memoryCount: number, reviewCount = memoryCount): AppState {
       onboardingComplete: true,
     },
     memory,
-    reviews,
-    mistakes: [],
+    ledger,
+    ledgerHead: reviewCount,
     bookmarks: [],
     lessons: {},
     practice: [],
     session: null,
-    newByDay: {},
     simulatedOffline: false,
     studyLog: [],
     lastResult: null,
@@ -146,7 +160,7 @@ function stateWith(memoryCount: number, reviewCount = memoryCount): AppState {
 
 function rootFor(state: AppState): StorageV4 {
   return {
-    version: 4,
+    version: STORE_VERSION,
     migratedAt: NOW.toISOString(),
     source: 'v3',
     library: {
@@ -186,10 +200,12 @@ test('a full 5,746-word root is written as bounded chunks and hydrates exactly',
   if (root.progress?.version !== 2) return;
   assert.equal(root.progress.memory.count, 5746);
   assert.equal(root.progress.memory.keys.length, 58);
-  assert.equal(root.progress.reviews.count, 5746);
-  assert.equal(root.progress.reviews.keys.length, 58);
+  assert.ok(root.progress.ledger, 'the history is a chunked part of the root');
+  assert.equal(root.progress.ledger.count, 5746);
+  assert.equal(root.progress.ledger.keys.length, 58);
+  assert.equal((root.progress.reviews?.count ?? 0), 0, '5.1.0 writes no review rows');
   assert.deepEqual(root.learning.memory, {});
-  assert.deepEqual(root.learning.reviews, []);
+  assert.deepEqual((root.learning.ledger ?? []), []);
 
   const chunkKeys = [...storage.map.keys()].filter(
     (key) => key.startsWith(V4_PROGRESS_PREFIX) || key.startsWith(V4_CHUNK_PREFIX)
@@ -201,9 +217,9 @@ test('a full 5,746-word root is written as bounded chunks and hydrates exactly',
 
   const hydrated = await hydrateLearningState(root, storage);
   assert.equal(Object.keys(hydrated.memory).length, 5746);
-  assert.equal(hydrated.reviews.length, 5746);
+  assert.equal((hydrated.ledger ?? []).length, 5746);
   assert.deepEqual(hydrated.memory['en-a1-0001'], state.memory['en-a1-0001']);
-  assert.equal(hydrated.memory[ALL_WORDS[0].id].due, state.memory[ALL_WORDS[0].id].due);
+  assert.equal(hydrated.memory[ALL_WORDS[0].id].dueAt, state.memory[ALL_WORDS[0].id].dueAt);
 });
 
 test('legacy streak skips hydrate into v4 state without touching history', async () => {
@@ -216,7 +232,7 @@ test('legacy streak skips hydrate into v4 state without touching history', async
   assert.deepEqual(hydrated.streakSkips, [
     { date: '2026-12-04', weekKey: '2026-W49', createdAt: NOW.getTime() },
   ]);
-  assert.deepEqual(hydrated.reviews, []);
+  assert.deepEqual((hydrated.ledger ?? []), []);
   assert.deepEqual(hydrated.memory, {});
 });
 
@@ -230,7 +246,7 @@ test('a fresh install creates its first root on the first save', async () => {
   const root = JSON.parse(storage.map.get(V4_ROOT_KEY) ?? '{}') as StorageV4;
   assert.equal(root.source, 'fresh');
   assert.equal(Object.keys(root.learning.memory).length, 1);
-  assert.equal(root.learning.reviews.length, 1);
+  assert.equal((root.learning.ledger ?? []).length, 1);
 });
 
 test('a quota failure reports the real error and leaves the previous root intact', async () => {
@@ -328,21 +344,21 @@ test('quota cleanup removes only stale progress generations and keeps the backup
     progress: {
       version: 1,
       generation: 'current',
-      prefix: 'memory:v4:progress:current:',
-      memory: { prefix: 'memory:v4:progress:current:m:', chunks: 0, count: 0 },
-      reviews: { prefix: 'memory:v4:progress:current:r:', chunks: 0, count: 0 },
+      prefix: `${STORE_KEY_PREFIX}:progress:current:`,
+      memory: { prefix: `${STORE_KEY_PREFIX}:progress:current:m:`, chunks: 0, count: 0 },
+      reviews: { prefix: `${STORE_KEY_PREFIX}:progress:current:r:`, chunks: 0, count: 0 },
     },
   };
   const storage = memoryStorage({
-    'memory:v4:progress:old:m:0': 'stale',
-    'memory:v4:progress:current:m:0': 'current',
+    [`${STORE_KEY_PREFIX}:progress:old:m:0`]: 'stale',
+    [`${STORE_KEY_PREFIX}:progress:current:m:0`]: 'current',
     [V4_BACKUP_KEY]: 'backup',
   });
 
   const removed = await trimStaleProgress(storage, root);
   assert.equal(removed, 1);
-  assert.equal(storage.map.has('memory:v4:progress:old:m:0'), false);
-  assert.equal(storage.map.has('memory:v4:progress:current:m:0'), true);
+  assert.equal(storage.map.has(`${STORE_KEY_PREFIX}:progress:old:m:0`), false);
+  assert.equal(storage.map.has(`${STORE_KEY_PREFIX}:progress:current:m:0`), true);
   assert.equal(storage.map.has(V4_BACKUP_KEY), true);
 });
 

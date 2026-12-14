@@ -7,7 +7,8 @@ import { pushOnce } from '../../services/navigation';
 import { LEVELS, getLevel } from '../../services/engines/curriculum';
 import { count, percent } from '../../services/engines/format';
 import { achievements, levelProgress, overview } from '../../services/engines/stats';
-import { nextLessonId, weakWordIds } from '../../services/engines/session';
+import { nextLessonId } from '../../services/engines/session';
+import { weakWords } from '../../services/memory/policy/ranking';
 import { Chip } from '../../components/Chip';
 import {
   AppText,
@@ -58,7 +59,7 @@ export default function ProfileScreen() {
   const earned = allAchievements.filter((entry) => entry.earned).length;
   const nextId = nextLessonId(state);
   const saved = state.bookmarks.length;
-  const difficult = weakWordIds(state, 60).length;
+  const difficult = weakWords(state, 60, { now: new Date() }).length;
   const isNew = view.introduced === 0 && view.totalReviews === 0;
 
   const skeletonForced = useRouteSkeletonTest();

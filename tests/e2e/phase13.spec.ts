@@ -209,7 +209,17 @@ test('200% text at 390 keeps all six surfaces readable', async ({ page }) => {
     document.documentElement.style.fontSize = '200%';
   });
   await page.waitForTimeout(400);
-  expect(await layoutIssues(page), '/session at 200% text').toEqual([]);
+  // The session header changes shape when the app learns the new text size.
+  // WebKit learns it on its own one-second witness (see `useTextScale`), and
+  // commits the row's wrap a moment after that, so the page is asked until it
+  // has settled rather than at one instant. The assertion is unchanged: the
+  // settled page must report no issue at all.
+  await expect
+    .poll(async () => layoutIssues(page), {
+      timeout: 10_000,
+      message: '/session at 200% text',
+    })
+    .toEqual([]);
 });
 
 const WIDTHS = [320, 390, 768, 1024, 1440];

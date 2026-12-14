@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import type { ActiveSession, Memory, PracticeResult, SessionResult } from '../../services/engines/types';
+import type { ActiveSession, PracticeResult, SessionResult } from '../../services/engines/types';
+import type { EngineRecord } from '../../services/memory/model/types';
 import { openV4, readRoot, seedV4 } from './v4';
 import { exitSession } from './session-exit';
 
@@ -25,7 +26,7 @@ import { exitSession } from './session-exit';
 
 type Learning = {
   session: ActiveSession | null;
-  memory: Record<string, Memory>;
+  memory: Record<string, EngineRecord>;
   reviews: unknown[];
   practice: PracticeResult[];
   lastResult: SessionResult | null;
@@ -35,15 +36,15 @@ async function learning(page: Page): Promise<Learning> {
   return (await readRoot<{ learning: Learning }>(page)).learning;
 }
 
-function scheduling(memory: Memory) {
+function scheduling(memory: EngineRecord) {
   return {
-    due: memory.due,
-    stability: memory.stability,
-    difficulty: memory.difficulty,
+    dueAt: memory.dueAt,
+    stability: memory.stability ?? null,
+    difficulty: memory.difficulty ?? null,
     reps: memory.reps,
     lapses: memory.lapses,
-    state: memory.state,
-    lastReview: memory.lastReview,
+    state: memory.state ?? null,
+    lastReviewAt: memory.lastReviewAt,
     introducedAt: memory.introducedAt,
   };
 }
@@ -74,7 +75,7 @@ test('closing a practice run with the X ends it and unblocks Review', async ({ p
   expect(closed.session).toBeNull();
   expect(closed.practice).toHaveLength(before.practice.length);
   expect(closed.lastResult).toBeNull();
-  expect(closed.reviews).toEqual(before.reviews);
+  expect((closed.reviews ?? [])).toEqual((before.reviews ?? []));
   // Practice exposure counters may move; the review schedule must not.
   for (const [wordId, original] of Object.entries(before.memory)) {
     expect(scheduling(closed.memory[wordId]), `schedule for ${wordId} is untouched`).toEqual(

@@ -9,7 +9,7 @@
  *
  * So the library is split by *kind of key*, not by feature:
  *
- *   - **chunks** (`memory:v4:chunk:*`, `memory:v4:progress:*`) → IndexedDB, where
+ *   - **chunks** (`<prefix>:chunk:*`, `<prefix>:progress:*`) → IndexedDB, where
  *     the room is hundreds of megabytes;
  *   - **the root, the snapshot, leases and small metadata** → localStorage, where
  *     the write is synchronous.
@@ -29,8 +29,10 @@
  * refuses IndexedDB still has a complete library to fall back to.
  */
 
+import { STORE_KEY_PREFIX } from './storeKeys';
+
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { checksumOf } from '../memory-engin/checksum';
+import { checksumOf } from '../memory/model/checksum';
 import { indexedDbAvailable, openIdbStore, type IdbStore } from './idb';
 import {
   hydrateLearningState,
@@ -41,7 +43,7 @@ import {
 import { V4_CHUNK_PREFIX, V4_ROOT_KEY } from './migrate';
 
 /** Marker written into IndexedDB once a move has been verified. */
-export const BACKEND_MARKER_KEY = 'memory:v4:backend';
+export const BACKEND_MARKER_KEY = `${STORE_KEY_PREFIX}:backend`;
 /** Keys per transaction while copying; each batch is idempotent on its own. */
 export const MOVE_BATCH_KEYS = 250;
 

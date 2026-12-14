@@ -145,7 +145,10 @@ export function buildMatch(words: readonly VocabWord[], rng: Rng = Math.random):
   const uniqueEn = new Set<string>();
   const uniqueFa = new Set<string>();
   const pairs: { id: string; en: string; fa: string }[] = [];
-  for (const word of shuffle(words, rng)) {
+  // The four pairs are the next four words in the order the caller gives them
+  // (WP-09): the pool is ranked, so which words are matched is not a coin toss.
+  // Only the layout inside the round is shuffled.
+  for (const word of words) {
     const en = normalizeEn(word.en);
     const fa = normalizeFa(word.fa);
     if (uniqueEn.has(en) || uniqueFa.has(fa)) continue;

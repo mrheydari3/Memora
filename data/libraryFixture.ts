@@ -20,7 +20,7 @@ import type {
   Rating,
   ReviewLogEntry,
 } from './types';
-import { FSRS_DEFAULTS } from './fsrs-params';
+import { V3_DECK_DEFAULTS } from './deckDefaults';
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -132,7 +132,7 @@ export function buildScaleLibrary(
       adaptiveOrdering: true,
       learningSteps: ['12 hours', '1 day', '2 days', '3 days'],
       masteredIntervalMultiplier: 2.5,
-      ...FSRS_DEFAULTS,
+      ...V3_DECK_DEFAULTS,
       createdAt: now - (spec.decks - i) * HOUR,
       archivedAt: archived ? now - DAY : null,
       folderId: folderIndex === null ? null : `fold-${folderIndex}`,

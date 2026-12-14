@@ -44,11 +44,11 @@ expo-router/entry
     │   │   └── services/engines/persian.ts
     │   ├── services/storage/learning.ts → appMigration → persistence → chunkLayout
     │   │   └── services/storage/backend.ts   splits IndexedDB (chunks) / localStorage (root)
-    │   └── services/memory-engin/*        FSRS-7 policy, record, adapter, projections
+    │   └── services/memory/*        FSRS-7 policy, record, adapter, projections
     ├── services/offline.ts               SW lifecycle (the only registrar)
     ├── services/install.ts               beforeinstallprompt / iOS hint
     ├── services/webFonts.ts              registers the five faces from /fonts
-    └── services/memory-engin/diagnostics.ts  read-only window probe
+    └── services/memory/diagnostics.ts  read-only window probe
         app/(tabs)/*  →  curriculum + engines (levels, lessons, dictionary, word cards)
         app/settings/* →  storage, backup, engine, offline screens
 ```

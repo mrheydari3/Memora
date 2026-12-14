@@ -12,8 +12,9 @@
  */
 
 import assert from 'node:assert/strict';
+import { hasEngine7State } from '../../services/memory/model/record';
 import test from 'node:test';
-import { bootEngine } from '../../services/memory-engin/bootstrap';
+import { bootEngine } from '../../services/memory/model/bootstrap';
 import { moveLibrary, BACKEND_MARKER_KEY, MOVE_BATCH_KEYS } from '../../services/storage/backend';
 import { activateStoredEngineAllOrNothing } from '../../services/storage/engineActivation';
 import {
@@ -24,7 +25,9 @@ import {
   type LearningStorage,
 } from '../../services/storage/persistence';
 import { V4_ROOT_KEY } from '../../services/storage/migrate';
+import { ALL_WORDS } from '../../services/engines/curriculum';
 import { buildFixture, type FixtureId } from '../memory-engin/fixtures';
+import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
 import type { AppState } from '../../services/engines/types';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
@@ -103,7 +106,9 @@ test('the move copies every key, verifies, and never writes the old library', as
         JSON.parse((await storage.getItem(V4_ROOT_KEY))!) as never,
         storage
       );
-      assert.equal(Object.keys(state.memory).length, 6_080);
+      // The library shrank from 6,080 words to 5,746 in 5.1.0. The count is read from
+      // the curriculum, not written here, so the next trim moves it by itself.
+      assert.equal(Object.keys(state.memory).length, ALL_WORDS.length);
     },
   });
 
@@ -149,7 +154,7 @@ test('a copy that does not verify is reported failed and marked not at all', asy
   if (result.status !== 'failed') return;
   t.diagnostic(`refused the move: ${result.reason}`);
   assert.equal(to.map.has(BACKEND_MARKER_KEY), false);
-  assert.equal(to.map.has('memory:v4:backend'), false);
+  assert.equal(to.map.has(`${STORE_KEY_PREFIX}:backend`), false);
 });
 
 test('an empty library has nothing to move', async () => {
@@ -173,7 +178,7 @@ test('a store with no room is refused whole, not switched in part', async (t) =>
   t.diagnostic(
     `refused: ${outcome.words} words, needs ${outcome.requiredBytes} B, ${outcome.freeBytes} B free`
   );
-  assert.equal(outcome.words, 6_080);
+  assert.equal(outcome.words, ALL_WORDS.length);
   assert.ok(outcome.requiredBytes > outcome.freeBytes);
   assert.equal(storage.digest(), before, 'a refusal writes nothing');
   assert.equal(storage.writes, writes);
@@ -197,8 +202,8 @@ test('with IndexedDB room, all 6,080 words move to FSRS-7 in one commit', async 
       `${outcome.legacyWords} legacy, ${outcome.movedDueDates} due dates moved, ` +
       `${outcome.bytes} B written, ${outcome.ms} ms, store ${bytesBefore} → ${storage.bytes()} B`
   );
-  assert.equal(outcome.words, 6_080);
-  assert.equal(outcome.wordsWithEngineState, 6_080);
+  assert.equal(outcome.words, ALL_WORDS.length);
+  assert.equal(outcome.wordsWithEngineState, ALL_WORDS.length);
   assert.equal(outcome.legacyWords, 0);
   assert.equal(outcome.movedDueDates, 0);
 
@@ -207,9 +212,9 @@ test('with IndexedDB room, all 6,080 words move to FSRS-7 in one commit', async 
   assert.equal(reloaded.engine?.id, 'FSRS-7');
   let withState = 0;
   for (const record of Object.values(reloaded.memory)) {
-    if (typeof record.stabilityFast === 'number' && record.model?.model === 'FSRS-7') withState += 1;
+    if (hasEngine7State(record)) withState += 1;
   }
-  assert.equal(withState, 6_080, 'every stored word carries FSRS-7 state after a reload');
+  assert.equal(withState, ALL_WORDS.length, 'every stored word carries FSRS-7 state after a reload');
 });
 
 test('the switch is idempotent and never claims a split store is active', async (t) => {
@@ -241,12 +246,12 @@ test('a word whose history cannot rebuild rolls the whole switch back', async (t
   // without its review log). One such word is enough to make a full switch
   // impossible, and a full switch is the only kind this device allows.
   const wordId = Object.keys(state.memory).find(
-    (id) => (state.memory[id].reps ?? 0) > 0 || state.memory[id].state !== 'New'
+    (id) => state.memory[id].reps > 0 || state.memory[id].state !== null
   );
   assert.ok(wordId, 'the fixture has a studied word');
   const stripped = {
     ...state,
-    reviews: state.reviews.filter((row) => row.wordId !== wordId),
+    reviews: (state.ledger ?? []).filter((row) => row.wordId !== wordId),
     ledger: (state.ledger ?? []).filter(
       (row) => !(row.kind === 'answer' && (row as { wordId?: string }).wordId === wordId)
     ),
@@ -271,9 +276,12 @@ test('a word whose history cannot rebuild rolls the whole switch back', async (t
 
   const after = await hydrate(storage);
   assert.equal(after.engine?.id, undefined, 'the marker is not left behind');
-  assert.equal(Object.values(after.memory).filter((r) => typeof r.stabilityFast === 'number').length, 0);
+  assert.equal(
+    Object.values(after.memory).filter((r) => typeof r.stabilityFast === 'number').length,
+    0
+  );
   for (const [id, record] of Object.entries(before.memory)) {
-    assert.equal(after.memory[id].due, record.due, `due date for ${id}`);
+    assert.equal(after.memory[id].dueAt, record.dueAt, `due date for ${id}`);
     assert.equal(after.memory[id].stability, record.stability, `stability for ${id}`);
   }
 });

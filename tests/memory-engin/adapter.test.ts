@@ -7,10 +7,12 @@
  */
 
 import test from 'node:test';
+import { identityFromStamp } from '../../services/memory/model/identity';
 import assert from 'node:assert/strict';
-import { bootEngine, resetEngineBoot } from '../../services/memory-engin/bootstrap';
-import type { SchedulerAdapter } from '../../services/memory-engin/adapter';
-import type { EngineRecord } from '../../services/memory-engin/types';
+import { bootEngine, resetEngineBoot } from '../../services/memory/model/bootstrap';
+import type { SchedulerAdapter } from '../../services/memory/model/adapter';
+import type { EngineRecord } from '../../services/memory/model/types';
+const WORD_UNDER_TEST = 'en-a1-0001';
 
 const T0 = new Date('2026-01-01T00:00:00.000Z');
 
@@ -32,7 +34,7 @@ function introduced(): EngineRecord {
 }
 
 function rated(record: EngineRecord, rating: 1 | 2 | 3 | 4, at: Date) {
-  const result = adapter.rate(record, rating, at);
+  const result = adapter.rate(WORD_UNDER_TEST, record, rating, at);
   assert.equal(result.ok, true, result.ok ? '' : JSON.stringify(result.error));
   if (!result.ok) throw new Error('rate failed');
   return result;
@@ -42,10 +44,10 @@ test('create keeps never-studied and introduced apart', () => {
   const untouched = adapter.create({ wordId: 'en-a1-0002', now: T0 });
   assert.equal(untouched.ok, true);
   if (!untouched.ok) return;
-  assert.equal(adapter.validate(untouched.record).ok && adapter.validate(untouched.record).kind, 'never-studied');
+  assert.equal(adapter.validate(WORD_UNDER_TEST, untouched.record).ok && adapter.validate(WORD_UNDER_TEST, untouched.record).kind, 'never-studied');
 
   const shown = introduced();
-  const check = adapter.validate(shown);
+  const check = adapter.validate(WORD_UNDER_TEST, shown);
   assert.equal(check.ok && check.kind, 'introduced');
 });
 
@@ -58,7 +60,7 @@ test('create rejects a missing word id and an invalid clock', () => {
 });
 
 test('preview offers the four ratings in order with fractional day steps', () => {
-  const preview = adapter.preview(introduced(), T0);
+  const preview = adapter.preview(WORD_UNDER_TEST, introduced(), T0);
   assert.equal(preview.ok, true);
   if (!preview.ok) return;
   assert.deepEqual(
@@ -81,26 +83,28 @@ test('preview offers the four ratings in order with fractional day steps', () =>
 test('rate stores FSRS-7 state with exact timestamps and a model stamp', () => {
   const result = rated(introduced(), 3, T0);
   const record = result.record;
-  assert.equal(record.schedule?.state, 'learning');
-  assert.ok((record.schedule?.stability ?? 0) > 0);
-  assert.ok((record.schedule?.stabilityFast ?? 0) > 0);
-  assert.ok((record.schedule?.difficulty ?? 0) >= 1 && (record.schedule?.difficulty ?? 0) <= 10);
+  assert.equal(record.state, 'learning');
+  assert.ok((record.stability ?? 0) > 0);
+  assert.ok((record.stabilityFast ?? 0) > 0);
+  assert.ok((record.difficulty ?? 0) >= 1 && (record.difficulty ?? 0) <= 10);
   assert.equal(record.reps, 1);
   assert.equal(record.lapses, 0);
   assert.equal(record.introducedAt, T0.toISOString());
   assert.equal(record.lastReviewAt, T0.toISOString());
   assert.match(record.dueAt ?? '', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
-  assert.equal(record.model.engine, '7.0.0');
-  assert.equal(record.model.model, 'FSRS-7');
-  assert.equal(record.model.library, 'ts-fsrs@6.0.1');
-  assert.match(record.model.weights, /^s:[0-9a-f]{8}$/);
-  assert.match(record.model.policy, /^p[0-9a-f]{8}$/);
+  const stamp = identityFromStamp(record.model);
+  assert.ok(stamp);
+  assert.equal(stamp.engine, '7.0.0');
+  assert.equal(stamp.model, 'FSRS-7');
+  assert.equal(stamp.library, 'ts-fsrs@6.0.1');
+  assert.match(stamp.weights, /^s:[0-9a-f]{8}$/);
+  assert.match(stamp.policy, /^p[0-9a-f]{8}$/);
 
   assert.equal(result.event.kind, 'review');
   assert.equal(result.event.wordId, 'en-a1-0001');
   assert.equal(result.event.rating, 3);
   assert.equal(result.event.at, T0.toISOString());
-  assert.deepEqual({ ...result.event.model }, { ...record.model });
+  assert.deepEqual(identityFromStamp(record.model), { ...result.event.model });
   assert.equal(result.log.reviewedAt, T0.toISOString());
   assert.equal(result.log.rating, 3);
   assert.equal(result.log.state, 0);
@@ -108,18 +112,18 @@ test('rate stores FSRS-7 state with exact timestamps and a model stamp', () => {
 
 test('the rate result validates as the state it reports', () => {
   const first = rated(introduced(), 3, T0);
-  const check = adapter.validate(first.record);
+  const check = adapter.validate(WORD_UNDER_TEST, first.record);
   assert.equal(check.ok, true);
   if (!check.ok) return;
-  assert.equal(check.kind, first.record.schedule?.state);
+  assert.equal(check.kind, first.record.state);
 
   const second = rated(first.record, 3, new Date(first.record.dueAt as string));
-  const secondCheck = adapter.validate(second.record);
+  const secondCheck = adapter.validate(WORD_UNDER_TEST, second.record);
   assert.equal(secondCheck.ok && secondCheck.kind, 'review');
 });
 
 test('retrievability is undefined before the first rating and matches the model after it', () => {
-  const before = adapter.retrievability(introduced(), T0);
+  const before = adapter.retrievability(WORD_UNDER_TEST, introduced(), T0);
   assert.equal(before.ok, true);
   if (!before.ok) return;
   assert.equal(before.value, null);
@@ -128,7 +132,7 @@ test('retrievability is undefined before the first rating and matches the model 
   const at = new Date(first.record.dueAt as string);
   const second = rated(first.record, 3, at);
   const dueAt = new Date(second.record.dueAt as string);
-  const after = adapter.retrievability(second.record, dueAt);
+  const after = adapter.retrievability(WORD_UNDER_TEST, second.record, dueAt);
   assert.equal(after.ok, true);
   if (!after.ok) return;
   assert.ok(after.value !== null);
@@ -143,21 +147,21 @@ test('due distinguishes never studied, introduced, early and due', () => {
   const untouched = adapter.create({ wordId: 'en-a1-0003', now: T0 });
   assert.equal(untouched.ok, true);
   if (untouched.ok) {
-    const state = adapter.due(untouched.record, T0);
+    const state = adapter.due(WORD_UNDER_TEST, untouched.record, T0);
     assert.equal(state.ok && state.kind, 'never-studied');
     assert.equal(state.ok && state.due, false);
   }
 
-  const shown = adapter.due(introduced(), T0);
+  const shown = adapter.due(WORD_UNDER_TEST, introduced(), T0);
   assert.equal(shown.ok && shown.kind, 'introduced');
   assert.equal(shown.ok && shown.due, true);
   assert.equal(shown.ok && shown.dueAt, null);
 
   const first = rated(introduced(), 3, T0);
   const dueAt = new Date(first.record.dueAt as string);
-  const early = adapter.due(first.record, new Date(dueAt.getTime() - 1));
+  const early = adapter.due(WORD_UNDER_TEST, first.record, new Date(dueAt.getTime() - 1));
   assert.equal(early.ok && early.due, false);
-  const onTime = adapter.due(first.record, dueAt);
+  const onTime = adapter.due(WORD_UNDER_TEST, first.record, dueAt);
   assert.equal(onTime.ok && onTime.due, true);
   assert.equal(onTime.ok && onTime.dueAt, first.record.dueAt);
 });
@@ -215,21 +219,21 @@ test('replay accepts an empty history and rejects out-of-order rows', () => {
 test('rollback restores the exact previous record, including to introduced', () => {
   const before = introduced();
   const first = rated(before, 3, T0);
-  const back = adapter.rollback(first.record, first.log);
+  const back = adapter.rollback(WORD_UNDER_TEST, first.record, first.log);
   assert.equal(back.ok, true, back.ok ? '' : JSON.stringify(back.error));
   if (!back.ok) return;
   assert.deepEqual(back.record, before);
 
   const second = rated(first.record, 3, new Date(first.record.dueAt as string));
-  const backAgain = adapter.rollback(second.record, second.log);
+  const backAgain = adapter.rollback(WORD_UNDER_TEST, second.record, second.log);
   assert.equal(backAgain.ok, true);
   if (!backAgain.ok) return;
   assert.deepEqual(backAgain.record, first.record);
-  assert.equal(backAgain.record.schedule?.state, 'learning');
+  assert.equal(backAgain.record.state, 'learning');
 });
 
 test('a card with no rating has nothing to roll back', () => {
-  const result = adapter.rollback(introduced(), {
+  const result = adapter.rollback(WORD_UNDER_TEST, introduced(), {
     cardId: 'en-a1-0001',
     rating: 3,
     reviewedAt: T0.toISOString(),
@@ -251,7 +255,7 @@ test('an invalid rating is rejected without touching the card', () => {
   const record = introduced();
   const snapshot = JSON.stringify(record);
   for (const rating of [0, 5, 2.5, '3', null]) {
-    const result = adapter.rate(record, rating as never, T0);
+    const result = adapter.rate(WORD_UNDER_TEST, record, rating as never, T0);
     assert.equal(result.ok, false, String(rating));
     if (!result.ok) assert.equal(result.error.code, 'invalid-input');
   }
@@ -287,6 +291,6 @@ test('parameter sets and diagnostics report the running model and weights', () =
 
 test('the record stamp follows the identity the adapter reports', () => {
   const record = rated(introduced(), 3, T0).record;
-  assert.deepEqual({ ...record.model }, { ...adapter.identity });
-  assert.equal(record.model.policy, adapter.policy.id);
+  assert.deepEqual(identityFromStamp(record.model), { ...adapter.identity });
+  assert.equal(identityFromStamp(record.model)?.policy, adapter.policy.id);
 });

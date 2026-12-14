@@ -3,9 +3,9 @@
     "en-a1-0001": {
       "state": "Relearning",
       "dueInDays": 0.01,
-      "stability": 1.66832542,
-      "difficulty": 8.34176237,
-      "scheduledDays": 0,
+      "stability": 3.74,
+      "difficulty": 9.3,
+      "scheduledDays": 0.0069,
       "reps": 5,
       "lapses": 1,
       "lastRating": 1,

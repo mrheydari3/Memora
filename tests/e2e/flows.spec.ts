@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { finishReview, openV4, readRoot, seedV4, waitForLaunch } from './v4';
+import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
 import { exitSession } from './session-exit';
 import { getLesson, getWord } from '../../services/engines/curriculum';
 
@@ -62,11 +63,16 @@ test('review: rate, resume after reload with the same denominator, then Results'
   const root = await readRoot<{
     learning: {
       reviews: unknown[];
+      ledger?: { kind: string }[];
       session: unknown;
       lastResult: { kind: string; total: number; correct: number } | null;
     };
   }>(page);
-  expect(root.learning.reviews).toHaveLength(32);
+  // The count is the answer rows the ledger holds: the 28 the seed wrote and the
+  // 4 this run answered. The review rows stay the 28 the seed wrote, because a
+  // 5.1.0 run writes none.
+  expect((root.learning.ledger ?? []).filter((row) => row.kind === 'answer')).toHaveLength(32);
+  expect((root.learning.reviews ?? [])).toHaveLength(28);
   expect(root.learning.session).toBeNull();
   expect(root.learning.lastResult).toMatchObject({ kind: 'review', total: 4, correct: 4 });
 });
@@ -80,7 +86,7 @@ test('a quota failure leaves the session usable and shows the quiet save notice'
   await page.addInitScript(() => {
     const original = Storage.prototype.setItem;
     Storage.prototype.setItem = function setItem(key: string, value: string) {
-      if (String(key).startsWith('memory:v4:')) {
+      if (String(key).startsWith(`${STORE_KEY_PREFIX}:`)) {
         throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
       }
       return original.call(this, key, value);
@@ -93,7 +99,14 @@ test('a quota failure leaves the session usable and shows the quiet save notice'
 
   const notice = page.getByTestId('storage-save-notice');
   await expect(notice).toBeVisible();
-  await expect(notice).toContainText(/Storage is full\. Progress isn’t being saved/);
+  // The notice names what the learner sees, not the cause: a full store and a
+  // refused write read the same, and both mean this session is not being saved.
+  // 5.0.12 put Try again inside the status node, so the row reads as its
+  // sentence plus the control. Same words, same place; the button is new.
+  await expect(notice).toContainText(
+    'Progress isn’t being saved in this browser. This session will continue.'
+  );
+  await expect(page.getByTestId('storage-notice-retry')).toBeVisible();
 
   // The write failed, but the session keeps its in-memory state and completes.
   await finishReview(page);
@@ -101,7 +114,7 @@ test('a quota failure leaves the session usable and shows the quiet save notice'
   await expect(notice).toBeVisible();
 
   const root = await readRoot<{ learning: { reviews: unknown[]; session: unknown } }>(page);
-  expect(root.learning.reviews).toHaveLength(28);
+  expect((root.learning.reviews ?? [])).toHaveLength(28);
   expect(root.learning.session).toBeNull();
 });
 

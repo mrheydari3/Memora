@@ -23,10 +23,9 @@
  * answer is lost, only the unfinished card position.
  */
 
-import type { AppState, LedgerEvent, Memory } from '../engines/types';
+import type { AppState, LedgerEvent } from '../engines/types';
+import type { EngineRecord } from '../memory/model/types';
 
-type Review = AppState['reviews'][number];
-type Mistake = AppState['mistakes'][number];
 type Practice = AppState['practice'][number];
 type StudyEntry = AppState['studyLog'][number];
 type Lesson = AppState['lessons'][string];
@@ -40,9 +39,9 @@ function unionById<T extends { id: string }>(preferred: T[], other: T[]): T[] {
   return [...merged.values()];
 }
 
-function lastReviewAt(memory: Memory): number {
-  if (!memory.lastReview) return 0;
-  const parsed = Date.parse(memory.lastReview);
+function lastReviewAt(memory: EngineRecord): number {
+  if (!memory.lastReviewAt) return 0;
+  const parsed = Date.parse(memory.lastReviewAt);
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
@@ -87,17 +86,6 @@ function mergeLessons(
   return merged;
 }
 
-function mergeNewByDay(
-  preferred: AppState['newByDay'],
-  other: AppState['newByDay']
-): AppState['newByDay'] {
-  const merged: AppState['newByDay'] = { ...other };
-  for (const [day, count] of Object.entries(preferred)) {
-    merged[day] = Math.max(merged[day] ?? 0, count);
-  }
-  return merged;
-}
-
 function headOf(state: AppState): number {
   let head = typeof state.ledgerHead === 'number' ? state.ledgerHead : 0;
   for (const row of state.ledger ?? []) if (row.seq > head) head = row.seq;
@@ -129,13 +117,10 @@ export function mergeLearningStates(preferred: AppState, other: AppState): AppSt
   return {
     ...preferred,
     memory: mergeMemory(preferred.memory, other.memory),
-    reviews: unionById<Review>(preferred.reviews, other.reviews),
     ...(ledger === undefined ? {} : { ledger, ledgerHead }),
-    mistakes: unionById<Mistake>(preferred.mistakes, other.mistakes),
     practice: unionById<Practice>(preferred.practice, other.practice),
     bookmarks: [...new Set([...preferred.bookmarks, ...other.bookmarks])],
     lessons: mergeLessons(preferred.lessons, other.lessons),
-    newByDay: mergeNewByDay(preferred.newByDay, other.newByDay),
     studyLog: mergeStudyLog(preferred.studyLog, other.studyLog),
     session: preferred.session ?? other.session,
     lastResult: preferred.lastResult ?? other.lastResult,

@@ -5,9 +5,10 @@ import { useLearningStore } from '../store/useLearningStore';
 import { pushOnce } from '../services/navigation';
 import { SessionConflict, type SessionConflictAction } from '../components/SessionConflict';
 import { findEntry } from '../services/content/vocabulary';
-import { weakWordIds } from '../services/engines/session';
+import { weakWords } from '../services/memory/policy/ranking';
 import { overview } from '../services/engines/stats';
-import { masteryOf } from '../services/memory-engin/projections';
+// One statistics module (WP-10): a row reads `wordView`, never the rule itself.
+import { wordView } from '../services/view/overview';
 import {
   AppText,
   Button,
@@ -32,7 +33,7 @@ export default function DifficultScreen() {
   }, [loaded, load]);
 
   const view = useMemo(() => overview(state), [state]);
-  const words = weakWordIds(state, 60)
+  const words = weakWords(state, 60, { now: new Date() })
     .map((id) => findEntry(id))
     .filter((word): word is NonNullable<typeof word> => Boolean(word));
 
@@ -86,7 +87,7 @@ export default function DifficultScreen() {
                     <WordRow
                       word={word}
                       memory={state.memory[word.id]}
-                      master={masteryOf(state, word.id).mastered}
+                      master={wordView(state, word.id).mastered}
                       onPress={() => pushOnce(router, `/word/${word.id}`)}
                     />
                     {entry?.reasons.length ? (

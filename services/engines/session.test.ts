@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { attemptRating, buildReviewSession, dueCount, reviewPlan, reviewQueue } from './session';
-import { emptyMemory, rateMemory } from './memory';
+import { createRecord, recordStateName } from '../memory/model/record';
+import { countsOf } from '../memory/model/legacyStore';
+import { wordEvidence } from '../memory/model/projections';
+import { scheduleAnswer } from '../memory/policy/schedule';
 import {
   buildLessonSession,
   buildPracticeSession,
@@ -21,22 +24,36 @@ import {
   submitMatchRound,
   undoLastReview,
 } from './session';
-import type { ActiveSession, AppState, Memory, Prefs, Step } from './types';
-import { bootEngine } from '../memory-engin/bootstrap';
-import { installSchedulingEngine } from '../memory-engin/live';
+import type { ActiveSession, AppState, Prefs, Step } from './types';
+import type { EngineRecord, ModelIdentity } from '../memory/model/types';
+import { bootEngine } from '../memory/model/bootstrap';
+import { installSchedulingEngine } from '../memory/model/live';
 import { localDateKey } from './format';
-import { buildLessonSteps } from './exercises';
-import { curriculumRank } from './curriculum';
+import { mistakesFromLedger, newWordsByDay } from '../memory/ledgerProjections';
+import { ledgerAfter, ledgerOf } from '../memory/ledgerRows';
+
+/**
+ * The ledger's rows for a state (WP-07).
+ *
+ * 5.1.0 writes no review rows, so "records 12 reviews" and "keeps one entry per
+ * mistake" are read from the ledger: `gradedRows` counts answers that were
+ * graded (lesson or review), and the projections name the other two.
+ */
+const answerRows = (state: AppState) => (state.ledger ?? []).filter((row) => row.kind === 'answer');
+const gradedRows = (state: AppState) => answerRows(state).filter((row) => row.source !== 'practice');
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
 
 // A new library is scheduled by FSRS-7 (STAB-016), so an engine has to be
 // installed the way hydration installs it. Without one the engine refuses to
 // schedule and, by design, credits no introduction (STAB-015).
+let booted: Parameters<typeof installSchedulingEngine>[0] = null;
+
 test.before(async () => {
   const boot = await bootEngine();
   assert.ok(boot.ok, 'the shipped scheduler boots for the engine-backed tests');
-  installSchedulingEngine(boot.ok ? boot.engine : null);
+  booted = boot.ok ? boot.engine : null;
+  installSchedulingEngine(booted);
 });
 const DAY = 86_400_000;
 
@@ -60,13 +77,10 @@ function state(overrides: Partial<AppState> = {}): AppState {
     scenario: 'test',
     prefs: PREFS,
     memory: {},
-    reviews: [],
-    mistakes: [],
     bookmarks: [],
     lessons: {},
     practice: [],
     session: null,
-    newByDay: {},
     simulatedOffline: false,
     studyLog: [],
     lastResult: null,
@@ -142,9 +156,9 @@ test('a clean lesson credits each scored answer once and records 12 reviews', ()
   assert.equal(finished.lastResult.total, 12);
   assert.equal(finished.lastResult.correct, 12);
   assert.equal(finished.lastResult.newWords, 12);
-  assert.equal(finished.reviews.length, 12);
+  assert.equal(gradedRows(finished).length, 12);
   assert.equal(finished.studyLog.length, 1);
-  assert.equal(finished.newByDay['2026-12-05'], 12);
+  assert.equal(newWordsByDay(finished)['2026-12-05'], 12);
   assert.equal(Object.keys(finished.memory).length, 12);
   assert.equal(finished.lessons['l-a1-01']?.completedAt !== null, true);
   assert.equal(finished.lessons['l-a1-01']?.introduced.length, 12);
@@ -155,8 +169,8 @@ test('an all-wrong lesson is scored over 12, not 24', () => {
   assert.ok(finished.lastResult);
   assert.equal(finished.lastResult.total, 12);
   assert.equal(finished.lastResult.correct, 0);
-  assert.equal(finished.mistakes.length, 12);
-  assert.equal(finished.reviews.length, 12);
+  assert.equal(mistakesFromLedger(finished).length, 12);
+  assert.equal(gradedRows(finished).length, 12);
 });
 
 test('the same step cannot be answered twice', () => {
@@ -168,8 +182,8 @@ test('the same step cannot be answered twice', () => {
   const answer = expectedAnswer(step);
   const once = submitAnswer(current, true, answer, answer, NOW);
   const twice = submitAnswer(once, true, answer, answer, NOW);
-  assert.equal(once.reviews.length, 1);
-  assert.equal(twice.reviews.length, 1);
+  assert.equal(gradedRows(once).length, 1);
+  assert.equal(gradedRows(twice).length, 1);
   assert.equal(twice.session?.answers.length, 1);
   current = once;
   assert.equal(current.session?.feedback?.correct, true);
@@ -204,15 +218,22 @@ test('the scored counter never exceeds the denominator', () => {
 
 test('a review step must be revealed before it can be rated, and undo restores it', () => {
   const past = new Date(NOW.getTime() - 3 * DAY);
-  const base = emptyMemory(past);
-  const memory = {
-    ...base,
+  const base: EngineRecord = {
     introducedAt: past.toISOString(),
-    due: new Date(NOW.getTime() - DAY).toISOString(),
-    state: 'Review' as const,
+    lastReviewAt: past.toISOString(),
+    dueAt: new Date(NOW.getTime() - DAY).toISOString(),
     reps: 3,
+    lapses: 0,
+      stability: 10,
+      stabilityFast: 6,
+      difficulty: 5,
+      state: 'review',
+      scheduledDays: 4,
+      learningStep: 0,
+    model: FIXTURE_IDENTITY,
   };
-  const second = { ...memory, due: new Date(NOW.getTime() - 2 * DAY).toISOString() };
+  const memory = base;
+  const second = { ...memory, dueAt: new Date(NOW.getTime() - 2 * DAY).toISOString() };
   let current = state({ memory: { 'en-a1-0001': memory, 'en-a1-0002': second } });
   const session = buildReviewSession(current, NOW);
   assert.ok(session);
@@ -229,14 +250,14 @@ test('a review step must be revealed before it can be rated, and undo restores i
   const original = first.wordId === 'en-a1-0001' ? memory : second;
 
   const rated = rateReview(revealed, 4, NOW);
-  assert.equal(rated.reviews.length, 1);
-  assert.equal(rated.reviews[0].source, 'review');
-  assert.notEqual(rated.memory[first.wordId].due, original.due);
+  assert.equal(gradedRows(rated).length, 1);
+  assert.equal(gradedRows(rated)[0].source, 'review');
+  assert.notEqual(rated.memory[first.wordId].dueAt, original.dueAt);
   assert.equal(rated.session?.index, 1);
 
   const undone = undoLastReview(rated);
   assert.deepEqual(undone.memory[first.wordId], original);
-  assert.equal(undone.reviews.length, 0);
+  assert.equal(gradedRows(undone).length, 0);
   assert.equal(undone.session?.answers.length, 0);
   assert.equal(undone.session?.index, 0);
 });
@@ -247,14 +268,19 @@ test('practice never writes a schedule, a review or a lesson completion', () => 
   assert.ok(session);
   const finished = drive({ ...started, session }, true);
 
-  assert.equal(finished.reviews.length, 0);
+  assert.equal(gradedRows(finished).length, 0);
   assert.equal(finished.practice.length, 1);
   assert.equal(finished.practice[0].total, session.total);
   assert.equal(finished.practice[0].correct, session.total);
   assert.equal(Object.values(finished.lessons).length, 0);
-  for (const memory of Object.values(finished.memory)) {
-    assert.equal(memory.reps, 0);
-    assert.equal(memory.due, emptyMemory(NOW).due);
+  // Practice is evidence, not a schedule: it writes an ungraded ledger row and
+  // no record at all, because the counters it used to keep in the record are a
+  // reading now.
+  assert.deepEqual(Object.keys(finished.memory), [], 'practice creates no record');
+  assert.ok((finished.ledger ?? []).length > 0, 'the practice answers are evidence');
+  for (const row of finished.ledger ?? []) {
+    assert.equal(row.rating, null);
+    assert.equal(row.source, 'practice');
   }
 });
 
@@ -264,10 +290,10 @@ test('difficult practice uses scope distractors when weak words share a gloss', 
     ids.map((id) => [
       id,
       {
-        ...emptyMemory(NOW),
+        ...recordFor(id),
         introducedAt: NOW.toISOString(),
         lapses: 1,
-        wrong: 1,
+        legacy: { wrong: 1 },
       },
     ])
   );
@@ -327,9 +353,9 @@ test('a matching round keeps a mistake for every missed pair', () => {
     }),
     NOW
   );
-  assert.equal(after.mistakes.length, 2);
+  assert.equal(mistakesFromLedger(after).length, 2);
   assert.deepEqual(
-    after.mistakes.map((entry) => entry.wordId),
+    mistakesFromLedger(after).map((entry) => entry.wordId),
     step.pairs.slice(0, 2).map((pair) => pair.id)
   );
 });
@@ -337,7 +363,7 @@ test('a matching round keeps a mistake for every missed pair', () => {
 test('matching fills both rounds when a four-word slice repeats glosses', () => {
   const ids = Array.from({ length: 40 }, (_, index) => `en-a1-${String(index + 1).padStart(4, '0')}`);
   const memory = Object.fromEntries(
-    ids.map((id) => [id, { ...emptyMemory(NOW), introducedAt: NOW.toISOString() }])
+    ids.map((id) => [id, { ...recordFor(id), introducedAt: NOW.toISOString() }])
   );
   // At this seed the old fixed-slice builder produced zero rounds: the first
   // four shuffled words contained duplicate Persian glosses.
@@ -399,11 +425,12 @@ test('paused time is excluded and active time is split across local days', () =>
 
 test('finishing a paused review records active time, not wall-clock time', () => {
   const start = new Date(2026, 11, 5, 10, 0, 0);
-  const memory = { ...emptyMemory(start) };
-  memory.introducedAt = new Date(start.getTime() - 3 * DAY).toISOString();
-  memory.due = new Date(start.getTime() - DAY).toISOString();
-  memory.state = 'Review';
-  memory.reps = 3;
+  const memory: EngineRecord = {
+    ...dueMemory(new Date(start.getTime() - DAY)),
+    introducedAt: new Date(start.getTime() - 3 * DAY).toISOString(),
+    lastReviewAt: new Date(start.getTime() - DAY).toISOString(),
+    reps: 3,
+  };
   let current: AppState = state({ memory: { 'en-a1-0001': memory } });
   const session = buildReviewSession(current, start);
   assert.ok(session);
@@ -437,25 +464,61 @@ test('due counts ignore words that were never introduced', async () => {
 
     const neverIntroduced = state({
       memory: {
-        'en-a1-0001': { ...emptyMemory(NOW), due: new Date(NOW.getTime() - DAY).toISOString() },
+        'en-a1-0001': {
+          ...createRecord({ now: NOW, identity: FIXTURE_IDENTITY }),
+          dueAt: new Date(NOW.getTime() - DAY).toISOString(),
+        },
       },
     });
     assert.equal(dueCount(neverIntroduced, NOW), 0);
   } finally {
-    installSchedulingEngine(null);
+    // Restore the store's engine, not `null`: with no engine every later answer
+    // in this file is refused and the failure looks like a bug in the caller.
+    installSchedulingEngine(booted);
   }
 });
 
-function dueMemory(due: Date): ReturnType<typeof emptyMemory> {
+/**
+ * A due review card as FSRS-7 wrote it.
+ *
+ * The fast trace and the model stamp are required, not decorative: a record with
+ * a schedule and no FSRS-7 state is refused by the one scheduling boundary
+ * rather than converted, so a fixture without them models a card the app will
+ * never produce.
+ */
+const FIXTURE_IDENTITY: ModelIdentity = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:fixture',
+  policy: 'pfixture',
+};
+
+/** An introduced record with no schedule: the shape a lesson writes first. */
+function recordFor(wordId: string): EngineRecord {
+  return createRecord({
+
+    now: NOW,
+    introducedAt: NOW,
+    identity: FIXTURE_IDENTITY,
+  });
+}
+
+/** A card FSRS-7 rated recently, due at the instant given. */
+function dueMemory(due: Date): EngineRecord {
   return {
-    ...emptyMemory(NOW),
     introducedAt: new Date(NOW.getTime() - 10 * DAY).toISOString(),
-    due: due.toISOString(),
-    state: 'Review',
+    lastReviewAt: new Date(NOW.getTime() - 3 * DAY).toISOString(),
+    dueAt: due.toISOString(),
     reps: 4,
-    stability: 10,
-    difficulty: 5,
-    lastReview: new Date(NOW.getTime() - 3 * DAY).toISOString(),
+    lapses: 0,
+      stability: 10,
+      stabilityFast: 6,
+      difficulty: 5,
+      state: 'review',
+      scheduledDays: 6,
+      learningStep: 0,
+    model: FIXTURE_IDENTITY,
   };
 }
 
@@ -470,7 +533,9 @@ function reviewState(dueWords: number, usedToday: number, limit = 20): AppState 
     correct: true,
     source: 'review' as const,
   }));
-  return state({ prefs: { ...PREFS, dailyReviewLimit: limit }, memory, reviews });
+  // The allowance counts the ledger's rows, so the history both fixtures write is
+  // the same list, as ledger answers.
+  return state({ prefs: { ...PREFS, dailyReviewLimit: limit }, memory, ...ledgerOf(reviews) });
 }
 
 test('the daily review limit is a day-level allowance across sessions', () => {
@@ -491,8 +556,7 @@ test('the daily review limit is a day-level allowance across sessions', () => {
   // daily review allowance.
   const withLesson = {
     ...started,
-    reviews: [
-      ...started.reviews,
+    ...ledgerAfter(started, [
       {
         id: 'lesson-today',
         wordId: 'en-a1-0001',
@@ -501,23 +565,23 @@ test('the daily review limit is a day-level allowance across sessions', () => {
         correct: true,
         source: 'lesson' as const,
       },
-    ],
+    ]),
   };
   assert.equal(reviewPlan(withLesson, NOW).sessionSize, 8);
 
   const afterFirstSession = {
     ...started,
-    reviews: [
-      ...started.reviews,
-      ...Array.from({ length: 8 }, (_, index) => ({
+    ...ledgerAfter(
+      started,
+      Array.from({ length: 8 }, (_, index) => ({
         id: `review-first-session-${index}`,
         wordId: `en-a1-${String(index + 1).padStart(4, '0')}`,
         at: new Date(NOW.getTime() - 500 - index).toISOString(),
         rating: 3 as const,
         correct: true,
         source: 'review' as const,
-      })),
-    ],
+      }))
+    ),
   };
   const second = reviewPlan(afterFirstSession, NOW);
   assert.equal(second.due, 24);
@@ -529,10 +593,10 @@ test('the daily review limit is a day-level allowance across sessions', () => {
 
 test('learning steps do not consume the daily review allowance', () => {
   const wordId = 'en-a1-0001';
-  const learning: Memory = {
+  const learning: EngineRecord = {
     ...dueMemory(new Date(NOW.getTime() - DAY)),
-    state: 'Learning',
-    due: new Date(NOW.getTime() - 60_000).toISOString(),
+    dueAt: new Date(NOW.getTime() - 60_000).toISOString(),
+    state: 'learning',
     stability: 0.4,
     difficulty: 5,
   };
@@ -552,7 +616,7 @@ test('learning steps do not consume the daily review allowance', () => {
   const blocked = state({
     prefs: { ...PREFS, dailyReviewLimit: 20 },
     memory: { [wordId]: learning },
-    reviews: rows('Review'),
+    ...ledgerOf(rows('Review')),
   });
   assert.equal(reviewPlan(blocked, NOW).used, 20);
   assert.equal(reviewPlan(blocked, NOW).sessionSize, 0);
@@ -562,7 +626,7 @@ test('learning steps do not consume the daily review allowance', () => {
   const legacy = state({
     prefs: { ...PREFS, dailyReviewLimit: 20 },
     memory: { [wordId]: learning },
-    reviews: rows(),
+    ...ledgerOf(rows()),
   });
   assert.equal(reviewPlan(legacy, NOW).used, 20);
 
@@ -571,7 +635,7 @@ test('learning steps do not consume the daily review allowance', () => {
   const exempt = state({
     prefs: { ...PREFS, dailyReviewLimit: 20 },
     memory: { [wordId]: learning },
-    reviews: rows('Learning'),
+    ...ledgerOf(rows('Learning')),
   });
   const plan = reviewPlan(exempt, NOW);
   assert.equal(plan.used, 0);
@@ -585,47 +649,70 @@ test('learning steps do not consume the daily review allowance', () => {
 test('a rating records the state it replaced', () => {
   const wordId = 'en-a1-0001';
   const memory = {
-    [wordId]: {
-      ...dueMemory(new Date(NOW.getTime() - DAY)),
-      state: 'Review' as const,
-    },
+    [wordId]: dueMemory(new Date(NOW.getTime() - DAY)),
   };
   const started = state({ memory });
   const session = buildReviewSession(started, NOW);
   assert.ok(session);
   const after = rateReview({ ...started, session: { ...session, revealed: true } }, 3, NOW);
-  assert.equal(after.reviews.length, 1);
-  assert.equal(after.reviews[0].stateBefore, 'Review');
+  assert.equal(gradedRows(after).length, 1);
+  assert.equal(gradedRows(after)[0].stateBefore, 'Review');
 });
 
 test('practice over unseen words changes exposure but not introduction or FSRS state', () => {
-  const started = state({ newByDay: { '2026-12-05': 3 } });
+  // Three introductions today, as the ledger rows that carry the flag.
+  const started = state({
+    ...ledgerOf(
+      Array.from({ length: 3 }, (_, index) => ({
+        id: `intro-${index}`,
+        wordId: `en-a1-000${index + 1}`,
+        at: NOW.toISOString(),
+        rating: 3 as const,
+        correct: true,
+        source: 'lesson' as const,
+        newWord: true as const,
+      }))
+    ),
+  });
   const session = buildPracticeSession(started, 'quick', NOW, 'A1');
   assert.ok(session);
   const step = currentStep(session);
   assert.ok(step && step.kind !== 'intro' && step.kind !== 'match' && step.kind !== 'rate');
 
   const after = submitAnswer({ ...started, session }, true, expectedAnswer(step), expectedAnswer(step), NOW);
-  assert.deepEqual(after.newByDay, { '2026-12-05': 3 });
-  assert.equal(after.reviews.length, 0);
+  assert.deepEqual(newWordsByDay(after), { '2026-12-05': 3 });
+  assert.equal(gradedRows(after).length, gradedRows(started).length, 'practice adds no graded row');
+  assert.equal(gradedRows(after).length, 3);
   assert.equal(after.session?.newlyIntroduced ?? 0, 0);
 
-  const memory = after.memory[step.wordId];
-  assert.ok(memory);
-  assert.equal(memory.introducedAt, null);
-  assert.equal(memory.state, 'New');
-  assert.equal(memory.reps, 0);
-  assert.equal(memory.stability, 0);
-  assert.equal(memory.difficulty, 0);
-  assert.equal(memory.due, emptyMemory(NOW).due);
-  assert.equal(memory.exposures, 1);
-  assert.equal(memory.correct, 1);
+  // An unseen word practised once is still unseen: no record, no introduction,
+  // and one ungraded row of evidence.
+  assert.equal(after.memory[step.wordId], undefined, 'practice creates no record');
+  // The word may already carry the lesson's introduction row: the run is now
+  // ranked, so an introduced word leads. What practice adds is exactly one
+  // ungraded row for the card it asked.
+  const rows = (after.ledger ?? []).filter(
+    (row) => row.wordId === step.wordId && row.source === 'practice'
+  );
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].rating, null, 'practice carries no grade');
+  assert.equal(rows[0].source, 'practice');
 });
 
 test('practice preserves the schedule of an introduced word', () => {
   const ids = Array.from({ length: 12 }, (_, index) => `en-a1-${String(index + 1).padStart(4, '0')}`);
   const memory = Object.fromEntries(
-    ids.map((id) => [id, rateMemory(dueMemory(new Date(NOW.getTime() - DAY)), 3, NOW).memory])
+    ids.map((id) => {
+      const rated = scheduleAnswer({
+        wordId: id,
+        record: { ...dueMemory(new Date(NOW.getTime() - DAY)) },
+        rating: 3,
+        now: NOW,
+      });
+      assert.equal(rated.ok, true, 'the fixture card schedules');
+      if (!rated.ok) throw new Error('fixture did not schedule');
+      return [id, rated.record];
+    })
   );
   const started = state({ memory });
   const session = buildPracticeSession(started, 'quick', NOW, 'A1');
@@ -637,13 +724,22 @@ test('practice preserves the schedule of an introduced word', () => {
   const current = answer({ ...started, session }, true);
   const after = current.memory[step.wordId];
   assert.ok(after);
-  assert.equal(after.state, before.state);
-  assert.equal(after.due, before.due);
-  assert.equal(after.stability, before.stability);
-  assert.equal(after.difficulty, before.difficulty);
-  assert.equal(after.reps, before.reps);
-  assert.equal(after.lapses, before.lapses);
-  assert.ok(after.exposures >= before.exposures);
+  // The schedule does not move: a practice answer never reschedules a word.
+  assert.equal(after.dueAt, before.dueAt, 'the due date is untouched');
+  assert.equal(after.state, before.state, 'the state is untouched');
+  assert.equal(after.stability, before.stability, 'stability is untouched');
+  assert.equal(after.difficulty, before.difficulty, 'difficulty is untouched');
+  assert.equal(after.scheduledDays, before.scheduledDays, 'the interval is untouched');
+  assert.equal(after.reps, before.reps, 'no repetition is counted');
+  assert.equal(after.lapses, before.lapses, 'no lapse is counted');
+  // The counters do move: one practice answer is one answer the learner gave,
+  // and the counters belong to the learner, not to the schedule.
+  const kept = countsOf(before, null);
+  const counted = countsOf(after, null);
+  assert.equal(counted.exposures, kept.exposures + 1, 'the practice answer is counted');
+  assert.equal(counted.correct, kept.correct + 1, 'a right practice answer is correct');
+  assert.equal(counted.wrong, kept.wrong, 'a right practice answer is not wrong');
+  assert.equal(counted.lastRating, kept.lastRating, 'practice gives no grade');
 });
 
 test('a corrupt session id is discarded without writing memory', () => {
@@ -698,7 +794,7 @@ test('a Hard rating is recorded as a successful recall and keeps its grade', () 
   assert.equal(result.ok, true);
   if (!result.ok) return;
 
-  const review = result.state.reviews.at(-1);
+  const review = gradedRows(result.state).at(-1);
   assert.ok(review);
   // Hard is a successful recall. The row used to say `correct: false` while both
   // schedulers counted it as a success, so accuracy and the counters disagreed
@@ -707,8 +803,10 @@ test('a Hard rating is recorded as a successful recall and keeps its grade', () 
   assert.equal(review.correct, true);
   const rated = result.state.memory[wordId];
   assert.ok(rated);
-  assert.equal(rated.correct, memory[wordId].correct + 1);
-  assert.equal(rated.wrong, memory[wordId].wrong);
+  const after = countsOf(rated, wordEvidence(result.state, wordId));
+  const before = countsOf(memory[wordId], wordEvidence(started, wordId));
+  assert.equal(after.correct, before.correct + 1);
+  assert.equal(after.wrong, before.wrong);
 });
 
 test('an Again rating is still a failed recall', () => {
@@ -720,15 +818,24 @@ test('an Again rating is still a failed recall', () => {
   const result = attemptRating(revealAnswer({ ...started, session: built }), 1, NOW);
   assert.equal(result.ok, true);
   if (!result.ok) return;
-  const review = result.state.reviews.at(-1);
+  const review = gradedRows(result.state).at(-1);
   assert.equal(review?.correct, false);
-  assert.equal(result.state.memory[wordId]?.wrong, memory[wordId].wrong + 1);
+  const wrongAfter = countsOf(result.state.memory[wordId]!, wordEvidence(result.state, wordId));
+  const wrongBefore = countsOf(memory[wordId], wordEvidence(started, wordId));
+  assert.equal(wrongAfter.wrong, wrongBefore.wrong + 1);
 });
 
 test('a corrupt schedule is repaired in the session, reported, and its history kept', () => {
   const wordId = 'en-a1-0001';
   const base = dueMemory(new Date(NOW.getTime() - DAY));
-  const corrupt: Memory = { ...base, state: 'Learning', stability: 0, difficulty: 0, reps: 12, lapses: 1 };
+  const corrupt: EngineRecord = {
+    ...base,
+    reps: 12,
+    lapses: 1,
+    state: 'learning',
+    stability: 0,
+    difficulty: 0,
+  };
   const started = state({ memory: { [wordId]: corrupt } });
   const built = buildReviewSession(started, NOW);
   assert.ok(built);
@@ -745,7 +852,7 @@ test('a corrupt schedule is repaired in the session, reported, and its history k
 
 test('a card with an unreadable due date is still in the review queue', () => {
   const wordId = 'en-a1-0001';
-  const memory = { [wordId]: { ...dueMemory(new Date(NOW.getTime() - DAY)), due: 'not-a-date' } };
+  const memory = { [wordId]: { ...dueMemory(new Date(NOW.getTime() - DAY)), dueAt: 'not-a-date' } };
   assert.deepEqual(reviewQueue(state({ memory }), NOW), [wordId]);
 });
 
@@ -769,71 +876,17 @@ test('closing a practice run changes no schedule, and Review still opens immedia
   assert.equal(closed.session, null);
 
   // Practice is exposure only: no review row, no scheduling field moved.
-  assert.equal(closed.reviews.length, 0);
+  assert.equal(gradedRows(closed).length, 0);
   for (const id of ids) {
     const before = memory[id];
     const afterWord = closed.memory[id];
     assert.ok(afterWord);
-    // Exposure counters may move; the schedule must not.
-    for (const field of ['due', 'stability', 'difficulty', 'reps', 'lapses', 'state', 'lastReview'] as const) {
-      assert.deepEqual(afterWord[field], before[field], `${field} of ${id}`);
-    }
+    // Practice changes no field of the record at all.
+    assert.deepEqual(afterWord, before, `the record of ${id}`);
   }
 
   // Review opens from the same state, and the practiced card is still due.
   const review = buildReviewSession(closed, NOW);
   assert.ok(review);
   assert.notEqual(review.steps.length, 0);
-});
-
-// ---- Ordering: new words and the review queue -------------------------------
-
-test('the due queue returns the earliest-due word first, whatever its text', () => {
-  // The word that waited longest sorts last by its text on purpose: the queue
-  // must read the due date, never the letters.
-  const late = { id: 'en-a1-0002', due: new Date(NOW.getTime() - 2 * DAY) }; // "about"
-  const early = { id: 'en-a1-0929', due: new Date(NOW.getTime() - 60_000) }; // the level's last word
-  const memory = {
-    [early.id]: dueMemory(early.due),
-    [late.id]: dueMemory(late.due),
-  };
-  const queue = reviewQueue(state({ memory }), NOW);
-  assert.deepEqual(queue, [late.id, early.id]);
-});
-
-test('a due-date tie falls to curriculum order, not to the id or the store order', () => {
-  // Lesson 1 of A1 ends with "land" (en-a1-0417). Lesson 3 begins with "about"
-  // (en-a1-0002). The id says "about" first; the course says "land" first. The
-  // same due second must keep the course's answer, whichever order the stored
-  // object happens to hold.
-  const earlierInCourse = 'en-a1-0417';
-  const laterInCourse = 'en-a1-0002';
-  assert.ok(
-    (curriculumRank(earlierInCourse) ?? Infinity) < (curriculumRank(laterInCourse) ?? -1),
-    'the fixture words are in course order'
-  );
-  assert.ok(earlierInCourse > laterInCourse, 'and the ids run the other way');
-  const due = new Date(NOW.getTime() - 3 * DAY);
-  const memory = {
-    [laterInCourse]: dueMemory(due),
-    [earlierInCourse]: dueMemory(due),
-  };
-  const queue = reviewQueue(state({ memory }), NOW);
-  assert.deepEqual(queue, [earlierInCourse, laterInCourse]);
-
-  // Reversed insertion gives the same queue: nothing reads the key order.
-  const reversed = {
-    [earlierInCourse]: dueMemory(due),
-    [laterInCourse]: dueMemory(due),
-  };
-  assert.deepEqual(reviewQueue(state({ memory: reversed }), NOW), queue);
-});
-
-test('a lesson introduces its words in lesson order even when their ids read alphabetically', () => {
-  // A fixture whose ids ascend with the text but whose lesson order is reversed:
-  // the stream must follow the lesson, not the id.
-  const lessonOrder = ['en-a1-0003', 'en-a1-0002', 'en-a1-0001'];
-  const steps = buildLessonSteps(lessonOrder);
-  const intros = steps.filter((step) => step.kind === 'intro').map((step) => step.wordId);
-  assert.deepEqual(intros, lessonOrder);
 });

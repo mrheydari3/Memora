@@ -32,9 +32,9 @@
 
 import type { AppState } from '../engines/types';
 import { auditEventLedger } from '../engines/ledger';
-import { planLedgerBackfill } from '../memory-engin/backfill';
-import { ledgerAsEvents, replayWords, reviewsAsEvents, type ReplayReport } from '../memory-engin/replay';
-import type { BootedEngine } from '../memory-engin/bootstrap';
+import { planLedgerBackfill } from '../memory/model/backfill';
+import { ledgerAsEvents, replayWords, reviewsAsEvents, type ReplayReport } from '../memory/model/replay';
+import type { BootedEngine } from '../memory/model/bootstrap';
 import {
   ROOT_MONOLITH_LIMIT_BYTES,
   hydrateLearningState,
@@ -98,7 +98,7 @@ function coverageOf(state: AppState, historyRemaining: number): BackfillCoverage
   return {
     rows: audit.answers,
     historyRemaining,
-    reviews: state.reviews.length,
+    reviews: 0,
     backfilled: audit.backfilled,
   };
 }
@@ -258,7 +258,14 @@ export async function backfillLedger(input: {
   }
 
   const audit = auditEventLedger(verified);
-  const reviewsUnchanged = JSON.stringify(verified.reviews) === JSON.stringify(before.reviews);
+  // The rows the store already had must still be there, in front of the copies:
+  // the backfill appends, it never rewrites history. Since WP-08 the history is
+  // the ledger, so that is what is compared.
+  const beforeLedger = before.ledger ?? [];
+  const verifiedLedger = verified.ledger ?? [];
+  const reviewsUnchanged =
+    verifiedLedger.length >= beforeLedger.length &&
+    JSON.stringify(verifiedLedger.slice(0, beforeLedger.length)) === JSON.stringify(beforeLedger);
   const advanced =
     audit.history === plan.historyRemaining &&
     audit.answers === (before.ledger?.length ?? 0) + plan.rows.length &&
@@ -267,7 +274,9 @@ export async function backfillLedger(input: {
     if (captured) await restoreEntries(input.storage, captured);
     return {
       status: 'failed',
-      reason: 'The backfill did not verify (a review row moved, coverage did not advance, or the ledger stopped aligning). The previous library was restored.',
+      reason:
+        'The backfill did not verify (a history row moved, coverage did not advance, or the ledger stopped aligning). The previous library was restored. ' +
+        `history ${audit.history}/${plan.historyRemaining}, answers ${audit.answers}, reviews ${reviewsUnchanged ? 'same' : 'moved'}, aligned ${audit.aligned}.`,
     };
   }
 

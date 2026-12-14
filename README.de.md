@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 5.0.12](https://img.shields.io/badge/version-5.0.12-blue)
+![Version 5.1.0](https://img.shields.io/badge/version-5.1.0-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -16,9 +16,40 @@ sind Dateien und Code auf dem Gerät.
 
 | Teil | Version | Was er leistet |
 | --- | --- | --- |
-| App | **5.0.12** | Die vier Bildschirme: Today, Learn, Practice, You |
+| App | **5.1.0** | Die vier Bildschirme: Today, Learn, Practice, You |
 | Memory 7 engine | **7.0.0** | Plant jede Karte mit FSRS-7 |
 | Interaction Engine | **1.1.0** | Bewegung, Farbe und die Regeln für die Berührungsrückmeldung |
+
+## Prüfung — 5.1.0
+
+Elf Prüfungen laufen auf diesem Branch, und alle elf bestehen:
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| `tsc --noEmit` | 0 Fehler |
+| `npm test` | 809 Unit-Tests |
+| `npm run test:engine` | 163 Engine-Tests |
+| `npm run test:surfaces` | 16 |
+| `npm run test:fixtures` | 13 |
+| `npm run check:design` | sauber |
+| `npm run build:web` | Exit 0 |
+| `npm run test:boot` | 37 |
+| `stage-c-sweep` | 25 |
+| `npm run test:e2e` | 346 |
+| Cross-Browser, Chromium und WebKit | 658 (je 329, 0 fehlgeschlagen) |
+
+Zwei Speicherwerte sind am ganzen ausgelieferten Wortschatz gemessen
+(5.746 Wörter, 11.492 Ledger-Zeilen):
+
+| Wert | Zahl |
+| --- | --- |
+| Bytes je Ledger-Zeile | 124,9 B |
+| Bytes je Antwort | 114 B |
+| freier Platz bei der 5-MiB-Untergrenze | 211.638 B |
+| Antworten Reserve bei 80 pro Tag | 1.925 (24,1 Tage) |
+
+Ein Budget ist offen: der Einstiegs-Bundle wiegt 534 KB gzip gegen 512 KB.
+Das Budget wird nicht angehoben; der Abstand ist offene Arbeit.
 
 ## Was die App leistet
 
@@ -236,7 +267,7 @@ wurde, ob die Antwort richtig war und welche Fehler aufgetreten sind. Practice
 ruft den Scheduler nie auf und ändert weder Fälligkeitsdatum noch Stabilität noch
 Zustand.
 
-Die Policy ist ein fester Satz von Werten in `services/memory-engin/policy.ts`:
+Die Policy ist ein fester Satz von Werten in `services/memory/policy.ts`:
 
 | Parameter | Wert |
 | --- | ---: |
@@ -269,7 +300,7 @@ Datensatz, das Wiederholungsjournal, die Begrenzung bei abweichender Uhr und die
 Regel, dass Practice nie plant.
 
 Geplant und **nicht begonnen**: die Phasen 11–16 im
-[Memory-Plan](docs/memory-engin/plan-phases-1-16.md) — der Planner sowie die
+[Memory-Plan](docs/memory/plan-phases-1-16.md) — der Planner sowie die
 Schichten für Adaptation und Analyse und die längerfristige Arbeit an der
 Behaltensrate. Nichts aus dieser Liste wird hier als funktionierend dargestellt,
 und kein Teil von Memory 7 gilt als produktionsreif: Es gibt Tests und eine
@@ -281,10 +312,10 @@ und weitere). Jede deklariert ihre Datensatzzahlen und einen SHA-256-Digest ihre
 gespeicherten Bytes; eine stille Änderung lässt damit einen Test scheitern, statt
 später jemanden zu überraschen.
 
-Weiterlesen: [Memory Engin 7.0](docs/memory-engin/README.md),
-[warum die Engine eine eigene Version hat](docs/memory-engin/adr/0001-engine-versioning-independence.md),
-[warum FSRS-7](docs/memory-engin/adr/0002-fsrs-7-adoption.md),
-[wie eine Bibliothek umzieht](docs/memory-engin/adr/0003-replay-migration.md),
+Weiterlesen: [Memory Engin 7.0](docs/memory/README.md),
+[warum die Engine eine eigene Version hat](docs/memory/adr/0001-engine-versioning-independence.md),
+[warum FSRS-7](docs/memory/adr/0002-fsrs-7-adoption.md),
+[wie eine Bibliothek umzieht](docs/memory/adr/0003-replay-migration.md),
 [die Learning Engine](docs/learning-engine.md).
 
 ## Die Adaptive Cache Engine (4.2.0)
@@ -455,7 +486,7 @@ Alles liegt unter [`docs/`](docs/).
 - [Architektur](docs/architecture.md)
 - [Lehrplan](docs/curriculum.md)
 - [Learning Engine](docs/learning-engine.md)
-- [Memory Engin 7.0](docs/memory-engin/README.md)
+- [Memory Engin 7.0](docs/memory/README.md)
 - [Die Wortschatz-Recherche](docs/vocab/00-research.md)
 - [Der britische Rechtschreib-Durchgang](docs/vocab/03-spelling.md)
 - [Phase 10b — die Trim-Arbeit](docs/ace/10b-trim.md)

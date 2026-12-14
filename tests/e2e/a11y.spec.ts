@@ -44,8 +44,32 @@ const ROUTES = [
   { label: 'not-found', path: '/this-route-does-not-exist' },
 ];
 
+/**
+ * A launched page that has also stopped moving.
+ *
+ * axe reads *computed* colours, so it has to read them from a page that is
+ * still. Under a loaded run it was reading while a fade and a font swap were in
+ * flight: the theme's text colour was still travelling from its start value, so
+ * the measured pair was one the learner never sees. This does not wait longer
+ * for the same page; it waits for the two things that move — the fonts and the
+ * animations — to finish, then gives layout its 900 ms as before.
+ */
 const settle = async (page: import('@playwright/test').Page) => {
   await waitForLaunch(page);
+  // Fonts first: a fallback face changes metrics and, with them, which colour a
+  // node inherits from a child. Bounded, because a font that never loads must
+  // not hang the run; the axe result then says what a learner would see.
+  await page
+    .waitForFunction(() => document.fonts.status === 'loaded', undefined, { timeout: 10_000 })
+    .catch(() => undefined);
+  // Then motion: a transition in flight is a colour between two tokens.
+  await page
+    .waitForFunction(
+      () => document.getAnimations().every((animation) => animation.playState !== 'running'),
+      undefined,
+      { timeout: 10_000 }
+    )
+    .catch(() => undefined);
   await page.waitForTimeout(900);
 };
 

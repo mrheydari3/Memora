@@ -15,10 +15,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { defaultFSRSState } from '../../data/fsrs-params';
+import { defaultV3CardState } from '../../data/v3Card';
 import type { Deck, Flashcard } from '../../data/types';
 import { ALL_ENTRIES, entriesByIds, findEntry, resolveCards, resolveEntries } from '../content/vocabulary';
-import type { AppState, Memory, ReviewEvent } from '../engines/types';
+import type { AppState, ReviewEvent } from '../engines/types';
+import type { EngineRecord } from '../memory/model/types';
+import { ledgerFromReviewRows } from '../memory/model/convert';
 import { readAppState, readStorageV4 } from './schema';
 import { V4_ROOT_KEY, buildStorageV4, type StorageV3Snapshot, type StorageV4 } from './migrate';
 import { createV4Backup, restoreV4Backup } from './backup';
@@ -27,6 +29,7 @@ import {
   saveLearningStateToStorage,
   type LearningStorage,
 } from './persistence';
+import { STORE_VERSION } from '../../services/storage/storeKeys';
 
 const NOW = new Date('2026-12-09T12:00:00.000Z');
 const DAY = 86_400_000;
@@ -37,23 +40,29 @@ const DAY = 86_400_000;
  */
 const ABSENT = 'en-z9-0001';
 
-function memoryRecord(offset = 0): Memory {
+const RECORD_IDENTITY = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:test',
+  policy: 'ptest',
+} as const;
+
+function memoryRecord(offset = 0): EngineRecord {
   return {
-    due: new Date(NOW.getTime() + offset * DAY).toISOString(),
-    stability: 21.5,
-    difficulty: 5.1,
-    elapsedDays: 4,
-    scheduledDays: 9,
+    introducedAt: new Date(NOW.getTime() - 5 * DAY).toISOString(),
+    lastReviewAt: new Date(NOW.getTime() - DAY).toISOString(),
+    dueAt: new Date(NOW.getTime() + offset * DAY).toISOString(),
     reps: 3,
     lapses: 0,
-    state: 'Review',
-    lastReview: new Date(NOW.getTime() - DAY).toISOString(),
-    learningSteps: 0,
-    exposures: 3,
-    correct: 3,
-    wrong: 0,
-    introducedAt: new Date(NOW.getTime() - 5 * DAY).toISOString(),
-    lastRating: 3,
+      stability: 21.5,
+      stabilityFast: 13.3,
+      difficulty: 5.1,
+      state: 'review',
+      scheduledDays: 9,
+      learningStep: 0,
+    model: RECORD_IDENTITY,
+    legacy: { exposures: 3, correct: 3, wrong: 0, lastRating: 3 },
   };
 }
 
@@ -92,7 +101,7 @@ function stateWithAbsentWord(): AppState {
       onboardingComplete: true,
     },
     memory: { [ALL_ENTRIES[0].id]: memoryRecord(), [ABSENT]: memoryRecord(2) },
-    reviews: [
+    ...ledgerFromReviewRows([
       {
         id: 'review-loaded',
         wordId: ALL_ENTRIES[0].id,
@@ -109,17 +118,7 @@ function stateWithAbsentWord(): AppState {
         correct: false,
         source: 'review',
       },
-    ],
-    mistakes: [
-      {
-        id: 'mistake-absent',
-        wordId: ABSENT,
-        at: NOW.toISOString(),
-        exercise: 'choice',
-        chosen: 'wrong',
-        expected: 'right',
-      },
-    ],
+    ]),
     bookmarks: [ABSENT],
     lessons: {
       'l-a1-01': {
@@ -154,7 +153,6 @@ function stateWithAbsentWord(): AppState {
       finished: false,
       undo: [],
     },
-    newByDay: { '2026-12-09': 2 },
     simulatedOffline: false,
     studyLog: [],
     lastResult: {
@@ -173,7 +171,7 @@ function stateWithAbsentWord(): AppState {
 
 function rootFor(state: AppState): StorageV4 {
   return {
-    version: 4,
+    version: STORE_VERSION,
     migratedAt: NOW.toISOString(),
     source: 'v3',
     library: {
@@ -204,8 +202,10 @@ test('a record for a word the pack does not hold passes validation', () => {
   assert.deepEqual(root.learning.memory[ABSENT], memoryRecord(2), 'the memory row is unchanged');
   assert.deepEqual(root.learning.bookmarks, [ABSENT]);
   assert.deepEqual(root.learning.lessons['l-a1-01'].introduced, [ABSENT]);
-  assert.equal(root.learning.reviews[1].wordId, ABSENT);
-  assert.equal(root.learning.mistakes[0].wordId, ABSENT);
+  assert.ok(
+    (root.learning.ledger ?? []).some((row) => row.wordId === ABSENT),
+    'the answer for the absent word is still a ledger row'
+  );
 });
 
 test('a chunked save hydrates the record for an absent word unchanged', async () => {
@@ -213,7 +213,7 @@ test('a chunked save hydrates the record for an absent word unchanged', async ()
   // More rows than one chunk holds, so the save takes the chunked path: the
   // root shell then carries no memory at all and hydration is the only reader.
   const base = stateWithAbsentWord();
-  const memory: Record<string, Memory> = { ...base.memory };
+  const memory: Record<string, EngineRecord> = { ...base.memory };
   // 2,600 rows take the root past `ROOT_MONOLITH_LIMIT_BYTES`, so the save chunks.
   for (const entry of ALL_ENTRIES.slice(0, 2600)) memory[entry.id] = memoryRecord(1);
 
@@ -267,7 +267,7 @@ test('a v3 card the pack does not hold migrates with its schedule', () => {
     back: { text: 'یک واژه', direction: 'rtl' },
     createdAt: NOW.getTime() - 10 * DAY,
     fsrs: {
-      ...defaultFSRSState(),
+      ...defaultV3CardState(),
       due: new Date(NOW.getTime() + 2 * DAY).toISOString(),
       stability: 12.5,
       difficulty: 6.2,

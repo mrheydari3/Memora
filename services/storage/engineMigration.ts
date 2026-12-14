@@ -27,8 +27,8 @@
  */
 
 import type { AppState } from '../engines/types';
-import type { BootedEngine } from '../memory-engin/bootstrap';
-import { planEngineMigration, type EngineMigrationDiagnostics } from '../memory-engin/engine-migration';
+import type { BootedEngine } from '../memory/model/bootstrap';
+import { planEngineMigration, type EngineMigrationDiagnostics } from '../memory/model/engine-migration';
 import { V4_ROOT_KEY } from './migrate';
 import { V4_SNAPSHOT_KEY } from './recovery';
 import {
@@ -90,18 +90,18 @@ export type StoredMigrationOutcome =
   | { status: 'aborted'; diagnostics: EngineMigrationDiagnostics }
   | { status: 'conflict'; reason: string };
 
-const PRESERVED_FIELDS = [
-  'due',
-  'lastReview',
-  'reps',
-  'lapses',
-  'exposures',
-  'correct',
-  'wrong',
-  'introducedAt',
-  'lastRating',
-  'elapsedDays',
-] as const;
+const PRESERVED_FIELDS = ['dueAt', 'lastReviewAt', 'reps', 'lapses', 'introducedAt'] as const;
+
+/** The saved counters of a record, without the migration label. */
+function countersOf(record: { legacy?: { exposures?: number; correct?: number; wrong?: number; lastRating?: number | null } }): string {
+  const legacy = record.legacy ?? {};
+  return JSON.stringify([
+    legacy.exposures ?? null,
+    legacy.correct ?? null,
+    legacy.wrong ?? null,
+    legacy.lastRating ?? null,
+  ]);
+}
 
 function formatMb(bytes: number): string {
   return `${Math.max(0, bytes / (1024 * 1024)).toFixed(2)} MB`;
@@ -129,6 +129,11 @@ function preservedFieldsEqual(before: AppState, after: AppState): boolean {
     for (const field of PRESERVED_FIELDS) {
       if (old[field] !== next[field]) return false;
     }
+    // The four counters are legacy data now: they travel with the record and
+    // must come out of the migration exactly as they went in. The label that
+    // says a word could not be rebuilt is migration metadata, not a counter, so
+    // it is not compared: adding it is the migration doing its job.
+    if (countersOf(old) !== countersOf(next)) return false;
   }
   const plain = (value: unknown) => JSON.stringify(value ?? null);
   return (
@@ -136,7 +141,6 @@ function preservedFieldsEqual(before: AppState, after: AppState): boolean {
     plain(before.lessons) === plain(after.lessons) &&
     plain(before.prefs) === plain(after.prefs) &&
     plain(before.practice) === plain(after.practice) &&
-    plain(before.newByDay) === plain(after.newByDay) &&
     plain(before.studyLog) === plain(after.studyLog) &&
     plain(before.createdAt) === plain(after.createdAt) &&
     plain(before.ledger ?? null) === plain(after.ledger ?? null) &&
@@ -289,7 +293,7 @@ export async function migrateStoredEngine(input: {
   const chunks: MigrationChunkCounts = chunkPlan
     ? {
         memoryChunks: chunkPlan.descriptor.memory.keys.length,
-        reviewChunks: chunkPlan.descriptor.reviews.keys.length,
+        reviewChunks: chunkPlan.descriptor.reviews?.keys.length ?? 0,
         chunksWritten: chunkPlan.writes.length,
         chunksReused: chunkPlan.reused,
       }
@@ -446,13 +450,10 @@ function emptyState(now: Date): AppState {
       onboardingComplete: true,
     },
     memory: {},
-    reviews: [],
-    mistakes: [],
     bookmarks: [],
     lessons: {},
     practice: [],
     session: null,
-    newByDay: {},
     simulatedOffline: false,
     studyLog: [],
     lastResult: null,

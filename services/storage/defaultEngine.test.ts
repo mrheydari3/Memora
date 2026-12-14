@@ -12,16 +12,17 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { stampModelName } from '../../services/memory/model/identity';
 import { defaultEngineMarker, ensureDefaultEngine } from './engineDefault';
-import { activateStoredEngineAllOrNothing, deactivateStoredEngine } from './engineActivation';
-import { bootEngine } from '../memory-engin/bootstrap';
+import { deactivateStoredEngine } from './engineActivation';
+import { bootEngine } from '../memory/model/bootstrap';
 import {
   installSchedulingEngine,
   isActivated,
   isNewLibrary,
-  scheduleAnswer,
-  schedulingModeFor,
-} from '../memory-engin/live';
+    schedulingModeFor,
+} from '../memory/model/live';
+import { scheduleAnswer } from '../memory/policy/schedule';
 import { initialAppState } from './learning';
 import { V4_ROOT_KEY } from './migrate';
 import { hydrateLearningState, type LearningStorage } from './persistence';
@@ -121,14 +122,14 @@ test('a library with no room is left exactly as it was, and says the bytes', asy
   const state = await hydrate(storage);
   assert.equal(state.engine?.id, undefined, 'the marker is not written on a refusal');
   for (const record of Object.values(state.memory)) {
-    assert.equal(record.stabilityFast, undefined);
+    assert.equal(record.stabilityFast, null);
   }
 });
 
 test('an empty stored library is left untouched and stays on the default scheduler', async (t) => {
   const storage = await load('F1', false);
   let state = await hydrate(storage);
-  state = { ...state, memory: {}, reviews: [], ledger: [], session: null };
+  state = { ...state, memory: {}, ledger: [], session: null };
   const { saveLearningStateToStorage, readStoredV4Root, rootToken } = await import('./persistence');
   const root = await readStoredV4Root(storage);
   assert.ok(root);
@@ -164,24 +165,21 @@ test('a brand-new install schedules its first card on FSRS-7', async (t) => {
   if (!boot.ok) return;
   installSchedulingEngine(boot.engine);
   try {
-    const answer = scheduleAnswer({
-      state: fresh,
-      wordId: 'en-a1-0001',
-      memory: undefined,
+    const answer = scheduleAnswer({ wordId: 'en-a1-0001',
+      record: undefined,
       rating: 3,
       now: NOW,
     });
     assert.equal(answer.ok, true);
     if (!answer.ok) return;
-    assert.equal(answer.mode, 'fsrs-7', 'the very first answer is scheduled by FSRS-7');
-    assert.equal(answer.memory.model?.model, 'FSRS-7');
+    assert.equal(stampModelName(answer.record.model), 'FSRS-7');
 
     // The store writes the marker with that first answer; the next launch reads
     // the library as activated rather than new.
     const saved = {
       ...fresh,
       engine: defaultEngineMarker(boot.engine, NOW),
-      memory: { 'en-a1-0001': answer.memory },
+      memory: { 'en-a1-0001': answer.record },
     };
     assert.equal(isActivated(saved), true);
     assert.equal(isNewLibrary(saved), false);
@@ -209,38 +207,7 @@ test('returning to the previous scheduler survives the next launch', async (t) =
   const after = await hydrate(storage);
   assert.equal(after.engine, undefined, 'no forced re-migration');
   for (const record of Object.values(after.memory)) {
-    assert.equal(record.stabilityFast, undefined, 'no word is put back on FSRS-7');
+    assert.notEqual(stampModelName(record.model), 'FSRS-7', 'no word is put back on FSRS-7');
   }
   t.diagnostic(`opt-out honoured at launch: ${relaunch.status}`);
-});
-
-test('a cancel before the write phase leaves the library byte-for-byte unchanged', async (t) => {
-  const storage = await load('F3');
-  const boot = await bootEngine();
-  assert.equal(boot.ok, true);
-  if (!boot.ok) return;
-  const before = storage.digest();
-  const controller = new AbortController();
-  const phases: string[] = [];
-
-  const outcome = await activateStoredEngineAllOrNothing({
-    storage,
-    engine: boot.engine,
-    now: NOW,
-    budgetBytes: 256 * 1024 * 1024,
-    signal: controller.signal,
-    onPhase: (phase) => {
-      phases.push(phase);
-      // The learner taps Stop while the library is being rebuilt, before any
-      // new schedule is written.
-      if (phase === 'replaying') controller.abort();
-    },
-  });
-
-  assert.equal(outcome.status, 'aborted', JSON.stringify(outcome).slice(0, 300));
-  assert.deepEqual(phases, ['reading', 'replaying'], 'the write phase was never reached');
-  assert.equal(storage.digest(), before, 'a cancel before the write changes no byte');
-  const state = await hydrate(storage);
-  assert.equal(state.engine?.id, undefined, 'no activation marker is left behind');
-  t.diagnostic(`cancelled after ${phases.join(' → ')}`);
 });

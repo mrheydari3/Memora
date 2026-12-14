@@ -22,15 +22,29 @@ import {
   submitAnswer,
 } from './session';
 import { buildLessonSession } from './session';
-import { emptyMemory, sanitizeMemory } from './memory';
+import { createRecord, sanitizeRecord } from '../memory/model/record';
 import type { ActiveSession, AppState, Prefs, Step } from './types';
-import { bootEngine, type BootedEngine } from '../memory-engin/bootstrap';
+import type { EngineRecord } from '../memory/model/types';
+
+const TEST_IDENTITY = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:test',
+  policy: 'ptest',
+};
+
+function blankRecord(now: Date): EngineRecord {
+  return createRecord({ now, identity: TEST_IDENTITY });
+}
+
+import { bootEngine, type BootedEngine } from '../memory/model/bootstrap';
 import {
   installSchedulingEngine,
   isNewLibrary,
-  scheduleAnswer,
-  schedulingModeFor,
-} from '../memory-engin/live';
+    schedulingModeFor,
+} from '../memory/model/live';
+import { scheduleAnswer } from '../memory/policy/schedule';
 
 const NOW = new Date('2026-12-08T10:00:00.000Z');
 const WORD = ALL_WORDS[0];
@@ -57,13 +71,10 @@ function state(overrides: Partial<AppState> = {}): AppState {
     scenario: 'test',
     prefs: PREFS,
     memory: {},
-    reviews: [],
-    mistakes: [],
     bookmarks: [],
     lessons: {},
     practice: [],
     session: null,
-    newByDay: {},
     simulatedOffline: false,
     studyLog: [],
     lastResult: null,
@@ -112,7 +123,7 @@ test('STAB-014 an adapter refusal keeps its own code', () => {
   } as unknown as BootedEngine;
   installSchedulingEngine(failing);
   try {
-    const refused = scheduleAnswer({ state: activated(), wordId: WORD.id, memory: undefined, rating: 3, now: NOW });
+    const refused = scheduleAnswer({ wordId: WORD.id, record: undefined, rating: 3, now: NOW });
     assert.equal(refused.ok, false);
     assert.equal(refused.ok ? 'ok' : refused.reason, 'scheduler-failed', 'not flattened to engine-unavailable');
   } finally {
@@ -138,8 +149,16 @@ test('STAB-015 a refused schedule introduces nothing and writes no graded row', 
   assert.equal(refused.ok, true);
   const after = refused.state;
 
-  assert.equal(after.reviews.length, 0, 'no rating was written for a schedule that never moved');
-  assert.deepEqual(after.newByDay, {}, 'no new-word credit for a word with no introducedAt');
+  assert.equal(
+    (after.ledger ?? []).length,
+    (current.ledger ?? []).length,
+    'no rating was written for a schedule that never moved'
+  );
+  assert.equal(
+    (after.ledger ?? []).filter((row) => row.newWord === true).length,
+    (current.ledger ?? []).filter((row) => row.newWord === true).length,
+    'no new-word credit for a word with no introducedAt'
+  );
   assert.equal(after.session?.newlyIntroduced ?? 0, 0);
   assert.equal(after.memory[wordId]?.introducedAt ?? null, null, 'and the word stays unintroduced');
 });
@@ -158,7 +177,8 @@ test('STAB-015 with the engine installed the same answer does introduce', () => 
   const expected = expectedAnswer(step);
   const answered = attemptAnswer(current, { kind: 'legacy', chosen: expected, expected }, NOW);
   assert.equal(answered.ok, true);
-  assert.equal(answered.state.reviews.length, 1);
+  // The answer is one ledger row; 5.1.0 writes no review row beside it.
+  assert.equal((answered.state.ledger ?? []).filter((row) => row.kind === 'answer').length > 0, true);
   assert.equal(answered.state.memory[step.wordId]?.introducedAt !== null, true);
 });
 
@@ -210,7 +230,7 @@ test('STAB-020 a summary of per-word flags is not accepted at all', () => {
   );
   assert.equal(result.ok, false);
   assert.equal(result.ok ? 'ok' : result.reason, 'round-invalid');
-  assert.equal(result.state.reviews.length, 0);
+  assert.equal((result.state.ledger ?? []).length, 0);
 });
 
 test('STAB-023 a repaired session does not credit an introduction step', () => {
@@ -236,20 +256,28 @@ test('STAB-035 an empty replay returns a new card instead of throwing', () => {
   assert.equal(card.scheduledDays, 0);
 });
 
-test('STAB-036 a record forced back to New drops its FSRS-7 fields', () => {
-  const hybrid = {
-    ...emptyMemory(NOW),
-    state: 'Learning' as const,
-    stability: 0,
-    difficulty: 0,
+test('STAB-036 a record whose schedule cannot be believed drops to an introduction', () => {
+  // Since WP-05 a record always carries the model that wrote it, so the rule the
+  // old test held is about the schedule, not the stamp: a card whose stability
+  // and difficulty cannot be believed loses its schedule and its fast trace, and
+  // keeps its history. Nothing is invented to replace them.
+  const hybrid: EngineRecord = {
+    ...blankRecord(NOW),
     reps: 9,
     lapses: 2,
-    stabilityFast: 4.2,
-    model: { engine: 'memory-engin', model: 'FSRS-7', library: 'ts-fsrs', weights: 'w', policy: 'p' },
+    dueAt: NOW.toISOString(),
+    lastReviewAt: NOW.toISOString(),
+      stability: 0,
+      stabilityFast: 4.2,
+      difficulty: 0,
+      state: 'learning',
+      scheduledDays: 0,
+      learningStep: 0,
   };
-  const cleaned = sanitizeMemory(hybrid, NOW);
-  assert.equal(cleaned.state, 'New');
-  assert.equal(cleaned.stabilityFast, undefined, 'a New record claims no fast-trace durability');
-  assert.equal(cleaned.model, undefined, 'and no model');
+  const cleaned = sanitizeRecord(hybrid);
+  assert.equal(cleaned.state, null, 'a card that cannot be believed carries no schedule');
+  assert.equal(cleaned.dueAt, null);
+  assert.equal(cleaned.lastReviewAt, null);
   assert.equal(cleaned.reps, 9, 'the history is still kept');
+  assert.equal(cleaned.lapses, 2);
 });

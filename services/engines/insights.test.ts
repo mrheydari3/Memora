@@ -3,10 +3,25 @@ import assert from 'node:assert/strict';
 
 import { overview } from './stats';
 import { recommend } from './recommendation';
-import { weakWordIds } from './session';
-import { emptyMemory } from './memory';
+import { weakWords } from '../memory/policy/ranking';
+import { createRecord } from '../memory/model/record';
+import type { EngineRecord } from '../memory/model/types';
 import { ALL_LESSONS } from './curriculum';
-import type { AppState, MistakeEvent, Prefs, ReviewEvent } from './types';
+import type { AppState, Prefs, ReviewEvent } from './types';
+import { ledgerOf } from '../memory/ledgerRows';
+
+const TEST_IDENTITY = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:test',
+  policy: 'ptest',
+};
+
+function blankRecord(now: Date): EngineRecord {
+  return createRecord({ now, identity: TEST_IDENTITY });
+}
+
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
 const DAY = 86_400_000;
@@ -29,6 +44,7 @@ const PREFS: Prefs = {
 const review = (wordId: string, daysAgo: number, rating = 3): ReviewEvent => ({
   id: `review-${wordId}-${daysAgo}`,
   wordId,
+
   at: iso(-daysAgo),
   rating: rating as ReviewEvent['rating'],
   correct: rating >= 3,
@@ -36,53 +52,52 @@ const review = (wordId: string, daysAgo: number, rating = 3): ReviewEvent => ({
 });
 
 function seeded(): AppState {
-  const due = {
-    ...emptyMemory(NOW),
+  const due: EngineRecord = {
+    ...blankRecord(NOW),
     introducedAt: iso(-10),
-    due: iso(-1),
-    state: 'Review' as const,
+    dueAt: iso(-1),
     reps: 4,
-    stability: 4,
     lapses: 1,
-    lastReview: iso(-2),
+    lastReviewAt: iso(-2),
+      stability: 4,
+      stabilityFast: 2.6,
+      difficulty: 5,
+      state: 'review',
+      scheduledDays: 4,
+      learningStep: 0,
   };
-  const mastered = {
-    ...emptyMemory(NOW),
+  const mastered: EngineRecord = {
+    ...blankRecord(NOW),
     introducedAt: iso(-40),
-    due: iso(20),
-    state: 'Review' as const,
+    dueAt: iso(20),
     reps: 9,
-    stability: 120,
-    difficulty: 3,
-    lastReview: iso(-5),
+    lastReviewAt: iso(-5),
+      stability: 120,
+      stabilityFast: 74,
+      difficulty: 3,
+      state: 'review',
+      scheduledDays: 120,
+      learningStep: 0,
   };
   return {
     version: 1,
     scenario: 'test',
     prefs: PREFS,
     memory: { 'en-a1-0001': due, 'en-a1-0002': mastered },
-    reviews: [
-      review('en-a1-0001', 0, 1),
-      review('en-a1-0001', 0, 3),
-      review('en-a1-0002', 0, 4),
-      review('en-a1-0002', 1, 4),
+    // Today's three scheduled reviews, two of them introductions, then one
+    // yesterday and a miss earlier in the week. The mastered word has no rows:
+    // its verdict is its record's, which is what mastery falls back to.
+    ...ledgerOf([
+      { ...review('en-a1-0001', 0, 4), id: 'review-0001-a', newWord: true },
+      { ...review('en-a1-0001', 0, 4), id: 'review-0001-b', newWord: true },
+      { ...review('en-a1-0001', 0, 4), id: 'review-0001-c' },
+      review('en-a1-0001', 1, 4),
       review('en-a1-0001', 6, 2),
-    ],
-    mistakes: [
-      {
-        id: 'mistake-1',
-        wordId: 'en-a1-0001',
-        at: iso(0),
-        exercise: 'choice-fa-en',
-        chosen: 'wrong',
-        expected: 'right',
-      } satisfies MistakeEvent,
-    ],
+    ]),
     bookmarks: [],
     lessons: {},
     practice: [],
     session: null,
-    newByDay: { '2026-12-05': 2, '2026-12-04': 1 },
     simulatedOffline: false,
     studyLog: [],
     lastResult: null,
@@ -114,7 +129,7 @@ test('streak counts consecutive studied days and stops at the gap', () => {
 });
 
 test('weak words are ranked by real lapses and mistakes', () => {
-  const ids = weakWordIds(seeded(), 8);
+  const ids = weakWords(seeded(), 8, { now: NOW });
   assert.equal(ids[0], 'en-a1-0001');
   assert.equal(ids.includes('en-a1-0002'), false);
 });
@@ -123,9 +138,7 @@ test('a new learner is offered a lesson', () => {
   const state: AppState = {
     ...seeded(),
     memory: {},
-    reviews: [],
-    mistakes: [],
-    newByDay: {},
+    ...ledgerOf([]),
   };
   const advice = recommend(state, overview(state, NOW));
   assert.equal(advice.kind, 'learn');
@@ -170,8 +183,7 @@ test('a cleared curriculum recommends practice, not a new lesson', () => {
   const state: AppState = {
     ...seeded(),
     memory: {},
-    reviews: [],
-    newByDay: {},
+    ...ledgerOf([]),
     practice: [],
     // Pretend every lesson in the pack is complete.
     lessons: Object.fromEntries(

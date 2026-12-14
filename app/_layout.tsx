@@ -14,7 +14,7 @@ import { initContent } from '../services/content/initContent';
 import { initInstallPromptListener } from '../services/install';
 import { initOfflineLifecycle } from '../services/offline';
 import { useContentBudget } from '../services/content/useContentBudget';
-import { installEngineDiagnostics } from '../services/memory-engin/diagnostics';
+import { installEngineDiagnostics } from '../services/memory/model/diagnostics';
 import { ensureWebFonts } from '../services/webFonts';
 import { noteActivePath } from '../services/navigation';
 import { colors, motion } from '../theme/tokens';

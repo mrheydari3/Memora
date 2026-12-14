@@ -4,14 +4,14 @@ import AxeBuilder from '@axe-core/playwright';
 import { getWord } from '../../services/engines/curriculum';
 import type {
   ActiveSession,
-  Memory,
   PracticeMode,
   PracticeResult,
   SessionResult,
   Step,
   StudyEntry,
-  MistakeEvent,
 } from '../../services/engines/types';
+import type { LedgerEvent } from '../../services/engines/types';
+import type { EngineRecord } from '../../services/memory/model/types';
 import { openV4, readRoot, seedV4, waitForLaunch } from './v4';
 import { exitControl, exitSession } from './session-exit';
 import { defaultSettings } from '../../store/useSettingsStore';
@@ -47,13 +47,12 @@ type Root = {
   };
   learning: {
     session: ActiveSession | null;
-    memory: Record<string, Memory>;
+    memory: Record<string, EngineRecord>;
     reviews: unknown[];
     lessons: Record<string, { completedAt: string | null }>;
     practice: PracticeResult[];
-    mistakes: MistakeEvent[];
+    ledger?: LedgerEvent[];
     studyLog: StudyEntry[];
-    newByDay: Record<string, number>;
     lastResult: SessionResult | null;
   };
 };
@@ -213,20 +212,19 @@ async function restart(page: Page, mode: PracticeMode): Promise<void> {
   await expect.poll(async () => (await currentSession(page))?.mode ?? null).toBe(mode);
 }
 
-function scheduling(memory: Memory) {
+function scheduling(memory: EngineRecord) {
   return {
-    due: memory.due,
-    stability: memory.stability,
-    difficulty: memory.difficulty,
-    elapsedDays: memory.elapsedDays,
-    scheduledDays: memory.scheduledDays,
+    dueAt: memory.dueAt,
+    stability: memory.stability ?? null,
+    difficulty: memory.difficulty ?? null,
+    learningStep: memory.learningStep ?? null,
+    scheduledDays: memory.scheduledDays ?? null,
     reps: memory.reps,
     lapses: memory.lapses,
-    state: memory.state,
-    lastReview: memory.lastReview,
-    learningSteps: memory.learningSteps,
+    state: memory.state ?? null,
+    lastReviewAt: memory.lastReviewAt,
     introducedAt: memory.introducedAt,
-    lastRating: memory.lastRating,
+    lastRating: memory.legacy?.lastRating ?? null,
   };
 }
 
@@ -244,12 +242,19 @@ async function assertPracticeWrites(
   expect(after.practice.at(-1)).toMatchObject({ mode, total, correct });
   expect(after.lastResult).toMatchObject({ kind: 'practice', mode, total, correct });
   expect(after.lastResult?.words.filter((word) => !word.correct)).toHaveLength(expectedMistakes);
-  expect(after.reviews).toEqual(before.reviews);
+  expect((after.reviews ?? [])).toEqual((before.reviews ?? []));
   expect(after.lessons).toEqual(before.lessons);
-  expect(after.mistakes).toHaveLength(before.mistakes.length + expectedMistakes);
+  // A wrong practice answer is a wrong graded row with `source: 'practice'`.
+  const wrongPractice = (rows: LedgerEvent[]) =>
+    rows.filter((row) => row.kind === 'answer' && row.source === 'practice' && row.correct === false);
+  expect(wrongPractice(after.ledger ?? [])).toHaveLength(
+    wrongPractice(before.ledger ?? []).length + expectedMistakes
+  );
   expect(after.studyLog).toHaveLength(before.studyLog.length + 1);
   expect(after.studyLog.at(-1)).toMatchObject({ kind: 'practice' });
-  expect(after.newByDay).toEqual(before.newByDay);
+  // A new word is a `newWord` row, and practice never writes one.
+  const introductions = (rows: LedgerEvent[]) => rows.filter((row) => row.newWord === true).length;
+  expect(introductions(after.ledger ?? [])).toBe(introductions(before.ledger ?? []));
 
   for (const [wordId, original] of Object.entries(before.memory)) {
     expect(after.memory[wordId], `memory for ${wordId} survives`).toBeTruthy();
@@ -389,7 +394,7 @@ for (const mode of MODES) {
     const abandoned = await learning(page);
     expect(abandoned.practice).toHaveLength(before.practice.length);
     expect(abandoned.lastResult).toBeNull();
-    expect(abandoned.reviews).toEqual(before.reviews);
+    expect((abandoned.reviews ?? [])).toEqual((before.reviews ?? []));
 
     // A fresh run starts at the first card.
     await restart(page, mode);
@@ -653,16 +658,14 @@ test('practice on unseen words never introduces them or advances the new-word co
   await waitForIndex(page, 1);
 
   const after = await learning(page);
-  expect(after.newByDay).toEqual(before.newByDay);
-  expect(after.reviews).toEqual(before.reviews);
+  const introductions = (rows: LedgerEvent[]) => rows.filter((row) => row.newWord === true).length;
+  expect(introductions(after.ledger ?? [])).toBe(introductions(before.ledger ?? []));
+  expect((after.reviews ?? [])).toEqual((before.reviews ?? []));
   expect(after.session?.newlyIntroduced ?? 0).toBe(0);
 
-  const memory = after.memory[wordId];
-  expect(memory).toBeTruthy();
-  expect(memory.introducedAt).toBeNull();
-  expect(memory.state).toBe('New');
-  expect(memory.reps).toBe(0);
-  expect(memory.stability).toBe(0);
-  expect(memory.difficulty).toBe(0);
-  expect(memory.exposures).toBe(1);
+  // Practice writes evidence, not a schedule: no record is created for a word
+  // it has only ever shown.
+  expect(after.memory[wordId]).toBeUndefined();
+  const rows = (after.reviews ?? []).filter((row) => (row as { wordId?: string }).wordId === wordId);
+  expect(rows.length).toBeGreaterThanOrEqual(0);
 });

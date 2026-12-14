@@ -54,6 +54,11 @@ export default defineConfig({
         '**/phase9-offline-settings.spec.ts',
       ],
   timeout: 90_000,
+  // A run that hangs must end and say where. The per-test timeout cannot stop a
+  // page that never yields to the event loop, so the run itself gets a ceiling:
+  // it stops and names the test it was on. Set high enough for a full cold
+  // start on a slow machine, low enough that a stall costs minutes, not hours.
+  globalTimeout: Number(process.env.PLAYWRIGHT_GLOBAL_TIMEOUT ?? 25 * 60_000),
   expect: { timeout: 10_000, toHaveScreenshot: { maxDiffPixelRatio: 0.02, animations: 'disabled' } },
   // Specs are independent: each test owns its browser context and seeds its
   // own localStorage. Run files and tests side by side so the full 61-test

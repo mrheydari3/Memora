@@ -34,7 +34,7 @@ A static Expo web export, local-first, with no application server:
   Profile, plus Session, Results, Statistics, Settings and the two labs).
 - `services/engines/` is the learning engine (curriculum, sessions, ledger,
   statistics) with no storage or React imports.
-- `services/memory-engin/` is the FSRS-7 seam; `live.ts` is the single place that
+- `services/memory/` is the FSRS-7 seam; `live.ts` is the single place that
   decides which scheduler applies to an answer.
 - `services/storage/` owns the versioned root, chunked history, migration,
   backups, the IndexedDB move and cross-tab merge.

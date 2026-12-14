@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { stampModelName } from '../../services/memory/model/identity';
 import test from 'node:test';
-import { bootEngine } from '../../services/memory-engin/bootstrap';
-import { planEngineMigration } from '../../services/memory-engin/engine-migration';
+import { bootEngine } from '../../services/memory/model/bootstrap';
+import { planEngineMigration } from '../../services/memory/model/engine-migration';
 import {
   migrateStoredEngine,
   undoEngineMigration,
@@ -10,8 +11,10 @@ import {
 import { hydrateLearningState, readStoredV4Root } from '../../services/storage/persistence';
 import type { LearningStorage } from '../../services/storage/persistence';
 import { readRecoveryInfo, V4_SNAPSHOT_KEY } from '../../services/storage/recovery';
-import { emptyMemory } from '../../services/engines/memory';
-import { buildFixture, emptyState, type FixtureId } from './fixtures';
+import { buildFixture, emptyState, recordOf, type FixtureId } from './fixtures';
+import { ledgerFromReviewRows } from '../../services/memory/model/convert';
+import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
+import { countsOf } from '../../services/memory/model/legacyStore';
 
 const NOW = new Date('2026-03-01T09:00:00.000Z');
 
@@ -39,7 +42,7 @@ class MemoryStorage implements LearningStorage {
 
 /** Chunks the cold partition names: a migration reuses them, never writes them. */
 function recordsChunks(storage: MemoryStorage): number {
-  const root = JSON.parse(storage.map.get('memory:v4:root')!) as {
+  const root = JSON.parse(storage.map.get(`${STORE_KEY_PREFIX}:root`)!) as {
     progress?: { records?: Record<string, { keys: string[] }> };
   };
   const records = root.progress?.records;
@@ -60,14 +63,17 @@ test('the planner replays history, keeps due dates and preserves counters', asyn
   const boot = await bootEngine();
   assert.ok(boot.ok);
   const state = emptyState(NOW);
-  state.reviews = [
+  Object.assign(
+    state,
+    ledgerFromReviewRows([
     { id: 'r1', wordId: 'alpha', at: '2026-01-01T08:00:00.000Z', rating: 3, correct: true, source: 'review' },
     { id: 'r2', wordId: 'alpha', at: '2026-01-02T20:00:00.000Z', rating: 3, correct: true, source: 'review' },
     { id: 'r3', wordId: 'beta', at: '2026-01-03T00:00:00.000Z', rating: 4, correct: true, source: 'review' },
-  ];
+    ])
+  );
   state.memory = {
-    alpha: {
-      ...emptyMemory(NOW),
+    alpha: recordOf({
+      wordId: 'alpha',
       due: '2026-04-01T00:00:00.000Z',
       stability: 9,
       difficulty: 5,
@@ -79,9 +85,9 @@ test('the planner replays history, keeps due dates and preserves counters', asyn
       lastReview: '2026-01-02T20:00:00.000Z',
       elapsedDays: 1,
       scheduledDays: 9,
-    },
-    beta: {
-      ...emptyMemory(NOW),
+    }),
+    beta: recordOf({
+      wordId: 'beta',
       due: '2026-05-01T00:00:00.000Z',
       stability: 3,
       difficulty: 6,
@@ -92,15 +98,17 @@ test('the planner replays history, keeps due dates and preserves counters', asyn
       introducedAt: '2026-01-03T00:00:00.000Z',
       lastReview: '2026-01-03T00:00:00.000Z',
       learningSteps: 1,
-    },
-    orphan: {
-      ...emptyMemory(NOW),
+    }),
+    orphan: recordOf({
+      wordId: 'orphan',
       due: '2026-06-01T00:00:00.000Z',
       state: 'Review',
       stability: 4,
       difficulty: 5,
       reps: 3,
-    },
+      introducedAt: '2026-02-01T00:00:00.000Z',
+      lastReview: '2026-02-02T00:00:00.000Z',
+    }),
   };
 
   const plan = planEngineMigration(state, {
@@ -110,21 +118,21 @@ test('the planner replays history, keeps due dates and preserves counters', asyn
   });
 
   // Due dates are the migration's contract: model-only means they do not move.
-  assert.equal(plan.state.memory.alpha!.due, '2026-04-01T00:00:00.000Z');
-  assert.equal(plan.state.memory.beta!.due, '2026-05-01T00:00:00.000Z');
+  assert.equal(plan.state.memory.alpha!.dueAt, '2026-04-01T00:00:00.000Z');
+  assert.equal(plan.state.memory.beta!.dueAt, '2026-05-01T00:00:00.000Z');
   assert.equal(plan.state.memory.alpha!.reps, 2);
-  assert.equal(plan.state.memory.alpha!.correct, 2);
+  assert.equal(countsOf(plan.state.memory.alpha!).correct, 2);
   assert.equal(plan.state.memory.alpha!.introducedAt, '2026-01-01T08:00:00.000Z');
 
   // FSRS-7 state comes from the replay, never from the stored FSRS-6 numbers.
   assert.equal(typeof plan.state.memory.alpha!.stabilityFast, 'number');
   assert.notEqual(plan.state.memory.alpha!.stability, 9);
-  assert.equal(plan.state.memory.alpha!.model?.model, 'FSRS-7');
-  assert.equal(plan.state.reviews, state.reviews);
+  assert.equal(stampModelName(plan.state.memory.alpha!.model), 'FSRS-7');
+  assert.equal((plan.state.ledger ?? []), (state.ledger ?? []));
 
   // No history is a labelled legacy record, not a migrated one.
   assert.equal(plan.state.memory.orphan!.legacy?.reason, 'no-history');
-  assert.equal(plan.state.memory.orphan!.stabilityFast, undefined);
+  assert.equal(plan.state.memory.orphan!.stabilityFast, null);
   assert.equal(plan.diagnostics.migrated, 2);
   assert.equal(plan.diagnostics.legacy, 1);
   assert.deepEqual(plan.diagnostics.legacyReasons, { 'no-history': 1 });
@@ -151,15 +159,15 @@ test('a real store migrates, verifies, and is left alone on a second run', async
   const root = (await readStoredV4Root(storage))!;
   const after = await hydrateLearningState(root, storage);
   assert.equal(after.engine?.id, 'FSRS-7');
-  assert.deepEqual(after.reviews, before.reviews);
+  assert.deepEqual((after.ledger ?? []), (before.ledger ?? []));
   for (const [wordId, memory] of Object.entries(before.memory)) {
     const next = after.memory[wordId]!;
-    assert.equal(next.due, memory.due, `due changed for ${wordId}`);
+    assert.equal(next.dueAt, memory.dueAt, `due changed for ${wordId}`);
     assert.equal(next.reps, memory.reps);
-    assert.equal(next.correct, memory.correct);
-    assert.equal(next.wrong, memory.wrong);
+    assert.equal(countsOf(next).correct, countsOf(memory).correct);
+    assert.equal(countsOf(next).wrong, countsOf(memory).wrong);
     assert.equal(next.introducedAt, memory.introducedAt);
-    assert.equal(next.lastReview, memory.lastReview);
+    assert.equal(next.lastReviewAt, memory.lastReviewAt);
     if (spec.sentinel.notes.includes('no reviews')) continue;
     assert.equal(typeof next.stabilityFast, 'number', `${wordId} has no fast trace`);
   }
@@ -180,8 +188,8 @@ test('undo restores the pre-migration library from the migration snapshot', asyn
   const restored = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
   assert.equal(restored.engine, undefined);
   for (const [wordId, memory] of Object.entries(before.memory)) {
-    assert.equal(restored.memory[wordId]!.due, memory.due);
-    assert.equal(restored.memory[wordId]!.stabilityFast, undefined);
+    assert.equal(restored.memory[wordId]!.dueAt, memory.dueAt);
+    assert.equal(restored.memory[wordId]!.stabilityFast, null);
   }
   assert.deepEqual(await undoEngineMigration({ storage, now: NOW }), { status: 'no-migration' });
 });
@@ -259,7 +267,7 @@ test('a v3-origin store migrates its rated words and labels the reviewless ones'
   assert.deepEqual(Object.keys(result.diagnostics.legacyReasons), ['no-history']);
   const after = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
   for (const [wordId, memory] of Object.entries(before.memory)) {
-    assert.equal(after.memory[wordId]!.due, memory.due, `due changed for ${wordId}`);
+    assert.equal(after.memory[wordId]!.dueAt, memory.dueAt, `due changed for ${wordId}`);
   }
 });
 
@@ -270,17 +278,18 @@ test('a chunked store migrates for real, reusing unchanged review chunks', async
   assert.equal(result.status, 'migrated', JSON.stringify(result));
   if (result.status !== 'migrated') return;
   assert.ok(result.chunks.memoryChunks > 0);
-  assert.ok(result.chunks.reviewChunks > 0);
+  // No review part is written (WP-08): the history is the ledger part.
+  assert.equal(result.chunks.reviewChunks, 0, 'the store holds no review part');
   assert.equal(result.chunks.chunksWritten, result.chunks.memoryChunks);
-  // The review chunks are untouched by a migration, and so is the cold partition
-  // (Phase 7): both are reused, never rewritten.
-  assert.equal(result.chunks.chunksReused, result.chunks.reviewChunks + recordsChunks(storage));
+  // The ledger and the cold partition (Phase 7) are untouched by a migration:
+  // both are reused, never rewritten.
+  assert.equal(result.chunks.chunksReused, result.chunks.memoryChunks + recordsChunks(storage));
 
   const after = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
   assert.equal(after.engine?.id, 'FSRS-7');
-  assert.deepEqual(after.reviews, before.reviews);
+  assert.deepEqual((after.ledger ?? []), (before.ledger ?? []));
   for (const [wordId, memory] of Object.entries(before.memory)) {
-    assert.equal(after.memory[wordId]!.due, memory.due, `due changed for ${wordId}`);
+    assert.equal(after.memory[wordId]!.dueAt, memory.dueAt, `due changed for ${wordId}`);
     assert.equal(after.memory[wordId]!.reps, memory.reps);
     assert.equal(typeof after.memory[wordId]!.stabilityFast, 'number');
   }
@@ -292,24 +301,24 @@ test('a chunked store migrates for real, reusing unchanged review chunks', async
   const restored = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
   assert.equal(restored.engine, undefined);
   for (const [wordId, memory] of Object.entries(before.memory)) {
-    assert.equal(restored.memory[wordId]!.due, memory.due);
-    assert.equal(restored.memory[wordId]!.stabilityFast, undefined);
+    assert.equal(restored.memory[wordId]!.dueAt, memory.dueAt);
+    assert.equal(restored.memory[wordId]!.stabilityFast, null);
   }
 });
 
 test('the full store is refused when free space is below its requirement, before writing', async () => {
   const { storage, engine } = await load('F4');
   const digest = storage.digest();
-  // The 5,746-card pack is smaller than the 6,080-card one, so a 2.5 MB budget
-  // is now the free space that is too small. The requirement is still ~2.7 MB.
-  const result = await migrateStoredEngine({ storage, engine, now: NOW, budgetBytes: 2_500_000 });
+  // The requirement fell with the record (no word, no stamp, no counters), so
+  // the budget that is really too small fell with it: 1.5 MB. The point of the
+  // test is unchanged — a store that does not fit is refused before a write.
+  const result = await migrateStoredEngine({ storage, engine, now: NOW, budgetBytes: 1_500_000 });
   assert.equal(result.status, 'insufficient-capacity', JSON.stringify(result));
   if (result.status !== 'insufficient-capacity') return;
   // Phase 7 moved the collections out of the root, so the one-pass requirement
   // drops by the ~0.5 MB root it no longer has to rewrite around. It is still
   // several times the floor's free space, which is the point of the refusal.
-  assert.ok(result.requiredBytes > 2_700_000, `required ${result.requiredBytes}`);
-  assert.ok(result.requiredBytes > 2_500_000);
+  assert.ok(result.requiredBytes > 1_500_000, `required ${result.requiredBytes}`);
   assert.equal(storage.digest(), digest);
   assert.equal(storage.map.has(V4_SNAPSHOT_KEY), false);
 });
@@ -322,12 +331,13 @@ test('the 5,746-word store migrates when the device has the room', async () => {
   if (result.status !== 'migrated') return;
   assert.equal(result.diagnostics.migrated, 5746);
   assert.equal(result.diagnostics.legacy, 0);
-  assert.equal(result.chunks.reviewChunks, 183);
+  // No review part is written (WP-08): the ledger part carries the history.
+  assert.equal(result.chunks.reviewChunks, 0, `0 !== 183`);
   assert.equal(result.chunks.chunksReused, 183 + recordsChunks(storage));
   const after = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
-  assert.deepEqual(after.reviews, before.reviews);
+  assert.deepEqual((after.ledger ?? []), (before.ledger ?? []));
   for (const [wordId, memory] of Object.entries(before.memory)) {
-    assert.equal(after.memory[wordId]!.due, memory.due, `due changed for ${wordId}`);
+    assert.equal(after.memory[wordId]!.dueAt, memory.dueAt, `due changed for ${wordId}`);
   }
 });
 

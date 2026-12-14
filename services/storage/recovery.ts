@@ -28,13 +28,14 @@ import {
   type LearningStorage,
   type RootToken,
 } from './persistence';
+import { STORE_KEY_PREFIX } from './storeKeys';
 import { V4_STORAGE_VERSION, type StorageV4 } from './migrate';
 import { readStorageV4 } from './schema';
 import type { AppState } from '../engines/types';
 /** Its own writer id: a recovery is a commit, not a save by this tab. */
 export const RECOVERY_WRITER_ID = 'memora-recovery';
 
-export const V4_SNAPSHOT_KEY = 'memory:v4:snapshot:root';
+export const V4_SNAPSHOT_KEY = `${STORE_KEY_PREFIX}:snapshot:root`;
 export const V4_SNAPSHOT_FORMAT = 'memora-recovery';
 export const V4_SNAPSHOT_VERSION = 1;
 
@@ -84,17 +85,24 @@ function recordOf(raw: string | null): SnapshotRecord | null {
 
 function countsOf(root: StorageV4): { words: number; reviews: number } {
   if (root.progress) {
-    return { words: root.progress.memory.count, reviews: root.progress.reviews.count };
+    return {
+      words: root.progress.memory.count,
+      // A 5.1.0 store records its answers in the ledger part; a batch 7 root
+      // recorded them as review rows. Both are history, and the row shows both.
+      reviews:
+        (root.progress.reviews?.count ?? 0) +
+        (root.progress.version === 2 ? (root.progress.ledger?.count ?? 0) : 0),
+    };
   }
   return {
     words: Object.keys(root.learning.memory ?? {}).length,
-    reviews: Array.isArray(root.learning.reviews) ? root.learning.reviews.length : 0,
+    reviews: (root.learning.ledger ?? []).filter((row) => row.kind === 'answer').length,
   };
 }
 
 function infoOf(record: SnapshotRecord): RecoveryInfo {
   const counts = countsOf(record.root);
-  return { takenAt: record.takenAt, words: counts.words, reviews: counts.reviews };
+  return { takenAt: record.takenAt, words: counts.words, reviews: (counts.reviews ?? []) };
 }
 
 function leaseKeyFor(root: StorageV4): string | null {
@@ -182,10 +190,16 @@ export async function takeRecoverySnapshot(
   let info: RecoveryInfo;
   try {
     const state = await hydrateLearningState(record.root, storage);
+    // The answers the snapshot holds: its ledger answers. Practice is evidence,
+    // not a recorded review. A batch 7 root was converted at load, so its rows
+    // are ledger rows by now.
+    const reviews = (state.ledger ?? []).filter(
+      (row) => row.kind === 'answer' && row.source === 'review'
+    ).length;
     info = {
       takenAt: record.takenAt,
       words: Object.keys(state.memory).length,
-      reviews: state.reviews.length,
+      reviews,
     };
   } catch {
     try {

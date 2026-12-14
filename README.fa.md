@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
-![Version 5.0.12](https://img.shields.io/badge/version-5.0.12-blue)
+![Version 5.1.0](https://img.shields.io/badge/version-5.1.0-blue)
 ![Memory 7 engine 7.0.0](https://img.shields.io/badge/engine-7.0.0-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 
@@ -15,9 +15,40 @@ Memora یک اپلیکیشن واژگان انگلیسی به فارسی با ر
 
 | بخش | نسخه | کارش |
 | --- | --- | --- |
-| اپلیکیشن | **5.0.12** | چهار صفحه: Today، Learn، Practice، You |
+| اپلیکیشن | **5.1.0** | چهار صفحه: Today، Learn، Practice، You |
 | موتور Memory 7 | **7.0.0** | هر کارت را با FSRS-7 زمان‌بندی می‌کند |
 | Interaction Engine | **1.1.0** | حرکت، رنگ و قواعد بازخورد لمسی |
+
+## بررسی — ۵.۱.۰
+
+یازده بررسی روی این شاخه اجرا می‌شود و هر یازده سالم است:
+
+| بررسی | نتیجه |
+| --- | --- |
+| `tsc --noEmit` | بدون خطا |
+| `npm test` | ۸۰۹ آزمون واحد |
+| `npm run test:engine` | ۱۶۳ آزمون موتور |
+| `npm run test:surfaces` | ۱۶ |
+| `npm run test:fixtures` | ۱۳ |
+| `npm run check:design` | پاک |
+| `npm run build:web` | خروجی ۰ |
+| `npm run test:boot` | ۳۷ |
+| `stage-c-sweep` | ۲۵ |
+| `npm run test:e2e` | ۳۴۶ |
+| مرورگرهای مختلف، Chromium و WebKit | ۶۵۸ (هر کدام ۳۲۹، بدون خطا) |
+
+دو عدد حافظه روی کل واژگان منتشرشده اندازه گرفته شده است
+(۵٬۷۴۶ واژه، ۱۱٬۴۹۲ سطر دفتر):
+
+| اندازه | عدد |
+| --- | --- |
+| بایت برای هر سطر دفتر | ۱۲۴٫۹ بایت |
+| بایت برای هر پاسخ | ۱۱۴ بایت |
+| فضای آزاد در کف ۵ مگابایت | ۲۱۱٬۶۳۸ بایت |
+| ظرفیت پاسخ با روزی ۸۰ پاسخ | ۱٬۹۲۵ پاسخ، یعنی ۲۴٫۱ روز |
+
+یک سقف هنوز باز است: بستهٔ ورودی ۵۳۴ کیلوبایت (gzip) است و سقف ۵۱۲
+کیلوبایت. سقف را بالا نمی‌بریم؛ این فاصله کار باقی‌مانده است.
 
 ## اپلیکیشن چه کار می‌کند
 
@@ -206,7 +237,7 @@ checksum وزن‌ها و کدام سیاست. پس مدل بعدی یا مجم�
 دیده شد، پاسخ درست بود یا نه، و چه اشتباه‌هایی رخ داد. هرگز زمان‌بند را صدا
 نمی‌زند و تاریخ سررسید، stability یا وضعیت را تغییر نمی‌دهد.
 
-سیاست یک مجموعه ثابت از مقدارها در `services/memory-engin/policy.ts` است:
+سیاست یک مجموعه ثابت از مقدارها در `services/memory/policy.ts` است:
 
 | پارامتر | مقدار |
 | --- | ---: |
@@ -235,7 +266,7 @@ checksum وزن‌ها و کدام سیاست. پس مدل بعدی یا مجم�
 مرور، محدودسازی انحراف ساعت، و قاعده اینکه Practice هرگز زمان‌بندی نمی‌کند.
 
 برنامه‌ریزی‌شده و **شروع‌نشده**: فازهای 11 تا 16 در
-[نقشه حافظه](docs/memory-engin/plan-phases-1-16.md) — planner، لایه‌های adaptation
+[نقشه حافظه](docs/memory/plan-phases-1-16.md) — planner، لایه‌های adaptation
 و analysis، و کار بلندمدت روی نرخ یادآوری. هیچ‌چیز در آن فهرست اینجا «کارکرده»
 معرفی نمی‌شود و هیچ بخشی از Memory 7 آماده تولید اعلام نمی‌شود: تست و سابقه
 پژوهشی دارد، نه مجموعه‌ای از کاربر.
@@ -245,10 +276,10 @@ checksum وزن‌ها و کدام سیاست. پس مدل بعدی یا مجم�
 SHA-256 digest از بایت‌های ذخیره‌شده‌اش را اعلام می‌کند، تا یک تغییر خاموش باعث
 شکست تست شود، نه غافلگیری در آینده.
 
-بیشتر بخوانید: [Memory Engin 7.0](docs/memory-engin/README.md)،
-[چرا موتور نسخه مستقل دارد](docs/memory-engin/adr/0001-engine-versioning-independence.md)،
-[چرا FSRS-7](docs/memory-engin/adr/0002-fsrs-7-adoption.md)،
-[چگونه یک کتابخانه منتقل می‌شود](docs/memory-engin/adr/0003-replay-migration.md)،
+بیشتر بخوانید: [Memory Engin 7.0](docs/memory/README.md)،
+[چرا موتور نسخه مستقل دارد](docs/memory/adr/0001-engine-versioning-independence.md)،
+[چرا FSRS-7](docs/memory/adr/0002-fsrs-7-adoption.md)،
+[چگونه یک کتابخانه منتقل می‌شود](docs/memory/adr/0003-replay-migration.md)،
 [موتور یادگیری](docs/learning-engine.md).
 
 ## Adaptive Cache Engine (4.2.0)
@@ -406,7 +437,7 @@ export **256 قبول / 0 رد / 10 ردشده**. CI همین مجموعه را 
 - [معماری](docs/architecture.md)
 - [برنامه درسی](docs/curriculum.md)
 - [موتور یادگیری](docs/learning-engine.md)
-- [Memory Engin 7.0](docs/memory-engin/README.md)
+- [Memory Engin 7.0](docs/memory/README.md)
 - [پژوهش واژگان](docs/vocab/00-research.md)
 - [پاس املای بریتانیایی](docs/vocab/03-spelling.md)
 - [Phase 10b — سبک‌سازی](docs/ace/10b-trim.md)

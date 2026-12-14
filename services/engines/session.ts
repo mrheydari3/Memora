@@ -14,7 +14,6 @@
 
 import {
   ALL_WORDS,
-  curriculumRank,
   getLevel,
   getLesson,
   getWord,
@@ -33,15 +32,17 @@ import {
 } from './exercises';
 import { eventId, localDateKey, startOfDay } from './format';
 import { appendLedger, undoLedger, type LedgerAnswer } from './ledger';
-import { emptyMemory, isDue, isOverdue, sanitizeMemory } from './memory';
-import { scheduleAnswer } from '../memory-engin/live';
+import { createRecord, recordIsDue, recordIsOverdue, recordStateName } from '../memory/model/record';
+import { identityFromStamp } from '../memory/model/identity';
+import type { EngineRecord } from '../memory/model/types';
+import { retrievabilityFor, scheduleAnswer } from '../memory/policy/schedule';
+import { rank, weakWords } from '../memory/policy/ranking';
 import { answerMatches } from './persian';
 import type {
   ActiveSession,
   Answer,
   AppState,
   LevelCode,
-  Memory,
   MemoryState,
   PracticeMode,
   PracticeScope,
@@ -51,6 +52,7 @@ import type {
   StudyEntry,
   VocabWord,
 } from './types';
+import { allowanceUsed, newWordsByDay } from '../memory/ledgerProjections';
 
 const PRACTICE_SIZE = 12;
 const SPEED_QUESTIONS = 6;
@@ -163,39 +165,50 @@ export function buildLessonSession(lessonId: string, now: Date = new Date()): Ac
 }
 
 /** An unreadable due date is due now, so it sorts before real dates. */
-function dueOrder(due: string): number {
-  const parsed = Date.parse(due);
+function dueOrder(due: string | null): number {
+  const parsed = due === null ? Number.NaN : Date.parse(due);
   return Number.isFinite(parsed) ? parsed : Number.NEGATIVE_INFINITY;
 }
 
-/**
- * The order a due-date tie falls back to: the course's own order.
- *
- * Two words can share a due second — a lesson introduces twelve of them in a
- * row, at two-minute steps — and the queue then used the store's key order,
- * which is the word id, which is the word text. That is why the first cards of
- * the day all began with the same letter. The tie now follows the curriculum:
- * level, lesson, and the place inside the lesson. A word the pack no longer
- * holds keeps its place after every word it knows.
- */
-function dueTieRank(wordId: string): number {
-  return curriculumRank(wordId) ?? Number.MAX_SAFE_INTEGER;
-}
-
-/** Every introduced word that is due, soonest first, ties in course order. */
+/** Every introduced word that is due, soonest first. */
 export function reviewQueue(state: AppState, now: Date = new Date()): string[] {
-  return Object.entries(state.memory)
+  const due = Object.entries(state.memory)
     .filter(
       ([wordId, memory]) =>
-        Boolean(getWord(wordId)) && memory.introducedAt !== null && isDue(memory, now)
-    )
-    .sort(
-      (a, b) =>
-        dueOrder(a[1].due) - dueOrder(b[1].due) ||
-        dueTieRank(a[0]) - dueTieRank(b[0]) ||
-        (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)
+        Boolean(getWord(wordId)) && memory.introducedAt !== null && recordIsDue(memory, now)
     )
     .map(([wordId]) => wordId);
+  // One order (WP-08): a due learning step first, then an overdue review by
+  // forgetting risk, then a review that falls due today.
+  return rank(state, due, {
+    now,
+    retrievability: (wordId) => retrievabilityFor({ wordId, record: state.memory[wordId], now }),
+  });
+}
+
+/**
+ * What a session is studying, in words the header and the result can print.
+ *
+ * The chosen scope lives on the session object, and this is the one place that
+ * turns the stored value into the line both screens show, so they can never
+ * disagree.
+ */
+export function sessionScopeLabel(input: {
+  kind: ActiveSession['kind'];
+  label: string;
+  scope?: PracticeScope;
+}): string {
+  if (input.kind === 'practice') {
+    // The saved shelf is a place, not a level code: it prints its own name
+    // rather than the stored 'SAVED' token (B15).
+    if (input.scope === 'SAVED') return 'Saved words';
+    return input.scope && input.scope !== 'ALL' ? input.scope : 'All levels';
+  }
+  // A review draws from every due word, whatever level it came from.
+  if (input.kind === 'review') return 'All levels';
+  // A lesson's label is "<level> · <lesson name>", so the level is its scope.
+  const level = input.label.split(' · ')[0]?.trim() ?? '';
+  return /^[ABC][12]$/.test(level) ? level : 'All levels';
 }
 
 export type ReviewPlan = {
@@ -218,20 +231,15 @@ export type ReviewPlan = {
 export function reviewPlan(state: AppState, now: Date = new Date()): ReviewPlan {
   const queue = reviewQueue(state, now);
   const limit = Math.max(1, state.prefs.dailyReviewLimit);
-  const today = localDateKey(now);
-  const used = state.reviews.filter((review) => {
-    if (review.source !== 'review' || localDateKey(review.at) !== today) return false;
-    // A card in Learning or Relearning is repeating an FSRS step, not being
-    // reviewed on its schedule. Those steps are exempt from the day's review
-    // allowance (the rule `data/session.ts` states for deck queues); otherwise a
-    // fresh lesson can spend the whole limit on two-minute steps and leave a
-    // due card unreachable until tomorrow. Rows written before `stateBefore`
-    // existed cannot be classified, so they keep counting.
-    return review.stateBefore === undefined || review.stateBefore === 'Review';
-  }).length;
+  // The day's used reviews come from the ledger, which exempts Learning and
+  // Relearning steps by reading `stateBefore` on the row. A card in one of those
+  // states is repeating an FSRS step, not being reviewed on its schedule; a
+  // fresh lesson would otherwise spend the whole limit on two-minute steps and
+  // leave a due card unreachable until tomorrow.
+  const used = allowanceUsed(state, now);
   const allowance = Math.max(0, limit - used);
   const sessionSize = Math.min(queue.length, allowance);
-  const overdue = queue.filter((wordId) => isOverdue(state.memory[wordId], now)).length;
+  const overdue = queue.filter((wordId) => recordIsOverdue(state.memory[wordId], now)).length;
   return {
     due: queue.length,
     overdue,
@@ -266,15 +274,66 @@ function scopePool(scope: PracticeScope, state: AppState): VocabWord[] {
   return getLevel(scope)?.words ?? ALL_WORDS;
 }
 
+/**
+ * One order for every mode (WP-09): the pool `rank()` gives.
+ *
+ * Nothing about which card comes next is drawn from chance. The words are the
+ * scope's words in the one order: a due learning step, then an overdue review by
+ * forgetting risk, then today's reviews, then the rest. Randomness stays for
+ * what the learner sees — distractors, pair layout, audio order.
+ */
+function rankedWords(state: AppState, pool: readonly VocabWord[], now: Date): VocabWord[] {
+  const byId = new Map(pool.map((word) => [word.id, word] as const));
+  const ordered = rank(
+    state,
+    pool.map((word) => word.id),
+    { now, retrievability: (wordId) => retrievabilityFor({ wordId, record: state.memory[wordId], now }) }
+  );
+  return ordered.flatMap((wordId) => {
+    const word = byId.get(wordId);
+    return word ? [word] : [];
+  });
+}
+
+/**
+ * The new-word floor (§7.2): a level run ends with up to two un-introduced
+ * words, so a learner who finished today's reviews still meets new material.
+ * Only a level scope fills this way; `difficult` and `saved` are deliberate.
+ */
+function withNewWordFloor(
+  state: AppState,
+  ordered: readonly VocabWord[],
+  scope: PracticeScope,
+  mode: PracticeMode
+): VocabWord[] {
+  if (scope === 'SAVED' || mode === 'difficult') return [...ordered];
+  const introduced = ordered.filter((word) => state.memory[word.id]?.introducedAt);
+  const fresh = ordered.filter((word) => !state.memory[word.id]?.introducedAt);
+  if (introduced.length < 4 || fresh.length === 0) return [...ordered];
+  const head = introduced.slice(0, PRACTICE_SIZE - 2);
+  const tail = fresh.slice(0, PRACTICE_SIZE - head.length);
+  return [...head, ...tail, ...introduced.slice(head.length)];
+}
+
 /** Practise what has been introduced; fall back to the level's words when new. */
-function practicePool(state: AppState, mode: PracticeMode, scope: PracticeScope): VocabWord[] {
-  if (mode === 'difficult') return wordsByIds(weakWordIds(state, PRACTICE_SIZE));
+function practicePool(
+  state: AppState,
+  mode: PracticeMode,
+  scope: PracticeScope,
+  now: Date
+): VocabWord[] {
+  // A difficult run draws from the one weakness rule, weak words first and then
+  // the one order: a weak word that is also due leads the run.
+  if (mode === 'difficult') {
+    return wordsByIds(weakWords(state, PRACTICE_SIZE, { now }));
+  }
   const base = scopePool(scope, state);
   // A saved shelf is a deliberate choice, not a level to fill up: practise the
   // words the learner kept, introduced or not.
-  if (scope === 'SAVED') return base;
+  if (scope === 'SAVED') return rankedWords(state, base, now);
   const introduced = base.filter((word) => state.memory[word.id]?.introducedAt);
-  return introduced.length >= 4 ? introduced : base;
+  const ordered = rankedWords(state, introduced.length >= 4 ? introduced : base, now);
+  return withNewWordFloor(state, ordered, scope, mode);
 }
 
 function choicesFor(
@@ -297,9 +356,11 @@ export function buildPracticeSession(
   scope: PracticeScope = 'ALL'
 ): ActiveSession | null {
   const rng = makeRng(now.getTime() % 2_147_483_647);
-  const pool = practicePool(state, mode, scope);
+  const pool = practicePool(state, mode, scope, now);
   if (pool.length < 4) return null;
-  const picked = shuffle(pool, rng);
+  // The pool is already in the one order: no shuffle decides which card is next
+  // (WP-09). `rng` is for distractors and presentation only.
+  const picked = pool;
   // A weak-word pool can be too small for three distinct distractors (for
   // example hi/hello share the same Persian gloss). Keep the questions weak,
   // but draw their distractors from the whole mode scope.
@@ -392,13 +453,34 @@ const PRACTICE_LABELS_TITLE: Record<PracticeMode, string> = {
 // ---- Answering --------------------------------------------------------------
 
 type MemoryUpdate = {
-  memory: Memory;
+  /** The record after the answer, or undefined when nothing should be written. */
+  record: EngineRecord | undefined;
   firstIntroduction: boolean;
   /** False when no schedule was advanced (practice, or a refused engine). */
   scheduled: boolean;
+  /**
+   * True when the engine could not schedule the answer at all. A refusal writes
+   * no answer row (STAB-015): it changes no due date, no counter and no day.
+   * A learning step that advances without a grade is not a refusal.
+   */
+  refused: boolean;
   /** The stored schedule was unreadable and was repaired, history kept. */
   repaired?: boolean;
 };
+
+/** The saved counters plus one answer, without a grade: practice still counts. */
+function countExposure(
+  saved: EngineRecord['legacy'] | undefined,
+  correct: boolean
+): EngineRecord['legacy'] | undefined {
+  if (!saved && !correct) return saved;
+  return Object.freeze({
+    exposures: (saved?.exposures ?? 0) + 1,
+    correct: (saved?.correct ?? 0) + (correct ? 1 : 0),
+    wrong: (saved?.wrong ?? 0) + (correct ? 0 : 1),
+    lastRating: saved?.lastRating ?? null,
+  }) as EngineRecord['legacy'];
+}
 
 /**
  * Lessons and reviews reschedule the word. Practice only records the exposure:
@@ -407,25 +489,27 @@ type MemoryUpdate = {
 function recordAnswer(
   state: AppState,
   wordId: string,
-  memory: Memory | undefined,
+  memory: EngineRecord | undefined,
   correct: boolean,
   now: Date,
   scored: boolean
 ): MemoryUpdate {
-  const current = sanitizeMemory(memory ?? emptyMemory(now), now);
-  const firstIntroduction = current.introducedAt === null;
+  const firstIntroduction = !memory || memory.introducedAt === null;
   if (!scored) {
-    // Practice is exposure, not introduction: it may update its own counters
-    // but never assigns introducedAt or touches an FSRS field.
+    // Practice is evidence, not a schedule. Its answer is written to the ledger
+    // as an ungraded row, and the schedule is left exactly as it was: a practice
+    // guess must never move a due date or a state.
+    //
+    // It is still an answer the learner gave, so the counters say so. The
+    // counters belong to the learner, not to the schedule; a word that was
+    // answered often must not look untouched because the answers came from a
+    // casual mode. `lastRating` is not set: no grade was given.
+    const legacy = memory ? countExposure(memory.legacy, correct) : undefined;
     return {
-      memory: {
-        ...current,
-        exposures: current.exposures + 1,
-        correct: current.correct + (correct ? 1 : 0),
-        wrong: current.wrong + (correct ? 0 : 1),
-      },
+      record: memory && legacy ? { ...memory, legacy } : memory,
       firstIntroduction: false,
       scheduled: false,
+      refused: false,
       repaired: false,
     };
   }
@@ -433,10 +517,10 @@ function recordAnswer(
   const rating: Rating = correct ? 3 : 1;
   // The scheduler owns the exposure and correct/wrong counters. Building them
   // here as well double-counted every scored answer. Which engine schedules is
-  // decided in `services/memory-engin/live.ts`, not here.
+  // decided in `services/memory/model/live.ts`, not here.
   // The raw record, not the sanitised copy: `scheduleAnswer` must be able to see
   // that the stored schedule was corrupt before it repairs it.
-  const scheduled = scheduleAnswer({ state, wordId, memory, rating, now });
+  const scheduled = scheduleAnswer({ wordId, record: memory, rating, now });
   if (!scheduled.ok) {
     // An activated store whose engine is not installed records the answer and
     // its counters, but does not advance a schedule with the wrong model: the
@@ -446,69 +530,42 @@ function recordAnswer(
     // so the day's new-word count and the session's "new words" total credited
     // a word that has no `introducedAt` and no schedule at all.
     return {
-      memory: {
-        ...current,
-        exposures: current.exposures + 1,
-        correct: current.correct + (correct ? 1 : 0),
-        wrong: current.wrong + (correct ? 0 : 1),
-      },
+      record: memory,
       firstIntroduction: false,
       scheduled: false,
+      refused: true,
       repaired: false,
     };
   }
   return {
-    memory: { ...scheduled.memory, lastRating: rating },
+    record: scheduled.record,
     firstIntroduction,
     scheduled: true,
+    refused: false,
     repaired: scheduled.repaired,
   };
 }
 
 /** The state a word is in before this rating, for the allowance rule. */
-function stateBeforeOf(memory: Memory | undefined, now: Date): MemoryState {
-  return sanitizeMemory(memory ?? emptyMemory(now), now).state;
+function stateBeforeOf(memory: EngineRecord | undefined): MemoryState {
+  return recordStateName(memory);
 }
 
 function withAnswer(
   state: AppState,
   answers: Answer[],
-  updates: { wordId: string; memory: Memory }[]
+  updates: { wordId: string; memory: EngineRecord | undefined }[]
 ): AppState {
   const memory = { ...state.memory };
-  for (const update of updates) memory[update.wordId] = update.memory;
+  for (const update of updates) {
+    if (update.memory === undefined) continue;
+    memory[update.wordId] = update.memory;
+  }
   return {
     ...state,
     memory,
     session: state.session ? { ...state.session, answers } : state.session,
   };
-}
-
-function bumpNewDay(state: AppState, now: Date, by: number): Record<string, number> {
-  if (by <= 0) return state.newByDay;
-  const key = localDateKey(now);
-  return { ...state.newByDay, [key]: (state.newByDay[key] ?? 0) + by };
-}
-
-function mistake(
-  existing: AppState['mistakes'],
-  wordId: string,
-  step: Step,
-  chosen: string,
-  expected: string,
-  now: Date
-): AppState['mistakes'] {
-  return [
-    ...existing,
-    {
-      id: eventId('mistake', now),
-      wordId,
-      at: now.toISOString(),
-      exercise: step.kind,
-      chosen,
-      expected,
-    },
-  ];
 }
 
 // ---- Boundary ---------------------------------------------------------------
@@ -654,7 +711,7 @@ export function attemptAnswer(
   const correct = resolved.correct;
   const chosen = resolved.chosen;
   const expected = resolved.expected;
-  const stateBefore = stateBeforeOf(state.memory[step.wordId], now);
+  const stateBefore = stateBeforeOf(state.memory[step.wordId]);
   const rating = (correct ? 3 : 1) as Rating;
   // A lesson answer writes the review row it always wrote; a practice answer
   // writes only the ledger row. Both carry one id, which is what lets the audit
@@ -664,22 +721,12 @@ export function attemptAnswer(
   // daily allowance and put a rating in the history that scheduled nothing.
   const graded = scored && update.scheduled;
   const reviewId = session.kind === 'lesson' && graded ? eventId('review', now) : null;
-  const reviews =
-    reviewId !== null
-      ? [
-          ...state.reviews,
-          {
-            id: reviewId,
-            wordId: step.wordId,
-            at: now.toISOString(),
-            rating,
-            correct,
-            source: 'lesson' as const,
-            stateBefore,
-          },
-        ]
-      : state.reviews;
-  const ledger = appendLedger(state, [
+  // A refused schedule writes no answer row at all (STAB-015, WP-08): the row is
+  // written only after the engine accepts it. A refusal changes no due date, no
+  // counter and no day, so nothing about it belongs in history; a counter can
+  // show refusals if a later screen needs them.
+  const writeRow = !update.refused;
+  const ledger = writeRow ? appendLedger(state, [
     {
       id: reviewId ?? eventId('answer', now),
       key,
@@ -689,19 +736,15 @@ export function attemptAnswer(
       rating: graded ? rating : null,
       correct,
       exercise: step.kind,
+      ...(correct ? {} : { detail: { chosen, expected } }),
+      ...(update.firstIntroduction ? { newWord: true as const } : {}),
+      stateBefore,
     },
-  ]);
-
-  const mistakes = correct
-    ? state.mistakes
-    : mistake(state.mistakes, step.wordId, step, chosen, expected, now);
+  ]) : {};
 
   const next: AppState = {
     ...state,
-    reviews,
     ...ledger,
-    mistakes,
-    newByDay: bumpNewDay(state, now, update.firstIntroduction ? 1 : 0),
     session: {
       ...session,
       answers,
@@ -712,7 +755,7 @@ export function attemptAnswer(
   };
   return {
     ok: true,
-    state: withAnswer(next, answers, [{ wordId: step.wordId, memory: update.memory }]),
+    state: withAnswer(next, answers, [{ wordId: step.wordId, memory: update.record }]),
     ...(update.repaired ? { repairedWordId: step.wordId } : {}),
   };
 }
@@ -853,10 +896,9 @@ export function attemptMatch(
 
   const scored = session.kind !== 'practice';
   const answers: Answer[] = [...session.answers];
-  const updates: { wordId: string; memory: Memory }[] = [];
+  const updates: { wordId: string; memory: EngineRecord | undefined }[] = [];
   const ledgerAnswers: LedgerAnswer[] = [];
-  let reviews = state.reviews;
-  let mistakes = state.mistakes;
+
   let firstIntroductions = 0;
 
   // Every pair of the step is credited, in the step's own order, and its
@@ -864,7 +906,7 @@ export function attemptMatch(
   for (const pair of step.pairs) {
     const correct = !round.missed.has(pair.id);
     const update = recordAnswer(state, pair.id, state.memory[pair.id], correct, now, scored);
-    updates.push({ wordId: pair.id, memory: update.memory });
+    updates.push({ wordId: pair.id, memory: update.record });
     if (update.firstIntroduction) firstIntroductions += 1;
     answers.push({
       wordId: pair.id,
@@ -882,21 +924,7 @@ export function attemptMatch(
     const graded = scored && update.scheduled;
     const reviewId = graded ? eventId('review', now) : null;
     const rating = (correct ? 3 : 1) as Rating;
-    const stateBefore = stateBeforeOf(state.memory[pair.id], now);
-    if (reviewId !== null) {
-      reviews = [
-        ...reviews,
-        {
-          id: reviewId,
-          wordId: pair.id,
-          at: now.toISOString(),
-          rating,
-          correct,
-          source: 'lesson',
-          stateBefore,
-        },
-      ];
-    }
+    const stateBefore = stateBeforeOf(state.memory[pair.id]);
     ledgerAnswers.push({
       id: reviewId ?? eventId('answer', now),
       key,
@@ -906,20 +934,19 @@ export function attemptMatch(
       rating: graded ? rating : null,
       correct,
       exercise: 'match',
+      ...(correct ? {} : { detail: { chosen: 'wrong pair', expected: 'matched pair' } }),
+      stateBefore,
     });
     if (!correct) {
       // Append to the in-progress list: a round can miss more than one pair,
       // and using the original state would keep only the last mistake.
-      mistakes = mistake(mistakes, pair.id, step, 'wrong pair', 'matched pair', now);
+
     }
   }
 
   const next: AppState = {
     ...state,
-    reviews,
     ...appendLedger(state, ledgerAnswers),
-    mistakes,
-    newByDay: bumpNewDay(state, now, firstIntroductions),
     session: {
       ...session,
       answers,
@@ -975,10 +1002,12 @@ export function attemptRating(
     return reject(state, 'duplicate-answer');
   }
 
-  const before = state.memory[step.wordId] ?? emptyMemory(now);
-  const scheduled = scheduleAnswer({ state, wordId: step.wordId, memory: before, rating, now });
+  const stored = state.memory[step.wordId];
+  const scheduled = scheduleAnswer({ wordId: step.wordId, record: stored, rating, now });
   if (!scheduled.ok) return reject(state, scheduled.reason as EngineFailure);
-  const after = { ...scheduled.memory, lastRating: rating };
+  const after = scheduled.record;
+  const identity = identityFromStamp(after.model);
+  const before = stored ?? (identity ? createRecord({ now, identity }) : after);
   // Hard is a successful recall, and both schedulers already counted it as one
   // (`correct = rating === 1 ? 0 : 1`). The stored row said otherwise, so
   // accuracy read from `correct` disagreed with the counters for the same event.
@@ -997,21 +1026,8 @@ export function attemptRating(
       key,
     },
   ];
-  const reviews = [
-    ...state.reviews,
-    {
-      id: reviewId,
-      wordId: step.wordId,
-      at: now.toISOString(),
-      rating,
-      correct,
-      source: 'review' as const,
-      stateBefore: stateBeforeOf(before, now),
-    },
-  ];
   const next: AppState = {
     ...state,
-    reviews,
     ...appendLedger(state, [
       {
         id: reviewId,
@@ -1022,6 +1038,7 @@ export function attemptRating(
         rating,
         correct,
         exercise: 'rate',
+        stateBefore: stateBeforeOf(before),
       },
     ]),
     memory: { ...state.memory, [step.wordId]: after },
@@ -1059,11 +1076,6 @@ export function attemptUndo(state: AppState, now: Date = new Date()): EngineResu
     (answer) => keyOfAnswer(session.id, answer) === key
   );
   if (answerIndex < 0) return reject(state, 'nothing-to-undo');
-  const reviewIndex = last.reviewId
-    ? state.reviews.findIndex((review) => review.id === last.reviewId)
-    : -1;
-  const reviews =
-    reviewIndex >= 0 ? state.reviews.filter((_, index) => index !== reviewIndex) : state.reviews;
   // The ledger records the undo itself, not only its effect: the answer row is
   // removed and a compensating row names the sequence it voided.
   const ledger = undoLedger(state, {
@@ -1074,7 +1086,6 @@ export function attemptUndo(state: AppState, now: Date = new Date()): EngineResu
   });
   const next: AppState = {
     ...state,
-    reviews,
     ...ledger,
     memory: { ...state.memory, [last.wordId]: last.before },
     session: {
@@ -1254,6 +1265,7 @@ function finishSession(state: AppState, session: ActiveSession, now: Date = new 
     label: session.label,
     ...(session.lessonId ? { lessonId: session.lessonId } : {}),
     ...(session.mode ? { mode: session.mode } : {}),
+    // 5.0.12: the result names the scope the run studied, not only the mode.
     ...(session.scope ? { scope: session.scope } : {}),
     total: session.total,
     correct,
@@ -1308,12 +1320,12 @@ function finishSession(state: AppState, session: ActiveSession, now: Date = new 
 
 export function dueCount(state: AppState, now: Date = new Date()): number {
   return Object.entries(state.memory).filter(
-    ([wordId, memory]) => Boolean(getWord(wordId)) && memory.introducedAt !== null && isDue(memory, now)
+    ([wordId, memory]) => Boolean(getWord(wordId)) && memory.introducedAt !== null && recordIsDue(memory, now)
   ).length;
 }
 
 export function introducedToday(state: AppState, now: Date = new Date()): number {
-  return state.newByDay[localDateKey(now)] ?? 0;
+  return newWordsByDay(state)[localDateKey(now)] ?? 0;
 }
 
 /** The next uncompleted lesson in the level, or null when the level is done. */
@@ -1323,54 +1335,9 @@ export function pickNextLesson(state: AppState, code?: LevelCode): string | null
   return lessons.find((lesson) => !state.lessons[lesson.id]?.completedAt)?.id ?? null;
 }
 
-/**
- * What a session is studying, in words the header and the result can print.
- *
- * The chosen scope used to live only on the session object: two runs of "Quick
- * Recall" (A1 and every level) looked identical while they ran and afterwards
- * (B6). This is the one place that turns the stored value into the line both
- * screens show, so they can never disagree.
- */
-export function sessionScopeLabel(input: {
-  kind: ActiveSession['kind'];
-  label: string;
-  scope?: PracticeScope;
-}): string {
-  if (input.kind === 'practice') {
-    // The saved shelf is a place, not a level code: it prints its own name
-    // rather than the stored 'SAVED' token (B15).
-    if (input.scope === 'SAVED') return 'Saved words';
-    return input.scope && input.scope !== 'ALL' ? input.scope : 'All levels';
-  }
-  // A review draws from every due word, whatever level it came from.
-  if (input.kind === 'review') return 'All levels';
-  // A lesson's label is "<level> · <lesson name>", so the level is its scope.
-  const level = input.label.split(' · ')[0]?.trim() ?? '';
-  return /^[ABC][12]$/.test(level) ? level : 'All levels';
-}
-
 export function nextLessonId(state: AppState, code?: LevelCode): string | null {
   return pickNextLesson(state, code);
 }
 
-/** Words worth practising: lapses, wrong answers and recorded mistakes. */
-export function weakWordIds(state: AppState, limit = WEAK_LIMIT): string[] {
-  // D-4.3: count the mistake ledger once. A filter per memory entry made this
-  // quadratic in words x mistakes, and it runs on Home, Practice and every
-  // overview of the learned set.
-  const mistakesByWord = new Map<string, number>();
-  for (const entry of state.mistakes) {
-    mistakesByWord.set(entry.wordId, (mistakesByWord.get(entry.wordId) ?? 0) + 1);
-  }
-  return Object.entries(state.memory)
-    .flatMap(([wordId, memory]) => {
-      if (!memory.introducedAt || !getWord(wordId)) return [];
-      const mistakes = mistakesByWord.get(wordId) ?? 0;
-      const score = memory.lapses * 2 + memory.wrong + mistakes * 1.5;
-      return score > 0 ? [{ wordId, score }] : [];
-    })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit)
-    .map((entry) => entry.wordId);
-}
+
 

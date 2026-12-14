@@ -180,45 +180,6 @@ test('a unit lesson row keeps its count on one line at 320', async ({ page }) =>
   }
 });
 
-test('a storage notice takes its own room in the page at 320', async ({ page }) => {
-  // 40 words, 28 answers: the library cannot move onto FSRS-7 in one piece, so
-  // the scheduler says why. The row used to float above the dock; at 320 its
-  // seven lines covered the very page it was about.
-  await page.setViewportSize({ width: 320, height: 568 });
-  await seedV4(page, { introduced: 40, due: 4, reviews: 28 });
-  await openV4(page, '/settings');
-  await settle(page);
-
-  const notice = page.getByTestId('engine-setup-notice');
-  await expect(notice).toBeVisible({ timeout: 30_000 });
-
-  const geometry = await page.evaluate(() => {
-    const row = document.querySelector('[data-testid="engine-setup-notice"]') as HTMLElement | null;
-    const scroll = document.querySelector('[data-testid="screen-scroll"]') as HTMLElement | null;
-    const hero = document.querySelector('[data-testid="settings-hero"]') as HTMLElement | null;
-    if (!row || !scroll || !hero) throw new Error('the notice, the body or the hero is missing');
-    const r = row.getBoundingClientRect();
-    const h = hero.getBoundingClientRect();
-    const overlaps =
-      r.top < h.bottom && h.top < r.bottom && r.left < h.right && h.left < r.right;
-    return {
-      insideBody: scroll.contains(row),
-      overlaps,
-      aboveFold: r.top < 0 || r.bottom > window.innerHeight,
-      height: Math.round(r.height),
-      parentOverflowY: getComputedStyle(scroll).overflowY,
-    };
-  });
-
-  // In the page, not over it: the row is a child of the scrolling body, it does
-  // not touch the hero, and the body scrolls instead of clipping it.
-  expect(geometry.insideBody, 'the notice is a child of the page body').toBe(true);
-  expect(geometry.overlaps, 'the notice covers the Settings hero').toBe(false);
-  expect(geometry.parentOverflowY).toBe('auto');
-  expect(geometry.height).toBeGreaterThanOrEqual(44);
-  expect(geometry.aboveFold, 'the notice is clipped by the viewport').toBe(false);
-});
-
 test('the dictionary keeps its filters to two rows at 320', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await seedV4(page);

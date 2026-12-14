@@ -105,7 +105,7 @@ export function readBackupExportedAt(raw: string): string | null {
 /** The receipt's one sentence: what was restored, and from when. */
 export function receiptLines(receipt: RestoreReceipt): { counts: string; date: string | null } {
   const words = `${receipt.words.toLocaleString('en-US')} ${receipt.words === 1 ? 'word' : 'words'}`;
-  const reviews = `${receipt.reviews.toLocaleString('en-US')} ${
+  const reviews = `${(receipt.reviews ?? []).toLocaleString('en-US')} ${
     receipt.reviews === 1 ? 'review' : 'reviews'
   }`;
   const when = formatReceiptDate(receipt.at);

@@ -10,7 +10,8 @@ import { LEVELS, getLesson, levelIndex } from '../../services/engines/curriculum
 import { useContentPrefetch } from '../../services/content/useContentPrefetch';
 import { count, greeting } from '../../services/engines/format';
 import { isFirstRun, recommend } from '../../services/engines/recommendation';
-import { nextLessonId, pickNextLesson, weakWordIds } from '../../services/engines/session';
+import { nextLessonId, pickNextLesson } from '../../services/engines/session';
+import { weakWords } from '../../services/memory/policy/ranking';
 import { goalCopy, levelProgress, overview } from '../../services/engines/stats';
 import {
   AppText,
@@ -126,7 +127,7 @@ export default function HomeScreen() {
   const currentLevelIndex = levelIndex(level.code);
   const nextLevel = LEVELS[currentLevelIndex + 1] ?? null;
   const levelDone = progress.lessons > 0 && progress.completedLessons === progress.lessons;
-  const weakCount = useMemo(() => weakWordIds(state, 60).length, [state]);
+  const weakCount = useMemo(() => weakWords(state, 60, { now: new Date() }).length, [state]);
   const { largeText } = useTextScale();
   // A learner who has studied nothing gets the first-lesson plan, and the goal
   // pane waits until there is history to report (plan §3.2).

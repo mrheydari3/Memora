@@ -1,5 +1,9 @@
 import { expect, type Page } from '@playwright/test';
+import { STORE_KEY_PREFIX, STORE_VERSION } from '../../services/storage/storeKeys';
 import { ALL_WORDS } from '../../services/engines/curriculum';
+import { ledgerOf, type LedgerSeed } from '../../services/memory/ledgerRows';
+import type { Rating } from '../../services/engines/types';
+type RootPart = { prefix: string; keys: string[]; count: number };
 
 /**
  * Deterministic v4 learning seed for the rewritten Phase 4 e2e suite.
@@ -8,7 +12,7 @@ import { ALL_WORDS } from '../../services/engines/curriculum';
  * context, before the first app read, so a reload resumes the session the app
  * wrote rather than resetting the fixture.
  */
-export const V4_KEY = 'memory:v4:root';
+export const V4_KEY = `${STORE_KEY_PREFIX}:root`;
 export const DAY = 86_400_000;
 
 export type SeededResult = {
@@ -41,20 +45,53 @@ export type V4SeedOptions = {
   dailyReviewLimit?: number;
   /** Put every review this many days ago (for the inactive state). */
   reviewDaysAgo?: number;
+  /** Study-log entries, so the time figure has something to measure. */
+  study?: { daysAgo: number; ms: number }[];
   /** Words counted as introduced today for the daily goal. */
   newToday?: number;
   /** Give this many words lapses/misses so practice is recommended. */
   weak?: number;
-  /** Study-log entries, so the time figure has something to measure. */
-  study?: { daysAgo: number; ms: number }[];
+  /**
+   * Give every introduced word at least one review event.
+   *
+   * A real store cannot contain a word that was introduced and never answered:
+   * the answer that introduces it is also the review that records it. Seeds that
+   * leave words unanswered are not stores the app can produce, and since 5.1.0
+   * launch cannot rebuild such a word into FSRS-7 state.
+   */
+  coverIntroduced?: boolean;
+  /**
+   * Write a pre-5.1.0 store instead of a 5.1.0 one: no engine marker, no FSRS-7
+   * state on the cards.
+   *
+   * Only the activation specs ask for this, because a store that has already
+   * moved cannot demonstrate the move.
+   */
+  legacy?: boolean;
   offline?: boolean;
-  /** The learner chose the previous scheduler: launch keeps that choice. */
-  engineOptOut?: boolean;
   lastResult?: SeededResult | null;
 };
 
-function memoryRecord(now: number, due: number, weak: boolean) {
+/**
+ * The identity every seeded card carries.
+ *
+ * The e2e seeds are 5.1.0 stores: their cards were written by FSRS-7, so they
+ * carry the fast trace and the model stamp, and the root carries the marker.
+ * A seed without them would be a pre-5.1.0 store, which launch has to rebuild
+ * from answers — and a hand-written seed's answers do not reproduce its own due
+ * dates, so the screens would show numbers the seed never set.
+ */
+const SEED_IDENTITY = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:b5bdeec7',
+  policy: 'pf207e78b',
+} as const;
+
+function memoryRecord(now: number, due: number, weak: boolean, legacy = false) {
   return {
+    ...(legacy ? {} : { stabilityFast: 14, model: SEED_IDENTITY }),
     due: new Date(due).toISOString(),
     stability: 20,
     difficulty: 5,
@@ -93,7 +130,7 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
     let dueAt = now + (index + 2) * DAY;
     if (index < overdue) dueAt = now - (index + 1) * DAY;
     else if (index < due) dueAt = now - 5 * 60_000;
-    memory[id] = memoryRecord(now, dueAt, index < weak);
+    memory[id] = memoryRecord(now, dueAt, index < weak, options.legacy ?? false);
   });
 
   const todayReviewEvents = Array.from({ length: todayReviews }, (_, index) => ({
@@ -126,6 +163,52 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
       : []),
   ];
 
+  // A word that was introduced was answered. Seeds that need every word to be
+  // rebuildable ask for the missing answers explicitly instead of relying on a
+  // review count that leaves some words without one.
+  if (options.coverIntroduced) {
+    const answered = new Set(reviewEvents.map((event) => event.wordId));
+    ids.forEach((id, index) => {
+      if (answered.has(id)) return;
+      reviewEvents.push({
+        id: `seed-review-cover-${index}`,
+        wordId: id,
+        at: new Date(now - (reviewDaysAgo + 3) * DAY).toISOString(),
+        rating: 3,
+        correct: true,
+        source: 'lesson',
+      });
+    });
+  }
+
+  // A 5.1.0 store's history is the ledger. The seed writes one from the same
+  // answers, so a screen reads the rows a real store would have: a wrong answer
+  // keeps both sides, and the first answer of a word is its introduction.
+  const seeds: LedgerSeed[] = reviewEvents.map(
+    (event): LedgerSeed =>
+      event.correct
+        ? { ...event, source: event.source as 'review' | 'lesson', rating: event.rating as Rating }
+        : {
+            ...event,
+            source: event.source as 'review' | 'lesson',
+            rating: event.rating as Rating,
+            detail: { chosen: 'wrong', expected: 'right' },
+          }
+  );
+  if (options.newToday) {
+    const introducedToday = new Set<string>();
+    const ordered = [...seeds].sort((a, b) => a.at.localeCompare(b.at) || a.wordId.localeCompare(b.wordId));
+    for (const seed of ordered) {
+      if (introducedToday.size >= options.newToday) break;
+      if (introducedToday.has(seed.wordId)) continue;
+      introducedToday.add(seed.wordId);
+      seed.newWord = true;
+      // A word credited to today was introduced today: the row moves with it, so
+      // the count and the history cannot disagree.
+      seed.at = new Date(now - introducedToday.size * 1000).toISOString();
+    }
+  }
+
   const lessons = Object.fromEntries(
     Array.from({ length: 8 }, (_, index) => {
       const number = String(index + 1).padStart(2, '0');
@@ -147,7 +230,7 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
   ).padStart(2, '0')}`;
 
   return JSON.stringify({
-    version: 4,
+    version: STORE_VERSION,
     migratedAt: new Date(now - DAY).toISOString(),
     source: 'v3',
     library: {
@@ -173,8 +256,18 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
         onboardingComplete: true,
       },
       memory,
+      ...(options.legacy
+        ? {}
+        : {
+            engine: {
+              id: 'FSRS-7',
+              ...SEED_IDENTITY,
+              migratedAt: new Date(now - DAY).toISOString(),
+              from: 'FSRS-6',
+            },
+          }),
       reviews: reviewEvents,
-      mistakes: [],
+      ...ledgerOf(seeds),
       bookmarks: ids.slice(0, 9),
       lessons,
       practice:
@@ -189,16 +282,14 @@ export function buildV4Root(options: V4SeedOptions = {}): string {
               durationMs: 180_000 + index * 30_000,
             })),
       session: null,
-      newByDay: options.newToday ? { [dayKey]: options.newToday } : {},
       simulatedOffline: options.offline ?? false,
-      ...(options.engineOptOut
-        ? { engineOptOut: { at: new Date(now - DAY).toISOString(), from: 'FSRS-7' as const } }
-        : {}),
+      // A study entry is `at` + `kind` + `ms` + `items`; the screens read all
+      // four (5.1.0 keeps the shape 5.0 wrote).
       studyLog: (options.study ?? []).map((entry) => ({
         at: new Date(now - entry.daysAgo * DAY).toISOString(),
-        kind: 'lesson',
+        kind: 'review' as const,
         ms: entry.ms,
-        items: 0,
+        items: 12,
       })),
       lastResult:
         options.lastResult === undefined
@@ -338,6 +429,8 @@ export async function readRoot<T = Record<string, unknown>>(page: Page): Promise
       }
       root.learning.memory = memory;
       root.learning.reviews = readPart(root.progress.reviews);
+      const ledgerPart = (root.progress as { ledger?: RootPart }).ledger;
+      if (ledgerPart) root.learning.ledger = readPart(ledgerPart);
       for (const [field, part] of Object.entries(root.progress.records ?? {})) {
         const items = readPart(part);
         root.learning[field] =

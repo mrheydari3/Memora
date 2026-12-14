@@ -15,8 +15,8 @@
 
 import type { Deck, DeckFolder, Flashcard } from '../types';
 import { findFolderByName } from '../folders';
-import { FSRS_DEFAULTS } from '../fsrs-params';
-import { defaultFSRSState } from '../fsrs-params';
+import { V3_DECK_DEFAULTS } from '../deckDefaults';
+import { defaultV3CardState } from '../v3Card';
 import { a1Words, a2Words, b1Words, b2Words, c1Words } from './examples/index';
 
 export type EnglishVocabEntry = {
@@ -162,7 +162,7 @@ export function buildEnglishDecks(now: number): Deck[] {
     adaptiveOrdering: true,
     learningSteps: ['12 hours', '1 day', '2 days', '3 days'],
     masteredIntervalMultiplier: 2.5,
-    ...FSRS_DEFAULTS,
+    ...V3_DECK_DEFAULTS,
     createdAt: now,
     archivedAt: null,
     folderId: ENGLISH_FOLDER_ID,
@@ -181,7 +181,7 @@ export function buildEnglishCards(now: number): Record<string, Flashcard[]> {
       ...(entry.example ? { example: entry.example } : {}),
       ...(entry.examples && entry.examples.length > 0 ? { examples: [...entry.examples] } : {}),
       createdAt: now + levelIndex * 1000 + index,
-      fsrs: defaultFSRSState(),
+      fsrs: defaultV3CardState(),
     }));
   });
   return cards;

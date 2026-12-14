@@ -2,15 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { buildLessonSession } from '../engines/session';
-import type { AppState, Memory, ReviewEvent } from '../engines/types';
+import type { AppState, ReviewEvent } from '../engines/types';
+import type { EngineRecord, ModelIdentity } from '../memory/model/types';
+import { ledgerFromReviewRows } from '../memory/model/convert';
 import {
   V4_RESTORE_BACKUP_KEY,
   V4_ROOT_KEY,
-  type StorageV4,
+  type StorageV4, V4_STORAGE_VERSION
 } from './migrate';
 import { createV4Backup, restoreV4Backup } from './backup';
 import { saveLearningStateToStorage } from './persistence';
 import { readRecoveryInfo } from './recovery';
+import { STORE_KEY_PREFIX, STORE_VERSION } from '../../services/storage/storeKeys';
 import { seedChunkedRoot, stateWith } from './testSupport/fixtures';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
@@ -31,23 +34,29 @@ function memoryStorage(initial: Record<string, string> = {}) {
   };
 }
 
-function memoryRecord(id: number): Memory {
+const RECORD_IDENTITY: ModelIdentity = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:test',
+  policy: 'ptest',
+};
+
+function memoryRecord(id: number): EngineRecord {
   return {
-    due: new Date(NOW.getTime() + id * DAY).toISOString(),
-    stability: 12,
-    difficulty: 5,
-    elapsedDays: 4,
-    scheduledDays: 8,
+    introducedAt: new Date(NOW.getTime() - 8 * DAY).toISOString(),
+    lastReviewAt: new Date(NOW.getTime() - DAY).toISOString(),
+    dueAt: new Date(NOW.getTime() + id * DAY).toISOString(),
     reps: 3,
     lapses: id % 5 === 0 ? 1 : 0,
-    state: 'Review',
-    lastReview: new Date(NOW.getTime() - DAY).toISOString(),
-    learningSteps: 0,
-    exposures: 4,
-    correct: 3,
-    wrong: 0,
-    introducedAt: new Date(NOW.getTime() - 8 * DAY).toISOString(),
-    lastRating: 3,
+      stability: 12,
+      stabilityFast: 8,
+      difficulty: 5,
+      state: 'review',
+      scheduledDays: 8,
+      learningStep: 0,
+    model: RECORD_IDENTITY,
+    legacy: { exposures: 4, correct: 3, wrong: 0, lastRating: 3 },
   };
 }
 
@@ -81,17 +90,7 @@ function fullState(): AppState {
       onboardingComplete: true,
     },
     memory: { 'en-a1-0001': memoryRecord(1), 'en-a1-0002': memoryRecord(2) },
-    reviews,
-    mistakes: [
-      {
-        id: 'mistake-1',
-        wordId: 'en-a1-0002',
-        at: new Date(NOW.getTime() - 2 * DAY).toISOString(),
-        exercise: 'choice',
-        chosen: 'wrong',
-        expected: 'right',
-      },
-    ],
+    ...ledgerFromReviewRows(reviews),
     bookmarks: ['en-a1-0002'],
     lessons: {
       'l-a1-01': {
@@ -112,7 +111,6 @@ function fullState(): AppState {
       },
     ],
     session,
-    newByDay: { '2026-12-05': 2 },
     simulatedOffline: true,
     studyLog: [
       {
@@ -138,7 +136,7 @@ function fullState(): AppState {
 
 function rootFor(state: AppState): StorageV4 {
   return {
-    version: 4,
+    version: STORE_VERSION,
     migratedAt: new Date(NOW.getTime() - DAY).toISOString(),
     source: 'v3',
     library: {
@@ -163,7 +161,7 @@ test('v4 backup carries every learning field and restores field for field', asyn
   const backup = await createV4Backup({ storage, appVersion: '4.0.0', now: NOW });
   assert.equal(backup.format, 'memora-backup');
   assert.equal(backup.version, 2);
-  assert.equal(backup.root.learning.memory['en-a1-0001']?.due, original.learning.memory['en-a1-0001'].due);
+  assert.equal(backup.root.learning.memory['en-a1-0001']?.dueAt, original.learning.memory['en-a1-0001'].dueAt);
   assert.equal(backup.root.learning.session?.id, original.learning.session?.id);
   assert.equal(backup.root.learning.lastResult?.label, 'Scheduled review');
 
@@ -201,7 +199,7 @@ test('D-1.6 a restore collects orphaned chunk generations and keeps the snapshot
   seedChunkedRoot(storage, stateWith(2602, 2602), { revision: 1, generation: 'g0' });
   // Left behind by an earlier failed save: no root references it and no lease
   // protects it, so it is exactly what a restore should reclaim.
-  storage.map.set('memory:v4:progress:ghost:m:0', JSON.stringify({ items: [] }));
+  storage.map.set(`${STORE_KEY_PREFIX}:progress:ghost:m:0`, JSON.stringify({ items: [] }));
 
   const backup = await createV4Backup({ storage, now: NOW });
   const restored = await restoreV4Backup(JSON.stringify(backup), { storage, now: NOW });
@@ -260,7 +258,7 @@ test('an old version-1 v3 export restores into the v4 root', async () => {
   assert.equal(restored.status, 'restored');
   if (restored.status !== 'restored') return;
   assert.equal(restored.source, 'v3');
-  assert.equal(restored.root.version, 4);
+  assert.equal(restored.root.version, V4_STORAGE_VERSION);
   assert.equal(storage.map.has(V4_ROOT_KEY), true);
 });
 
@@ -278,6 +276,6 @@ test('a chunked live root is hydrated into a complete backup', async () => {
 
   const backup = await createV4Backup({ storage, now: NOW });
   assert.equal(Object.keys(backup.root.learning.memory).length, 2602);
-  assert.equal(backup.root.learning.reviews.length, base.reviews.length);
+  assert.equal((backup.root.learning.ledger ?? []).length, (base.ledger ?? []).length);
   assert.equal(backup.root.progress, undefined);
 });

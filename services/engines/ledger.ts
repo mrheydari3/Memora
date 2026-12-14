@@ -24,7 +24,7 @@
  *      close.
  */
 
-import type { AppState, LedgerEvent, Rating } from './types';
+import type { AppState, LedgerEvent, Rating, ReviewEvent } from './types';
 
 /**
  * Hostile-file cap, matching the review cap in the storage schema. It is not a
@@ -48,7 +48,102 @@ export type LedgerAnswer = {
   correct: boolean;
   /** How the word was tested: a step kind, or `rate`. */
   exercise: string;
+  /** A wrong answer's two sides; absent on a correct answer. */
+  detail?: { chosen: string; expected: string };
+  /** This answer introduced the word. */
+  newWord?: true;
+  /** The card's state before the answer, for the allowance's step exemption. */
+  stateBefore?: LedgerEvent['stateBefore'];
 };
+
+/**
+ * A row as it is stored: a field that equals its common value is absent.
+ *
+ * One answer row costs about 200 bytes, and 18,250 of them did not fit the 5 MiB
+ * local area at 6,080 words. Four fields carried the same value on almost every
+ * row — `kind` is `answer`, `source` is `review`, `exercise` is `rate`, and a
+ * scheduled review starts in `Review` — so they are written only when they
+ * differ. Nothing is lost: `decodeLedgerRow` puts the value back.
+ */
+export type StoredLedgerRow = {
+  seq: number;
+  id: string;
+  key: string;
+  wordId: string;
+  at: string;
+  kind?: LedgerEvent['kind'];
+  source?: LedgerEvent['source'];
+  rating: Rating | null;
+  /**
+   * Absent when the grade implies it: a rating of 3 or 4 is a right answer and a
+   * 1 or 2 is a wrong one. An ungraded row implies null. A row that disagrees
+   * with its grade — or a practice answer, which is ungraded but still right or
+   * wrong — writes the field.
+   */
+  correct?: boolean | null;
+  exercise?: string;
+  detail?: { chosen: string; expected: string };
+  newWord?: true;
+  stateBefore?: LedgerEvent['stateBefore'];
+  backfilled?: true;
+  voids?: number;
+};
+
+/** The compact form: the four defaults are omitted, everything else is kept. */
+export function encodeLedgerRow(row: LedgerEvent): StoredLedgerRow {
+  const stored: StoredLedgerRow = {
+    seq: row.seq,
+    id: row.id,
+    key: row.key,
+    wordId: row.wordId,
+    at: row.at,
+    rating: row.rating,
+  };
+  // A grade implies rightness, so a row that agrees with its grade spends no
+  // bytes on the field (WP-08: this is what brought the worst case back under
+  // the floor).
+  const implied = row.rating === null ? null : row.rating >= 3;
+  if (row.correct !== implied) stored.correct = row.correct;
+  if (row.kind !== 'answer') stored.kind = row.kind;
+  if (row.source !== 'review') stored.source = row.source;
+  if (row.exercise !== 'rate') stored.exercise = row.exercise;
+  if (row.stateBefore !== undefined && row.stateBefore !== 'Review') stored.stateBefore = row.stateBefore;
+  if (row.detail) stored.detail = row.detail;
+  if (row.newWord) stored.newWord = row.newWord;
+  if (row.backfilled) stored.backfilled = row.backfilled;
+  if (row.voids !== undefined) stored.voids = row.voids;
+  return stored;
+}
+
+/**
+ * The whole row again, with the defaults restored. Every reader uses this, so no
+ * reader has to know which fields a stored row left out.
+ *
+ * An answer row that stored no `stateBefore` reads as `Review`: that is what the
+ * store writes when the field is absent, and the allowance treats absent and
+ * `Review` the same way. An undo row has no card state, so it gets none.
+ */
+export function decodeLedgerRow(row: StoredLedgerRow): LedgerEvent {
+  const decoded: LedgerEvent = {
+    seq: row.seq,
+    id: row.id,
+    key: row.key,
+    wordId: row.wordId,
+    at: row.at,
+    kind: row.kind ?? 'answer',
+    source: row.source ?? 'review',
+    rating: row.rating,
+    correct: row.correct === undefined ? (row.rating === null ? null : row.rating >= 3) : row.correct,
+    exercise: row.exercise ?? 'rate',
+    ...(row.detail ? { detail: row.detail } : {}),
+    ...(row.newWord ? { newWord: row.newWord } : {}),
+    ...(row.backfilled ? { backfilled: row.backfilled } : {}),
+    ...(row.voids === undefined ? {} : { voids: row.voids }),
+  };
+  // An undo row and a practice row have no card state to have been in.
+  if (row.kind === 'undo' || row.source === 'practice') return decoded;
+  return { ...decoded, stateBefore: row.stateBefore ?? 'Review' };
+}
 
 /** Highest sequence number ever assigned, derived from the rows as a fallback. */
 export function ledgerHead(state: AppState): number {
@@ -80,7 +175,14 @@ export function appendLedger(
     if (seen.has(answer.key)) continue;
     seen.add(answer.key);
     seq += 1;
-    appended.push({ ...answer, seq, kind: 'answer' });
+    appended.push({
+      ...answer,
+      seq,
+      kind: 'answer',
+      ...(answer.detail === undefined ? {} : { detail: answer.detail }),
+      ...(answer.newWord === undefined ? {} : { newWord: answer.newWord }),
+      ...(answer.stateBefore === undefined ? {} : { stateBefore: answer.stateBefore }),
+    });
   }
 
   if (appended.length === 0) return { ledger: existing, ledgerHead: seq };
@@ -154,12 +256,23 @@ export type EventLedgerAudit = {
   reviews: number;
   /** Review rows with exactly one matching answer row. */
   matched: number;
+  /**
+   * The ids of the answer rows this store holds. A reader that adds the review
+   * history to the ledger totals uses this to count a row once.
+   */
+  ledgerIds: string[];
   /** Review rows from before the ledger. Phase 4's backfill closes these. */
   history: number;
   /** Graded answer rows with no review row. */
   missingFromReviews: number;
   /** Rows that claim the same answer and disagree on a field. */
   mismatched: number;
+  /** Review rows after the ledger with no answer row behind them. */
+  unledgeredReviews: number;
+  /** Undo rows naming a sequence above the highest this store issued. */
+  danglingUndos: number;
+  /** Graded rows whose grade is outside 1–4. */
+  invalidGrades: number;
   /** Answer rows for practice, which never writes a review row. */
   practice: number;
   /** Answer rows copied from history by the Phase 4 backfill. */
@@ -193,39 +306,24 @@ export function auditEventLedger(state: AppState): EventLedgerAudit {
   const answers = rows.filter((row) => row.kind === 'answer');
   const graded = answers.filter((row) => row.source !== 'practice');
   const byId = new Map(graded.map((row) => [row.id, row] as const));
-  const reviewIds = new Set(state.reviews.map((review) => review.id));
+  // The review rows are gone (WP-08): a store that had them was converted at
+  // launch. The audit keeps the four checks that can fail on the ledger alone —
+  // sequence, undo, grade and key — and reports the review side as zero, because
+  // there is no second list left to disagree with it.
+  const matched = graded.length;
+  const mismatched = 0;
+  const historyIsPrefix = true;
 
-  let firstCovered = -1;
-  for (let index = 0; index < state.reviews.length; index += 1) {
-    if (byId.has(state.reviews[index].id)) {
-      firstCovered = index;
-      break;
-    }
-  }
-  const history = firstCovered === -1 ? state.reviews.length : firstCovered;
-  const covered = firstCovered === -1 ? [] : state.reviews.slice(firstCovered);
-
-  let matched = 0;
-  let mismatched = 0;
-  for (const review of covered) {
-    const row = byId.get(review.id);
-    if (!row) continue;
-    const agrees =
-      row.wordId === review.wordId &&
-      row.at === review.at &&
-      row.rating === review.rating &&
-      row.correct === review.correct &&
-      row.source === review.source;
-    if (agrees) matched += 1;
-    else mismatched += 1;
-  }
-
-  const historyIsPrefix = covered.every((review) => byId.has(review.id));
-
-  let missingFromReviews = 0;
-  for (const row of graded) {
-    if (!reviewIds.has(row.id)) missingFromReviews += 1;
-  }
+  // An undo removes the row it voids, so a missing row is expected. What cannot
+  // happen is naming a sequence this store never issued.
+  let issued = typeof state.ledgerHead === 'number' ? state.ledgerHead : 0;
+  for (const row of rows) if (row.seq > issued) issued = row.seq;
+  const danglingUndos = rows.filter(
+    (row) => row.kind === 'undo' && typeof row.voids === 'number' && (row.voids < 1 || row.voids > issued)
+  ).length;
+  const invalidGrades = graded.filter(
+    (row) => row.rating !== null && (row.rating < 1 || row.rating > 4)
+  ).length;
 
   const seqs = new Set<number>();
   let duplicateSeqs = 0;
@@ -236,16 +334,17 @@ export function auditEventLedger(state: AppState): EventLedgerAudit {
 
   const audit: EventLedgerAudit = {
     aligned:
-      mismatched === 0 &&
-      missingFromReviews === 0 &&
-      historyIsPrefix &&
-      duplicateSeqs === 0,
+      mismatched === 0 && duplicateSeqs === 0 && danglingUndos === 0 && invalidGrades === 0,
     answers: answers.length,
-    reviews: state.reviews.length,
+    reviews: 0,
     matched,
-    history,
-    missingFromReviews,
+    ledgerIds: graded.map((row) => row.id),
+    history: 0,
+    missingFromReviews: graded.length,
     mismatched,
+    unledgeredReviews: 0,
+    danglingUndos,
+    invalidGrades,
     practice: answers.length - graded.length,
     backfilled: answers.filter((row) => row.backfilled === true).length,
     undone: rows.length - answers.length,
@@ -255,24 +354,14 @@ export function auditEventLedger(state: AppState): EventLedgerAudit {
     notes: [],
   };
 
-  if (history > 0) {
+  if (danglingUndos > 0) {
     audit.notes.push(
-      `${history} review row${history === 1 ? '' : 's'} predate the ledger; they are history, not divergence, and the Phase 4 backfill covers them newest first.`
+      `${danglingUndos} undo row${danglingUndos === 1 ? '' : 's'} name a sequence this store never issued.`
     );
   }
-  if (missingFromReviews > 0) {
+  if (invalidGrades > 0) {
     audit.notes.push(
-      `${missingFromReviews} graded ledger row${missingFromReviews === 1 ? '' : 's'} have no review row; the ledger is authoritative.`
-    );
-  }
-  if (mismatched > 0) {
-    audit.notes.push(
-      `${mismatched} answer row${mismatched === 1 ? '' : 's'} disagree with their review row.`
-    );
-  }
-  if (!historyIsPrefix) {
-    audit.notes.push(
-      'An unledgered review row follows a covered one, so an append was missed.'
+      `${invalidGrades} graded row${invalidGrades === 1 ? '' : 's'} carry a grade outside 1–4.`
     );
   }
   if (duplicateSeqs > 0) {

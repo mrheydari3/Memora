@@ -15,7 +15,7 @@ import {
   resolvePolicy,
   SHIPPED_POLICY,
   SHIPPED_POLICY_ID,
-} from '../../services/memory-engin/policy';
+} from '../../services/memory/model/policy';
 
 test('the shipped policy keeps the v4 values', () => {
   assert.equal(SHIPPED_POLICY.desiredRetention, 0.9);

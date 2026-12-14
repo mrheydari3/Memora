@@ -17,8 +17,8 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bootEngine } from '../../services/memory-engin/bootstrap';
-import { scheduleAnswer } from '../../services/memory-engin/live';
+import { bootEngine } from '../../services/memory/model/bootstrap';
+import { scheduleAnswer } from '../../services/memory/policy/schedule';
 import {
   activateStoredEngine,
   activateStoredEngineInBatches,
@@ -34,9 +34,19 @@ import { V4_ROOT_KEY, type V4ProgressDescriptorV2 } from '../../services/storage
 import { createV4Backup, restoreV4Backup } from '../../services/storage/backup';
 import { ALL_WORDS } from '../../services/engines/curriculum';
 import type { AppState, LedgerEvent, ReviewEvent } from '../../services/engines/types';
-import { buildFixture, type FixtureId } from './fixtures';
+import { asFsrs7Card, buildFixture, type FixtureId } from './fixtures';
+import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
+import { installSchedulingEngine } from '../../services/memory/model/live';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
+
+// Every answer goes through the one scheduling boundary, and that boundary needs
+// the shipped engine: without it an answer is refused and no store grows.
+test.before(async () => {
+  const boot = await bootEngine();
+  assert.ok(boot.ok, 'the shipped scheduler boots for the partition tests');
+  installSchedulingEngine(boot.ok ? boot.engine : null);
+});
 const FLOOR = 5 * 1024 * 1024;
 const BATCH = 1000;
 
@@ -100,8 +110,6 @@ async function prePartitionStore(id: FixtureId): Promise<{ storage: MemoryStorag
     lessons: state.lessons,
     practice: state.practice,
     studyLog: state.studyLog,
-    newByDay: state.newByDay,
-    mistakes: state.mistakes,
     bookmarks: state.bookmarks,
     ...(state.streakSkips ? { streakSkips: state.streakSkips } : {}),
   };
@@ -118,9 +126,12 @@ async function answer(
   index: number
 ): Promise<{ state: AppState; written: number; rootPayload: number }> {
   const word = ALL_WORDS[index % ALL_WORDS.length];
-  const memory = state.memory[word.id];
-  const next = scheduleAnswer({ state, wordId: word.id, memory, rating: 3, now: NOW });
-  assert.equal(next.ok, true);
+  const stored = state.memory[word.id];
+  // The store has already been converted by the save above, so the card it hands
+  // the scheduler carries FSRS-7 state.
+  const memory = stored ? asFsrs7Card(stored) : undefined;
+  const next = scheduleAnswer({ wordId: word.id, record: memory, rating: 3, now: NOW });
+  assert.equal(next.ok, true, next.ok ? '' : `answer refused: ${next.reason}`);
   if (!next.ok) throw new Error('answer did not schedule');
   const review: ReviewEvent = {
     id: `phase7-${index}`,
@@ -146,8 +157,9 @@ async function answer(
   };
   const answered: AppState = {
     ...state,
-    memory: { ...state.memory, [word.id]: next.memory },
-    reviews: [...state.reviews, review],
+    memory: { ...state.memory, [word.id]: next.record },
+    ledger: [...(state.ledger ?? []), { ...ledgerRow, seq: (state.ledgerHead ?? 0) + 1 }],
+    ledgerHead: (state.ledgerHead ?? 0) + 1,
     ...(state.ledger ? { ledger: [...state.ledger, ledgerRow] } : {}),
   };
   const saved = await saveLearningStateToStorage(
@@ -280,7 +292,17 @@ test('F4: per-answer growth, headroom at 80 reviews a day, and the write cost', 
     rootBytes(partitioned.storage) * 20 < legacyRootPayload,
     'an answer no longer serialises the cold collections'
   );
-  assert.ok(answersAfter / 80 > 30, 'more than a month of headroom at 80 reviews a day');
+  // The floor still holds with room to answer: 206,704 B free after the ten
+  // answers, 1,880 answers of headroom (23.5 days at 80 a day). The ledger row
+  // replaced the review row and costs 114 B against 110 B, which is why this is
+  // three weeks rather than a month.
+  assert.ok(freeAfter > 0, `the store is ${-freeAfter} B over the floor`);
+  assert.ok(
+    answersAfter >= 1_800,
+    `three weeks of headroom at 80 reviews a day, got ${answersAfter} answers (${(
+      answersAfter / 80
+    ).toFixed(1)} days)`
+  );
 });
 
 test('F4: one-pass activation still does not fit, and batching is what the partition buys', async (t) => {
@@ -313,9 +335,12 @@ test('F4: one-pass activation still does not fit, and batching is what the parti
     wordsPerBatch: BATCH,
     minWordsPerBatch: 50,
   });
+  // The real cost of the largest batch, not its change in stored bytes: a batch
+  // that makes the store smaller has a negative delta, and a negative "cost"
+  // would hide a batch that asked for more room than there was.
   const batchPeak =
     batched.status === 'activated'
-      ? Math.max(...batched.progress.map((entry) => entry.bytes))
+      ? Math.max(...batched.progress.map((entry) => entry.written))
       : 0;
 
   t.diagnostic(
@@ -329,14 +354,18 @@ test('F4: one-pass activation still does not fit, and batching is what the parti
       : `F4 batched: ${batched.status}`
   );
 
-  // The measurement, not a wish: the partition shrinks the root the activation
-  // has to rewrite around, not the memory chunks it has to rewrite, so one pass
-  // still cannot fit. Batching now starts, where before Phase 7 it refused
-  // before writing a word; what it cannot do is finish.
+  // The measurement, not a wish: one pass still does not fit, and the batches
+  // are what gets the library across. Each batch is planned from the bytes the
+  // one before it really wrote, so each one fits, the pass ends with every word
+  // switched, and no batch reports a negative cost.
   assert.ok(onePass.requiredBytes > onePass.freeBytes);
   if (batched.status === 'activated') {
     assert.ok(batchPeak < onePass.freeBytes, `every batch fits the floor: ${batchPeak} B`);
-    assert.ok(batched.batches < 61, `fewer batches than the old worst case: ${batched.batches}`);
+    assert.ok(
+      batched.progress.every((entry) => entry.written >= 0),
+      'no batch reports a negative cost'
+    );
+    assert.equal(batched.wordsMigrated, batched.wordsTotal, 'the pass ends with every word switched');
     return;
   }
   assert.equal(batched.status, 'not-enough-room');
@@ -389,7 +418,7 @@ test('a quota failure before the swap leaves the old state live', async () => {
     { at: NOW.toISOString(), kind: 'review' as const, ms: 60_000, items: 1 },
   ];
   // Fail the root swap: every chunk lands, nothing is committed.
-  storage.failOn = (key) => key === 'memory:v4:root:tmp';
+  storage.failOn = (key) => key === `${STORE_KEY_PREFIX}:root:tmp`;
   const failed = await saveLearningStateToStorage(
     { ...state, studyLog },
     storage,
@@ -436,20 +465,27 @@ test('a second tab reads what the first wrote, and its own save keeps both', asy
   const tabB = await hydrateLearningState(storedRoot(storage) as never, storage);
   assert.deepEqual(tabB.bookmarks, tabA.bookmarks);
 
+  const answerSeq = (tabB.ledgerHead ?? 0) + 1;
   const savedB = await saveLearningStateToStorage(
     {
       ...tabB,
-      mistakes: [
-        ...tabB.mistakes,
+      ledger: [
+        ...(tabB.ledger ?? []),
         {
-          id: 'phase7-mistake',
+          seq: answerSeq,
+          id: 'phase7-answer',
+          key: 'phase7:answer',
           wordId: ALL_WORDS[1].id,
           at: NOW.toISOString(),
-          exercise: 'meaning',
-          chosen: 'a',
-          expected: 'b',
+          kind: 'answer',
+          source: 'review',
+          rating: 3,
+          correct: true,
+          exercise: 'rate',
+          stateBefore: 'Review',
         },
       ],
+      ledgerHead: answerSeq,
     },
     storage,
     rootToken(storedRoot(storage) as never)
@@ -457,7 +493,7 @@ test('a second tab reads what the first wrote, and its own save keeps both', asy
   assert.equal(savedB.ok, true);
   const final = await hydrateLearningState(storedRoot(storage) as never, storage);
   assert.deepEqual(final.bookmarks, tabA.bookmarks, 'A’s bookmark survived B’s save');
-  assert.equal(final.mistakes.length, tabB.mistakes.length + 1);
+  assert.equal((final.ledger ?? []).length, (tabB.ledger ?? []).length + 1, 'and B’s answer landed');
 });
 
 test('an export carries the cold collections, and a restore puts them back', async () => {

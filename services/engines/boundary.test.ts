@@ -25,11 +25,26 @@ import {
   submitMatchRound,
   undoLastReview,
 } from './session';
-import { emptyMemory } from './memory';
+import { createRecord } from '../memory/model/record';
+import { countsOf } from '../memory/model/legacyStore';
+import { wordEvidence } from '../memory/model/projections';
 import { auditLedger, overview } from './stats';
-import { bootEngine } from '../memory-engin/bootstrap';
-import { installSchedulingEngine } from '../memory-engin/live';
-import type { ActiveSession, AppState, Memory, ReviewEvent, Step } from './types';
+import { bootEngine } from '../memory/model/bootstrap';
+import { installSchedulingEngine } from '../memory/model/live';
+import { mistakesFromLedger, newWordsByDay } from '../memory/ledgerProjections';
+import { ledgerOf } from '../memory/ledgerRows';
+import type { ActiveSession, AppState, ReviewEvent, Step } from './types';
+import type { EngineRecord, ModelIdentity } from '../memory/model/types';
+
+/**
+ * The ledger's rows for a state (WP-07).
+ *
+ * 5.1.0 writes no review rows, so "records 12 reviews" and "keeps one entry per
+ * mistake" are read from the ledger: `gradedRows` counts answers that were
+ * graded (lesson or review), and the projections name the other two.
+ */
+const answerRows = (state: AppState) => (state.ledger ?? []).filter((row) => row.kind === 'answer');
+const gradedRows = (state: AppState) => answerRows(state).filter((row) => row.source !== 'practice');
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
 
@@ -63,13 +78,10 @@ function baseState(overrides: Partial<AppState> = {}): AppState {
       onboardingComplete: true,
     },
     memory: {},
-    reviews: [],
-    mistakes: [],
     bookmarks: [],
     lessons: {},
     practice: [],
     session: null,
-    newByDay: {},
     simulatedOffline: false,
     studyLog: [],
     lastResult: null,
@@ -115,8 +127,29 @@ function choiceStep(): Step {
   };
 }
 
-function reviewMemory(): Memory {
-  return { ...emptyMemory(NOW), state: 'Review', stability: 12, difficulty: 5, reps: 3, introducedAt: NOW.toISOString() };
+// FSRS-7 wrote this card: the fast trace and the model stamp are part of the
+// record now, and a review card without them is refused rather than converted.
+function reviewMemory(): EngineRecord {
+  return {
+    introducedAt: NOW.toISOString(),
+    lastReviewAt: new Date(NOW.getTime() - 3 * 86_400_000).toISOString(),
+    dueAt: new Date(NOW.getTime() - 86_400_000).toISOString(),
+    reps: 3,
+    lapses: 0,
+      stability: 12,
+      stabilityFast: 7,
+      difficulty: 5,
+      state: 'review',
+      scheduledDays: 3,
+      learningStep: 0,
+    model: {
+      engine: '7.0.0',
+      model: 'FSRS-7',
+      library: 'ts-fsrs@6.0.1',
+      weights: 's:fixture',
+      policy: 'pfixture',
+    },
+  };
 }
 
 test('D-2.2 a forged correct flag cannot credit an answer that was never offered', () => {
@@ -127,7 +160,7 @@ test('D-2.2 a forged correct flag cannot credit an answer that was never offered
   assert.equal(after, state, 'the state must be untouched');
   assert.equal(after.session?.answers.length, 0, 'no answer recorded');
   assert.equal(after.memory[WORD.id], undefined, 'no memory created');
-  assert.equal(after.reviews.length, 0, 'no ledger entry');
+  assert.equal(gradedRows(after).length, 0, 'no ledger entry');
 });
 
 test('D-2.2 an option id that is not in the step cannot be answered', () => {
@@ -143,7 +176,7 @@ test('D-2.2 a real option is resolved by the engine, not by the flag', () => {
 
   const correct = submitAnswer(state, false, WORD.id, WORD.fa, NOW);
   assert.equal(correct.session?.answers[0]?.correct, true, 'the engine ignores a false flag');
-  assert.equal(correct.reviews.length, 1, 'the ledger records the real outcome');
+  assert.equal(gradedRows(correct).length, 1, 'the ledger records the real outcome');
 
   const wrong = submitAnswer(baseState({ session: sessionOf('lesson', [choiceStep()]) }), true, OTHER.id, WORD.fa, NOW);
   assert.equal(wrong.session?.answers[0]?.correct, false, 'the engine ignores a true flag');
@@ -165,7 +198,7 @@ test('D-2.1 a matching round cannot credit a word outside the round', () => {
 
   assert.equal(after, state, 'a foreign id must leave the round untouched');
   assert.equal(after.session?.done, 0, 'no completion credit');
-  assert.equal(after.reviews.length, 0, 'no ledger entries');
+  assert.equal(gradedRows(after).length, 0, 'no ledger entries');
 });
 
 test('D-2.1 a partial matching round cannot complete the step', () => {
@@ -240,11 +273,12 @@ test('D-2.1 a complete round credits the pairs that were matched', () => {
   );
 
   assert.equal(after.session?.done, 2, 'two matched pairs, two points');
-  assert.equal(after.reviews.length, 2, 'one ledger row per pair');
-  // One matched pair, one advance of each per-word counter (D-2.8).
-  assert.equal(after.memory[WORD.id]?.correct, 1);
-  assert.equal(after.memory[OTHER.id]?.correct, 1);
-  assert.equal(after.memory[WORD.id]?.exposures, 1);
+  assert.equal(gradedRows(after).length, 2, 'one ledger row per pair');
+  // One matched pair, one advance of each per-word counter (D-2.8). The counter
+  // is a reading now: the ledger holds the answer, the record holds the state.
+  assert.equal(countsOf(after.memory[WORD.id]!, wordEvidence(after, WORD.id)).correct, 1);
+  assert.equal(countsOf(after.memory[OTHER.id]!, wordEvidence(after, OTHER.id)).correct, 1);
+  assert.equal(countsOf(after.memory[WORD.id]!, wordEvidence(after, WORD.id)).exposures, 1);
 });
 
 test('D-2.1 a wrong join is a miss for both words it joined', () => {
@@ -273,9 +307,9 @@ test('D-2.1 a wrong join is a miss for both words it joined', () => {
   );
 
   assert.equal(after.session?.done, 2, 'both pairs still count once');
-  assert.equal(after.memory[WORD.id]?.wrong, 1, 'the confused word is a miss');
-  assert.equal(after.memory[OTHER.id]?.wrong, 1, 'both sides of the join are');
-  assert.equal(after.memory[WORD.id]?.correct, 0);
+  assert.equal(countsOf(after.memory[WORD.id]!, wordEvidence(after, WORD.id)).wrong, 1, 'the confused word is a miss');
+  assert.equal(countsOf(after.memory[OTHER.id]!, wordEvidence(after, OTHER.id)).wrong, 1, 'both sides of the join are');
+  assert.equal(countsOf(after.memory[WORD.id]!, wordEvidence(after, WORD.id)).correct, 0);
 });
 
 test('D-2.5 an unknown word in a restored session does not discard the session', () => {
@@ -319,14 +353,14 @@ test('D-2.3 undo restores exactly the step it undid', () => {
   const second = rateReview(revealAnswer(first), 1, NOW);
   const undone = undoLastReview(second);
 
-  assert.equal(undone.reviews.length, 1, 'only the second ledger row is removed');
-  assert.equal(undone.reviews[0]?.wordId, WORD.id);
+  assert.equal(gradedRows(undone).length, 1, 'only the second ledger row is removed');
+  assert.equal(gradedRows(undone)[0]?.wordId, WORD.id);
   assert.deepEqual(undone.memory[OTHER.id], first.memory[OTHER.id], 'the second card returns to its prior schedule');
   assert.deepEqual(undone.memory[WORD.id], second.memory[WORD.id], 'the first rating is untouched');
   assert.equal(undone.session?.index, 1, 'back to the second card');
 
   const twice = undoLastReview(undone);
-  assert.equal(twice.reviews.length, 0, 'undoing again removes the first step, once');
+  assert.equal(gradedRows(twice).length, 0, 'undoing again removes the first step, once');
   assert.equal(twice.session?.undo.length, 0);
 });
 
@@ -353,7 +387,7 @@ test('statistics reconcile with the ledger and report a mismatch', () => {
     correct: true,
     source: 'review',
   };
-  const consistent = baseState({ memory: { [WORD.id]: reviewMemory() }, reviews: [review] });
+  const consistent = baseState({ memory: { [WORD.id]: reviewMemory() }, ...ledgerOf([review]) });
   assert.equal(auditLedger(consistent).aligned, true, 'a review per scheduled word reconciles');
 
   const skewed = baseState({ memory: { [WORD.id]: reviewMemory() } });

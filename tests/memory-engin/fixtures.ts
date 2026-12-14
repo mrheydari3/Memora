@@ -26,11 +26,11 @@ import {
   ALL_WORDS,
   WORDS_PER_LESSON,
 } from '../../services/engines/curriculum';
+import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
 import type {
   ActiveSession,
   AppState,
   LessonProgress,
-  Memory,
   MemoryState,
   PracticeMode,
   PracticeResult,
@@ -40,6 +40,10 @@ import type {
   SessionResult,
   StudyEntry,
 } from '../../services/engines/types';
+import { stampModelName } from '../../services/memory/model/identity';
+import { ledgerFromReviewRows } from '../../services/memory/model/convert';
+import type { EngineRecord, ModelIdentity } from '../../services/memory/model/types';
+import { fromV4Record, LEGACY_IDENTITY, type StoredV4Record } from '../../services/memory/model/legacyStore';
 import { STORAGE_KEYS as K } from '../../data/storageKeys';
 import type { Deck, DeckFolder, Flashcard, Settings } from '../../data/types';
 import { buildEnglishDecks, ENGLISH_LEVELS } from '../../data/englishVocab/index';
@@ -92,7 +96,7 @@ export type FixtureCounts = {
   bookmarks: number;
   /** Every key this fixture writes. */
   keys: number;
-  /** `memory:v4:c:*` chunk keys. */
+  /** `${STORE_KEY_PREFIX}:c:*` chunk keys. */
   chunkKeys: number;
   /** Bytes of the root value itself. */
   rootBytes: number;
@@ -159,13 +163,10 @@ export function emptyState(now: Date): AppState {
     scenario: 'live',
     prefs: { ...DEFAULT_PREFS },
     memory: {},
-    reviews: [],
-    mistakes: [],
     bookmarks: [],
     lessons: {},
     practice: [],
     session: null,
-    newByDay: {},
     simulatedOffline: false,
     studyLog: [],
     lastResult: null,
@@ -190,57 +191,96 @@ type MemoryOptions = {
   wrong?: number;
 };
 
+const FSRS7_IDENTITY: ModelIdentity = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:fixture',
+  policy: 'pfixture',
+};
+
+function scheduleStateOf(state: MemoryState): 'learning' | 'review' | 'relearning' {
+  return state === 'Learning' ? 'learning' : state === 'Review' ? 'review' : 'relearning';
+}
+
 /**
- * One word's memory row. Every field is derived from the index or the options,
- * so the same (index, now) always produces the same bytes.
+ * One word's record. Every field is derived from the index or the options, so
+ * the same (index, now) always produces the same bytes.
+ *
+ * These fixtures model pre-5.1.0 libraries on purpose, so a record has a
+ * schedule, no fast trace, and an FSRS-6 stamp. The four counters a 5.0.10 store
+ * kept in the record are kept in `legacy`, exactly as a real old store would
+ * give them back through `fromV4Record`.
  */
-function memoryRecord(index: number, now: number, options: MemoryOptions = {}): Memory {
+function memoryRecord(
+  wordId: string,
+  index: number,
+  now: number,
+  options: MemoryOptions = {}
+): EngineRecord {
   const state = options.state ?? 'Review';
   const stability = options.stability ?? 4 + (index % 40);
   const due = options.dueInMs ?? (index % 9) * DAY - 2 * DAY;
   const introducedDaysAgo = options.introducedDaysAgo ?? 30 + (index % 120);
+  const scheduled = state !== 'New';
   return {
-    due: new Date(now + due).toISOString(),
-    stability,
-    difficulty: options.difficulty ?? 3 + (index % 7) / 2,
-    elapsedDays: 2 + (index % 5),
-    scheduledDays: Math.max(1, Math.round(stability)),
+    introducedAt:
+      scheduled && introducedDaysAgo !== null
+        ? new Date(now - introducedDaysAgo * DAY).toISOString()
+        : null,
+    lastReviewAt: scheduled ? new Date(now - (2 + (index % 6)) * DAY).toISOString() : null,
+    dueAt: scheduled ? new Date(now + due).toISOString() : null,
     reps: options.reps ?? 3 + (index % 8),
     lapses: options.lapses ?? index % 3,
-    state,
-    lastReview: new Date(now - (2 + (index % 6)) * DAY).toISOString(),
-    learningSteps: options.learningSteps ?? 0,
-    exposures: options.exposures ?? 4 + (index % 10),
-    correct: options.correct ?? 4 + (index % 7),
-    wrong: options.wrong ?? index % 3,
-    introducedAt:
-      introducedDaysAgo === null ? null : new Date(now - introducedDaysAgo * DAY).toISOString(),
-    lastRating: options.lastRating ?? ((index % 4) + 1) as Rating,
+    state: scheduled ? scheduleStateOf(state) : null,
+    stability: scheduled ? stability : null,
+    stabilityFast: null,
+    difficulty: scheduled ? (options.difficulty ?? 3 + (index % 7) / 2) : null,
+    scheduledDays: scheduled ? Math.max(1, Math.round(stability)) : null,
+    learningStep: scheduled ? (options.learningSteps ?? 0) : null,
+    model: LEGACY_IDENTITY,
+    legacy: {
+      exposures: options.exposures ?? 4 + (index % 10),
+      correct: options.correct ?? 4 + (index % 7),
+      wrong: options.wrong ?? index % 3,
+      lastRating: options.lastRating ?? (((index % 4) + 1) as Rating),
+    },
+  };
+}
+
+/**
+ * The same card, as launch leaves it after the 5.1.0 upgrade.
+ *
+ * The fixtures model pre-5.1.0 libraries on purpose — activation and migration
+ * tests need exactly that. Any test that rates one of their cards after launch
+ * must pass the stamped record, because a card with a schedule and no FSRS-7
+ * state is refused by the one boundary rather than converted (ADR 0002).
+ */
+export function asFsrs7Card(record: EngineRecord): EngineRecord {
+  if (record.state === null || stampModelName(record.model) === 'FSRS-7') return record;
+  return {
+    ...record,
+    stabilityFast: Math.max(0.1, (record.stability ?? 1) * 0.6),
+    model: FSRS7_IDENTITY,
   };
 }
 
 /** A memory row whose state cycles through all four, for mixed-state fixtures. */
-function mixedMemory(index: number, now: number): Memory {
+function mixedMemory(wordId: string, index: number, now: number): EngineRecord {
   const state = STATES[index % STATES.length];
   if (state === 'New') {
-    return {
-      ...memoryRecord(index, now, {
-        state: 'New',
-        stability: 0,
-        difficulty: 0,
-        reps: 0,
-        lapses: 0,
-        introducedDaysAgo: null,
-        lastRating: null,
-      }),
-      // A New row means "known to the app, never answered": no schedule yet.
-      due: new Date(now).toISOString(),
-      lastReview: null,
-      learningSteps: 0,
-      introducedAt: null,
-    };
+    // A New row means "known to the app, never answered": no schedule yet.
+    return memoryRecord(wordId, index, now, {
+      state: 'New',
+      stability: 0,
+      difficulty: 0,
+      reps: 0,
+      lapses: 0,
+      introducedDaysAgo: null,
+      lastRating: null,
+    });
   }
-  return memoryRecord(index, now, {
+  return memoryRecord(wordId, index, now, {
     state,
     stability: state === 'Learning' ? 0.5 + (index % 3) / 10 : 4 + (index % 40),
     dueInMs: state === 'Learning' ? -HOUR : (index % 9) * DAY - 2 * DAY,
@@ -300,6 +340,37 @@ function sessionResult(total: number, correct: number, finishedAt: number): Sess
     words: [],
     finishedAt: new Date(finishedAt).toISOString(),
   };
+}
+
+/**
+ * One record from the fields a test wants to state, in the flat 5.0.10 names.
+ *
+ * The tests below describe a stored word as `due`, `state`, `stability`, … —
+ * the names a pre-5.1.0 store used. This turns exactly that into the one stored
+ * record, through `fromV4Record`, so a test never hand-builds a schedule.
+ */
+export function recordOf(
+  input: Partial<StoredV4Record> & { wordId: string }
+): EngineRecord {
+  return fromV4Record(input.wordId, {
+    due: input.due ?? '2026-12-06T12:00:00.000Z',
+    stability: input.stability ?? 0,
+    difficulty: input.difficulty ?? 0,
+    elapsedDays: input.elapsedDays ?? 0,
+    scheduledDays: input.scheduledDays ?? 0,
+    reps: input.reps ?? 0,
+    lapses: input.lapses ?? 0,
+    state: input.state ?? 'New',
+    lastReview: input.lastReview ?? null,
+    learningSteps: input.learningSteps ?? 0,
+    exposures: input.exposures,
+    correct: input.correct,
+    wrong: input.wrong,
+    introducedAt: input.introducedAt ?? null,
+    lastRating: input.lastRating,
+    stabilityFast: input.stabilityFast,
+    model: input.model,
+  });
 }
 
 // ---- Storage double ---------------------------------------------------------
@@ -365,7 +436,7 @@ export class FixtureStorage implements LearningStorage {
 
 function isTransientKey(key: string): boolean {
   // Leases are locks, not content: they expire and are deleted after a commit.
-  return key.startsWith(`memory:v4:lease:`) || key === 'memory:v4:root:tmp';
+  return key.startsWith(`${STORE_KEY_PREFIX}:lease:`) || key === `${STORE_KEY_PREFIX}:root:tmp`;
 }
 
 /**
@@ -380,14 +451,26 @@ function normaliseRoot(root: Record<string, unknown>, now: Date): void {
   root.updatedAt = now.toISOString();
   root.writerId = FIXTURE_WRITER;
   const progress = root.progress as
-    | { version?: number; memory?: { keys?: string[] }; reviews?: { keys?: string[] }; id?: string }
+    | {
+        version?: number;
+        memory?: { keys?: string[] };
+        reviews?: { keys?: string[] };
+        ledger?: { keys?: string[] };
+        id?: string;
+      }
     | undefined;
   // The chunk descriptor's id is minted from the clock and randomness at save
   // time; nothing reads it through the keys it names. Pinning it to the chunk
   // set keeps the fixture reproducible without changing the layout.
   if (progress && progress.version === 2) {
     progress.id = `fixture-${createHash('sha256')
-      .update([...(progress.memory?.keys ?? []), ...(progress.reviews?.keys ?? [])].join('\u0000'))
+      .update(
+        [
+          ...(progress.memory?.keys ?? []),
+          ...(progress.reviews?.keys ?? []),
+          ...(progress.ledger?.keys ?? []),
+        ].join('\u0000')
+      )
       .digest('hex')
       .slice(0, 12)}`;
   }
@@ -469,11 +552,14 @@ export function countsFromEntries(entries: Record<string, string>): FixtureCount
   const progress = asRecord(root.progress);
   const learning = asRecord(root.learning);
 
+  // History rows: the ledger part is where they live now (WP-08). The review
+  // part is read too, so a fixture written before the conversion still counts.
   let words = Object.keys(asRecord(learning.memory)).length;
-  let reviews = asArray(learning.reviews).length;
+  let reviews = asArray((learning.reviews ?? learning.ledger ?? [])).length;
   if (progress.memory) {
     words = Number(asRecord(progress.memory).count ?? 0);
-    reviews = Number(asRecord(progress.reviews).count ?? 0);
+    reviews =
+      Number(asRecord(progress.reviews).count ?? 0) || Number(asRecord(progress.ledger).count ?? 0);
   }
 
   // The cold collections live in their own part once the store is saved under
@@ -489,10 +575,10 @@ export function countsFromEntries(entries: Record<string, string>): FixtureCount
     lessons: coldCount('lessons', Object.keys(asRecord(learning.lessons)).length),
     practiceResults: coldCount('practice', asArray(learning.practice).length),
     studyLog: coldCount('studyLog', asArray(learning.studyLog).length),
-    mistakes: coldCount('mistakes', asArray(learning.mistakes).length),
+    mistakes: coldCount('mistakes', asArray((learning.mistakes ?? [])).length),
     bookmarks: coldCount('bookmarks', asArray(learning.bookmarks).length),
     keys: keys.length,
-    chunkKeys: keys.filter((key) => key.startsWith('memory:v4:c:')).length,
+    chunkKeys: keys.filter((key) => key.startsWith(`${STORE_KEY_PREFIX}:c:`)).length,
     rootBytes: rootRaw === undefined ? 0 : byteLength(rootRaw),
     totalBytes: keys.reduce((sum, key) => sum + byteLength(key) + byteLength(entries[key]), 0),
   };
@@ -571,10 +657,10 @@ function sentinelFor(
 /** F1: the first completed lesson, plus the reviews it produced. */
 function beginnerState(now: number): AppState {
   const words = ALL_WORDS.slice(0, WORDS_PER_LESSON);
-  const memory: Record<string, Memory> = {};
+  const memory: Record<string, EngineRecord> = {};
   const reviews: ReviewEvent[] = [];
   words.forEach((word, index) => {
-    memory[word.id] = memoryRecord(index, now, {
+    memory[word.id] = memoryRecord(word.id, index, now, {
       state: index < 8 ? 'Review' : 'Learning',
       stability: index < 8 ? 3 + index / 2 : 0.6,
       dueInMs: index < 8 ? (index % 3) * DAY : HOUR,
@@ -597,9 +683,8 @@ function beginnerState(now: number): AppState {
     ...emptyState(new Date(now)),
     prefs: { ...DEFAULT_PREFS, dailyReviewLimit: 40 },
     memory,
-    reviews,
+    ...ledgerFromReviewRows(reviews),
     lessons: { [lesson.lessonId]: lesson },
-    newByDay: { [new Date(now - DAY).toISOString().slice(0, 10)]: WORDS_PER_LESSON },
     studyLog: [studyEntry(now - DAY + 12 * 60_000, 'lesson', WORDS_PER_LESSON)],
     lastResult: {
       kind: 'lesson',
@@ -648,9 +733,9 @@ function finishedSession(finishedAt: number, wordIds: string[]): ActiveSession {
 function experiencedState(now: number): AppState {
   const count = 600;
   const words = ALL_WORDS.slice(0, count);
-  const memory: Record<string, Memory> = {};
+  const memory: Record<string, EngineRecord> = {};
   words.forEach((word, index) => {
-    memory[word.id] = mixedMemory(index, now);
+    memory[word.id] = mixedMemory(word.id, index, now);
   });
 
   const reviews: ReviewEvent[] = [];
@@ -701,12 +786,10 @@ function experiencedState(now: number): AppState {
     ...emptyState(new Date(now)),
     prefs: { ...DEFAULT_PREFS, level: 'B1', dailyNewGoal: 15 },
     memory,
-    reviews,
-    mistakes,
+    ...ledgerFromReviewRows(reviews),
     bookmarks: words.slice(0, 12).map((word) => word.id),
     lessons,
     practice,
-    newByDay,
     studyLog: Array.from({ length: 120 }, (_, index) =>
       studyEntry(now - (120 - index) * DAY + 18 * HOUR, 'review', 20)
     ),
@@ -716,9 +799,9 @@ function experiencedState(now: number): AppState {
 
 /** F3: the whole 6,080-word curriculum introduced and every lesson completed. */
 function fullCurriculumState(now: number): AppState {
-  const memory: Record<string, Memory> = {};
+  const memory: Record<string, EngineRecord> = {};
   ALL_WORDS.forEach((word, index) => {
-    memory[word.id] = memoryRecord(index, now, {
+    memory[word.id] = memoryRecord(word.id, index, now, {
       state: STATES[index % STATES.length] === 'New' ? 'Learning' : STATES[index % STATES.length],
       stability: 2 + (index % 60),
       dueInMs: (index % 14) * DAY - 3 * DAY,
@@ -747,15 +830,9 @@ function fullCurriculumState(now: number): AppState {
     ...emptyState(new Date(now)),
     prefs: { ...DEFAULT_PREFS, level: 'C1', dailyNewGoal: 30 },
     memory,
-    reviews,
+    ...ledgerFromReviewRows(reviews),
     lessons,
     bookmarks: ALL_WORDS.slice(0, 40).map((word) => word.id),
-    newByDay: Object.fromEntries(
-      Array.from({ length: 200 }, (_, index) => [
-        new Date(now - (index + 1) * DAY).toISOString().slice(0, 10),
-        30,
-      ])
-    ),
     studyLog: Array.from({ length: 200 }, (_, index) =>
       studyEntry(now - (200 - index) * DAY + 19 * HOUR, 'review', 30)
     ),
@@ -786,18 +863,12 @@ function longHistoryState(now: number): AppState {
 
   return {
     ...base,
-    reviews,
+    ...ledgerFromReviewRows(reviews),
     studyLog: Array.from({ length: days }, (_, index) =>
       studyEntry(now - (days - index) * DAY + 18 * HOUR, 'review', 10)
     ),
     practice: Array.from({ length: 2_000 }, (_, index) =>
       practiceResult(index, 'quick', now - (index % days) * DAY)
-    ),
-    newByDay: Object.fromEntries(
-      Array.from({ length: 400 }, (_, index) => [
-        new Date(now - (index + 1) * DAY).toISOString().slice(0, 10),
-        6,
-      ])
     ),
   };
 }
@@ -805,9 +876,9 @@ function longHistoryState(now: number): AppState {
 /** F5: a review session stopped mid-card, exactly as a reload resumes it. */
 function interruptedSessionState(now: number): AppState {
   const words = ALL_WORDS.slice(0, 12);
-  const memory: Record<string, Memory> = {};
+  const memory: Record<string, EngineRecord> = {};
   words.forEach((word, index) => {
-    memory[word.id] = memoryRecord(index, now, {
+    memory[word.id] = memoryRecord(word.id, index, now, {
       state: 'Review',
       stability: 2 + index,
       dueInMs: -HOUR,
@@ -824,7 +895,7 @@ function interruptedSessionState(now: number): AppState {
     expected: 'fixture',
     at: new Date(now - (3 - index) * 60_000).toISOString(),
   }));
-  const before = memoryRecord(3, now, { state: 'Review', dueInMs: -HOUR * 2, reps: 3 });
+  const before = memoryRecord(words[3].id, 3, now, { state: 'Review', dueInMs: -HOUR * 2, reps: 3 });
   const session: ActiveSession = {
     id: 'session-interrupted',
     kind: 'review',
@@ -855,11 +926,11 @@ function interruptedSessionState(now: number): AppState {
     ...emptyState(new Date(now)),
     prefs: { ...DEFAULT_PREFS, dailyReviewLimit: 40 },
     memory,
-    reviews: [
+    ...ledgerFromReviewRows([
       reviewEvent(0, words[0].id, now - 5 * 60_000, 3),
       reviewEvent(1, words[1].id, now - 4 * 60_000, 1),
       reviewEvent(2, words[2].id, now - 3 * 60_000, 4),
-    ],
+    ]),
     session,
   };
 }
@@ -1022,7 +1093,7 @@ export async function buildFixture(id: FixtureId, now: Date): Promise<FixtureSpe
         entries: saved.entries,
         sentinel: sentinelFor(saved.entries, {
           notes: [
-            'monolith root',
+            'chunked root: 600 records no longer fit one monolith',
             'all four memory states present',
             '40 completed lessons',
             '24 practice results and 18 mistakes',
@@ -1134,8 +1205,13 @@ export async function buildFixture(id: FixtureId, now: Date): Promise<FixtureSpe
       const state = experiencedState(at);
       // Grow the history until the save path itself chooses chunks; the fixture
       // must not hand-write a layout the application would not produce.
-      state.reviews = Array.from({ length: 3_000 }, (_, index) =>
-        reviewEvent(index, ALL_WORDS[index % 600].id, at - (index % 120) * DAY, 3)
+      Object.assign(
+        state,
+        ledgerFromReviewRows(
+          Array.from({ length: 3_000 }, (_, index) =>
+            reviewEvent(index, ALL_WORDS[index % 600].id, at - (index % 120) * DAY, 3)
+          )
+        )
       );
       const saved = await seedState(state, now);
       if (!saved.result.ok) throw new Error(`F7 save failed: ${saved.result.error.message}`);
@@ -1166,11 +1242,16 @@ export async function buildFixture(id: FixtureId, now: Date): Promise<FixtureSpe
       if (!first.result.ok) throw new Error(`F8 seed save failed: ${first.result.error.message}`);
       // From here on every new chunk write is refused: the next save has to
       // fail without touching the root that already committed.
-      quotaStorage.armQuota(0, 'memory:v4:c:');
+      quotaStorage.armQuota(0, `${STORE_KEY_PREFIX}:c:`);
 
       const bigger = fullCurriculumState(at);
-      bigger.reviews = Array.from({ length: 1_200 }, (_, index) =>
-        reviewEvent(index, ALL_WORDS[index % 1_000].id, at - (index % 90) * DAY, 3)
+      Object.assign(
+        bigger,
+        ledgerFromReviewRows(
+          Array.from({ length: 1_200 }, (_, index) =>
+            reviewEvent(index, ALL_WORDS[index % 1_000].id, at - (index % 90) * DAY, 3)
+          )
+        )
       );
       resetLearningSaveBackoff();
       const quota = await saveLearningStateToStorage(bigger, quotaStorage, undefined, {
@@ -1218,14 +1299,16 @@ export async function buildFixture(id: FixtureId, now: Date): Promise<FixtureSpe
       const readByB = rootToken(JSON.parse(storage.map.get(V4_ROOT_KEY) as string) as never);
 
       const stateA2 = experiencedState(at);
-      stateA2.reviews = stateA2.reviews.slice(0, 300);
+      stateA2.ledger = (stateA2.ledger ?? []).slice(0, 300);
+      stateA2.ledgerHead = stateA2.ledger.length;
       const second = await saveLearningStateToStorage(stateA2, storage, rootToken(
         JSON.parse(storage.map.get(V4_ROOT_KEY) as string) as never
       ), { writerId: tabA });
       if (!second.ok) throw new Error(`F9 second save failed: ${second.error.message}`);
 
       const stateB = experiencedState(at);
-      stateB.reviews = stateB.reviews.slice(0, 40);
+      stateB.ledger = (stateB.ledger ?? []).slice(0, 40);
+      stateB.ledgerHead = stateB.ledger.length;
       const conflict = await saveLearningStateToStorage(stateB, storage, readByB, { writerId: tabB });
       if (conflict.ok) throw new Error('F9 expected a cross-tab conflict');
       if (!conflict.conflict) throw new Error('F9 expected the result to be a conflict, not a failure');

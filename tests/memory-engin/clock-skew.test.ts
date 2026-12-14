@@ -15,8 +15,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { bootEngine, resetEngineBoot } from '../../services/memory-engin/bootstrap';
-import { emptyMemory, intervalPreviews, rateMemory } from '../../services/engines/memory';
+import { bootEngine, resetEngineBoot } from '../../services/memory/model/bootstrap';
+import { installSchedulingEngine } from '../../services/memory/model/live';
+import { previewsFor, scheduleAnswer } from '../../services/memory/policy/schedule';
+import { recordStateName } from '../../services/memory/model/record';
+const WORD_UNDER_TEST = 'en-a1-0001';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
 const DAY = 86_400_000;
@@ -32,11 +35,11 @@ test('the FSRS-7 adapter previews and rates a card when the clock steps back', a
   const created = adapter.create({ wordId: 'en-a1-0001', now: new Date(NOW.getTime() - DAY) });
   assert.equal(created.ok, true);
   if (!created.ok) return;
-  const rated = adapter.rate(created.record, 3, NOW);
+  const rated = adapter.rate(WORD_UNDER_TEST, created.record, 3, NOW);
   assert.equal(rated.ok, true);
   if (!rated.ok) return;
 
-  const preview = adapter.preview(rated.record, EARLIER);
+  const preview = adapter.preview(WORD_UNDER_TEST, rated.record, EARLIER);
   assert.equal(preview.ok, true, preview.ok ? '' : JSON.stringify(preview.error));
   if (preview.ok) {
     assert.equal(preview.items.length, 4);
@@ -46,7 +49,7 @@ test('the FSRS-7 adapter previews and rates a card when the clock steps back', a
     }
   }
 
-  const again = adapter.rate(rated.record, 3, EARLIER);
+  const again = adapter.rate(WORD_UNDER_TEST, rated.record, 3, EARLIER);
   assert.equal(again.ok, true, again.ok ? '' : JSON.stringify(again.error));
   if (!again.ok) return;
   // The scheduler runs at the last review instant, never before it, so the
@@ -55,19 +58,39 @@ test('the FSRS-7 adapter previews and rates a card when the clock steps back', a
   assert.equal(again.record.reps, rated.record.reps + 1);
 });
 
-test('the legacy scheduler clamps instead of resetting the card', () => {
-  const first = rateMemory(emptyMemory(new Date(NOW.getTime() - DAY)), 4, NOW).memory;
-  assert.equal(first.state, 'Review');
-  assert.equal(first.lastReview, NOW.toISOString());
+test('the answer path clamps instead of resetting the card', async () => {
+  resetEngineBoot();
+  const boot = await bootEngine();
+  assert.equal(boot.ok, true);
+  if (!boot.ok) return;
+  installSchedulingEngine(boot.engine);
 
-  const next = rateMemory(first, 3, EARLIER);
+  const first = scheduleAnswer({
+    wordId: 'en-a1-0001',
+    record: undefined,
+    rating: 4,
+    now: NOW,
+  });
+  assert.equal(first.ok, true);
+  if (!first.ok) return;
+  assert.equal(recordStateName(first.record), 'Review');
+  assert.equal(first.record.lastReviewAt, NOW.toISOString());
+
+  // The learner rates an hour earlier than the review they just recorded: the
+  // boundary schedules at the later instant, so the card is not reset and its
+  // history stays monotonic.
+  const next = scheduleAnswer({ wordId: 'en-a1-0001', record: first.record, rating: 3, now: EARLIER });
+  assert.equal(next.ok, true);
+  if (!next.ok) return;
   assert.equal(next.repaired, false);
-  assert.notEqual(next.memory.state, 'New');
-  assert.equal(next.memory.lastReview, first.lastReview);
-  assert.equal(next.memory.reps, first.reps + 1);
+  assert.notEqual(recordStateName(next.record), 'New');
+  assert.equal(next.record.lastReviewAt, first.record.lastReviewAt);
+  assert.equal(next.record.reps, first.record.reps + 1);
 
-  for (const preview of intervalPreviews(first, EARLIER)) {
+  for (const preview of previewsFor({ wordId: 'en-a1-0001', record: first.record, now: EARLIER })) {
     assert.equal(Number.isFinite(Date.parse(preview.due)), true);
     assert.notEqual(preview.label, '—');
   }
+
+  installSchedulingEngine(null);
 });

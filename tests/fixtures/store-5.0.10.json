@@ -1,0 +1,298 @@
+{
+  "version": 4,
+  "migratedAt": "2026-12-10T09:00:00.000Z",
+  "source": "v3",
+  "library": {
+    "decks": [
+      {
+        "id": "deck-core",
+        "name": "Core",
+        "createdAt": 1791709200000,
+        "folderId": null
+      }
+    ],
+    "folders": [],
+    "gameRecords": {},
+    "cards": {
+      "key": "memory:cards:all",
+      "count": 5,
+      "deckIds": [
+        "deck-core"
+      ]
+    }
+  },
+  "learning": {
+    "version": 1,
+    "scenario": "production",
+    "prefs": {
+      "level": "A1",
+      "dailyNewGoal": 20,
+      "dailyReviewLimit": 80,
+      "voice": "en-US",
+      "speechRate": 0.9,
+      "autoPronounce": false,
+      "sound": true,
+      "haptics": true,
+      "reducedMotion": false,
+      "offlineCache": false,
+      "onboardingComplete": true
+    },
+    "memory": {
+      "en-a1-0001": {
+        "due": "2026-12-08T09:00:00.000Z",
+        "stability": 12.4,
+        "difficulty": 5.2,
+        "elapsedDays": 3,
+        "scheduledDays": 4,
+        "reps": 3,
+        "lapses": 0,
+        "state": "Review",
+        "lastReview": "2026-12-09T09:00:00.000Z",
+        "learningSteps": 0,
+        "exposures": 3,
+        "correct": 1,
+        "wrong": 1,
+        "introducedAt": "2026-12-08T09:00:00.000Z",
+        "lastRating": 3
+      },
+      "en-a1-0002": {
+        "due": "2026-12-09T09:00:00.000Z",
+        "stability": 31.7,
+        "difficulty": 4.1,
+        "elapsedDays": 4,
+        "scheduledDays": 5,
+        "reps": 4,
+        "lapses": 1,
+        "state": "Review",
+        "lastReview": "2026-12-08T09:00:00.000Z",
+        "learningSteps": 0,
+        "exposures": 4,
+        "correct": 2,
+        "wrong": 0,
+        "introducedAt": "2026-12-07T09:00:00.000Z",
+        "lastRating": 3
+      },
+      "en-a1-0003": {
+        "due": "2026-12-10T09:00:00.000Z",
+        "stability": 1.2,
+        "difficulty": 6.4,
+        "elapsedDays": 5,
+        "scheduledDays": 6,
+        "reps": 5,
+        "lapses": 0,
+        "state": "Learning",
+        "lastReview": "2026-12-07T09:00:00.000Z",
+        "learningSteps": 1,
+        "exposures": 5,
+        "correct": 2,
+        "wrong": 0,
+        "introducedAt": "2026-12-06T09:00:00.000Z",
+        "lastRating": 3
+      },
+      "en-a1-0004": {
+        "due": "2026-12-11T09:00:00.000Z",
+        "stability": 0.8,
+        "difficulty": 7.9,
+        "elapsedDays": 6,
+        "scheduledDays": 7,
+        "reps": 6,
+        "lapses": 1,
+        "state": "Relearning",
+        "lastReview": "2026-12-06T09:00:00.000Z",
+        "learningSteps": 1,
+        "exposures": 6,
+        "correct": 2,
+        "wrong": 0,
+        "introducedAt": "2026-12-05T09:00:00.000Z",
+        "lastRating": 3
+      },
+      "en-a1-0005": {
+        "due": "2026-12-12T09:00:00.000Z",
+        "stability": 55.1,
+        "difficulty": 3.3,
+        "elapsedDays": 7,
+        "scheduledDays": 8,
+        "reps": 7,
+        "lapses": 0,
+        "state": "Review",
+        "lastReview": "2026-12-05T09:00:00.000Z",
+        "learningSteps": 0,
+        "exposures": 7,
+        "correct": 2,
+        "wrong": 0,
+        "introducedAt": "2026-12-04T09:00:00.000Z",
+        "lastRating": 3
+      }
+    },
+    "reviews": [
+      {
+        "id": "v3-review-0-en-a1-0001-1796720400000",
+        "wordId": "en-a1-0001",
+        "at": "2026-12-08T09:00:00.000Z",
+        "rating": 1,
+        "correct": false,
+        "source": "review"
+      },
+      {
+        "id": "v3-review-1-en-a1-0001-1796850000000",
+        "wordId": "en-a1-0001",
+        "at": "2026-12-09T21:00:00.000Z",
+        "rating": 3,
+        "correct": true,
+        "source": "review"
+      },
+      {
+        "id": "v3-review-2-en-a1-0002-1796634000000",
+        "wordId": "en-a1-0002",
+        "at": "2026-12-07T09:00:00.000Z",
+        "rating": 3,
+        "correct": true,
+        "source": "review"
+      },
+      {
+        "id": "v3-review-3-en-a1-0002-1796850000000",
+        "wordId": "en-a1-0002",
+        "at": "2026-12-09T21:00:00.000Z",
+        "rating": 3,
+        "correct": true,
+        "source": "review"
+      },
+      {
+        "id": "v3-review-4-en-a1-0003-1796547600000",
+        "wordId": "en-a1-0003",
+        "at": "2026-12-06T09:00:00.000Z",
+        "rating": 3,
+        "correct": true,
+        "source": "review"
+      },
+      {
+        "id": "v3-review-5-en-a1-0003-1796850000000",
+        "wordId": "en-a1-0003",
+        "at": "2026-12-09T21:00:00.000Z",
+        "rating": 3,
+        "correct": true,
+        "source": "review"
+      },
+      {
+        "id": "v3-review-6-en-a1-0004-1796461200000",
+        "wordId": "en-a1-0004",
+        "at": "2026-12-05T09:00:00.000Z",
+        "rating": 3,
+        "correct": true,
+        "source": "review"
+      },
+      {
+        "id": "v3-review-7-en-a1-0004-1796850000000",
+        "wordId": "en-a1-0004",
+        "at": "2026-12-09T21:00:00.000Z",
+        "rating": 3,
+        "correct": true,
+        "source": "review"
+      },
+      {
+        "id": "v3-review-8-en-a1-0005-1796374800000",
+        "wordId": "en-a1-0005",
+        "at": "2026-12-04T09:00:00.000Z",
+        "rating": 3,
+        "correct": true,
+        "source": "review"
+      },
+      {
+        "id": "v3-review-9-en-a1-0005-1796850000000",
+        "wordId": "en-a1-0005",
+        "at": "2026-12-09T21:00:00.000Z",
+        "rating": 3,
+        "correct": true,
+        "source": "review"
+      }
+    ],
+    "mistakes": [],
+    "bookmarks": [
+      "en-a1-0001"
+    ],
+    "lessons": {},
+    "practice": [],
+    "session": null,
+    "newByDay": {
+      "2026-12-08": 1,
+      "2026-12-07": 1,
+      "2026-12-06": 1,
+      "2026-12-05": 1,
+      "2026-12-04": 1
+    },
+    "simulatedOffline": false,
+    "studyLog": [],
+    "lastResult": null,
+    "createdAt": "2026-10-11T09:00:00.000Z"
+  },
+  "legacy": {
+    "reviewLog": [
+      {
+        "cardId": "en-a1-0001",
+        "rating": 1,
+        "reviewedAt": 1796720400000
+      },
+      {
+        "cardId": "en-a1-0001",
+        "rating": 3,
+        "reviewedAt": 1796850000000
+      },
+      {
+        "cardId": "en-a1-0002",
+        "rating": 3,
+        "reviewedAt": 1796634000000
+      },
+      {
+        "cardId": "en-a1-0002",
+        "rating": 3,
+        "reviewedAt": 1796850000000
+      },
+      {
+        "cardId": "en-a1-0003",
+        "rating": 3,
+        "reviewedAt": 1796547600000
+      },
+      {
+        "cardId": "en-a1-0003",
+        "rating": 3,
+        "reviewedAt": 1796850000000
+      },
+      {
+        "cardId": "en-a1-0004",
+        "rating": 3,
+        "reviewedAt": 1796461200000
+      },
+      {
+        "cardId": "en-a1-0004",
+        "rating": 3,
+        "reviewedAt": 1796850000000
+      },
+      {
+        "cardId": "en-a1-0005",
+        "rating": 3,
+        "reviewedAt": 1796374800000
+      },
+      {
+        "cardId": "en-a1-0005",
+        "rating": 3,
+        "reviewedAt": 1796850000000
+      }
+    ],
+    "streakSkips": []
+  },
+  "settings": {
+    "level": "A1",
+    "dailyNewGoal": 20,
+    "dailyReviewLimit": 80,
+    "voice": "en-US",
+    "speechRate": 0.9,
+    "autoPronounce": false,
+    "sound": true,
+    "haptics": true,
+    "reducedMotion": false,
+    "offlineCache": true,
+    "onboardingComplete": true
+  },
+  "starterPacks": null,
+  "initialized": true
+}

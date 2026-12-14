@@ -19,25 +19,27 @@
  *     its current record, and the next launch tries again.
  */
 
-import type { BootedEngine } from '../memory-engin/bootstrap';
-import type { MigrationRefusal } from '../memory-engin/engine-migration';
-import { planEngineMigration } from '../memory-engin/engine-migration';
+import type { BootedEngine } from '../memory/model/bootstrap';
+import type { MigrationRefusal } from '../memory/model/engine-migration';
+import { planEngineMigration } from '../memory/model/engine-migration';
 import type { AppState } from '../engines/types';
 import { activateStoredEngineAllOrNothing } from './engineActivation';
 import { hydrateLearningState, readStoredV4Root, type LearningStorage } from './persistence';
 
 export const DEFAULT_ENGINE_ID = 'FSRS-7' as const;
 
-/** Plain words for each phase, shared with the Settings chapter. */
-export const DEFAULT_ENGINE_PHASES = {
-  reading: 'Checking your library…',
-  replaying: 'Rebuilding each word from its answers…',
-  writing: 'Writing the new schedule…',
-  verifying: 'Verifying the result…',
-} as const;
+/**
+ * The one status line while the default engine is installed (WP-12).
+ *
+ * The four phase sentences existed for the Settings switch's progress panel. With
+ * the switch gone there is one silent install at launch, so there is one word.
+ */
+const ENGINE_SETUP_STATUS = 'Preparing the scheduler…';
 
 const ENGINE_BOOT_FAILURE =
   'The new scheduler did not load, so your library was left on the current one and keeps working. Reopen Memora to try again.';
+
+import { hasEngine7State } from '../memory/model/record';
 
 export type DefaultEngineOutcome =
   | { status: 'nothing-stored' }
@@ -69,8 +71,8 @@ function counts(state: AppState): { words: number; withState: number; legacy: nu
   let withState = 0;
   let legacy = 0;
   for (const record of Object.values(state.memory)) {
-    if (typeof record.stabilityFast === 'number' && record.model?.model === 'FSRS-7') withState += 1;
-    else if (record.legacy) legacy += 1;
+    if (hasEngine7State(record)) withState += 1;
+    else if (record.state !== null) legacy += 1;
   }
   return { words: Object.keys(state.memory).length, withState, legacy };
 }
@@ -93,7 +95,7 @@ export function defaultEngineMarker(
 /** Boot the scheduler once per launch path, or report that it did not load. */
 async function loadDefaultEngine(): Promise<BootedEngine | null> {
   try {
-    const { bootEngine } = await import('../memory-engin/bootstrap');
+    const { bootEngine } = await import('../memory/model/bootstrap');
     const boot = await bootEngine();
     return boot.ok ? boot.engine : null;
   } catch {
@@ -182,7 +184,7 @@ export async function ensureDefaultEngine(input: {
   // carries the marker, exactly as a brand-new one does.
   if (before.words === 0) return { status: 'nothing-stored' };
 
-  input.onStatus?.(DEFAULT_ENGINE_PHASES.reading);
+  input.onStatus?.(ENGINE_SETUP_STATUS);
   const engine = await loadDefaultEngine();
   if (!engine) return { status: 'failed', message: ENGINE_BOOT_FAILURE };
 
@@ -214,7 +216,7 @@ export async function ensureDefaultEngine(input: {
     storage: input.storage,
     engine,
     now,
-    onPhase: (phase) => input.onStatus?.(DEFAULT_ENGINE_PHASES[phase]),
+    onPhase: () => input.onStatus?.(ENGINE_SETUP_STATUS),
   });
 
   if (outcome.status === 'activated') {

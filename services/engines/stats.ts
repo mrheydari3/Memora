@@ -8,11 +8,24 @@
 
 import { LEVELS, WORDS_PER_LESSON, getLevel, getWord } from './curriculum';
 import { addDays, localDateKey, startOfDay } from './format';
-import { isDue, isMastered, retrievability } from './memory';
-import { introducedToday, reviewPlan, weakWordIds } from './session';
+import { recordIsDue, recordStateName } from '../memory/model/record';
+import { countsOf } from '../memory/model/legacyStore';
+import { wordEvidence } from '../memory/model/projections';
+import { introducedToday, reviewPlan } from './session';
+import { weakWords, weaknessOf } from '../memory/policy/ranking';
+import { evidenceOf } from '../memory/policy/evidence';
+import { retrievabilityFor } from '../memory/policy/schedule';
 import { computeStreakStatsForDays, normalizeStreakSkips } from '../../data/streak';
-import { libraryTotals, masteryOf } from '../memory-engin/projections';
-import type { AppState, LevelCode, Memory, VocabWord } from './types';
+import { libraryTotals, masteryOf } from '../memory/model/projections';
+import {
+  answeredDays,
+  lastAnswerAt,
+  mistakeCountsByWord,
+  reviewedWordIds,
+  scheduledReviewsByDay,
+} from '../memory/ledgerProjections';
+import type { AppState, LevelCode, VocabWord } from './types';
+import type { EngineRecord } from '../memory/model/types';
 
 export type LevelProgress = {
   code: LevelCode;
@@ -32,7 +45,7 @@ export type LevelProgress = {
 
 export type ForecastPoint = { key: string; label: string; count: number; date: Date };
 export type ActivityPoint = { key: string; label: string; count: number; target: number };
-export type WeakEntry = { word: VocabWord; memory: Memory; reasons: string[]; score: number };
+export type WeakEntry = { word: VocabWord; memory: EngineRecord; reasons: string[]; score: number };
 
 /**
  * Scheduling state and the review ledger, reconciled.
@@ -51,11 +64,11 @@ export type LedgerAudit = {
 };
 
 export function auditLedger(state: AppState): LedgerAudit {
-  const reviewed = new Set(state.reviews.map((review) => review.wordId));
+  const reviewed = reviewedWordIds(state);
   let unscheduled = 0;
   for (const [wordId, memory] of Object.entries(state.memory)) {
     if (!getWord(wordId)) continue;
-    const scheduled = memory.reps > 0 || memory.lastReview !== null;
+    const scheduled = memory.reps > 0 || memory.lastReviewAt !== null;
     if (scheduled && !reviewed.has(wordId)) unscheduled += 1;
   }
   let orphaned = 0;
@@ -95,6 +108,8 @@ export type Overview = {
   introduced: number;
   learning: number;
   mastered: number;
+  /** The mastered set itself, so a list need not call the rule per row. */
+  masteredIds: ReadonlySet<string>;
   /** Scheduled review answers only; lesson answers never enter this figure. */
   totalReviews: number;
   reviewAccuracy: number;
@@ -102,7 +117,8 @@ export type Overview = {
   studyMs: number;
   lastStudiedAt: string | null;
   daysSinceStudy: number | null;
-  estimatedRetention: number;
+  /** Mean finite retrievability over introduced words; `null` when there is none. */
+  estimatedRetention: number | null;
   forecast: ForecastPoint[];
   activity: ActivityPoint[];
   weakness: WeakEntry[];
@@ -149,9 +165,10 @@ function levelTallies(state: AppState): Map<LevelCode, LevelTally> {
     const tally = tallies.get(code);
     if (!tally) continue;
     tally.introduced += 1;
-    if (memory.state === 'Learning' || memory.state === 'Relearning') tally.learning += 1;
+    const stateName = recordStateName(memory);
+    if (stateName === 'Learning' || stateName === 'Relearning') tally.learning += 1;
     if (masteryOf(state, wordId).mastered) tally.mastered += 1;
-    if (isDue(memory)) tally.due += 1;
+    if (recordIsDue(memory, new Date())) tally.due += 1;
   }
   talliesByState.set(state, tallies);
   return tallies;
@@ -186,7 +203,7 @@ export function levelProgress(state: AppState, code: LevelCode): LevelProgress {
 /** A study day is any local date with a review, a practice result or a lesson. */
 function studyDays(state: AppState): Set<string> {
   const days = new Set<string>();
-  for (const review of state.reviews) days.add(localDateKey(review.at));
+  for (const at of answeredDays(state)) days.add(localDateKey(at));
   for (const result of state.practice) days.add(localDateKey(result.at));
   for (const entry of state.studyLog) days.add(localDateKey(entry.at));
   return days;
@@ -205,10 +222,10 @@ function forecast(state: AppState, now: Date): ForecastPoint[] {
   const counts = new Map<string, number>();
   const todayStart = startOfDay(now).getTime();
   for (const [wordId, memory] of Object.entries(state.memory)) {
-    if (!memory.introducedAt || !getWord(wordId)) continue;
-    const dueStart = startOfDay(memory.due).getTime();
+    if (!memory.introducedAt || !getWord(wordId) || memory.dueAt === null) continue;
+    const dueStart = startOfDay(memory.dueAt).getTime();
     if (!Number.isFinite(dueStart) || dueStart <= todayStart) continue;
-    const key = localDateKey(memory.due);
+    const key = localDateKey(memory.dueAt);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   // The actionable bucket includes every word due now, including overdue work,
@@ -228,10 +245,8 @@ function forecast(state: AppState, now: Date): ForecastPoint[] {
 
 function activity(state: AppState, now: Date): ActivityPoint[] {
   const counts = new Map<string, number>();
-  for (const review of state.reviews) {
-    if (review.source !== 'review') continue;
-    const key = localDateKey(review.at);
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+  for (const [key, count] of Object.entries(scheduledReviewsByDay(state))) {
+    counts.set(key, (counts.get(key) ?? 0) + count);
   }
   return Array.from({ length: 7 }, (_, index) => {
     const date = addDays(startOfDay(now), index - 6);
@@ -276,106 +291,204 @@ export function goalCopy(
   };
 }
 
+/**
+ * The overview, built in groups, each on first read (WP-13).
+ *
+ * The read was 304 ms cold because every group ran whether the screen showed it
+ * or not, and one of them scanned the ledger per word. Home reads the plan and
+ * the streak; Statistics reads the plan, the study totals and the forecast. A
+ * group is built once per view and cached on it, so a screen pays for what it
+ * shows and nothing else.
+ */
 function computeOverview(state: AppState, now: Date): Overview {
+  const once = <T>(build: () => T): (() => T) => {
+    let value: T;
+    let built = false;
+    return () => {
+      if (!built) {
+        value = build();
+        built = true;
+      }
+      return value;
+    };
+  };
+
   const entries = Object.entries(state.memory).filter(([wordId]) => Boolean(getWord(wordId)));
-  const memories = entries.map(([, memory]) => memory);
-  const introducedMemories = memories.filter((memory) => memory.introducedAt !== null);
-  const learning = introducedMemories.filter(
-    (memory) => memory.state === 'Learning' || memory.state === 'Relearning'
-  ).length;
-  // One definition (Phase 9): the word's own evidence, falling back to its record
-  // only when there is no evidence to read.
-  const mastered = entries.filter(([wordId]) => masteryOf(state, wordId, isMastered).mastered).length;
-  const plan = reviewPlan(state, now);
-  const due = plan.due;
-  const overdue = plan.overdue;
+  const introducedMemories = () =>
+    entries.map(([, memory]) => memory).filter((memory) => memory.introducedAt !== null);
+
+  const plan = once(() => reviewPlan(state, now));
+  const mastery = once(() => {
+    const ids = new Set(
+      entries.filter(([wordId]) => masteryOf(state, wordId).mastered).map(([wordId]) => wordId)
+    );
+    const introduced = introducedMemories();
+    // One pass for the count and the set: Dictionary filters and marks rows from
+    // the same set, so a list of 5,746 words costs one mastery read per word once.
+    return {
+      masteredIds: ids,
+      mastered: ids.size,
+      introduced: introduced.length,
+      learning: introduced.filter((memory) => {
+        const stateName = recordStateName(memory);
+        return stateName === 'Learning' || stateName === 'Relearning';
+      }).length,
+    };
+  });
+  const totals = once(() => {
+    const library = libraryTotals(state);
+    const practiceTotal = state.practice.reduce((sum, result) => sum + result.total, 0);
+    const practiceCorrect = state.practice.reduce((sum, result) => sum + result.correct, 0);
+    return {
+      library,
+      reviewsToday: scheduledReviewsByDay(state)[localDateKey(now)] ?? 0,
+      practiceAccuracy: practiceTotal > 0 ? practiceCorrect / practiceTotal : 0,
+    };
+  });
+  const retention = once(() => {
+    const retentions = entries
+      .filter(([, memory]) => memory.introducedAt !== null)
+      .map(([wordId, memory]) => retrievabilityFor({ wordId, record: memory, now }))
+      .filter((value): value is number => value !== null);
+    // A library with no finite retrievability has no estimate. It used to default
+    // to 0, which printed "0% expected recall" for a learner who had just started.
+    return retentions.length > 0
+      ? retentions.reduce((sum, value) => sum + value, 0) / retentions.length
+      : null;
+  });
+  const study = once(() => {
+    const studyMs = state.studyLog.reduce((sum, entry) => sum + entry.ms, 0);
+    // The newest timestamp, without sorting tens of thousands of ISO strings on
+    // every commit. ISO-8601 sorts lexicographically, so a max reduce is exact.
+    let lastStudiedAt: string | null = null;
+    const newest = (at: string) => {
+      if (lastStudiedAt === null || at > lastStudiedAt) lastStudiedAt = at;
+    };
+    const newestAnswer = lastAnswerAt(state);
+    if (newestAnswer !== null) newest(newestAnswer);
+    for (const result of state.practice) newest(result.at);
+    for (const entry of state.studyLog) newest(entry.at);
+    return { studyMs, lastStudiedAt };
+  });
+  const weakness = once(() => {
+    // The one weakness rule and the one order (WP-08). This screen used to build
+    // its own score beside the ranking; now it reads the same rows and reasons.
+    const weakIds = weakWords(state, 8, {
+      now,
+      retrievability: (wordId) => retrievabilityFor({ wordId, record: state.memory[wordId], now }),
+    });
+    const weaknesses = weaknessOf(state, weakIds);
+    const list: WeakEntry[] = weakIds.flatMap((wordId) => {
+      const word = getWord(wordId);
+      const memory = state.memory[wordId];
+      const weak = weaknesses.get(wordId);
+      if (!word || !memory || !weak) return [];
+      const evidence = evidenceOf(state, wordId);
+      const reasons: string[] = [];
+      if (evidence.lapses > 0) {
+        reasons.push(`${evidence.lapses} lapse${evidence.lapses === 1 ? '' : 's'}`);
+      }
+      if (evidence.wrong > 0) reasons.push(`${evidence.wrong} missed in recall`);
+      if (evidence.practiceMisses > 0) {
+        reasons.push(`${evidence.practiceMisses} missed in practice`);
+      }
+      return [{ word, memory, reasons, score: weak.score }];
+    });
+    return list;
+  });
+  const streak = once(() => streaks(state, now));
+  const forecastPoints = once(() => forecast(state, now));
+  const activityPoints = once(() => activity(state, now));
+  const levels = once(() => LEVELS.map((level) => levelProgress(state, level.code)));
+  const ledgerAudit = once(() => auditLedger(state));
 
   const newToday = introducedToday(state, now);
   const dailyNewGoal = state.prefs.dailyNewGoal;
   const goalRemaining = Math.max(0, dailyNewGoal - newToday);
 
-  // Totals are a projection (Phase 8): one derivation, stamped with the ledger
-  // head it came from, instead of a private filter per surface. The number is
-  // the same one the phase always showed; only its provenance is now stated.
-  const totals = libraryTotals(state);
-  const scheduledReviews = state.reviews.filter((review) => review.source === 'review');
-  const reviewsToday = scheduledReviews.filter(
-    (review) => localDateKey(review.at) === localDateKey(now)
-  ).length;
-  const reviewAccuracy = totals.accuracy;
-  const practiceTotal = state.practice.reduce((sum, result) => sum + result.total, 0);
-  const practiceCorrect = state.practice.reduce((sum, result) => sum + result.correct, 0);
-  const practiceAccuracy = practiceTotal > 0 ? practiceCorrect / practiceTotal : 0;
-
-  const retentions = introducedMemories
-    .map((memory) => retrievability(memory, now))
-    .filter((value): value is number => value !== null);
-  const estimatedRetention =
-    retentions.length > 0 ? retentions.reduce((sum, value) => sum + value, 0) / retentions.length : 0;
-
-  const studyMs = state.studyLog.reduce((sum, entry) => sum + entry.ms, 0);
-  // The newest timestamp, without sorting tens of thousands of ISO strings on
-  // every commit. ISO-8601 sorts lexicographically, so a max reduce is exact.
-  let lastStudiedAt: string | null = null;
-  const newest = (at: string) => {
-    if (lastStudiedAt === null || at > lastStudiedAt) lastStudiedAt = at;
-  };
-  for (const review of state.reviews) newest(review.at);
-  for (const result of state.practice) newest(result.at);
-  for (const entry of state.studyLog) newest(entry.at);
-  const daysSinceStudy = lastStudiedAt
-    ? Math.round((startOfDay(now).getTime() - startOfDay(lastStudiedAt).getTime()) / 86_400_000)
-    : null;
-
-  // One pass over the mistake ledger instead of one filter per weak word.
-  const mistakeCounts = new Map<string, number>();
-  for (const mistake of state.mistakes) {
-    mistakeCounts.set(mistake.wordId, (mistakeCounts.get(mistake.wordId) ?? 0) + 1);
-  }
-
-  const weakness: WeakEntry[] = weakWordIds(state, 8).flatMap((wordId) => {
-    const word = getWord(wordId);
-    const memory = state.memory[wordId];
-    if (!word || !memory) return [];
-    const mistakes = mistakeCounts.get(wordId) ?? 0;
-    const reasons: string[] = [];
-    if (memory.lapses > 0) reasons.push(`${memory.lapses} lapse${memory.lapses === 1 ? '' : 's'}`);
-    if (memory.wrong > 0) reasons.push(`${memory.wrong} missed in recall`);
-    if (mistakes > 0) reasons.push(`${mistakes} missed in practice`);
-    return [{ word, memory, reasons, score: memory.lapses * 2 + memory.wrong + mistakes * 1.5 }];
-  });
-
-  const { streak, longestStreak } = streaks(state, now);
-
   return {
-    streak,
-    longestStreak,
-    reviewsToday,
-    due,
-    overdue,
-    reviewRemaining: plan.allowance,
-    reviewSessionSize: plan.sessionSize,
-    reviewUsed: plan.used,
-    reviewLimit: plan.limit,
+    get streak() {
+      return streak().streak;
+    },
+    get longestStreak() {
+      return streak().longestStreak;
+    },
+    get reviewsToday() {
+      return totals().reviewsToday;
+    },
+    get due() {
+      return plan().due;
+    },
+    get overdue() {
+      return plan().overdue;
+    },
+    get reviewRemaining() {
+      return plan().allowance;
+    },
+    get reviewSessionSize() {
+      return plan().sessionSize;
+    },
+    get reviewUsed() {
+      return plan().used;
+    },
+    get reviewLimit() {
+      return plan().limit;
+    },
     newToday,
     dailyNewGoal,
     goalRemaining,
     goalComplete: newToday >= dailyNewGoal,
-    introduced: introducedMemories.length,
-    learning,
-    mastered,
-    totalReviews: totals.reviews,
-    reviewAccuracy,
-    practiceAccuracy,
-    studyMs,
-    lastStudiedAt,
-    daysSinceStudy,
-    estimatedRetention,
-    forecast: forecast(state, now),
-    activity: activity(state, now),
-    weakness,
-    levels: LEVELS.map((level) => levelProgress(state, level.code)),
-    ledger: auditLedger(state),
+    get introduced() {
+      return mastery().introduced;
+    },
+    get learning() {
+      return mastery().learning;
+    },
+    get mastered() {
+      return mastery().mastered;
+    },
+    get masteredIds() {
+      return mastery().masteredIds;
+    },
+    get totalReviews() {
+      return totals().library.reviews;
+    },
+    get reviewAccuracy() {
+      return totals().library.accuracy;
+    },
+    get practiceAccuracy() {
+      return totals().practiceAccuracy;
+    },
+    get studyMs() {
+      return study().studyMs;
+    },
+    get lastStudiedAt() {
+      return study().lastStudiedAt;
+    },
+    get daysSinceStudy() {
+      const at = study().lastStudiedAt;
+      return at
+        ? Math.round((startOfDay(now).getTime() - startOfDay(at).getTime()) / 86_400_000)
+        : null;
+    },
+    get estimatedRetention() {
+      return retention();
+    },
+    get forecast() {
+      return forecastPoints();
+    },
+    get activity() {
+      return activityPoints();
+    },
+    get weakness() {
+      return weakness();
+    },
+    get levels() {
+      return levels();
+    },
+    get ledger() {
+      return ledgerAudit();
+    },
   };
 }
 

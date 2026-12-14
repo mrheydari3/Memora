@@ -8,31 +8,38 @@
  */
 
 import { ALL_WORDS } from '../../engines/curriculum';
-import type { AppState, Memory, ReviewEvent } from '../../engines/types';
+import type { AppState, LedgerEvent, ReviewEvent } from '../../engines/types';
+import type { EngineRecord } from '../../memory/model/types';
 import { PROGRESS_CHUNK_SIZE, V4_PROGRESS_PREFIX } from '../persistence';
 import { V4_CHUNK_PREFIX } from '../migrate';
+import { STORE_KEY_PREFIX, STORE_VERSION } from '../storeKeys';
 import { V4_ROOT_KEY, type StorageV4, type V4ProgressDescriptor } from '../migrate';
 
 export const NOW = new Date('2026-12-05T12:00:00.000Z');
 
-export function memoryRecord(index: number): Memory {
+export function memoryRecord(index: number): EngineRecord {
   const due = new Date(NOW.getTime() + index * 86_400_000).toISOString();
   return {
-    due,
-    stability: 31.5,
-    difficulty: 5.2,
-    elapsedDays: 6,
-    scheduledDays: 10,
+    introducedAt: due,
+    lastReviewAt: due,
+    dueAt: due,
     reps: 5,
     lapses: 1,
-    state: 'Review',
-    lastReview: due,
-    learningSteps: 0,
-    exposures: 5,
-    correct: 4,
-    wrong: 1,
-    introducedAt: due,
-    lastRating: 3,
+    // The record a 5.1.0 store writes: FSRS-7 wrote it, so it carries the fast
+    // trace and the stamp, and no legacy counters (the ledger is the evidence).
+      stability: 31.5,
+      stabilityFast: 19.4,
+      difficulty: 5.2,
+      state: 'review',
+      scheduledDays: 10,
+      learningStep: 0,
+    model: {
+      engine: '7.0.0',
+      model: 'FSRS-7',
+      library: 'ts-fsrs@6.0.1',
+      weights: 's:fixture',
+      policy: 'pfixture',
+    },
   };
 }
 
@@ -41,17 +48,24 @@ export function stateWith(
   reviewCount = memoryCount,
   overrides: Partial<AppState> = {}
 ): AppState {
-  const memory: Record<string, Memory> = {};
+  const memory: Record<string, EngineRecord> = {};
   ALL_WORDS.slice(0, memoryCount).forEach((word, index) => {
     memory[word.id] = memoryRecord(index);
   });
-  const reviews: ReviewEvent[] = Array.from({ length: reviewCount }, (_, index) => ({
+  // The history is the ledger's (WP-07 Step 2c): one answer row per review the
+  // fixture used to write, same count, same instants, same grades.
+  const ledger: LedgerEvent[] = Array.from({ length: reviewCount }, (_, index) => ({
+    seq: index + 1,
     id: `review-${index}`,
+    key: `k-review-${index}`,
     wordId: ALL_WORDS[index % ALL_WORDS.length].id,
     at: new Date(NOW.getTime() - index * 60_000).toISOString(),
+    kind: 'answer',
+    source: 'review',
     rating: 3,
     correct: true,
-    source: 'review',
+    exercise: 'rate',
+    stateBefore: 'Review',
   }));
 
   return {
@@ -71,13 +85,12 @@ export function stateWith(
       onboardingComplete: true,
     },
     memory,
-    reviews,
-    mistakes: [],
+    ledger,
+    ledgerHead: reviewCount,
     bookmarks: [],
     lessons: {},
     practice: [],
     session: null,
-    newByDay: {},
     simulatedOffline: false,
     studyLog: [],
     lastResult: null,
@@ -88,7 +101,7 @@ export function stateWith(
 
 export function rootFor(state: AppState, revision = 0): StorageV4 {
   return {
-    version: 4,
+    version: STORE_VERSION,
     migratedAt: NOW.toISOString(),
     source: 'v3',
     library: {
@@ -118,11 +131,19 @@ function chunk<T>(items: T[], size = PROGRESS_CHUNK_SIZE): T[][] {
 /**
  * A chunked root plus the generation keys it points at, exactly as
  * `writeChunked` leaves storage: a shell learning object in the root and the
- * memory/review records in bounded `memory:v4:progress:<gen>:*` keys.
+ * memory/review records in bounded `${STORE_KEY_PREFIX}:progress:<gen>:*` keys.
  */
 export function chunkedRootFor(
   state: AppState,
-  options: { revision?: number; generation?: string } = {}
+  options: {
+    revision?: number;
+    generation?: string;
+    /**
+     * The review rows a batch 7 root carries. A 5.1.0 state has none, so they
+     * are passed in: a legacy root's review part is on disk, not in the state.
+     */
+    legacyReviews?: readonly ReviewEvent[];
+  } = {}
 ): { root: StorageV4; chunks: [string, string][] } {
   const revision = options.revision ?? 0;
   const generation = options.generation ?? 'g0';
@@ -130,7 +151,7 @@ export function chunkedRootFor(
   const memoryPrefix = `${prefix}m:`;
   const reviewPrefix = `${prefix}r:`;
   const memoryChunks = chunk(Object.entries(state.memory));
-  const reviewChunks = chunk(state.reviews);
+  const reviewChunks = chunk([...(options.legacyReviews ?? [])]);
 
   const chunks: [string, string][] = [];
   memoryChunks.forEach((items, index) => {
@@ -145,10 +166,14 @@ export function chunkedRootFor(
     generation,
     prefix,
     memory: { prefix: memoryPrefix, chunks: memoryChunks.length, count: Object.keys(state.memory).length },
-    reviews: { prefix: reviewPrefix, chunks: reviewChunks.length, count: state.reviews.length },
+    reviews: {
+      prefix: reviewPrefix,
+      chunks: reviewChunks.length,
+      count: (options.legacyReviews ?? []).length,
+    },
   };
 
-  const shell: AppState = { ...state, memory: {}, reviews: [] };
+  const shell: AppState = { ...state, memory: {} };
   const root: StorageV4 = { ...rootFor(shell, revision), progress: descriptor };
   return { root, chunks };
 }
@@ -157,7 +182,7 @@ export function chunkedRootFor(
 export function seedChunkedRoot(
   storage: { map: Map<string, string> },
   state: AppState,
-  options: { revision?: number; generation?: string } = {}
+  options: { revision?: number; generation?: string; legacyReviews?: readonly ReviewEvent[] } = {}
 ): StorageV4 {
   const { root, chunks } = chunkedRootFor(state, options);
   for (const [key, value] of chunks) storage.map.set(key, value);
@@ -209,7 +234,7 @@ export function foreignChunkedSave(
   if (previous?.progress) {
     // The generation this save replaced is garbage once its root is gone.
     const live = new Set(
-      root.progress?.version === 2 ? [...root.progress.memory.keys, ...root.progress.reviews.keys] : []
+      root.progress?.version === 2 ? [...root.progress.memory.keys, ...(root.progress.reviews?.keys ?? [])] : []
     );
     const previousPrefix = previous.progress.version === 1 ? previous.progress.prefix : null;
     for (const key of [...storage.map.keys()]) {

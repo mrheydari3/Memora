@@ -106,7 +106,7 @@ test('review, Statistics, Settings and a cold deep link render from the export',
   page,
   browser,
 }) => {
-  await seed(page, { introduced: 40, due: 4, overdue: 4, reviews: 28 });
+  await seed(page, { introduced: 40, due: 4, overdue: 4, reviews: 28, coverIntroduced: true });
   await page.goto(`${base}/home`, { waitUntil: 'domcontentloaded' });
   await waitForLaunch(page);
 

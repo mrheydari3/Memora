@@ -16,7 +16,8 @@ import assert from 'node:assert/strict';
 
 import { ALL_ENTRIES } from '../content/vocabulary';
 import { getLesson } from '../engines/curriculum';
-import type { AppState, Memory } from '../engines/types';
+import type { AppState } from '../engines/types';
+import type { EngineRecord, ModelIdentity } from '../memory/model/types';
 import { readAppState, readStorageV4 } from './schema';
 import { V4_ROOT_KEY, type StorageV4 } from './migrate';
 import { createV4Backup, restoreV4Backup } from './backup';
@@ -25,29 +26,36 @@ import {
   saveLearningStateToStorage,
   type LearningStorage,
 } from './persistence';
+import { STORE_VERSION } from '../../services/storage/storeKeys';
 
 const NOW = new Date('2026-12-09T12:00:00.000Z');
 const DAY = 86_400_000;
 /** A well-formed lesson id the curriculum does not hold. */
 const ABSENT_LESSON = 'l-z9-99';
 
-function memoryRecord(offset = 0): Memory {
+const RECORD_IDENTITY: ModelIdentity = {
+  engine: '7.0.0',
+  model: 'FSRS-7',
+  library: 'ts-fsrs@6.0.1',
+  weights: 's:test',
+  policy: 'ptest',
+};
+
+function memoryRecord(offset = 0): EngineRecord {
   return {
-    due: new Date(NOW.getTime() + offset * DAY).toISOString(),
-    stability: 18,
-    difficulty: 5,
-    elapsedDays: 3,
-    scheduledDays: 7,
+    introducedAt: new Date(NOW.getTime() - 4 * DAY).toISOString(),
+    lastReviewAt: new Date(NOW.getTime() - DAY).toISOString(),
+    dueAt: new Date(NOW.getTime() + offset * DAY).toISOString(),
     reps: 2,
     lapses: 0,
-    state: 'Review',
-    lastReview: new Date(NOW.getTime() - DAY).toISOString(),
-    learningSteps: 0,
-    exposures: 2,
-    correct: 2,
-    wrong: 0,
-    introducedAt: new Date(NOW.getTime() - 4 * DAY).toISOString(),
-    lastRating: 3,
+      stability: 18,
+      stabilityFast: 11,
+      difficulty: 5,
+      state: 'review',
+      scheduledDays: 7,
+      learningStep: 0,
+    model: RECORD_IDENTITY,
+    legacy: { exposures: 2, correct: 2, wrong: 0, lastRating: 3 },
   };
 }
 
@@ -85,8 +93,6 @@ function stateWithAbsentLesson(): AppState {
       onboardingComplete: true,
     },
     memory: { [ALL_ENTRIES[0].id]: memoryRecord() },
-    reviews: [],
-    mistakes: [],
     bookmarks: [],
     lessons: {
       [ABSENT_LESSON]: {
@@ -98,7 +104,6 @@ function stateWithAbsentLesson(): AppState {
     },
     practice: [],
     session: null,
-    newByDay: {},
     simulatedOffline: false,
     studyLog: [],
     lastResult: null,
@@ -108,7 +113,7 @@ function stateWithAbsentLesson(): AppState {
 
 function rootFor(state: AppState): StorageV4 {
   return {
-    version: 4,
+    version: STORE_VERSION,
     migratedAt: NOW.toISOString(),
     source: 'v3',
     library: {
@@ -142,7 +147,7 @@ test('a lesson key the curriculum does not hold passes validation', () => {
 test('a chunked save hydrates the row for an absent lesson unchanged', async () => {
   const storage = memoryStorage();
   const base = stateWithAbsentLesson();
-  const memory: Record<string, Memory> = { ...base.memory };
+  const memory: Record<string, EngineRecord> = { ...base.memory };
   // Past the monolith limit, so the save splits and lessons travel in the cold parts.
   for (const entry of ALL_ENTRIES.slice(0, 2600)) memory[entry.id] = memoryRecord(1);
 

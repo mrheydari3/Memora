@@ -31,15 +31,27 @@ import type {
 } from '../../data/types';
 import { STORAGE_KEYS } from '../../data/storageKeys';
 import { localDateKey } from '../engines/format';
-import type { AppState, Memory, Prefs, Rating, ReviewEvent } from '../engines/types';
+import type { AppState, Prefs, Rating, ReviewEvent } from '../engines/types';
+import type { EngineRecord } from '../memory/model/types';
+import { fromV4Record } from '../memory/model/legacyStore';
+import { ledgerFromReviewRows } from '../memory/model/convert';
 import { readStorageV4 } from './schema';
 
-export const V4_STORAGE_VERSION = 4 as const;
-export const V4_ROOT_KEY = 'memory:v4:root';
-export const V4_BACKUP_KEY = 'memory:v4:backup:v3';
-export const V4_BACKUP_CARDS_PREFIX = `${V4_BACKUP_KEY}:cards:`;
+import {
+  STORE_BACKUP_CARDS_PREFIX,
+  STORE_BACKUP_KEY,
+  STORE_CHUNK_PREFIX,
+  STORE_RESTORE_BACKUP_KEY,
+  STORE_ROOT_KEY,
+  STORE_VERSION,
+} from './storeKeys';
+
+export const V4_STORAGE_VERSION = STORE_VERSION;
+export const V4_ROOT_KEY = STORE_ROOT_KEY;
+export const V4_BACKUP_KEY = STORE_BACKUP_KEY;
+export const V4_BACKUP_CARDS_PREFIX = STORE_BACKUP_CARDS_PREFIX;
 /** The root replaced by an explicit restore; kept for a manual recovery. */
-export const V4_RESTORE_BACKUP_KEY = 'memory:v4:backup:restore';
+export const V4_RESTORE_BACKUP_KEY = STORE_RESTORE_BACKUP_KEY;
 /** Small enough that one chunk stays far below Android's per-entry budget. */
 export const BACKUP_CARD_CHUNK_SIZE = 100;
 
@@ -122,7 +134,11 @@ export type V4ProgressDescriptorV2 = {
   version: 2;
   id: string;
   memory: V4ChunkRefs;
-  reviews: V4ChunkRefs;
+  /**
+   * The review part is deleted (WP-08): a 5.1.0 store writes none, and a store
+   * that still has one is read once at launch and converted to the ledger.
+   */
+  reviews?: V4ChunkRefs;
   /** The cold collections. Absent until the store's first chunked save here. */
   records?: V4RecordsRefs;
   /**
@@ -141,7 +157,7 @@ export type V4ProgressDescriptorV2 = {
 export type V4ProgressDescriptor = V4ProgressDescriptorV1 | V4ProgressDescriptorV2;
 
 /** Content-addressed chunk keys: written once, never edited, never rewritten. */
-export const V4_CHUNK_PREFIX = 'memory:v4:c:';
+export const V4_CHUNK_PREFIX = STORE_CHUNK_PREFIX;
 
 export type StorageV4 = {
   version: typeof V4_STORAGE_VERSION;
@@ -321,7 +337,7 @@ export function buildLearningState(snapshot: StorageV3Snapshot, now: Date): AppS
     logsByCard.set(entry.cardId, list);
   }
 
-  const memory: Record<string, Memory> = {};
+  const memory: Record<string, EngineRecord> = {};
   const newByDay: Record<string, number> = {};
   for (const card of cards) {
     const fsrs = card.fsrs;
@@ -330,7 +346,7 @@ export function buildLearningState(snapshot: StorageV3Snapshot, now: Date): AppS
     const introducedMs = logs[0]?.reviewedAt ?? card.createdAt;
     const introducedAt = new Date(introducedMs).toISOString();
     const lastLog = logs[logs.length - 1];
-    memory[card.id] = {
+    memory[card.id] = fromV4Record(card.id, {
       due: fsrs.due,
       stability: fsrs.stability,
       difficulty: fsrs.difficulty,
@@ -346,7 +362,7 @@ export function buildLearningState(snapshot: StorageV3Snapshot, now: Date): AppS
       wrong: logs.filter((entry) => entry.rating < 3).length,
       introducedAt,
       lastRating: lastLog ? (lastLog.rating as Rating) : null,
-    };
+    });
     const key = localDateKey(introducedMs);
     newByDay[key] = (newByDay[key] ?? 0) + 1;
   }
@@ -373,13 +389,12 @@ export function buildLearningState(snapshot: StorageV3Snapshot, now: Date): AppS
     scenario: 'production',
     prefs: prefsFrom(snapshot.settings),
     memory,
-    reviews,
-    mistakes: [],
+    // The v3 review log becomes the ledger (WP-08): the same answers, one record.
+    ...ledgerFromReviewRows(reviews),
     bookmarks: cards.filter((card) => card.marked === true).map((card) => card.id),
     lessons: {},
     practice: [],
     session: null,
-    newByDay,
     simulatedOffline: false,
     studyLog: [],
     lastResult: null,
@@ -497,7 +512,7 @@ function verifyCounts(snapshot: StorageV3Snapshot, root: StorageV4): boolean {
     root.version === V4_STORAGE_VERSION &&
     root.library.decks.length === expected.decks &&
     root.library.cards.count === expected.cards &&
-    root.legacy.reviewLog.length === expected.reviews &&
+    root.legacy.reviewLog.length === (expected.reviews ?? []) &&
     Object.keys(root.learning.memory).length === expected.introduced
   );
 }

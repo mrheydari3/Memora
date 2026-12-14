@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { defaultFSRSState } from '../../data/fsrs-params';
+import { defaultV3CardState } from '../../data/v3Card';
 import { STORAGE_KEYS } from '../../data/storageKeys';
 import { sampleCards, sampleDecks } from '../../data/seed';
 import type { FSRSCardState, ReviewLogEntry, Settings } from '../../data/types';
@@ -18,7 +18,7 @@ import {
   writeV3Snapshot,
   type StorageKV,
   type StorageV3Snapshot,
-  type StorageV4,
+  type StorageV4, V4_STORAGE_VERSION
 } from './migrate';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
@@ -54,7 +54,7 @@ const SETTINGS: Settings = {
 };
 
 const reviewed: FSRSCardState = {
-  ...defaultFSRSState(),
+  ...defaultV3CardState(),
   due: iso(3),
   stability: 31.5,
   difficulty: 5.2,
@@ -67,7 +67,7 @@ const reviewed: FSRSCardState = {
 };
 
 const learning: FSRSCardState = {
-  ...defaultFSRSState(),
+  ...defaultV3CardState(),
   due: iso(0),
   stability: 0.4,
   difficulty: 6.1,
@@ -147,7 +147,7 @@ test('an existing install migrates to a versioned root without touching the libr
   assert.equal(result.status, 'migrated');
   if (result.status !== 'migrated') return;
 
-  assert.equal(result.root.version, 4);
+  assert.equal(result.root.version, V4_STORAGE_VERSION);
   assert.deepEqual(result.root.library.decks, snapshot.decks);
   assert.equal(result.root.library.cards.count, 3);
   assert.deepEqual(result.root.library.cards.deckIds, Object.keys(snapshot.cardsByDeck));
@@ -160,7 +160,7 @@ test('an existing install migrates to a versioned root without touching the libr
   assert.deepEqual(result.root.settings, snapshot.settings);
   assert.equal(result.root.initialized, true);
   assert.equal(result.counts.cards, 3);
-  assert.equal(result.counts.reviews, 4);
+  assert.equal((result.counts.reviews ?? []), 4);
 });
 
 test('reviewed cards keep their exact FSRS schedule; untouched cards stay out of memory', async () => {
@@ -175,30 +175,33 @@ test('reviewed cards keep their exact FSRS schedule; untouched cards stay out of
   assert.equal(memory[newCard.id], undefined);
 
   const kept = memory[reviewedCard.id];
-  assert.equal(kept.due, reviewed.due);
+  assert.equal(kept.dueAt, reviewed.due);
   assert.equal(kept.stability, reviewed.stability);
   assert.equal(kept.difficulty, reviewed.difficulty);
   assert.equal(kept.reps, reviewed.reps);
   assert.equal(kept.lapses, reviewed.lapses);
-  assert.equal(kept.state, 'Review');
-  assert.equal(kept.lastReview, reviewed.last_review);
-  assert.equal(kept.correct, 1);
-  assert.equal(kept.wrong, 1);
-  assert.equal(kept.lastRating, 1);
+  assert.equal(kept.state, 'review');
+  assert.equal(kept.lastReviewAt, reviewed.last_review);
+  // The four counters a 5.0.10 record kept are preserved as legacy data.
+  assert.equal(kept.legacy?.correct, 1);
+  assert.equal(kept.legacy?.wrong, 1);
+  assert.equal(kept.legacy?.lastRating, 1);
   assert.equal(kept.introducedAt, new Date(NOW.getTime() - 10 * DAY).toISOString());
-  assert.equal(memory[learningCard.id].state, 'Learning');
+  assert.equal(memory[learningCard.id].state, 'learning');
 });
 
 test('every logged review becomes one event, including deleted cards', async () => {
   const { result, snapshot } = await migratedFixture();
   assert.equal(result.status, 'migrated');
   if (result.status !== 'migrated') return;
-  const events = result.root.learning.reviews;
+  const events = (result.root.learning.ledger ?? []);
   assert.equal(events.length, snapshot.reviewLog.length);
   assert.equal(events.filter((event) => event.wordId === 'deleted-card').length, 1);
+  // The ledger is in the order the log happened, so the ratings are compared as
+  // a set of answers, not as the order the v3 log happened to be written in.
   assert.deepEqual(
-    events.map((event) => event.rating),
-    snapshot.reviewLog.map((entry) => entry.rating)
+    [...events.map((event) => event.rating)].sort(),
+    [...snapshot.reviewLog.map((entry) => entry.rating)].sort()
   );
   assert.equal(new Set(events.map((event) => event.id)).size, events.length);
 });
@@ -211,8 +214,10 @@ test('new-word days, bookmarks and settings survive the upgrade', async () => {
   assert.equal(root.learning.prefs.sound, false);
   assert.equal(root.learning.prefs.offlineCache, true);
   assert.deepEqual(root.learning.bookmarks, [snapshot.cardsByDeck[snapshot.decks[0].id][0].id]);
+  // The v3 log is carried across, so a word answered that day is still there to
+  // read: the new-word count now projects from these rows, not from a counter.
   const introducedDay = localDateKey(NOW.getTime() - 10 * DAY);
-  assert.ok((root.learning.newByDay[introducedDay] ?? 0) >= 1);
+  assert.ok((root.learning.ledger ?? []).some((row) => localDateKey(Date.parse(row.at)) === introducedDay));
   assert.equal(root.learning.prefs.onboardingComplete, true);
 });
 
@@ -264,7 +269,7 @@ test('an in-progress session in an existing root is preserved, not rebuilt', asy
   if (result.status !== 'current') return;
   assert.equal(result.root.learning.session?.id, session.id);
   assert.equal(result.root.learning.session?.index, session.index);
-  assert.equal(result.root.learning.memory['en-a1-0001']?.due, learningState.memory['en-a1-0001']?.due);
+  assert.equal(result.root.learning.memory['en-a1-0001']?.dueAt, learningState.memory['en-a1-0001']?.dueAt);
 });
 
 test('a corrupt root is preserved and never replaced by a legacy migration', async () => {
@@ -279,13 +284,13 @@ test('a corrupt root is preserved and never replaced by a legacy migration', asy
   assert.equal(storage.map.get(STORAGE_KEYS.decks), undefined);
 });
 
-test('a version-5 root is refused and preserved instead of being migrated over', async () => {
+test('an unknown-version root is refused and preserved instead of being migrated over', async () => {
   const snapshot = fixture();
-  const raw = JSON.stringify({ version: 5, future: { learning: true } });
+  const raw = JSON.stringify({ version: 99, future: { learning: true } });
   const storage = memoryStorage({ [V4_ROOT_KEY]: raw });
   const result = await ensureV4Root({ storage, readSnapshot: async () => snapshot, now: NOW });
   assert.equal(result.status, 'failed');
-  assert.match(result.status === 'failed' ? result.reason : '', /unsupported|version 5/i);
+  assert.match(result.status === 'failed' ? result.reason : '', /unsupported|version 99/i);
   assert.equal(storage.map.get(V4_ROOT_KEY), raw);
   assert.equal(storage.map.has(V4_BACKUP_KEY), false);
 });
@@ -303,7 +308,7 @@ test('rollback restores every v3 key exactly and removes the root', async () => 
   assert.equal(rolled.status, 'rolled-back');
   if (rolled.status !== 'rolled-back') return;
   assert.equal(rolled.counts.decks, snapshot.decks.length);
-  assert.equal(rolled.counts.reviews, snapshot.reviewLog.length);
+  assert.equal((rolled.counts.reviews ?? []), snapshot.reviewLog.length);
 
   assert.deepEqual(JSON.parse(storage.map.get(STORAGE_KEYS.decks) ?? '[]'), snapshot.decks);
   assert.deepEqual(JSON.parse(storage.map.get(STORAGE_KEYS.allCards) ?? '{}'), snapshot.cardsByDeck);

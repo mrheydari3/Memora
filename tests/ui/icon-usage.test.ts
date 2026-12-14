@@ -202,7 +202,8 @@ test('the settings rows say the same thing the semantic map says', () => {
     ['Haptic Feedback', 'vibrate'],
     ['Reduce motion', 'person-arms-spread'],
     ['Sound effects', 'speaker-high'],
-    ['New scheduler', 'brain'],
+    // The scheduler row is the engine fact now (WP-12): one engine, no switch.
+    ['Engine', 'brain'],
     ['Offline & install', 'wifi-slash'],
     ['Export backup', 'upload-simple'],
     ['Restore backup', 'download-simple'],

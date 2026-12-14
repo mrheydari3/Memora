@@ -15,7 +15,7 @@ import assert from 'node:assert/strict';
 
 import { ALL_WORDS } from '../engines/curriculum';
 import type { AppState } from '../engines/types';
-import { defaultFSRSState } from '../../data/fsrs-params';
+import { defaultV3CardState } from '../../data/v3Card';
 import { sampleCards, sampleDecks } from '../../data/seed';
 import type { FSRSCardState, ReviewLogEntry, Settings } from '../../data/types';
 import {
@@ -129,6 +129,9 @@ test('an empty library round-trips byte for byte', async () => {
 test('the full 6,080-word curriculum survives a save and reload inside the root budget', async () => {
   resetLearningSaveBackoff();
   const storage = storageDouble();
+  // The budget premise measures the history chunks: the answers live in the
+  // ledger, so one memory chunk and one ledger chunk per 100 records is the
+  // whole history, not two copies of it.
   const state = stateWith(ALL_WORDS.length, ALL_WORDS.length);
 
   const saved = await saveLearningStateToStorage(state, storage);
@@ -147,13 +150,15 @@ test('the full 6,080-word curriculum survives a save and reload inside the root 
   assert.equal(
     chunkKeys.length,
     Math.ceil(ALL_WORDS.length / PROGRESS_CHUNK_SIZE) * 2,
-    'one memory chunk and one review chunk per 100 records'
+    'one memory chunk and one ledger chunk per 100 records'
   );
 
   const reloaded = await hydrate(storage);
   assert.equal(Object.keys(reloaded.memory).length, ALL_WORDS.length);
-  assert.equal(reloaded.reviews.length, ALL_WORDS.length);
-  assert.deepEqual(reloaded, state, 'every record and every review came back unchanged');
+  assert.equal((reloaded.ledger ?? []).length, ALL_WORDS.length);
+  assert.deepEqual(reloaded.memory, state.memory, 'every record came back unchanged');
+  assert.deepEqual(reloaded.ledger, state.ledger, 'and every answer row too');
+  assert.equal(reloaded.bookmarks.length, state.bookmarks.length);
 });
 
 /* ------------------------------------------------------------------ */
@@ -169,10 +174,10 @@ test('a 2,000-row history keeps every row, in order', async () => {
   assert.equal(saved.ok, true);
 
   const reloaded = await hydrate(storage);
-  assert.equal(reloaded.reviews.length, 2_000, 'no review row was dropped');
+  assert.equal((reloaded.ledger ?? []).length, 2_000, 'no answer row was dropped');
   assert.deepEqual(
-    reloaded.reviews.map((row) => row.id),
-    state.reviews.map((row) => row.id),
+    (reloaded.ledger ?? []).map((row) => row.id),
+    (state.ledger ?? []).map((row) => row.id),
     'history order is preserved'
   );
   assert.deepEqual(reloaded.memory, state.memory);
@@ -196,7 +201,7 @@ const SETTINGS: Settings = {
 };
 
 const reviewedCard: FSRSCardState = {
-  ...defaultFSRSState(),
+  ...defaultV3CardState(),
   due: new Date(NOW.getTime() + 3 * DAY).toISOString(),
   stability: 31.5,
   difficulty: 5.2,
@@ -230,7 +235,7 @@ function legacySnapshot(): StorageV3Snapshot {
         {
           ...source[1],
           fsrs: {
-            ...defaultFSRSState(),
+            ...defaultV3CardState(),
             due: new Date(NOW.getTime() + DAY).toISOString(),
             stability: 0.4,
             difficulty: 6.1,
@@ -267,7 +272,7 @@ test('a legacy install migrates once and a second run is a byte-identical no-op'
   const root = await readStoredV4Root(storage);
   assert.ok(root);
   const state = await hydrateLearningState(root, storage);
-  assert.equal(state.reviews.length, 1, 'the legacy review log survived');
+  assert.equal((state.ledger ?? []).length, 1, 'the legacy review log survived');
   assert.equal(Object.keys(state.memory).length, 2, 'both cards survived');
 });
 
@@ -277,20 +282,24 @@ test('a legacy install migrates once and a second run is a byte-identical no-op'
 
 test('a missing chunk is a typed failure, never a silent truncation', async () => {
   const storage = storageDouble();
-  seedChunkedRoot(storage, stateWith(300, 250), { revision: 3 });
+  // A full curriculum chunks the store; a small one is a single root payload.
+  assert.equal((await saveLearningStateToStorage(stateWith(ALL_WORDS.length, 250), storage)).ok, true);
   const root = await readStoredV4Root(storage);
-  assert.ok(root?.progress && root.progress.version === 1);
+  assert.ok(root?.progress && root.progress.version === 2);
+  assert.ok(root.progress.ledger, 'the history is chunked as the ledger');
 
-  // Remove the second review chunk only.
-  const reviewPrefix = root.progress.reviews.prefix;
-  storage.map.delete(`${reviewPrefix}1`);
+  // Remove the second history chunk only: a store must not report fewer answers
+  // than its root names.
+  const historyKeys = root.progress.ledger.keys;
+  assert.ok(historyKeys.length > 1, 'the fixture has more than one history chunk');
+  storage.map.delete(historyKeys[1]);
 
   await assert.rejects(
     () => hydrateLearningState(root, storage),
-    /incomplete|invalid|missing/i,
-    'the loader refuses an incomplete store instead of returning fewer reviews'
+    /incomplete|invalid|missing|corrupt/i,
+    'the loader refuses an incomplete store instead of returning fewer answers'
   );
-  assert.ok(storage.map.has(root.progress.memory.prefix + '0'), 'no other chunk was removed');
+  assert.ok(storage.map.has(historyKeys[0]), 'no other chunk was removed');
 });
 
 test('a corrupt memory field is handed to the engine untouched, not silently reset', async () => {
@@ -303,7 +312,9 @@ test('a corrupt memory field is handed to the engine untouched, not silently res
   const chunkKey = `${root.progress.memory.prefix}0`;
   const chunk = JSON.parse(storage.map.get(chunkKey)!) as { items: [string, Record<string, unknown>][] };
   const [corruptId, corrupt] = chunk.items[0];
-  chunk.items[0] = [corruptId, { ...corrupt, stability: 0, state: 'Review' }];
+  // Stability is a field of the record; zeroing it is the corruption the loader
+  // must pass through untouched.
+  chunk.items[0] = [corruptId, { ...corrupt, stability: 0 }];
   storage.map.set(chunkKey, JSON.stringify(chunk));
 
   const reloaded = await hydrate(storage);
@@ -337,7 +348,7 @@ test('a migration that fails at the root write leaves the legacy store intact, a
   assert.equal(retried.status, 'migrated', 'the retry completes');
   const root = await readStoredV4Root(storage);
   assert.ok(root);
-  assert.equal((await hydrateLearningState(root, storage)).reviews.length, 1);
+  assert.equal(((await hydrateLearningState(root, storage)).ledger ?? []).length, 1);
 });
 
 /* ------------------------------------------------------------------ */
@@ -364,7 +375,7 @@ test('a save that hits quota reports failure and leaves the previous library loa
 
   const reloaded = await hydrate(storage);
   assert.deepEqual(reloaded.bookmarks, ['before-quota'], 'the committed library is the old one');
-  assert.deepEqual(reloaded.reviews, original.reviews);
+  assert.deepEqual((reloaded.ledger ?? []), (original.ledger ?? []));
   assert.deepEqual(
     [...storedBefore.keys()].sort(),
     [...storage.map.keys()].sort(),
@@ -387,20 +398,27 @@ test('after storage recovers, the retry commits the answer that failed', async (
     () => quotaError(),
     10_000
   );
+  const retrySeq = (base.ledgerHead ?? 0) + 1;
   const answer = {
     ...base,
     bookmarks: ['pending-answer'],
-    reviews: [
-      ...base.reviews,
+    ledger: [
+      ...(base.ledger ?? []),
       {
+        seq: retrySeq,
         id: 'retry-answer',
+        key: `k:retry-answer`,
         wordId: ALL_WORDS[0].id,
         at: NOW.toISOString(),
+        kind: 'answer' as const,
         rating: 3 as const,
         correct: true,
         source: 'review' as const,
+        exercise: 'rate',
+        stateBefore: 'Review' as const,
       },
     ],
+    ledgerHead: retrySeq,
   };
   const failed = await saveLearningStateToStorage(answer, storage);
   assert.equal(failed.ok, false, 'the save fails while the root cannot be written');
@@ -410,7 +428,7 @@ test('after storage recovers, the retry commits the answer that failed', async (
   const retried = await saveLearningStateToStorage(answer, storage);
   assert.equal(retried.ok, true, 'the retry succeeds once storage accepts writes');
   const reloaded = await hydrate(storage);
-  assert.equal(reloaded.reviews.at(-1)?.id, 'retry-answer', 'the pending answer is committed');
+  assert.equal((reloaded.ledger ?? []).at(-1)?.id, 'retry-answer', 'the pending answer is committed');
   assert.deepEqual(reloaded.bookmarks, ['pending-answer']);
 });
 
@@ -422,26 +440,34 @@ test('a process that dies before the root swap leaves the old or the new library
   resetLearningSaveBackoff();
   const base = stateWith(600, 400, { bookmarks: ['base'] });
   const storage = createInterleavingStorage();
-  seedChunkedRoot(storage, base, { revision: 4 });
+  assert.equal((await saveLearningStateToStorage(base, storage)).ok, true);
+  // The live root at revision 4, which is the token a save then passes.
+  const stored = JSON.parse(storage.map.get(V4_ROOT_KEY)!) as StorageV4;
+  storage.map.set(V4_ROOT_KEY, JSON.stringify({ ...stored, revision: 4 }));
 
   const next = stateWith(600, 401, { bookmarks: ['next'] });
   const gate = storage.pauseAtSet((key) => key === V4_ROOT_KEY);
   const saving = saveLearningStateToStorage(next, storage, 4);
-  await gate.reached;
+  try {
+    await gate.reached;
 
-  // The writer is paused between "chunks written" and "root swapped". A load in
-  // that window must see the old library, complete.
-  const during = await hydrate(storage);
-  assert.deepEqual(during.bookmarks, ['base']);
-  assert.equal(during.reviews.length, 400, 'the old root still hydrates completely');
+    // The writer is paused between "chunks written" and "root swapped". A load
+    // in that window must see the old library, complete.
+    const during = await hydrate(storage);
+    assert.deepEqual(during.bookmarks, ['base']);
+    assert.equal((during.ledger ?? []).length, 400, 'the old root still hydrates completely');
+  } finally {
+    // A failing assertion above must not leave the writer paused: an unreleased
+    // gate is a test run that never ends, which hides the red test.
+    gate.release();
+  }
 
-  gate.release();
   const saved = await saving;
   assert.equal(saved.ok, true);
 
   const after = await hydrate(storage);
   assert.deepEqual(after.bookmarks, ['next']);
-  assert.equal(after.reviews.length, 401, 'the new root hydrates completely');
+  assert.equal((after.ledger ?? []).length, 401, 'the new root hydrates completely');
   assert.equal(Object.keys(after.memory).length, 600, 'no word was lost in either phase');
 });
 
@@ -455,30 +481,42 @@ test('two tabs each save one answer and a third load contains both, once', async
   const base = stateWith(600, 10);
   assert.equal((await saveLearningStateToStorage(base, storage)).ok, true);
 
-  const tabA = {
-    ...base,
-    reviews: [
-      ...base.reviews,
-      { id: 'tab-a', wordId: ALL_WORDS[0].id, at: NOW.toISOString(), rating: 3 as const, correct: true, source: 'review' as const },
-    ],
+  const appendRow = (state: AppState, id: string, wordId: string, rating: 3 | 4): AppState => {
+    const seq = (state.ledgerHead ?? 0) + 1;
+    return {
+      ...state,
+      ledger: [
+        ...(state.ledger ?? []),
+        {
+          seq,
+          id,
+          key: `k:${id}`,
+          wordId,
+          at: NOW.toISOString(),
+          kind: 'answer' as const,
+          rating,
+          correct: true,
+          source: 'review' as const,
+          exercise: 'rate',
+          stateBefore: 'Review' as const,
+        },
+      ],
+      ledgerHead: seq,
+    };
   };
+
+  const tabA = appendRow(base, 'tab-a', ALL_WORDS[0].id, 3);
   const a = await saveLearningStateToStorage(tabA, storage);
   assert.equal(a.ok, true, 'tab A saved');
 
   // Tab B read after A committed, which is what the store subscription does.
   const seenByB = await hydrate(storage);
-  const tabB = {
-    ...seenByB,
-    reviews: [
-      ...seenByB.reviews,
-      { id: 'tab-b', wordId: ALL_WORDS[1].id, at: NOW.toISOString(), rating: 4 as const, correct: true, source: 'review' as const },
-    ],
-  };
+  const tabB = appendRow(seenByB, 'tab-b', ALL_WORDS[1].id, 4);
   const b = await saveLearningStateToStorage(tabB, storage);
   assert.equal(b.ok, true, 'tab B saved');
 
   const loaded = await hydrate(storage);
-  const ids = loaded.reviews.map((row) => row.id);
+  const ids = (loaded.ledger ?? []).map((row) => row.id);
   assert.ok(ids.includes('tab-a') && ids.includes('tab-b'), 'both answers survived');
   assert.equal(new Set(ids).size, ids.length, 'no answer was duplicated');
   assert.equal(ids.length, 12);

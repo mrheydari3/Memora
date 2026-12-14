@@ -37,11 +37,62 @@ import {
   V4_STORAGE_VERSION,
 } from './migrate';
 import { STORAGE_KEYS } from '../../data/storageKeys';
+import {
+  DROPPED_STORE_PREFIX,
+  STORE_KEY_PREFIX,
+  STORE_PROGRESS_LEASE_PREFIX,
+  STORE_PROGRESS_PREFIX,
+  STORE_ROOT_TEMP_KEY,
+  STORE_SNAPSHOT_LEASE_PREFIX,
+} from './storeKeys';
 import { writerId } from './writer';
-import type { AppState, LedgerEvent, Memory, ReviewEvent } from '../engines/types';
+import type { AppState, LedgerEvent, ReviewEvent } from '../engines/types';
+import {
+  decodeLedgerRow,
+  encodeLedgerRow,
+  type StoredLedgerRow,
+} from '../engines/ledger';
+import type { EngineRecord } from '../memory/model/types';
+import { convertReviewRows } from '../memory/model/convert';
+import { asEngineRecord, decodeStoredRecord, encodeStoredRecord, normalizeState, storeStampOf } from './recordShape';
 
-export const V4_ROOT_TEMP_KEY = 'memory:v4:root:tmp';
-export const V4_PROGRESS_PREFIX = 'memory:v4:progress:';
+
+/**
+ * A write log, for measurement only.
+ *
+ * `MEMORA_STORE_LOG=1` makes every chunk write and every root write print its
+ * key family and bytes on stderr. It is off unless the variable is set, and it
+ * records nothing: the same bytes are written either way.
+ */
+export const storeWriteLog: { key: string; bytes: number }[] = [];
+
+/**
+ * Delete a dropped store once. Returns how many keys went.
+ *
+ * Runs before anything reads the store, so 5.1.0 never sees a 5.0 root. Every
+ * key of the old family goes, not only the root: a chunk left behind is a chunk
+ * a later reader could pick up. A storage surface without `getAllKeys` or
+ * `multiRemove` leaves the keys where they are, which is safe — nothing in this
+ * build reads them — and the next launch with a capable surface removes them.
+ */
+export async function dropDroppedStore(storage: LearningStorage): Promise<number> {
+  if (!storage.getAllKeys || !storage.multiRemove) return 0;
+  const keys = await storage.getAllKeys();
+  const stale = keys.filter((key) => key.startsWith(`${DROPPED_STORE_PREFIX}:`));
+  if (stale.length === 0) return 0;
+  await storage.multiRemove(stale);
+  return stale.length;
+}
+
+function logWrite(key: string, value: string): void {
+  if (!process.env.MEMORA_STORE_LOG) return;
+  storeWriteLog.push({ key, bytes: value.length });
+  const family = `${STORE_KEY_PREFIX}:${key.split(':')[2] ?? ''}`;
+  process.stderr.write(`store-write ${family} ${value.length} B\n`);
+}
+
+export const V4_ROOT_TEMP_KEY = STORE_ROOT_TEMP_KEY;
+export const V4_PROGRESS_PREFIX = STORE_PROGRESS_PREFIX;
 export const PROGRESS_CHUNK_SIZE = 100;
 /** Above this, one monolithic localStorage write is no longer the safe path. */
 export const ROOT_MONOLITH_LIMIT_BYTES = 512_000;
@@ -49,7 +100,7 @@ export const ROOT_MONOLITH_LIMIT_BYTES = 512_000;
  * A generation lease. Written before a save's first chunk and removed after its
  * root swap, so a trim in another tab can tell work in progress from garbage.
  */
-export const V4_PROGRESS_LEASE_PREFIX = 'memory:v4:lease:';
+export const V4_PROGRESS_LEASE_PREFIX = STORE_PROGRESS_LEASE_PREFIX;
 /**
  * How long a lease counts as held. A tab closed mid-write stops refreshing it,
  * and after this its uncommitted generation is collectable. Committed data is
@@ -63,7 +114,7 @@ export const PROGRESS_LEASE_TTL_MS = 60_000;
  * snapshot has to survive reloads and the trim that follows the restore which
  * created it.
  */
-export const V4_SNAPSHOT_LEASE_PREFIX = `${V4_PROGRESS_LEASE_PREFIX}snap:`;
+export const V4_SNAPSHOT_LEASE_PREFIX = STORE_SNAPSHOT_LEASE_PREFIX;
 
 export type LearningStorage = StorageKV & {
   getAllKeys?: () => Promise<readonly string[]>;
@@ -377,8 +428,6 @@ export const RECORD_PART_FIELDS = [
   'lessons',
   'practice',
   'studyLog',
-  'newByDay',
-  'mistakes',
   'bookmarks',
   'streakSkips',
 ] as const;
@@ -390,9 +439,8 @@ type RecordFields = Pick<AppState, RecordPartField>;
 /** What one collection contributes to a records chunk. */
 export function recordItemsOf(state: AppState, field: RecordPartField): unknown[] {
   if (field === 'lessons') return Object.entries(state.lessons);
-  if (field === 'newByDay') return Object.entries(state.newByDay);
   if (field === 'streakSkips') return state.streakSkips ?? [];
-  return [...state[field]] as unknown[];
+  return [...(state[field] ?? [])] as unknown[];
 }
 
 /**
@@ -404,14 +452,13 @@ export function shellStateOf(state: AppState): AppState {
   const shell: AppState = {
     ...state,
     memory: {},
-    reviews: [],
     lessons: {},
     practice: [],
     studyLog: [],
-    newByDay: {},
-    mistakes: [],
     bookmarks: [],
   };
+  // The collections live in chunks, and the three 5.0 ones are gone: writing an
+  // empty copy of each into every root spends bytes on fields 5.1.0 deleted.
   delete shell.ledger;
   delete shell.streakSkips;
   return shell;
@@ -489,9 +536,9 @@ export function legacyChunkRefs(
   legacy: V4ProgressDescriptor,
   memoryItems: readonly (readonly (readonly [string, unknown])[])[],
   reviewItems: readonly (readonly unknown[])[]
-): { memory: V4ChunkRefs; reviews: V4ChunkRefs; ledger: V4ChunkRefs | null } {
+): { memory: V4ChunkRefs; reviews: V4ChunkRefs | null; ledger: V4ChunkRefs | null } {
   if (legacy.version === 2) {
-    return { memory: legacy.memory, reviews: legacy.reviews, ledger: legacy.ledger ?? null };
+    return { memory: legacy.memory, reviews: legacy.reviews ?? null, ledger: legacy.ledger ?? null };
   }
   return {
     memory: {
@@ -533,6 +580,23 @@ export function planRecordChunks(
   return { refs, writes, reused };
 }
 
+/**
+ * The memory map as the store holds it: the compact record, written one way.
+ *
+ * The chunked writer and the synchronous root write both put records on disk,
+ * and a record that each of them shapes differently is two formats to read back
+ * and a difference a learner's own export would show. Both call this, so the
+ * stored record is the same wherever it lands.
+ */
+export function encodedMemory(state: AppState): Record<string, Record<string, unknown>> {
+  const storeStamp = storeStampOf(state);
+  const memory: Record<string, Record<string, unknown>> = {};
+  for (const [wordId, record] of Object.entries(state.memory)) {
+    memory[wordId] = encodeStoredRecord(record, storeStamp);
+  }
+  return memory;
+}
+
 export function planChunkSaveFromRefs(
   state: AppState,
   previous: {
@@ -542,35 +606,37 @@ export function planChunkSaveFromRefs(
     records?: V4RecordsRefs | null;
   }
 ): { descriptor: V4ProgressDescriptorV2; writes: ChunkWrite[]; reused: number; chunkBytes: number } {
-  const memoryChunks = chunkItems(Object.entries(state.memory));
-  const reviewChunks = chunkItems(state.reviews);
+  const memoryChunks = chunkItems(Object.entries(encodedMemory(state)));
+  // No review part (WP-08): the descriptor a 5.1.0 store writes names memory,
+  // the ledger and the records, and nothing else. A store that still holds
+  // review chunks keeps them on disk, where hydration reads them once.
   const memory = planChunks('memory', previous.memory, memoryChunks, digestMemoryChunk);
-  const reviews = planChunks('reviews', previous.reviews, reviewChunks, digestReviewChunk);
   // The ledger exists only once the store has answered something under Phase 3,
   // and its absence is meaningful: an unledgered store writes no part for it,
   // so its root stays byte-identical to the one it had before the upgrade.
+  // A row is stored in its compact form: `encodeLedgerRow` drops the four fields
+  // that equal their common value, and `decodeLedgerRow` puts them back on read.
   const ledger =
     state.ledger === undefined
       ? null
-      : planChunks('ledger', previous.ledger, chunkItems(state.ledger), digestReviewChunk);
+      : planChunks(
+          'ledger',
+          previous.ledger,
+          chunkItems(state.ledger.map(encodeLedgerRow)),
+          digestReviewChunk
+        );
   const records = planRecordChunks(state, previous.records ?? null);
-  const writes = [
-    ...memory.writes,
-    ...reviews.writes,
-    ...(ledger?.writes ?? []),
-    ...records.writes,
-  ];
+  const writes = [...memory.writes, ...(ledger?.writes ?? []), ...records.writes];
   return {
     descriptor: {
       version: 2,
       id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
       memory: memory.refs,
-      reviews: reviews.refs,
       ...(ledger ? { ledger: ledger.refs } : {}),
       records: records.refs,
     },
     writes,
-    reused: memory.reused + reviews.reused + (ledger?.reused ?? 0) + records.reused,
+    reused: memory.reused + (ledger?.reused ?? 0) + records.reused,
     chunkBytes: writes.reduce((sum, write) => sum + write.value.length, 0),
   };
 }
@@ -589,7 +655,7 @@ export function planChunkSave(
 ): { descriptor: V4ProgressDescriptorV2; writes: ChunkWrite[]; reused: number; chunkBytes: number } {
   return planChunkSaveFromRefs(state, {
     memory: previous?.version === 2 ? previous.memory : null,
-    reviews: previous?.version === 2 ? previous.reviews : null,
+    reviews: null,
     ledger: (previous?.version === 2 ? previous.ledger : null) ?? null,
     records: (previous?.version === 2 ? previous.records : null) ?? null,
   });
@@ -604,7 +670,7 @@ export function progressChunkKeys(progress: V4ProgressDescriptor | undefined): s
       : [];
     return [
       ...progress.memory.keys,
-      ...progress.reviews.keys,
+      ...(progress.reviews?.keys ?? []),
       ...(progress.ledger?.keys ?? []),
       ...records,
     ];
@@ -1011,13 +1077,10 @@ function freshRoot(now: Date): StorageV4 {
         onboardingComplete: true,
       },
       memory: {},
-      reviews: [],
-      mistakes: [],
       bookmarks: [],
       lessons: {},
       practice: [],
       session: null,
-      newByDay: {},
       simulatedOffline: false,
       studyLog: [],
       lastResult: null,
@@ -1094,6 +1157,7 @@ async function writeChunked(
   try {
     for (const write of writes) {
       try {
+        logWrite(write.key, write.value);
         await storage.setItem(write.key, write.value);
       } catch (error) {
         throw new StorageStepError(
@@ -1430,7 +1494,10 @@ function persistMonolithSynchronously(
     if (!canCommit(root, expected, self)) {
       return conflictResult(root, root.progress ? 'chunked' : 'root', 0);
     }
-    const fullRoot: StorageV4 = { ...baseRoot(root), learning: state };
+    const fullRoot: StorageV4 = {
+      ...baseRoot(root),
+      learning: { ...state, memory: encodedMemory(state) } as AppState,
+    };
     const revision = rootRevision(root) + 1;
     const next: StorageV4 = {
       ...fullRoot,
@@ -1503,6 +1570,7 @@ function persistChunkedSynchronously(
       JSON.stringify({ writerId: self, at: Date.now(), keys: writes.map((write) => write.key) })
     );
     for (const write of writes) {
+      logWrite(write.key, write.value);
       storage.setItem(write.key, write.value);
     }
 
@@ -1770,7 +1838,7 @@ export function resetLearningSaveBackoff(): void {
 }
 
 function recordCount(state: AppState): number {
-  return Object.keys(state.memory).length + state.reviews.length;
+  return Object.keys(state.memory).length;
 }
 
 function pausedResult(): LearningSaveResult {
@@ -1878,7 +1946,7 @@ export async function hydrateLearningState(
       streakSkips: legacy.map(({ date, weekKey, createdAt }) => ({ date, weekKey, createdAt })),
     };
   };
-  if (!root.progress) return withLegacySkips(root.learning);
+  if (!root.progress) return withLegacySkips(normalizeState(root.learning));
 
   // v1 names a prefix and a count; v2 names the exact keys, because a chunk
   // written by an earlier save is reused under its own key.
@@ -1887,20 +1955,30 @@ export async function hydrateLearningState(
     progress.version === 2
       ? progress.memory.keys
       : Array.from({ length: progress.memory.chunks }, (_, index) => `${progress.memory.prefix}${index}`);
-  const reviewKeys =
-    progress.version === 2
+  // A 5.1.0 root names no review part. A store that still has one is read here,
+  // once, so the conversion can turn its rows into ledger rows.
+  const reviewKeys = !progress.reviews
+    ? []
+    : progress.version === 2
       ? progress.reviews.keys
       : Array.from({ length: progress.reviews.chunks }, (_, index) => `${progress.reviews.prefix}${index}`);
 
-  const memory: Record<string, Memory> = {};
+  // The store header carries the stamp once; a record that agrees with it was
+  // stored without one, so it is put back here before any reader sees it.
+  const storeStamp = storeStampOf(root.learning);
+  const memory: Record<string, EngineRecord> = {};
   let memoryCount = 0;
   for (let index = 0; index < memoryKeys.length; index += 1) {
-    const items = await readChunkItems<[string, Memory]>(storage, memoryKeys[index], 'memory');
+    const items = await readChunkItems<[string, unknown]>(storage, memoryKeys[index], 'memory');
     for (const item of items) {
       if (!Array.isArray(item) || item.length !== 2 || typeof item[0] !== 'string') {
         throw new Error(`Saved memory chunk ${index} has an invalid entry.`);
       }
-      memory[item[0]] = item[1];
+      const value =
+        item[1] && typeof item[1] === 'object'
+          ? decodeStoredRecord(item[1] as Record<string, unknown>, storeStamp)
+          : item[1];
+      memory[item[0]] = asEngineRecord(item[0], value);
       memoryCount += 1;
     }
   }
@@ -1916,13 +1994,14 @@ export async function hydrateLearningState(
   const ledgerPart = progress.version === 2 ? progress.ledger : undefined;
   const ledger: LedgerEvent[] = [];
   for (let index = 0; index < (ledgerPart?.keys.length ?? 0); index += 1) {
-    const items = await readChunkItems<LedgerEvent>(storage, ledgerPart!.keys[index], 'ledger');
-    ledger.push(...items);
+    const items = await readChunkItems<StoredLedgerRow>(storage, ledgerPart!.keys[index], 'ledger');
+    // Decoded here and nowhere else, so every reader sees a whole row.
+    ledger.push(...items.map(decodeLedgerRow));
   }
 
   if (
     memoryCount !== progress.memory.count ||
-    reviews.length !== progress.reviews.count ||
+    reviews.length !== (progress.reviews?.count ?? 0) ||
     ledger.length !== (ledgerPart?.count ?? 0)
   ) {
     throw new Error('Saved progress is incomplete; the chunk counts do not match the root.');
@@ -1944,18 +2023,27 @@ export async function hydrateLearningState(
       if (items.length !== refs.count) {
         throw new Error(`Saved ${field} is incomplete; its chunk count does not match the root.`);
       }
-      if (field === 'lessons' || field === 'newByDay') {
+      if (items.length === 0) continue;
+      if (field === 'lessons') {
         cold[field] = Object.fromEntries(items as [string, never][]) as never;
-      } else if (field === 'streakSkips') {
-        // An empty set must leave the field absent, or the legacy skips the root
-        // still carries would be treated as superseded and dropped.
-        if (items.length > 0) cold.streakSkips = items as never;
       } else {
         cold[field] = items as never;
       }
     }
   }
 
-  const hydrated: AppState = { ...root.learning, memory, reviews, ...cold };
-  return withLegacySkips(ledgerPart ? { ...hydrated, ledger } : hydrated);
+  // An empty part adds nothing: a 5.1.0 store carries no review rows, and
+  // putting an empty `reviews`/`mistakes`/`newByDay` back would write the
+  // deleted collections into the next save.
+  const hydrated: AppState = normalizeState({
+    ...root.learning,
+    memory,
+    ...cold,
+  });
+  if (ledgerPart) return withLegacySkips({ ...hydrated, ledger });
+  // One-time conversion (WP-08): the review rows a store written before the
+  // ledger holds become ledger rows here, once. The field they belonged to is
+  // gone, so nothing is written back, and a store whose root already names a
+  // ledger part never reaches this branch.
+  return withLegacySkips(convertReviewRows(hydrated, reviews));
 }

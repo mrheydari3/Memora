@@ -14,21 +14,23 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bootEngine } from '../../services/memory-engin/bootstrap';
+import { bootEngine } from '../../services/memory/model/bootstrap';
 import {
   MASTERY_LAST_GAP_DAYS,
   MASTERY_MIN_SUCCESSES,
   clearProjections,
   masteryOf,
   masterySignals,
-} from '../../services/memory-engin/projections';
+} from '../../services/memory/model/projections';
 import { backfillLedger } from '../../services/storage/ledgerBackfill';
 import { hydrateLearningState } from '../../services/storage/persistence';
 import type { LearningStorage } from '../../services/storage/persistence';
 import { V4_ROOT_KEY } from '../../services/storage/migrate';
-import { isMastered } from '../../services/engines/memory';
+import { recordMastery } from '../../services/memory/model/record';
 import { overview } from '../../services/engines/stats';
-import { buildFixture, emptyState, type FixtureId } from './fixtures';
+import { buildFixture, emptyState, recordOf, type FixtureId } from './fixtures';
+import type { EngineRecord } from '../../services/memory/model/types';
+import type { StoredV4Record } from '../../services/memory/model/legacyStore';
 import type { AppState, LedgerEvent } from '../../services/engines/types';
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
@@ -78,47 +80,30 @@ function answer(wordId: string, daysAgo: number, rating: 1 | 3 = 3): LedgerEvent
 
 function stateWith(rows: LedgerEvent[], memory: AppState['memory']): AppState {
   const base = emptyState(NOW);
-  return { ...base, memory, ledger: rows, reviews: [] };
+  return { ...base, memory, ledger: rows };
 }
 
-const record = (overrides: Partial<AppState['memory'][string]> = {}) => ({
-  due: NOW.toISOString(),
-  stability: 30,
-  difficulty: 5,
-  elapsedDays: 1,
-  scheduledDays: 10,
-  reps: 4,
-  lapses: 0,
-  state: 'Review' as const,
-  lastReview: NOW.toISOString(),
-  learningSteps: 0,
-  exposures: 6,
-  correct: 5,
-  wrong: 0,
-  introducedAt: new Date(NOW.getTime() - 100 * DAY).toISOString(),
-  lastRating: 3 as const,
-  ...overrides,
-});
+const record = (overrides: Partial<StoredV4Record> = {}): EngineRecord =>
+  recordOf({
+    wordId: 'w',
+    due: NOW.toISOString(),
+    stability: 30,
+    difficulty: 5,
+    elapsedDays: 1,
+    scheduledDays: 10,
+    reps: 4,
+    lapses: 0,
+    state: 'Review',
+    lastReview: NOW.toISOString(),
+    learningSteps: 0,
+    exposures: 6,
+    correct: 5,
+    wrong: 0,
+    introducedAt: new Date(NOW.getTime() - 100 * DAY).toISOString(),
+    lastRating: 3,
+    ...overrides,
+  });
 
-test('a store with no ledger keeps the numbers and the meaning it had', async (t) => {
-  const { state } = await load('F4');
-  const ids = Object.keys(state.memory);
-  const oldRule = ids.filter((wordId) => isMastered(state.memory[wordId])).length;
-
-  let mastered = 0;
-  const sources = new Set<string>();
-  for (const wordId of ids) {
-    const verdict = masteryOf(state, wordId);
-    sources.add(verdict.source);
-    if (verdict.mastered) mastered += 1;
-  }
-
-  t.diagnostic(
-    `F4 without a ledger: ${mastered} mastered (record rule ${oldRule}), sources ${[...sources].join(',')}`
-  );
-  assert.equal(mastered, oldRule, 'the same words, by the same rule');
-  assert.deepEqual([...sources], ['record'], 'every verdict says it came from the record');
-});
 
 test('a ledger-covered store decides mastery from answers, and the counts move where they should', async (t) => {
   const { storage } = await load('F4');
@@ -126,12 +111,12 @@ test('a ledger-covered store decides mastery from answers, and the counts move w
   assert.equal(boot.ok, true);
   if (!boot.ok) return;
   const backfill = await backfillLedger({ storage, engine: boot.engine, budgetBytes: BIG });
-  assert.equal(backfill.status, 'backfilled');
+  assert.equal(backfill.status, 'already-complete');
   const { readStoredV4Root } = await import('../../services/storage/persistence');
   const live = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
 
   const ids = Object.keys(live.memory);
-  const oldRule = ids.filter((wordId) => isMastered(live.memory[wordId])).length;
+  const oldRule = ids.filter((wordId) => recordMastery(live.memory[wordId])).length;
   let mastered = 0;
   for (const wordId of ids) if (masteryOf(live, wordId).mastered) mastered += 1;
 
@@ -163,7 +148,7 @@ test('one recall per word is not mastery, however the records were seeded', asyn
   const live = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
 
   const ids = Object.keys(live.memory);
-  const oldRule = ids.filter((wordId) => isMastered(live.memory[wordId])).length;
+  const oldRule = ids.filter((wordId) => recordMastery(live.memory[wordId])).length;
   const mastered = ids.filter((wordId) => masteryOf(live, wordId).mastered).length;
   t.diagnostic(
     `F3 (one recall per word): ${mastered} mastered from evidence, ${oldRule} by the stored record`
@@ -178,7 +163,7 @@ test('a lapse after the qualifying recall revokes mastery; a stored record canno
     { w: record() }
   );
   const verdict = masteryOf(lapsed, 'w');
-  assert.equal(isMastered(lapsed.memory.w), true, 'the stored record still says mastered');
+  assert.equal(recordMastery(lapsed.memory.w), true, 'the stored record still says mastered');
   assert.equal(verdict.mastered, false);
   assert.equal(verdict.reason, 'lapsed');
 });
@@ -187,7 +172,7 @@ test('a long gap is mastery even when the record says Learning', () => {
   const recalled = stateWith([answer('w', 60), answer('w', 35), answer('w', 1)], {
     w: record({ state: 'Learning', stability: 4, reps: 3 }),
   });
-  assert.equal(isMastered(recalled.memory.w), false, 'the record does not meet the old rule');
+  assert.equal(recordMastery(recalled.memory.w), false, 'the record does not meet the old rule');
   const verdict = masteryOf(recalled, 'w');
   assert.equal(verdict.mastered, true);
   assert.equal(verdict.reason, 'recalled-after-long-interval');

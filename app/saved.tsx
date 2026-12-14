@@ -5,7 +5,8 @@ import { useLearningStore } from '../store/useLearningStore';
 import { pushOnce } from '../services/navigation';
 import { findEntry } from '../services/content/vocabulary';
 import { count } from '../services/engines/format';
-import { masteryOf } from '../services/memory-engin/projections';
+// One statistics module (WP-10): a row reads `wordView`, never the rule itself.
+import { wordView } from '../services/view/overview';
 import { SessionConflict, type SessionConflictAction } from '../components/SessionConflict';
 import { AppText, Button, EmptyPanel, V4Screen, WordRow } from '../components/v4';
 import { spacing } from '../theme/tokens';
@@ -90,7 +91,7 @@ export default function SavedScreen() {
                   key={word.id}
                   word={word}
                   memory={state.memory[word.id]}
-                  master={masteryOf(state, word.id).mastered}
+                  master={wordView(state, word.id).mastered}
                   saved
                   /* Everything here is saved; a state badge on every row was
                      noise over the one fact this list is about. */

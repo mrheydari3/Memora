@@ -28,12 +28,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { grammarFor, findEntry } from './vocabulary';
 import { cardFor } from './card';
 import type { DeliveredCard } from './delivery';
-import {
-  DEFAULT_OFFLINE_TARGET,
-  createPredictivePolicy,
-  rankOfflineCards,
-  type RankingSnapshot,
-} from './offlineSelection';
+import { DEFAULT_OFFLINE_TARGET, offlinePriority } from '../memory/policy/offline';
+import { createPredictivePolicy, type RankingSnapshot } from './offlinePolicy';
 import { contentRepository, setContentPolicy } from './repository';
 import { useLearningStore } from '../../store/useLearningStore';
 import { useToday } from '../../hooks/useToday';
@@ -79,7 +75,7 @@ export function useOfflineCards(options: { target?: number } = {}): OfflineCards
 
       let selection = null;
       try {
-        selection = rankOfflineCards({ state, now: Date.now(), target });
+        selection = offlinePriority({ state, now: Date.now(), target });
       } catch {
         // A failed ranking leaves the store as it is; the screen keeps the
         // bundle either way.

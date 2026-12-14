@@ -15,6 +15,16 @@ import { defineConfig, devices } from '@playwright/test';
  */
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= '0';
 
+/**
+ * The export this gate runs against.
+ *
+ * Playwright starts the static server itself and waits for this URL before the
+ * first test, so a run can never start against a port nothing is listening on —
+ * the earlier failure mode was a hand-started server whose shell had exited.
+ */
+const exportPort = Number(process.env.MEMORA_EXPORT_PORT ?? 8090);
+const exportBaseURL = process.env.BASE_URL ?? `http://127.0.0.1:${exportPort}`;
+
 export default defineConfig({
   testDir: './tests/e2e',
   // This gate always points at an export, so the development-only specs are
@@ -28,8 +38,14 @@ export default defineConfig({
   fullyParallel: true,
   workers: Number(process.env.PLAYWRIGHT_WORKERS ?? 2),
   reporter: [['list']],
+  webServer: {
+    command: `node scripts/serve-dist.mjs --port=${exportPort}`,
+    url: exportBaseURL,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
   use: {
-    baseURL: process.env.BASE_URL ?? 'http://127.0.0.1:8081',
+    baseURL: exportBaseURL,
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 1,
     colorScheme: 'dark',

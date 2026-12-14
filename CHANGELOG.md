@@ -6,6 +6,31 @@
 > nesting, subtree counts, deck sessions and the quiz are history, not current
 > behaviour.
 
+## 5.1.0 — 14 December 2026
+
+One engine, one order, one set of numbers. 5.1.0 makes FSRS-7 the only
+scheduler in the app and removes everything that described a choice.
+
+- **One answer path.** Every answer writes one ledger row through one boundary.
+  A refused schedule writes no row.
+- **One order.** Lessons, reviews and all nine practice modes draw from
+  `rank()`: a due learning step, then an overdue review by forgetting risk, then
+  today's review, then the rest. Nothing about which card comes next is drawn
+  from chance.
+- **One set of statistics.** `services/view/overview.ts` holds the numbers every
+  screen reads. An unassessed card shows `—`, never `0%`.
+- **Smart offline.** The 100 cards kept for a tunnel are a projection of
+  `rank()`, with an interrupted session's words first.
+- **Settings shows the engine, not a switch.** Engine, library, weights, policy
+  and the word count, in plain words, with no button.
+- **Storage.** A ledger row measures 124.9 B and an answer 114 B. At the 5 MiB
+  floor there are 211,638 B free: 1,925 answers, 24.1 days at 80 a day.
+- **Speed.** The ledger is read once per commit, `overview` builds only the
+  groups a screen shows, and one answer takes 0.2 ms on the whole pack.
+
+Verified by eleven gates on this branch, recorded in
+`docs/plans/5.1.0-verification.md`.
+
 ## 5.0.12 — 13 December 2026
 
 The nine Practice rows are one height, their icons sit on the row, and the last

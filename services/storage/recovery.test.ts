@@ -24,6 +24,7 @@ import {
   recoverSnapshot,
   takeRecoverySnapshot,
 } from './recovery';
+import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
 import { foreignMonolithSave, seedChunkedRoot, stateWith } from './testSupport/fixtures';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
@@ -49,7 +50,7 @@ function quotaStorage(base: ReturnType<typeof memoryStorage>) {
   return {
     ...base,
     setItem: async (key: string, value: string) => {
-      if (key === V4_ROOT_KEY || key === 'memory:v4:root:tmp') {
+      if (key === V4_ROOT_KEY || key === `${STORE_KEY_PREFIX}:root:tmp`) {
         throw new Error('QuotaExceededError: storage is full');
       }
       base.map.set(key, value);
@@ -215,7 +216,7 @@ test('D-1.5 a recovery that loses to a concurrent save reports the conflict', as
   const racing = {
     ...storage,
     setItem: async (key: string, value: string) => {
-      if (key === 'memory:v4:root:tmp' && foreign === null) {
+      if (key === `${STORE_KEY_PREFIX}:root:tmp` && foreign === null) {
         foreign = foreignMonolithSave(storage, stateWith(2, 2), 99);
       }
       storage.map.set(key, value);

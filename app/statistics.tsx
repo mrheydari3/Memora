@@ -13,6 +13,7 @@ import {
   startOfDay,
 } from '../services/engines/format';
 import { overview } from '../services/engines/stats';
+import { ledgerAnswers } from '../services/memory/ledgerProjections';
 import { findEntry } from '../services/content/vocabulary';
 import {
   AppText,
@@ -91,9 +92,22 @@ export default function StatisticsScreen() {
     };
   }, [since]);
 
+  /**
+   * The scheduled reviews, from the ledger (5.1.0).
+   *
+   * A practice answer never reschedules, so it is not a review. A Learning or
+   * Relearning step repeats an FSRS step instead of answering a scheduled
+   * review, and `stateBefore` is what tells it apart; rows written before that
+   * field existed count, the same rule the review allowance uses.
+   */
   const scheduled = useMemo(
-    () => state.reviews.filter((review) => review.source === 'review'),
-    [state.reviews]
+    () =>
+      ledgerAnswers(state).filter(
+        (row) =>
+          row.source === 'review' &&
+          (row.stateBefore === undefined || row.stateBefore === 'Review')
+      ),
+    [state.ledger]
   );
 
   const rangeReviews = useMemo(
@@ -103,17 +117,17 @@ export default function StatisticsScreen() {
 
   const recalled = useMemo(() => {
     if (rangeReviews.length === 0) return null;
-    const hit = rangeReviews.filter((review) => review.correct).length;
+    const hit = rangeReviews.filter((row) => row.correct === true).length;
     return hit / rangeReviews.length;
   }, [rangeReviews]);
 
   const rangeDays = useMemo(() => {
     const days = new Set<string>();
-    for (const review of state.reviews) if (inRange(review.at)) days.add(localDateKey(review.at));
+    for (const row of ledgerAnswers(state)) if (inRange(row.at)) days.add(localDateKey(row.at));
     for (const result of state.practice) if (inRange(result.at)) days.add(localDateKey(result.at));
     for (const entry of state.studyLog) if (inRange(entry.at)) days.add(localDateKey(entry.at));
     return days.size;
-  }, [state.reviews, state.practice, state.studyLog, inRange]);
+  }, [state.ledger, state.practice, state.studyLog, inRange]);
 
   const rangeStudyMs = useMemo(
     () =>
@@ -130,8 +144,8 @@ export default function StatisticsScreen() {
     if (range !== 'all') {
       const days = range === '7d' ? 7 : 30;
       const counts = new Map<string, number>();
-      for (const review of scheduled) {
-        const key = localDateKey(review.at);
+      for (const row of scheduled) {
+        const key = localDateKey(row.at);
         counts.set(key, (counts.get(key) ?? 0) + 1);
       }
       const bars: Bar[] = Array.from({ length: days }, (_, index) => {
@@ -159,8 +173,8 @@ export default function StatisticsScreen() {
 
     const counts = new Map<string, number>();
     let oldest = now.getTime();
-    for (const review of scheduled) {
-      const time = Date.parse(review.at);
+    for (const row of scheduled) {
+      const time = Date.parse(row.at);
       if (!Number.isFinite(time)) continue;
       const date = new Date(time);
       const key = `${date.getFullYear()}-${date.getMonth()}`;
@@ -236,7 +250,7 @@ export default function StatisticsScreen() {
           {/* One line where three chips used to restate the figures above. */}
           <AppText variant="caption" tone="tertiary">
             {view.streak} day streak · longest {view.longestStreak} ·{' '}
-            {recalled === null
+            {view.estimatedRetention === null
               ? 'no recall data in this range'
               : `${percent(view.estimatedRetention)} expected recall`}
           </AppText>

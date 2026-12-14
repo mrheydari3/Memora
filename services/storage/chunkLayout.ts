@@ -1,7 +1,7 @@
 /**
  * One-time, verified move of a batch 7 chunked root to the batch 9 layout.
  *
- * A batch 7 root names a generation: `memory:v4:progress:<gen>:m:<i>` for every
+ * A batch 7 root names a generation: `<prefix>:progress:<gen>:m:<i>` for every
  * chunk, rewritten whole on every save. A batch 9 root names each chunk key and
  * its digest, so an answer rewrites only the chunks it touched.
  *
@@ -25,7 +25,8 @@
  * it, exactly as it did before the upgrade.
  */
 
-import type { AppState, Memory, ReviewEvent } from '../engines/types';
+import type { AppState, ReviewEvent } from '../engines/types';
+import type { EngineRecord } from '../memory/model/types';
 import type { StorageV4 } from './migrate';
 import {
   V4_PROGRESS_LEASE_PREFIX,
@@ -54,14 +55,28 @@ export type ChunkMigrationResult = {
 };
 
 function sameProgress(a: AppState, b: AppState): boolean {
+  // Compare only what the descriptor carries: the records, the cold counts and
+  // the ledger rows in order. The head is not in the descriptor, so it is not
+  // compared — a head is read from the rows.
+  // A row's values are compared, not the order its keys happen to be built in:
+  // the conversion and the decoder write the same row with the fields in a
+  // different order, and that is not a difference in the row.
+  const rows = (state: AppState): string[] =>
+    (state.ledger ?? []).map((row) =>
+      JSON.stringify(Object.entries(row).sort(([a], [b]) => a.localeCompare(b)))
+    );
+  const counts = (state: AppState): number[] => [
+    Object.keys(state.memory).length,
+    (state.ledger ?? []).length,
+    Object.keys(state.lessons ?? {}).length,
+    (state.practice ?? []).length,
+    (state.studyLog ?? []).length,
+    (state.bookmarks ?? []).length,
+  ];
   return (
-    Object.keys(a.memory).length === Object.keys(b.memory).length &&
-    a.reviews.length === b.reviews.length &&
-    (a.ledger?.length ?? 0) === (b.ledger?.length ?? 0) &&
-    (a.ledgerHead ?? 0) === (b.ledgerHead ?? 0) &&
+    JSON.stringify(counts(a)) === JSON.stringify(counts(b)) &&
     JSON.stringify(a.memory) === JSON.stringify(b.memory) &&
-    JSON.stringify(a.reviews) === JSON.stringify(b.reviews) &&
-    JSON.stringify(a.ledger ?? null) === JSON.stringify(b.ledger ?? null)
+    JSON.stringify(rows(a)) === JSON.stringify(rows(b))
   );
 }
 
@@ -120,13 +135,13 @@ export async function migrateProgressLayout(
   // Read the stored chunks so adoption is decided by what is on disk, not by
   // what the state happens to hold. A legacy chunk whose records match the
   // state is reused under its own key; one that differs gets a content key.
-  const memoryItems: [string, Memory][][] = [];
+  const memoryItems: [string, EngineRecord][][] = [];
   const reviewItems: ReviewEvent[][] = [];
   // A batch 7 root has no ledger part, so there is nothing to adopt for it.
   try {
     for (let index = 0; index < progress.memory.chunks; index += 1) {
       memoryItems.push(
-        await readChunkItems<[string, Memory]>(storage, `${progress.memory.prefix}${index}`, 'memory')
+        await readChunkItems<[string, EngineRecord]>(storage, `${progress.memory.prefix}${index}`, 'memory')
       );
     }
     for (let index = 0; index < progress.reviews.chunks; index += 1) {
@@ -218,6 +233,21 @@ export async function migrateProgressLayout(
     await storage.removeItem(leaseKey);
   } catch {
     // It expires; the chunks it named are now named by the live root.
+  }
+  // The review part is deleted (WP-08): no descriptor names its chunks any
+  // more, so the ones the old generation wrote are removed once the new root is
+  // live. The history they held is in the ledger part by now.
+  if (progress.reviews) {
+    const stale = Array.from(
+      { length: progress.reviews.chunks },
+      (_, index) => `${progress.reviews!.prefix}${index}`
+    );
+    try {
+      if (storage.multiRemove) await storage.multiRemove(stale);
+      else for (const key of stale) await storage.removeItem(key);
+    } catch {
+      // A chunk that cannot be removed is garbage the collector will find.
+    }
   }
   try {
     await collectUnreferencedChunks(storage, applied.root);

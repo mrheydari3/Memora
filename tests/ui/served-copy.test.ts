@@ -33,3 +33,40 @@ test('the share card declares the size of the image it points at', () => {
   assert.equal(`${width}x${height}`, icon.sizes);
   assert.match(html, /twitter:card" content="summary"/, 'a square card needs the summary shape');
 });
+
+/**
+ * The settings chapter has no switch to describe (WP-12).
+ *
+ * The guard reads the strings the chapter can render, not the identifiers around
+ * them: a comment about an old storage layout is not copy, and the words this
+ * test forbids are the ones a learner can read on the phone.
+ */
+const settingsSource = readFileSync(join(root, 'app/settings/index.tsx'), 'utf8');
+const settingsCopy = (
+  settingsSource
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/[^\n]*/g, '')
+    .match(/['"`][^'"`]*['"`]/g) ?? []
+).join('\n');
+
+test('the settings chapter serves no switch vocabulary', () => {
+  for (const word of [/Fast Scheduler/i, /Switch scheduler/i, /switch engine/i, /Activate/, /migrat/i]) {
+    assert.equal(word.test(settingsCopy), false, `the settings copy still says ${word}`);
+  }
+});
+
+test('the settings chapter states the engine facts', () => {
+  for (const fact of [/FSRS-7/, /90%/, /Words on this engine/, /Shipped set/]) {
+    assert.match(settingsCopy, fact, `the settings copy does not state ${fact}`);
+  }
+  // One plain sentence, rendered as JSX text rather than a string prop.
+  assert.match(settingsSource, /There is nothing to switch\./);
+  // The engine version and the library name come from the identity module, so a
+  // version bump moves the copy with the engine instead of leaving it behind.
+  assert.match(settingsSource, /ENGINE_VERSION/);
+  assert.match(settingsSource, /LIBRARY_ID/);
+  const identity = readFileSync(join(root, 'services/memory/model/identity.ts'), 'utf8');
+  assert.match(identity, /ENGINE_VERSION = '7\.0\.0'/);
+  assert.match(identity, /LIBRARY_PACKAGE = 'ts-fsrs'/);
+  assert.match(identity, /LIBRARY_VERSION = '6\.0\.1'/);
+});
