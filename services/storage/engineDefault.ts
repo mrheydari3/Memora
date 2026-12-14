@@ -28,13 +28,13 @@ import { hydrateLearningState, readStoredV4Root, type LearningStorage } from './
 
 export const DEFAULT_ENGINE_ID = 'FSRS-7' as const;
 
-/** Plain words for each phase, shared with the Settings chapter. */
-export const DEFAULT_ENGINE_PHASES = {
-  reading: 'Checking your library…',
-  replaying: 'Rebuilding each word from its answers…',
-  writing: 'Writing the new schedule…',
-  verifying: 'Verifying the result…',
-} as const;
+/**
+ * The one status line while the default engine is installed (WP-12).
+ *
+ * The four phase sentences existed for the Settings switch's progress panel. With
+ * the switch gone there is one silent install at launch, so there is one word.
+ */
+const ENGINE_SETUP_STATUS = 'Preparing the scheduler…';
 
 const ENGINE_BOOT_FAILURE =
   'The new scheduler did not load, so your library was left on the current one and keeps working. Reopen Memora to try again.';
@@ -184,7 +184,7 @@ export async function ensureDefaultEngine(input: {
   // carries the marker, exactly as a brand-new one does.
   if (before.words === 0) return { status: 'nothing-stored' };
 
-  input.onStatus?.(DEFAULT_ENGINE_PHASES.reading);
+  input.onStatus?.(ENGINE_SETUP_STATUS);
   const engine = await loadDefaultEngine();
   if (!engine) return { status: 'failed', message: ENGINE_BOOT_FAILURE };
 
@@ -216,7 +216,7 @@ export async function ensureDefaultEngine(input: {
     storage: input.storage,
     engine,
     now,
-    onPhase: (phase) => input.onStatus?.(DEFAULT_ENGINE_PHASES[phase]),
+    onPhase: () => input.onStatus?.(ENGINE_SETUP_STATUS),
   });
 
   if (outcome.status === 'activated') {

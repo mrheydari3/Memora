@@ -88,7 +88,6 @@ type LearningStore = {
    * Shown as a notice so the first launch of an older library is never silent,
    * and so a refusal reaches a learner without a console.
    */
-  engineNotice: string | null;
   /**
    * One line, once, when an answer had to repair an unreadable schedule. The
    * counters and introduction date were kept; the learner is told instead of the
@@ -338,7 +337,6 @@ export const useLearningStore = create<LearningStore>((set, get) => {
     loadError: null,
     actionError: null,
     engineIssue: null,
-    engineNotice: null,
     repairNotice: null,
     saveNotice: null,
     storageRevision: 0,
@@ -373,11 +371,13 @@ export const useLearningStore = create<LearningStore>((set, get) => {
         // moved once, here, before the first screen reads a due date. The move
         // is the same all-or-nothing migration Settings offers, so a library it
         // cannot complete is left exactly as it was and the reason is shown.
-        let engineNotice: string | null = null;
+        let setupNotice: string | null = null;
         try {
           const setup = await ensureDefaultEngine({
             storage: currentLearningStorage(),
-            onStatus: (text) => set({ engineNotice: text }),
+            // A setup problem is one message (WP-12): it lands on `engineIssue`,
+            // the same field a failed engine boot uses, so the shell has one row.
+            onStatus: (text) => set({ engineIssue: text }),
           });
           if (setup.status === 'activated' || setup.status === 'rolled-back') {
             // Read the root that was just written, not the one hydration started
@@ -386,10 +386,10 @@ export const useLearningStore = create<LearningStore>((set, get) => {
             snapshot = (await readLatestLearningState(currentLearningStorage())) ?? snapshot;
           }
           if (isEngineSetupProblem(setup)) {
-            engineNotice = 'message' in setup ? setup.message : null;
+            setupNotice = 'message' in setup ? setup.message : null;
           }
         } catch {
-          engineNotice =
+          setupNotice =
             'The new scheduler could not be set up, so your library is unchanged and keeps working. Reopen Memora to try again.';
         }
         // An activated store schedules on FSRS-7; installing the engine is part
@@ -399,8 +399,7 @@ export const useLearningStore = create<LearningStore>((set, get) => {
           state: restoredState(snapshot.state),
           storageRevision: snapshot.revision,
           storageToken: { revision: snapshot.revision, writerId: snapshot.writerId },
-          engineIssue: installed.ok ? null : installed.message,
-          engineNotice,
+          engineIssue: installed.ok ? setupNotice : installed.message,
           loaded: true,
         });
         if (!stopExternal) {

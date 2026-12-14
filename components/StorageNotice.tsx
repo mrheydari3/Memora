@@ -31,12 +31,11 @@ type Notice = { id: string; kind: string; message: string };
 function useNotices(): Notice[] {
   const saveNotice = useLearningStore((store) => store.saveNotice);
   const engineIssue = useLearningStore((store) => store.engineIssue);
-  const engineNotice = useLearningStore((store) => store.engineNotice);
   const repairNotice = useLearningStore((store) => store.repairNotice);
 
-  // A scheduler that could not load is louder than a save notice: it is why a
-  // due date is not moving, so it takes the first row while it lasts.
-  const engineMessage = engineIssue ?? engineNotice;
+  // One engine message (WP-12): a boot failure and a setup problem are the same
+  // row now, and it is louder than a save notice because it stops due dates.
+  const engineMessage = engineIssue;
   const notices: Notice[] = [];
   if (engineMessage) {
     notices.push({ id: 'engine-setup-notice', kind: 'engine', message: engineMessage });
