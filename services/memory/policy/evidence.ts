@@ -34,6 +34,20 @@ export type Evidence = {
   readonly lastAt: string | null;
 };
 
+/**
+ * A word with no rows keeps the counters its record saved. The rows are the
+ * record once they exist; before that the record's own counters are all there
+ * is, and reading a zero from an empty row list would erase them.
+ */
+function countsFor(
+  record: import('../model/types').EngineRecord | undefined,
+  rows: { answers: number; correct: number; wrong: number }
+): { exposures: number; correct: number; wrong: number; lastRating: import('../../engines/types').Rating | null } {
+  return rows.answers > 0
+    ? countsOf(record, { exposures: rows.answers, correct: rows.correct, wrong: rows.wrong })
+    : countsOf(record, null);
+}
+
 /** The practice misses of one state, counted once instead of once per word. */
 const practiceMissCache = new WeakMap<AppState, ReadonlyMap<string, number>>();
 
@@ -49,11 +63,7 @@ function practiceMissesOf(state: AppState): ReadonlyMap<string, number> {
 export function evidenceOf(state: AppState, wordId: string): Evidence {
   const record = state.memory[wordId];
   const rows = wordEvidence(state, wordId);
-  const counts = countsOf(record, {
-    exposures: rows.answers,
-    correct: rows.correct,
-    wrong: rows.wrong,
-  });
+  const counts = countsFor(record, rows);
   return {
     wordId,
     answers: rows.answers,
@@ -74,11 +84,7 @@ export function evidenceFor(state: AppState, wordIds: readonly string[]): Map<st
   for (const wordId of wordIds) {
     const record = state.memory[wordId];
     const rows = wordEvidence(state, wordId);
-    const counts = countsOf(record, {
-      exposures: rows.answers,
-      correct: rows.correct,
-      wrong: rows.wrong,
-    });
+    const counts = countsFor(record, rows);
     out.set(wordId, {
       wordId,
       answers: rows.answers,

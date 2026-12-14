@@ -172,8 +172,10 @@ export function weaknessOf(
 
 /** The weak words in rank order, which is what a screen shows. */
 export function weakWords(state: AppState, limit: number, context: RankContext): string[] {
+  // Every introduced word the store holds. The curriculum position only breaks
+  // ties, so a word the bundle cannot name yet is still ranked, not dropped.
   const ids = Object.entries(state.memory)
-    .filter(([wordId, record]) => record.introducedAt !== null && positionOf(wordId) !== Number.MAX_SAFE_INTEGER)
+    .filter(([, record]) => record.introducedAt !== null)
     .map(([wordId]) => wordId);
   const weaknesses = weaknessOf(state, ids);
   const weak = ids
