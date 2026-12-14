@@ -26,13 +26,17 @@ export type OfflinePriority = {
   reasons: ReadonlyMap<string, readonly OfflineReason[]>;
 };
 
+/** What the ranking needs from a store; a test may hold only `memory`. */
+export type SelectionState = Pick<AppState, 'memory'> &
+  Partial<Pick<AppState, 'session' | 'bookmarks' | 'prefs' | 'lessons'>>;
+
 export type OfflineInput = {
-  state: Pick<AppState, 'memory' | 'session' | 'bookmarks'>;
+  state: SelectionState;
   now: number | Date;
   target?: number;
 };
 
-function reasonFor(state: OfflineInput['state'], wordId: string, at: number): OfflineReason[] {
+function reasonFor(state: SelectionState, wordId: string, at: number): OfflineReason[] {
   const record = state.memory[wordId];
   if (!record || record.introducedAt === null) return ['new'];
   const due = record.dueAt === null ? at : Date.parse(record.dueAt);

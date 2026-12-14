@@ -29,8 +29,7 @@
  * an argument for the ranking and gives it back untouched.
  */
 
-import type { SelectionState } from './offlineSelection';
-import { DEFAULT_OFFLINE_TARGET, rankOfflineCards } from './offlineSelection';
+import { DEFAULT_OFFLINE_TARGET, offlinePriority, type SelectionState } from '../memory/policy/offline';
 import {
   type ContentDelivery,
   type ContentManifest,
@@ -78,7 +77,7 @@ export type PrefetchDeps = {
   delivery: ContentDelivery;
   repository: ContentRepository;
   /** The ranking, injectable so a test can make it throw. */
-  rank?: typeof rankOfflineCards;
+  rank?: typeof offlinePriority;
   now?: () => number;
   /** Free browser quota in bytes, or null when the platform cannot say. */
   freeBytes?: () => Promise<number | null>;
@@ -144,7 +143,7 @@ export async function prefetchOfflineCards(
   state: SelectionState,
   deps: PrefetchDeps
 ): Promise<PrefetchResult> {
-  const rank = deps.rank ?? rankOfflineCards;
+  const rank = deps.rank ?? offlinePriority;
   const now = deps.now ?? (() => Date.now());
 
   let selection;

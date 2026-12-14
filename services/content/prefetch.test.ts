@@ -25,7 +25,7 @@ import {
   prefetchOfflineCards,
   resourceFor,
 } from './prefetch';
-import { rankOfflineCards, type SelectionState } from './offlineSelection';
+import { offlinePriority, type SelectionState } from '../memory/policy/offline';
 import {
   CONTENT_CAPACITY,
   createContentRepository,
@@ -116,7 +116,7 @@ function setup(options: { script?: (path: string) => Scripted; capacity?: number
 }
 
 const ranked = (state: SelectionState = stateOf()) =>
-  rankOfflineCards({ state, now: NOW, target: CONTENT_CAPACITY });
+  offlinePriority({ state, now: NOW, target: CONTENT_CAPACITY });
 
 test('a first run fetches the resources under the ranked cards and writes them in one transaction', async () => {
   const { repo, delivery, calls } = setup();
@@ -303,7 +303,7 @@ test('prefetch leaves every scheduling field of every record byte-identical', as
   }
   const state = stateOf({ memory });
   const before = JSON.stringify(state);
-  const expected = rankOfflineCards({ state, now: NOW, target: CONTENT_CAPACITY });
+  const expected = offlinePriority({ state, now: NOW, target: CONTENT_CAPACITY });
 
   const { repo, delivery } = setup();
   const result = await prefetchOfflineCards(state, { delivery, repository: repo, now: () => NOW });

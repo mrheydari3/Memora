@@ -26,7 +26,7 @@ import { overview } from '../services/engines/stats';
 import { reviewPlan } from '../services/engines/session';
 import { installSchedulingEngine } from '../services/memory/model/live';
 import { scheduleAnswer } from '../services/memory/policy/schedule';
-import { rankOfflineCards } from '../services/content/offlineSelection';
+import { offlinePriority } from '../services/memory/policy/offline';
 
 /** Budgets from docs/plans/5.1.0-fsrs7-unified.md §11, in milliseconds. */
 export const BUDGETS = {
@@ -105,7 +105,7 @@ export async function runBench(options = {}) {
   }
   push('answer.rate', ratingMs / samples, { samples });
 
-  const offline = timed(() => rankOfflineCards({ state, now: at.getTime(), target: 100 }));
+  const offline = timed(() => offlinePriority({ state, now: at.getTime(), target: 100 }));
   push('offline.rank', offline.ms, { kept: offline.value.ids.length });
 
   const bytes = JSON.stringify(state).length;
