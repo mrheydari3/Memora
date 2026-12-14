@@ -397,11 +397,14 @@ test('an answer after history still reconciles on every fixture', async () => {
     const audit = auditEventLedger(next);
     assert.equal(audit.aligned, true, `${id}: ${audit.notes.join(' ')}`);
     assert.equal(audit.answers, 1);
-    assert.equal(audit.matched, 1, `${id} pairs the new answer with its review row`);
-    assert.equal((audit.reviews ?? []), (stored.reviews ?? []).length + 1);
+    // 5.1.0 writes no review row, so the answer is one ledger row and nothing
+    // pairs with it; the history rows stay history.
+    assert.equal(audit.matched, 0, `${id} writes no review row to pair with`);
+    assert.equal(audit.missingFromReviews, 1, `${id} reports the row as ledger-only`);
+    assert.equal(audit.reviews, (stored.reviews ?? []).length);
     assert.equal(audit.history, (stored.reviews ?? []).length, `${id} history did not move`);
     assert.equal(audit.historyIsPrefix, true);
-    assert.equal(audit.missingFromReviews, 0);
+    assert.equal(audit.unledgeredReviews, 0, `${id} writes no review row after the ledger starts`);
     assert.equal(audit.unkeyed, 0);
 
     const row = next.ledger![0];
@@ -477,14 +480,79 @@ test('a ledger row that disagrees with its review row is reported', () => {
     }),
     3
   );
+  // A review row this build does not write, disagreeing with the answer row that
+  // is the record. That is the shape the audit must still catch.
+  const answer = rated.ledger![0];
   const tampered: AppState = {
     ...rated,
-    ledger: [{ ...rated.ledger![0], rating: 1 }],
+    reviews: [
+      {
+        id: answer.id,
+        wordId: answer.wordId,
+        at: answer.at,
+        rating: 4,
+        correct: false,
+        source: 'review',
+        stateBefore: 'Review',
+      },
+    ],
+    ledger: [{ ...answer, rating: 1 }],
   };
   const audit = auditEventLedger(tampered);
   assert.equal(audit.mismatched, 1);
   assert.equal(audit.aligned, false);
   assert.match(audit.notes.join(' '), /disagree with their review row/);
+});
+
+// ---- The audit rule after the review rows are gone ---------------------------
+
+test('a graded row with no review row passes the audit', () => {
+  const state = baseState({
+    memory: { [WORD.id]: reviewMemory() },
+    session: sessionOf('review', [{ kind: 'rate', wordId: WORD.id }]),
+  });
+  const rated = rateReview(state, 3); // 5.1.0 writes no review row
+  const audit = auditEventLedger(rated);
+  assert.equal(audit.aligned, true, audit.notes.join(' '));
+  assert.equal(audit.missingFromReviews, 1, 'the row is reported as ledger-only');
+  assert.equal(audit.unledgeredReviews, 0, 'and that is not divergence');
+});
+
+test('a review row with no ledger row is still reported', () => {
+  const rated = rateReview(
+    baseState({
+      memory: { [WORD.id]: reviewMemory() },
+      session: sessionOf('review', [{ kind: 'rate', wordId: WORD.id }]),
+    }),
+    3
+  );
+  const answer = rated.ledger![0];
+  const withStray: AppState = {
+    ...rated,
+    reviews: [
+      {
+        id: answer.id,
+        wordId: answer.wordId,
+        at: answer.at,
+        rating: answer.rating as 1 | 2 | 3 | 4,
+        correct: answer.correct === true,
+        source: 'review',
+        stateBefore: 'Review',
+      },
+      {
+        id: 'stray-review',
+        wordId: OTHER.id,
+        at: NOW.toISOString(),
+        rating: 3,
+        correct: true,
+        source: 'review',
+        stateBefore: 'Review',
+      },
+    ],
+  };
+  const audit = auditEventLedger(withStray);
+  assert.equal(audit.unledgeredReviews, 1, 'the stray review row is counted');
+  assert.equal(audit.aligned, false, 'and it fails the audit');
 });
 
 // ---- Storage -----------------------------------------------------------------
@@ -696,7 +764,8 @@ test('prepareSession keeps the ledger intact', () => {
   assert.equal(prepared.ledgerHead, rated.ledgerHead);
   assert.equal(ledgerHead(prepared), 1);
 
-  const voided = undoLedger(rated, { id: (rated.reviews ?? [])[0].id, key: 'k', undoId: 'u1', at: NOW });
+  // The answer row is the ledger's, and its id is the one undo names.
+  const voided = undoLedger(rated, { id: rated.ledger![0].id, key: 'k', undoId: 'u1', at: NOW });
   assert.equal(voided.ledgerHead, 2);
   assert.equal(voided.ledger?.filter((row) => row.kind === 'undo').length, 1);
 });

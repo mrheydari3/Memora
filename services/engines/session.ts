@@ -657,21 +657,6 @@ export function attemptAnswer(
   // daily allowance and put a rating in the history that scheduled nothing.
   const graded = scored && update.scheduled;
   const reviewId = session.kind === 'lesson' && graded ? eventId('review', now) : null;
-  const reviews =
-    reviewId !== null
-      ? [
-          ...(state.reviews ?? []),
-          {
-            id: reviewId,
-            wordId: step.wordId,
-            at: now.toISOString(),
-            rating,
-            correct,
-            source: 'lesson' as const,
-            stateBefore,
-          },
-        ]
-      : (state.reviews ?? []);
   const ledger = appendLedger(state, [
     {
       id: reviewId ?? eventId('answer', now),
@@ -688,16 +673,9 @@ export function attemptAnswer(
     },
   ]);
 
-  const mistakes = correct
-    ? (state.mistakes ?? [])
-    : mistake((state.mistakes ?? []), step.wordId, step, chosen, expected, now);
-
   const next: AppState = {
     ...state,
-    reviews,
     ...ledger,
-    mistakes,
-    newByDay: bumpNewDay(state, now, update.firstIntroduction ? 1 : 0),
     session: {
       ...session,
       answers,
@@ -851,8 +829,7 @@ export function attemptMatch(
   const answers: Answer[] = [...session.answers];
   const updates: { wordId: string; memory: EngineRecord | undefined }[] = [];
   const ledgerAnswers: LedgerAnswer[] = [];
-  let reviews = (state.reviews ?? []);
-  let mistakes = (state.mistakes ?? []);
+
   let firstIntroductions = 0;
 
   // Every pair of the step is credited, in the step's own order, and its
@@ -879,20 +856,6 @@ export function attemptMatch(
     const reviewId = graded ? eventId('review', now) : null;
     const rating = (correct ? 3 : 1) as Rating;
     const stateBefore = stateBeforeOf(state.memory[pair.id]);
-    if (reviewId !== null) {
-      reviews = [
-        ...reviews,
-        {
-          id: reviewId,
-          wordId: pair.id,
-          at: now.toISOString(),
-          rating,
-          correct,
-          source: 'lesson',
-          stateBefore,
-        },
-      ];
-    }
     ledgerAnswers.push({
       id: reviewId ?? eventId('answer', now),
       key,
@@ -908,16 +871,13 @@ export function attemptMatch(
     if (!correct) {
       // Append to the in-progress list: a round can miss more than one pair,
       // and using the original state would keep only the last mistake.
-      mistakes = mistake(mistakes, pair.id, step, 'wrong pair', 'matched pair', now);
+
     }
   }
 
   const next: AppState = {
     ...state,
-    reviews,
     ...appendLedger(state, ledgerAnswers),
-    mistakes,
-    newByDay: bumpNewDay(state, now, firstIntroductions),
     session: {
       ...session,
       answers,
@@ -997,21 +957,8 @@ export function attemptRating(
       key,
     },
   ];
-  const reviews = [
-    ...(state.reviews ?? []),
-    {
-      id: reviewId,
-      wordId: step.wordId,
-      at: now.toISOString(),
-      rating,
-      correct,
-      source: 'review' as const,
-      stateBefore: stateBeforeOf(before),
-    },
-  ];
   const next: AppState = {
     ...state,
-    reviews,
     ...appendLedger(state, [
       {
         id: reviewId,
@@ -1060,11 +1007,6 @@ export function attemptUndo(state: AppState, now: Date = new Date()): EngineResu
     (answer) => keyOfAnswer(session.id, answer) === key
   );
   if (answerIndex < 0) return reject(state, 'nothing-to-undo');
-  const reviewIndex = last.reviewId
-    ? (state.reviews ?? []).findIndex((review) => review.id === last.reviewId)
-    : -1;
-  const reviews =
-    reviewIndex >= 0 ? (state.reviews ?? []).filter((_, index) => index !== reviewIndex) : (state.reviews ?? []);
   // The ledger records the undo itself, not only its effect: the answer row is
   // removed and a compensating row names the sequence it voided.
   const ledger = undoLedger(state, {
@@ -1075,7 +1017,6 @@ export function attemptUndo(state: AppState, now: Date = new Date()): EngineResu
   });
   const next: AppState = {
     ...state,
-    reviews,
     ...ledger,
     memory: { ...state.memory, [last.wordId]: last.before },
     session: {

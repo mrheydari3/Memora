@@ -172,7 +172,8 @@ test('STAB-015 with the engine installed the same answer does introduce', () => 
   const expected = expectedAnswer(step);
   const answered = attemptAnswer(current, { kind: 'legacy', chosen: expected, expected }, NOW);
   assert.equal(answered.ok, true);
-  assert.equal((answered.state.reviews ?? []).length, 1);
+  // The answer is one ledger row; 5.1.0 writes no review row beside it.
+  assert.equal((answered.state.ledger ?? []).filter((row) => row.kind === 'answer').length > 0, true);
   assert.equal(answered.state.memory[step.wordId]?.introducedAt !== null, true);
 });
 

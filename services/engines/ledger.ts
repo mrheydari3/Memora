@@ -173,6 +173,12 @@ export type EventLedgerAudit = {
   missingFromReviews: number;
   /** Rows that claim the same answer and disagree on a field. */
   mismatched: number;
+  /** Review rows after the ledger with no answer row behind them. */
+  unledgeredReviews: number;
+  /** Undo rows naming a sequence above the highest this store issued. */
+  danglingUndos: number;
+  /** Graded rows whose grade is outside 1–4. */
+  invalidGrades: number;
   /** Answer rows for practice, which never writes a review row. */
   practice: number;
   /** Answer rows copied from history by the Phase 4 backfill. */
@@ -235,10 +241,28 @@ export function auditEventLedger(state: AppState): EventLedgerAudit {
 
   const historyIsPrefix = covered.every((review) => byId.has(review.id));
 
+  // A graded row with no review row is what 5.1.0 writes. It is counted for the
+  // report and it is not divergence.
   let missingFromReviews = 0;
   for (const row of graded) {
     if (!reviewIds.has(row.id)) missingFromReviews += 1;
   }
+
+  // What a 5.1.0 store must never hold. These can fail, so the audit is not a
+  // check that passes by design.
+  let unledgeredReviews = 0;
+  for (const review of covered) if (!byId.has(review.id)) unledgeredReviews += 1;
+
+  // An undo removes the row it voids, so a missing row is expected. What cannot
+  // happen is naming a sequence this store never issued.
+  let issued = typeof state.ledgerHead === 'number' ? state.ledgerHead : 0;
+  for (const row of rows) if (row.seq > issued) issued = row.seq;
+  const danglingUndos = rows.filter(
+    (row) => row.kind === 'undo' && typeof row.voids === 'number' && (row.voids < 1 || row.voids > issued)
+  ).length;
+  const invalidGrades = graded.filter(
+    (row) => row.rating !== null && (row.rating < 1 || row.rating > 4)
+  ).length;
 
   const seqs = new Set<number>();
   let duplicateSeqs = 0;
@@ -250,15 +274,19 @@ export function auditEventLedger(state: AppState): EventLedgerAudit {
   const audit: EventLedgerAudit = {
     aligned:
       mismatched === 0 &&
-      missingFromReviews === 0 &&
-      historyIsPrefix &&
-      duplicateSeqs === 0,
+      unledgeredReviews === 0 &&
+      duplicateSeqs === 0 &&
+      danglingUndos === 0 &&
+      invalidGrades === 0,
     answers: answers.length,
     reviews: (state.reviews ?? []).length,
     matched,
     history,
     missingFromReviews,
     mismatched,
+    unledgeredReviews,
+    danglingUndos,
+    invalidGrades,
     practice: answers.length - graded.length,
     backfilled: answers.filter((row) => row.backfilled === true).length,
     undone: rows.length - answers.length,
@@ -275,7 +303,22 @@ export function auditEventLedger(state: AppState): EventLedgerAudit {
   }
   if (missingFromReviews > 0) {
     audit.notes.push(
-      `${missingFromReviews} graded ledger row${missingFromReviews === 1 ? '' : 's'} have no review row; the ledger is authoritative.`
+      `${missingFromReviews} graded ledger row${missingFromReviews === 1 ? '' : 's'} have no review row; 5.1.0 writes none, so the ledger is authoritative.`
+    );
+  }
+  if (unledgeredReviews > 0) {
+    audit.notes.push(
+      `${unledgeredReviews} review row${unledgeredReviews === 1 ? '' : 's'} follow the ledger with no answer row behind them.`
+    );
+  }
+  if (danglingUndos > 0) {
+    audit.notes.push(
+      `${danglingUndos} undo row${danglingUndos === 1 ? '' : 's'} name a sequence this store never issued.`
+    );
+  }
+  if (invalidGrades > 0) {
+    audit.notes.push(
+      `${invalidGrades} graded row${invalidGrades === 1 ? '' : 's'} carry a grade outside 1–4.`
     );
   }
   if (mismatched > 0) {
