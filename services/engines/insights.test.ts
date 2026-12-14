@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { overview } from './stats';
 import { recommend } from './recommendation';
-import { weakWordIds } from './session';
+import { weakWords } from '../memory/policy/ranking';
 import { createRecord } from '../memory/model/record';
 import type { EngineRecord } from '../memory/model/types';
 import { ALL_LESSONS } from './curriculum';
@@ -129,7 +129,7 @@ test('streak counts consecutive studied days and stops at the gap', () => {
 });
 
 test('weak words are ranked by real lapses and mistakes', () => {
-  const ids = weakWordIds(seeded(), 8);
+  const ids = weakWords(seeded(), 8, { now: NOW });
   assert.equal(ids[0], 'en-a1-0001');
   assert.equal(ids.includes('en-a1-0002'), false);
 });

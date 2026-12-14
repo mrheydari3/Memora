@@ -5,7 +5,7 @@ import { useLearningStore } from '../store/useLearningStore';
 import { pushOnce } from '../services/navigation';
 import { SessionConflict, type SessionConflictAction } from '../components/SessionConflict';
 import { findEntry } from '../services/content/vocabulary';
-import { weakWordIds } from '../services/engines/session';
+import { weakWords } from '../services/memory/policy/ranking';
 import { overview } from '../services/engines/stats';
 import { masteryOf } from '../services/memory/model/projections';
 import {
@@ -32,7 +32,7 @@ export default function DifficultScreen() {
   }, [loaded, load]);
 
   const view = useMemo(() => overview(state), [state]);
-  const words = weakWordIds(state, 60)
+  const words = weakWords(state, 60, { now: new Date() })
     .map((id) => findEntry(id))
     .filter((word): word is NonNullable<typeof word> => Boolean(word));
 

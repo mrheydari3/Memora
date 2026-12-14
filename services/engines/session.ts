@@ -35,9 +35,8 @@ import { appendLedger, undoLedger, type LedgerAnswer } from './ledger';
 import { createRecord, recordIsDue, recordIsOverdue, recordStateName } from '../memory/model/record';
 import { identityFromStamp } from '../memory/model/identity';
 import type { EngineRecord } from '../memory/model/types';
-import { countsOf } from '../memory/model/legacyStore';
-import { wordEvidence } from '../memory/model/projections';
-import { scheduleAnswer } from '../memory/policy/schedule';
+import { retrievabilityFor, scheduleAnswer } from '../memory/policy/schedule';
+import { rank, weakWords } from '../memory/policy/ranking';
 import { answerMatches } from './persian';
 import type {
   ActiveSession,
@@ -53,7 +52,7 @@ import type {
   StudyEntry,
   VocabWord,
 } from './types';
-import { allowanceUsed, mistakeCountsByWord, newWordsByDay } from '../memory/ledgerProjections';
+import { allowanceUsed, newWordsByDay } from '../memory/ledgerProjections';
 
 const PRACTICE_SIZE = 12;
 const SPEED_QUESTIONS = 6;
@@ -173,13 +172,18 @@ function dueOrder(due: string | null): number {
 
 /** Every introduced word that is due, soonest first. */
 export function reviewQueue(state: AppState, now: Date = new Date()): string[] {
-  return Object.entries(state.memory)
+  const due = Object.entries(state.memory)
     .filter(
       ([wordId, memory]) =>
         Boolean(getWord(wordId)) && memory.introducedAt !== null && recordIsDue(memory, now)
     )
-    .sort((a, b) => dueOrder(a[1].dueAt) - dueOrder(b[1].dueAt))
     .map(([wordId]) => wordId);
+  // One order (WP-08): a due learning step first, then an overdue review by
+  // forgetting risk, then a review that falls due today.
+  return rank(state, due, {
+    now,
+    retrievability: (wordId) => retrievabilityFor({ wordId, record: state.memory[wordId], now }),
+  });
 }
 
 export type ReviewPlan = {
@@ -246,8 +250,17 @@ function scopePool(scope: PracticeScope, state: AppState): VocabWord[] {
 }
 
 /** Practise what has been introduced; fall back to the level's words when new. */
-function practicePool(state: AppState, mode: PracticeMode, scope: PracticeScope): VocabWord[] {
-  if (mode === 'difficult') return wordsByIds(weakWordIds(state, PRACTICE_SIZE));
+function practicePool(
+  state: AppState,
+  mode: PracticeMode,
+  scope: PracticeScope,
+  now: Date
+): VocabWord[] {
+  // A difficult run draws from the one weakness rule, weak words first and then
+  // the one order: a weak word that is also due leads the run.
+  if (mode === 'difficult') {
+    return wordsByIds(weakWords(state, PRACTICE_SIZE, { now }));
+  }
   const base = scopePool(scope, state);
   // A saved shelf is a deliberate choice, not a level to fill up: practise the
   // words the learner kept, introduced or not.
@@ -276,7 +289,7 @@ export function buildPracticeSession(
   scope: PracticeScope = 'ALL'
 ): ActiveSession | null {
   const rng = makeRng(now.getTime() % 2_147_483_647);
-  const pool = practicePool(state, mode, scope);
+  const pool = practicePool(state, mode, scope, now);
   if (pool.length < 4) return null;
   const picked = shuffle(pool, rng);
   // A weak-word pool can be too small for three distinct distractors (for
@@ -1241,23 +1254,5 @@ export function nextLessonId(state: AppState, code?: LevelCode): string | null {
   return pickNextLesson(state, code);
 }
 
-/** Words worth practising: lapses, wrong answers and recorded mistakes. */
-export function weakWordIds(state: AppState, limit = WEAK_LIMIT): string[] {
-  // D-4.3: count the mistake ledger once. A filter per memory entry made this
-  // quadratic in words x mistakes, and it runs on Home, Practice and every
-  // overview of the learned set.
-  const mistakesByWord = mistakeCountsByWord(state);
-  return Object.entries(state.memory)
-    .flatMap(([wordId, memory]) => {
-      if (!memory.introducedAt || !getWord(wordId)) return [];
-      const mistakes = mistakesByWord.get(wordId) ?? 0;
-      // `wrong` is a reading: the ledger when it has the answers, the stored
-      // counter of a pre-5.1.0 record when it does not. Never zeroed.
-      const score = memory.lapses * 2 + countsOf(memory, wordEvidence(state, wordId)).wrong + mistakes * 1.5;
-      return score > 0 ? [{ wordId, score }] : [];
-    })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit)
-    .map((entry) => entry.wordId);
-}
+
 

@@ -11,7 +11,9 @@ import { addDays, localDateKey, startOfDay } from './format';
 import { recordIsDue, recordStateName } from '../memory/model/record';
 import { countsOf } from '../memory/model/legacyStore';
 import { wordEvidence } from '../memory/model/projections';
-import { introducedToday, reviewPlan, weakWordIds } from './session';
+import { introducedToday, reviewPlan } from './session';
+import { weakWords, weaknessOf } from '../memory/policy/ranking';
+import { evidenceOf } from '../memory/policy/evidence';
 import { retrievabilityFor } from '../memory/policy/schedule';
 import { computeStreakStatsForDays, normalizeStreakSkips } from '../../data/streak';
 import { libraryTotals, masteryOf } from '../memory/model/projections';
@@ -337,27 +339,29 @@ function computeOverview(state: AppState, now: Date): Overview {
     ? Math.round((startOfDay(now).getTime() - startOfDay(lastStudiedAt).getTime()) / 86_400_000)
     : null;
 
-  // One pass over the mistake ledger instead of one filter per weak word.
-  const mistakeCounts = mistakeCountsByWord(state);
-
-  const weakness: WeakEntry[] = weakWordIds(state, 8).flatMap((wordId) => {
+  // The one weakness rule and the one order (WP-08). This screen used to build
+  // its own score beside the ranking; now it reads the same rows and the same
+  // reasons every other surface reads.
+  const weakIds = weakWords(state, 8, {
+    now,
+    retrievability: (wordId) => retrievabilityFor({ wordId, record: state.memory[wordId], now }),
+  });
+  const weaknesses = weaknessOf(state, weakIds);
+  const weakness: WeakEntry[] = weakIds.flatMap((wordId) => {
     const word = getWord(wordId);
     const memory = state.memory[wordId];
-    if (!word || !memory) return [];
-    const mistakes = mistakeCounts.get(wordId) ?? 0;
-    // `wrong` is a ledger reading now; a pre-ledger store falls back to the
-    // counter it saved. Neither is ever reset to zero.
-    const evidence = wordEvidence(state, wordId);
-    const counts = countsOf(memory, {
-      exposures: evidence.answers,
-      correct: evidence.correct,
-      wrong: evidence.wrong,
-    });
+    const weak = weaknesses.get(wordId);
+    if (!word || !memory || !weak) return [];
+    const evidence = evidenceOf(state, wordId);
     const reasons: string[] = [];
-    if (memory.lapses > 0) reasons.push(`${memory.lapses} lapse${memory.lapses === 1 ? '' : 's'}`);
-    if (counts.wrong > 0) reasons.push(`${counts.wrong} missed in recall`);
-    if (mistakes > 0) reasons.push(`${mistakes} missed in practice`);
-    return [{ word, memory, reasons, score: memory.lapses * 2 + counts.wrong + mistakes * 1.5 }];
+    if (evidence.lapses > 0) {
+      reasons.push(`${evidence.lapses} lapse${evidence.lapses === 1 ? '' : 's'}`);
+    }
+    if (evidence.wrong > 0) reasons.push(`${evidence.wrong} missed in recall`);
+    if (evidence.practiceMisses > 0) {
+      reasons.push(`${evidence.practiceMisses} missed in practice`);
+    }
+    return [{ word, memory, reasons, score: weak.score }];
   });
 
   const { streak, longestStreak } = streaks(state, now);

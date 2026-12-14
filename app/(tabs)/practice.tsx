@@ -10,7 +10,7 @@ import { LEVELS } from '../../services/engines/curriculum';
 import { PRACTICE_LABELS } from '../../services/engines/exercises';
 import { count, durationLabel, percent } from '../../services/engines/format';
 import { overview } from '../../services/engines/stats';
-import { weakWordIds } from '../../services/engines/session';
+import { weakWords } from '../../services/memory/policy/ranking';
 import type { LevelCode, PracticeMode } from '../../services/engines/types';
 import {
   AppText,
@@ -93,7 +93,7 @@ export default function PracticeScreen() {
   }, [loaded, load]);
 
   const view = useMemo(() => overview(state, now), [state, now]);
-  const weakTotal = useMemo(() => weakWordIds(state, 60).length, [state]);
+  const weakTotal = useMemo(() => weakWords(state, 60, { now }).length, [state, now]);
   const recent = state.practice.slice(-4).reverse();
 
   // Read the hydrated preference directly until the learner picks a scope.
