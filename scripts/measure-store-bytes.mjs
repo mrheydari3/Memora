@@ -19,12 +19,13 @@ const MIN_STORE_BYTES = 5 * 1024 * 1024;
 const ANSWERS_PER_DAY = 80;
 const DAY = 86_400_000;
 const NOW = new Date('2026-12-13T09:00:00.000Z');
+/** Five years at 80 answers a day: the history the 5 MiB floor must hold. */
+const ANSWERS = 18_250;
 
 const storage = createInterleavingStorage();
 
-/** Every word answered once, so every record carries counters. */
+/** Every word carries a record; the answers are spread over the words. */
 const memory = {};
-const reviews = [];
 const start = NOW.getTime() - 120 * DAY;
 for (const [index, word] of ALL_WORDS.entries()) {
   const at = new Date(start + index * 60_000).toISOString();
@@ -44,22 +45,26 @@ for (const [index, word] of ALL_WORDS.entries()) {
     model: 'v1|7.0.0|FSRS-7|ts-fsrs@6.0.1|s:b5bdeec7|pf207e78b',
     legacy: { exposures: 6, correct: 5, wrong: 1, lastRating: 3 },
   };
-  reviews.push({
-    id: `seed-${index}`,
-    wordId: word.id,
-    at,
-    rating: 3,
-    correct: true,
-    source: 'review',
-  });
 }
 
-const ledger = reviews.map((row, index) => ({
-  ...row,
-  key: `ledger-${index}`,
-  seq: index + 1,
-  exercise: 'rate',
-}));
+// One row per answer, written the way the engine writes it: the compact form
+// drops what equals the common value, which is what this script measures.
+const ledger = Array.from({ length: ANSWERS }, (_, index) => {
+  const word = ALL_WORDS[index % ALL_WORDS.length];
+  return {
+    seq: index + 1,
+    id: `seed-${index}`,
+    key: `review:session-${index}:${word.id}:1`,
+    wordId: word.id,
+    at: new Date(start + index * 60_000).toISOString(),
+    kind: 'answer',
+    source: 'review',
+    rating: 3,
+    correct: true,
+    exercise: 'rate',
+    stateBefore: 'Review',
+  };
+});
 
 const state = {
   version: 1,
@@ -79,13 +84,11 @@ const state = {
     reminderHour: 20,
   },
   memory,
-  reviews,
   ledger,
+  ledgerHead: ledger.length,
   lessons: {},
   practice: [],
   studyLog: [],
-  newByDay: {},
-  mistakes: [],
   bookmarks: [],
   createdAt: NOW.toISOString(),
   lastActiveAt: NOW.toISOString(),
@@ -105,7 +108,7 @@ const memoryBytes = memoryKeys.reduce((sum, key) => sum + bytesOfKey(key), 0);
 const ledgerBytes = ledgerKeys.reduce((sum, key) => sum + bytesOfKey(key), 0);
 const rootBytes = bytesOfKey(V4_ROOT_KEY);
 const words = ALL_WORDS.length;
-const rows = reviews.length;
+const rows = ledger.length;
 const overFloor = Math.max(0, MIN_STORE_BYTES - (memoryBytes + ledgerBytes + rootBytes));
 const answersThatFit = Math.floor(overFloor / (ledgerBytes / rows));
 const days = answersThatFit / ANSWERS_PER_DAY;

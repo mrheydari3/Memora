@@ -104,9 +104,20 @@ export function orderEvents(events: readonly ReplayEvent[]): Map<string, ReplayE
   return ordered;
 }
 
-/** The graded review rows, as replay input. */
+/**
+ * The graded review rows, as replay input.
+ *
+ * A 5.1.0 store writes none, so this is empty there. A store that predates the
+ * ledger still carries them, and they are the only history it has: the launch
+ * move reads them here, and the backfill proves its copy against them.
+ */
 export function reviewsAsEvents(state: AppState): ReplayEvent[] {
-  return [];
+  return (state.reviews ?? []).map((row) => ({
+    id: row.id,
+    wordId: row.wordId,
+    at: row.at,
+    rating: row.rating,
+  }));
 }
 
 /**
@@ -117,6 +128,8 @@ export function reviewsAsEvents(state: AppState): ReplayEvent[] {
  * a grade.
  */
 export function ledgerAsEvents(state: AppState): ReplayEvent[] {
+  // A store with no ledger predates it, and its review rows are its history.
+  if (state.ledger === undefined) return reviewsAsEvents(state);
   return (state.ledger ?? []).flatMap((row) =>
     row.kind === 'answer' && row.rating !== null
       ? [{ id: row.id, wordId: row.wordId, at: row.at, rating: row.rating }]

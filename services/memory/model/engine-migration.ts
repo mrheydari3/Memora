@@ -23,6 +23,7 @@ import type { AppState, Rating } from '../../engines/types';
 import type { RescheduleCard } from './bootstrap';
 import type { EngineRecord, ModelIdentity, ScheduledCardState } from './types';
 import { stampOf } from './identity';
+import { ledgerAsEvents } from './replay';
 import { hasEngine7State, isCorruptRecord, validateRecord } from './record';
 
 export type MigrationRefusal =
@@ -151,7 +152,11 @@ export function planEngineMigration(
   const selected = input.wordIds ? new Set(input.wordIds) : null;
   const diagnostics = emptyDiagnostics();
   const byWord = new Map<string, { rating: Rating; at: Date; order: number }[]>();
-  const history: { wordId: string; at: string; rating: Rating }[] = [];
+  // The store's history: the ledger's graded answers, or the review rows a store
+  // that predates the ledger still carries.
+  const history: { wordId: string; at: string; rating: Rating }[] = ledgerAsEvents(state).map(
+    (event) => ({ wordId: event.wordId, at: event.at, rating: event.rating as Rating })
+  );
   history.forEach((review, order) => {
     const at = new Date(review.at);
     if (!Number.isFinite(at.getTime())) return;

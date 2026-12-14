@@ -56,6 +56,85 @@ export type LedgerAnswer = {
   stateBefore?: LedgerEvent['stateBefore'];
 };
 
+/**
+ * A row as it is stored: a field that equals its common value is absent.
+ *
+ * One answer row costs about 200 bytes, and 18,250 of them did not fit the 5 MiB
+ * local area at 6,080 words. Four fields carried the same value on almost every
+ * row — `kind` is `answer`, `source` is `review`, `exercise` is `rate`, and a
+ * scheduled review starts in `Review` — so they are written only when they
+ * differ. Nothing is lost: `decodeLedgerRow` puts the value back.
+ */
+export type StoredLedgerRow = {
+  seq: number;
+  id: string;
+  key: string;
+  wordId: string;
+  at: string;
+  kind?: LedgerEvent['kind'];
+  source?: LedgerEvent['source'];
+  rating: Rating | null;
+  correct: boolean | null;
+  exercise?: string;
+  detail?: { chosen: string; expected: string };
+  newWord?: true;
+  stateBefore?: LedgerEvent['stateBefore'];
+  backfilled?: true;
+  voids?: number;
+};
+
+/** The compact form: the four defaults are omitted, everything else is kept. */
+export function encodeLedgerRow(row: LedgerEvent): StoredLedgerRow {
+  const stored: StoredLedgerRow = {
+    seq: row.seq,
+    id: row.id,
+    key: row.key,
+    wordId: row.wordId,
+    at: row.at,
+    rating: row.rating,
+    correct: row.correct,
+  };
+  if (row.kind !== 'answer') stored.kind = row.kind;
+  if (row.source !== 'review') stored.source = row.source;
+  if (row.exercise !== 'rate') stored.exercise = row.exercise;
+  if (row.stateBefore !== undefined && row.stateBefore !== 'Review') stored.stateBefore = row.stateBefore;
+  if (row.detail) stored.detail = row.detail;
+  if (row.newWord) stored.newWord = row.newWord;
+  if (row.backfilled) stored.backfilled = row.backfilled;
+  if (row.voids !== undefined) stored.voids = row.voids;
+  return stored;
+}
+
+/**
+ * The whole row again, with the defaults restored. Every reader uses this, so no
+ * reader has to know which fields a stored row left out.
+ *
+ * An answer row that stored no `stateBefore` reads as `Review`: that is what the
+ * store writes when the field is absent, and the allowance treats absent and
+ * `Review` the same way. An undo row has no card state, so it gets none.
+ */
+export function decodeLedgerRow(row: StoredLedgerRow): LedgerEvent {
+  const decoded: LedgerEvent = {
+    seq: row.seq,
+    id: row.id,
+    key: row.key,
+    wordId: row.wordId,
+    at: row.at,
+    kind: row.kind ?? 'answer',
+    source: row.source ?? 'review',
+    rating: row.rating,
+    correct: row.correct,
+    exercise: row.exercise ?? 'rate',
+    ...(row.detail ? { detail: row.detail } : {}),
+    ...(row.newWord ? { newWord: row.newWord } : {}),
+    ...(row.backfilled ? { backfilled: row.backfilled } : {}),
+    ...(row.voids === undefined ? {} : { voids: row.voids }),
+  };
+  // An undo row and a practice row have no card state to have been in.
+  if (row.kind === 'undo' || row.source === 'practice') return decoded;
+  return { ...decoded, stateBefore: row.stateBefore ?? 'Review' };
+}
+
 /** Highest sequence number ever assigned, derived from the rows as a fallback. */
 export function ledgerHead(state: AppState): number {
   const rows = state.ledger;

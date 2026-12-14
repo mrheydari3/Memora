@@ -47,6 +47,11 @@ import {
 } from './storeKeys';
 import { writerId } from './writer';
 import type { AppState, LedgerEvent, ReviewEvent } from '../engines/types';
+import {
+  decodeLedgerRow,
+  encodeLedgerRow,
+  type StoredLedgerRow,
+} from '../engines/ledger';
 import type { EngineRecord } from '../memory/model/types';
 import { asEngineRecord, decodeStoredRecord, encodeStoredRecord, normalizeState, storeStampOf } from './recordShape';
 
@@ -617,10 +622,17 @@ export function planChunkSaveFromRefs(
   // The ledger exists only once the store has answered something under Phase 3,
   // and its absence is meaningful: an unledgered store writes no part for it,
   // so its root stays byte-identical to the one it had before the upgrade.
+  // A row is stored in its compact form: `encodeLedgerRow` drops the four fields
+  // that equal their common value, and `decodeLedgerRow` puts them back on read.
   const ledger =
     state.ledger === undefined
       ? null
-      : planChunks('ledger', previous.ledger, chunkItems(state.ledger), digestReviewChunk);
+      : planChunks(
+          'ledger',
+          previous.ledger,
+          chunkItems(state.ledger.map(encodeLedgerRow)),
+          digestReviewChunk
+        );
   const records = planRecordChunks(state, previous.records ?? null);
   const writes = [
     ...memory.writes,
@@ -1996,8 +2008,9 @@ export async function hydrateLearningState(
   const ledgerPart = progress.version === 2 ? progress.ledger : undefined;
   const ledger: LedgerEvent[] = [];
   for (let index = 0; index < (ledgerPart?.keys.length ?? 0); index += 1) {
-    const items = await readChunkItems<LedgerEvent>(storage, ledgerPart!.keys[index], 'ledger');
-    ledger.push(...items);
+    const items = await readChunkItems<StoredLedgerRow>(storage, ledgerPart!.keys[index], 'ledger');
+    // Decoded here and nowhere else, so every reader sees a whole row.
+    ledger.push(...items.map(decodeLedgerRow));
   }
 
   if (
