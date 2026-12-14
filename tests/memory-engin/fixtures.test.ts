@@ -27,6 +27,7 @@ import type { AppState } from '../../services/engines/types';
 import { ALL_LESSONS, ALL_WORDS } from '../../services/engines/curriculum';
 import { STORE_KEY_PREFIX } from '../../services/storage/storeKeys';
 import { recordStateName } from '../../services/memory/model/record';
+import { STORE_VERSION } from '../../services/storage/storeKeys';
 
 /** Fixed clock: every fixture must produce byte-identical output on both builds. */
 const NOW = new Date('2026-12-06T12:00:00.000Z');
@@ -234,7 +235,7 @@ test('F6 migrates a v3 store and keeps the rollback backup', async () => {
   const spec = await fixture('F6');
   assert.ok(spec.entries[V4_BACKUP_KEY], 'the v3 backup is preserved');
   const root = JSON.parse(spec.entries[V4_ROOT_KEY]) as { version: number; source: string };
-  assert.equal(root.version, 4);
+  assert.equal(root.version, STORE_VERSION);
   assert.equal(root.source, 'v3');
   // Twenty answered cards become memory rows; ten untouched cards stay New.
   assert.equal(spec.sentinel.counts.words, 20);
