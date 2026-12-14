@@ -17,7 +17,7 @@
 import type { AppState, Rating } from '../../engines/types';
 import { countsOf } from '../model/legacyStore';
 import { wordEvidence } from '../model/projections';
-import { mistakeCountsByWord } from '../ledgerProjections';
+
 
 export type Evidence = {
   readonly wordId: string;
@@ -43,6 +43,7 @@ function countsFor(
   record: import('../model/types').EngineRecord | undefined,
   rows: { answers: number; correct: number; wrong: number }
 ): { exposures: number; correct: number; wrong: number; lastRating: import('../../engines/types').Rating | null } {
+  if (!record) return { exposures: 0, correct: 0, wrong: 0, lastRating: null };
   return rows.answers > 0
     ? countsOf(record, { exposures: rows.answers, correct: rows.correct, wrong: rows.wrong })
     : countsOf(record, null);
@@ -54,7 +55,11 @@ const practiceMissCache = new WeakMap<AppState, ReadonlyMap<string, number>>();
 function practiceMissesOf(state: AppState): ReadonlyMap<string, number> {
   const cached = practiceMissCache.get(state);
   if (cached) return cached;
-  const counts = mistakeCountsByWord(state);
+  const counts = new Map<string, number>();
+  for (const row of state.ledger ?? []) {
+    if (row.kind !== 'answer' || row.source !== 'practice' || row.correct !== false) continue;
+    counts.set(row.wordId, (counts.get(row.wordId) ?? 0) + 1);
+  }
   practiceMissCache.set(state, counts);
   return counts;
 }

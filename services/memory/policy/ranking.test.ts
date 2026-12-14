@@ -6,8 +6,8 @@ import { rank, tierOf, weakWords, weaknessOf } from './ranking';
 import { evidenceOf } from './evidence';
 import { createRecord } from '../model/record';
 import type { EngineRecord } from '../model/types';
-import type { AppState, Prefs } from '../../engines/types';
-import { ledgerOf } from '../ledgerRows';
+import type { AppState, LedgerEvent, Prefs, Rating } from '../../engines/types';
+
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
 const DAY = 86_400_000;
@@ -35,17 +35,44 @@ const PREFS: Prefs = {
   onboardingComplete: true,
 };
 
+function answerRow(input: {
+  seq: number;
+  id: string;
+  wordId: string;
+  at: string;
+  rating: Rating;
+  correct: boolean;
+  source: 'review' | 'lesson' | 'practice';
+  detail?: { chosen: string; expected: string };
+}): LedgerEvent {
+  return {
+    seq: input.seq,
+    id: input.id,
+    key: `k-${input.id}`,
+    wordId: input.wordId,
+    at: input.at,
+    kind: 'answer',
+    source: input.source,
+    rating: input.rating,
+    correct: input.correct,
+    exercise: input.source === 'review' ? 'rate' : 'choice',
+    stateBefore: 'Review',
+    ...(input.detail ? { detail: input.detail } : {}),
+  };
+}
+
 function record(overrides: Partial<EngineRecord>): EngineRecord {
   return { ...createRecord({ now: NOW, identity: IDENTITY }), ...overrides };
 }
 
-function state(memory: Record<string, EngineRecord>, rows: Parameters<typeof ledgerOf>[0] = []): AppState {
+function state(memory: Record<string, EngineRecord>, rows: readonly LedgerEvent[] = []): AppState {
   return {
     version: 1,
     scenario: 'test',
     prefs: PREFS,
     memory,
-    ...ledgerOf(rows),
+    ledger: [...rows],
+    ledgerHead: rows.length,
     bookmarks: [],
     lessons: {},
     practice: [],
@@ -111,17 +138,18 @@ test('a weakness answers the same for one word and for many', () => {
     'en-a1-0002': record({ introducedAt: iso(-9), state: 'review', dueAt: iso(4), lapses: 0, stability: 40 }),
   };
   const ids = ['en-a1-0001', 'en-a1-0002'];
-  const rows = [
-    { id: 'r1', wordId: 'en-a1-0001', at: iso(-1), rating: 1 as const, correct: false, source: 'review' as const },
-    {
+  const rows: LedgerEvent[] = [
+    answerRow({ seq: 1, id: 'r1', wordId: 'en-a1-0001', at: iso(-1), rating: 1, correct: false, source: 'review' }),
+    answerRow({
+      seq: 2,
       id: 'r2',
       wordId: 'en-a1-0001',
       at: iso(-2),
-      rating: 1 as const,
+      rating: 1,
       correct: false,
-      source: 'practice' as const,
+      source: 'practice',
       detail: { chosen: 'wrong', expected: 'right' },
-    },
+    }),
   ];
   const many = weaknessOf(state(memory, rows), ids);
   const one = weaknessOf(state(memory, rows), 'en-a1-0001');
@@ -169,22 +197,25 @@ test('evidence counts a practice miss apart from a wrong answer in recall', () =
   const memory = {
     'en-a1-0001': record({ introducedAt: iso(-9), state: 'review', dueAt: iso(-2) }),
   };
-  const rows = [
-    { id: 'r1', wordId: 'en-a1-0001', at: iso(-1), rating: 2 as const, correct: false, source: 'review' as const },
-    {
+  const rows: LedgerEvent[] = [
+    answerRow({ seq: 1, id: 'r1', wordId: 'en-a1-0001', at: iso(-1), rating: 2, correct: false, source: 'review' }),
+    answerRow({
+      seq: 2,
       id: 'r2',
       wordId: 'en-a1-0001',
       at: iso(-2),
-      rating: 1 as const,
+      rating: 1,
       correct: false,
-      source: 'practice' as const,
+      source: 'practice',
       detail: { chosen: 'wrong', expected: 'right' },
-    },
-    { id: 'r3', wordId: 'en-a1-0001', at: iso(-3), rating: 3 as const, correct: true, source: 'review' as const },
+    }),
+    answerRow({ seq: 3, id: 'r3', wordId: 'en-a1-0001', at: iso(-3), rating: 3, correct: true, source: 'review' }),
   ];
   const evidence = evidenceOf(state(memory, rows), 'en-a1-0001');
   assert.equal(evidence.answers, 3);
   assert.equal(evidence.correct, 1);
+  // `wrong` counts every graded wrong answer; `practiceMisses` names the part of
+  // it that came from practice, so a reader can tell the two apart.
   assert.equal(evidence.wrong, 2);
   assert.equal(evidence.practiceMisses, 1);
 });

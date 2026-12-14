@@ -112,21 +112,22 @@ export type LedgerMistake = {
   wordId: string;
   at: string;
   exercise: string;
-  chosen: string;
-  expected: string;
+  /** Both sides, when the row recorded them. A converted row cannot. */
+  chosen: string | null;
+  expected: string | null;
 };
 
-/** Wrong answers, newest last, with both sides the mistake list showed. */
+/** Wrong answers, newest last, with both sides where the row carries them. */
 export function mistakesFromLedger(state: AppState): LedgerMistake[] {
   const mistakes: LedgerMistake[] = [];
   for (const row of ledgerAnswers(state)) {
-    if (row.correct !== false || !row.detail) continue;
+    if (row.correct !== false) continue;
     mistakes.push({
       wordId: row.wordId,
       at: row.at,
       exercise: row.exercise,
-      chosen: row.detail.chosen,
-      expected: row.detail.expected,
+      chosen: row.detail?.chosen ?? null,
+      expected: row.detail?.expected ?? null,
     });
   }
   return mistakes;
