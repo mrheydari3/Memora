@@ -7,9 +7,9 @@ import { findEntry } from '../../services/content/vocabulary';
 import { count, percent } from '../../services/engines/format';
 import { recordIsDue, recordStateName } from '../../services/memory/model/record';
 import { countsOf } from '../../services/memory/model/legacyStore';
-import { formatDueIn } from '../../services/view/labels';
-import { masteryOf } from '../../services/memory/model/projections';
-import { retrievabilityFor } from '../../services/memory/policy/schedule';
+// One statistics module (WP-10): the page reads `wordView`, so it cannot say a
+// different due date, mastery or chance-you-recall than any other screen.
+import { wordView } from '../../services/view/overview';
 import {
   AppText,
   AudioButton,
@@ -89,14 +89,14 @@ export default function WordScreen() {
     );
   }
 
-  const status = !memory?.introducedAt
-    ? 'New'
-    : masteryOf(state, word.id).mastered
-      ? 'Mastered'
+  const view = wordView(state, word.id);
+  const status = view.mastered
+    ? 'Mastered'
+    : view.status === 'new'
+      ? 'New'
       : recordStateName(memory);
-  const retention = word
-    ? retrievabilityFor({ wordId: word.id, record: state.memory[word.id] })
-    : null;
+  const retention = view.retrievability;
+  const nextDue = view.due === null ? '—' : view.dueLabel;
   const savedWords = state.bookmarks
     .map((id) => findEntry(id))
     .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
@@ -226,10 +226,14 @@ export default function WordScreen() {
               <StatStrip
                 items={[
                   { value: count(memory.reps), label: 'Reviews' },
-                  { value: percent(retention ?? 0), label: 'Chance you recall' },
+                  {
+                    // Null means never assessed: a dash, never "0%".
+                    value: retention === null ? '—' : percent(retention),
+                    label: 'Chance you recall',
+                  },
                   { value: count(memory.lapses), label: 'Times forgotten' },
                   {
-                    value: memory.dueAt ? formatDueIn(memory.dueAt) : '—',
+                    value: nextDue,
                     label: recordIsDue(memory) ? 'Ready now' : 'Next review',
                   },
                 ]}

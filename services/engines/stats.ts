@@ -108,6 +108,8 @@ export type Overview = {
   introduced: number;
   learning: number;
   mastered: number;
+  /** The mastered set itself, so a list need not call the rule per row. */
+  masteredIds: ReadonlySet<string>;
   /** Scheduled review answers only; lesson answers never enter this figure. */
   totalReviews: number;
   reviewAccuracy: number;
@@ -299,7 +301,12 @@ function computeOverview(state: AppState, now: Date): Overview {
   }).length;
   // One definition (Phase 9): the word's own evidence, falling back to its record
   // only when there is no evidence to read.
-  const mastered = entries.filter(([wordId]) => masteryOf(state, wordId).mastered).length;
+  // One pass for the count and the set: Dictionary filters and marks rows from
+  // the same set, so a list of 6,080 words costs one mastery read per word once.
+  const masteredIds = new Set(
+    entries.filter(([wordId]) => masteryOf(state, wordId).mastered).map(([wordId]) => wordId)
+  );
+  const mastered = masteredIds.size;
   const plan = reviewPlan(state, now);
   const due = plan.due;
   const overdue = plan.overdue;
@@ -388,6 +395,7 @@ function computeOverview(state: AppState, now: Date): Overview {
     introduced: introducedMemories.length,
     learning,
     mastered,
+    masteredIds,
     totalReviews: (totals.reviews ?? []),
     reviewAccuracy,
     practiceAccuracy,
