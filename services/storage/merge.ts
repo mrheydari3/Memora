@@ -127,16 +127,27 @@ function mergeLedger(
 export function mergeLearningStates(preferred: AppState, other: AppState): AppState {
   const ledger = mergeLedger(preferred.ledger, other.ledger);
   const ledgerHead = Math.max(headOf(preferred), headOf(other));
+  // The three 5.0 collections are merged only for a store that still carries
+  // them. A 5.1.0 store has none, and handing it back empty ones would write the
+  // deleted collections into every merged save.
+  const legacy: Partial<AppState> = {};
+  if (preferred.reviews !== undefined || other.reviews !== undefined) {
+    legacy.reviews = unionById<Review>(preferred.reviews ?? [], other.reviews ?? []);
+  }
+  if (preferred.mistakes !== undefined || other.mistakes !== undefined) {
+    legacy.mistakes = unionById<Mistake>(preferred.mistakes ?? [], other.mistakes ?? []);
+  }
+  if (preferred.newByDay !== undefined || other.newByDay !== undefined) {
+    legacy.newByDay = mergeNewByDay(preferred.newByDay ?? {}, other.newByDay ?? {});
+  }
   return {
     ...preferred,
     memory: mergeMemory(preferred.memory, other.memory),
-    reviews: unionById<Review>((preferred.reviews ?? []), (other.reviews ?? [])),
     ...(ledger === undefined ? {} : { ledger, ledgerHead }),
-    mistakes: unionById<Mistake>((preferred.mistakes ?? []), (other.mistakes ?? [])),
+    ...legacy,
     practice: unionById<Practice>(preferred.practice, other.practice),
     bookmarks: [...new Set([...preferred.bookmarks, ...other.bookmarks])],
     lessons: mergeLessons(preferred.lessons, other.lessons),
-    newByDay: mergeNewByDay((preferred.newByDay ?? {}), (other.newByDay ?? {})),
     studyLog: mergeStudyLog(preferred.studyLog, other.studyLog),
     session: preferred.session ?? other.session,
     lastResult: preferred.lastResult ?? other.lastResult,

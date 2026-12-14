@@ -449,16 +449,18 @@ export function shellStateOf(state: AppState): AppState {
   const shell: AppState = {
     ...state,
     memory: {},
-    reviews: [],
     lessons: {},
     practice: [],
     studyLog: [],
-    newByDay: {},
-    mistakes: [],
     bookmarks: [],
   };
+  // The collections live in chunks, and the three 5.0 ones are gone: writing an
+  // empty copy of each into every root spends bytes on fields 5.1.0 deleted.
   delete shell.ledger;
   delete shell.streakSkips;
+  delete shell.reviews;
+  delete shell.mistakes;
+  delete shell.newByDay;
   return shell;
 }
 
@@ -2018,18 +2020,23 @@ export async function hydrateLearningState(
       if (items.length !== refs.count) {
         throw new Error(`Saved ${field} is incomplete; its chunk count does not match the root.`);
       }
+      if (items.length === 0) continue;
       if (field === 'lessons' || field === 'newByDay') {
         cold[field] = Object.fromEntries(items as [string, never][]) as never;
-      } else if (field === 'streakSkips') {
-        // An empty set must leave the field absent, or the legacy skips the root
-        // still carries would be treated as superseded and dropped.
-        if (items.length > 0) cold.streakSkips = items as never;
       } else {
         cold[field] = items as never;
       }
     }
   }
 
-  const hydrated: AppState = normalizeState({ ...root.learning, memory, reviews, ...cold });
+  // An empty part adds nothing: a 5.1.0 store carries no review rows, and
+  // putting an empty `reviews`/`mistakes`/`newByDay` back would write the
+  // deleted collections into the next save.
+  const hydrated: AppState = normalizeState({
+    ...root.learning,
+    memory,
+    ...(reviews.length > 0 ? { reviews } : {}),
+    ...cold,
+  });
   return withLegacySkips(ledgerPart ? { ...hydrated, ledger } : hydrated);
 }
