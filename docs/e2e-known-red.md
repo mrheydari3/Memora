@@ -5,6 +5,13 @@ vocabulary content (PR #29). **None of these are caused by content changes.**
 Before you assume a vocabulary or curriculum edit broke one of them, check this
 list and reproduce it on unmodified `main`.
 
+## Recorded 2026-12-13 on 5.1.0 (`87f5236`)
+
+| Entry | State on the 5.1.0 tree |
+| --- | --- |
+| `haptics-lab.spec.ts:159` "iOS web · the island is inert to assistive tech and to the keyboard" | A load flake, not a red. The full four-worker dev run reported `color-contrast: 5` on the lab screen; the same test passes alone at one worker, and the whole `a11y.spec.ts` file passed 76 of 76 twice at four workers on the same export build. Left exactly as it is by the 5.1.0 owner's decision: it must be fixed on its own, not by loosening the check. |
+| `a11y.spec.ts` axe contrast on `/practice` and `/dictionary` | Was the same class of reading: axe measured a colour while a fade and a font swap were in flight. Fixed in the wait, not the threshold: `settle` now waits for `document.fonts` and for `document.getAnimations()` to stop before its layout pause. Full cross-browser run after the fix: **658 passed, 0 failed**. |
+
 ## Re-checked 2026-12-11 on 4.5.1 (`6f5e88b`), before 5.0 phase 0
 
 The arithmetic below still holds, and one line reference had drifted:
