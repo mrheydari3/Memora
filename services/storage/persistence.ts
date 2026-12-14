@@ -38,6 +38,7 @@ import {
 } from './migrate';
 import { STORAGE_KEYS } from '../../data/storageKeys';
 import {
+  STORE_KEY_PREFIX,
   STORE_PROGRESS_LEASE_PREFIX,
   STORE_PROGRESS_PREFIX,
   STORE_ROOT_TEMP_KEY,
