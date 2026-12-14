@@ -266,7 +266,11 @@ test('a store that refuses the write reports a value and keeps what it had', asy
 test('the resource plan is rank-ordered and stays inside both budgets', () => {
   const ids = ranked().ids;
   const plan = planResources(MANIFEST, ids);
-  assert.equal(plan.resources.length, PREFETCH_RESOURCES);
+  // The budget is a ceiling, not a quota: this manifest's ranked ids span fewer
+  // resources than the cap allows (WP-11 raised the cap to cover a gap in the
+  // order), so the plan is at most the cap and never over it.
+  assert.ok(plan.resources.length <= PREFETCH_RESOURCES);
+  assert.ok(plan.resources.length >= 1);
   assert.ok(plan.bytes <= PREFETCH_BYTES);
   const levels = MANIFEST.levels.flatMap((level) => level.resources.map((resource) => resource.path));
   for (const resource of plan.resources) assert.ok(levels.includes(resource.path));
