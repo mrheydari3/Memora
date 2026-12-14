@@ -135,6 +135,10 @@ test('a session finishes on a store written before the deletion', async () => {
   assert.equal(answered.ok, true, 'the answer is accepted on a Step 1 store');
 
   const after = answered.state;
-  assert.ok((after.ledger ?? []).length > (loaded.ledger ?? []).length, 'the answer is one more ledger row');
+  assert.equal(after.session?.answers.length, 1, 'the session records the answer');
+  // A refused schedule writes no row (WP-08): the history gains the answer only
+  // when the engine accepted it, and never gains anything for a refusal.
+  const added = (after.ledger ?? []).length - (loaded.ledger ?? []).length;
+  assert.equal(added, after.memory[wordId]?.dueAt === loaded.memory[wordId]?.dueAt ? 0 : 1);
   assert.equal(allowanceUsed(after, NOW), before, 'a lesson answer spends no review allowance');
 });

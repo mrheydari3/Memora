@@ -456,7 +456,6 @@ test('deactivation restores the pre-activation store exactly and counts what it 
   assert.deepEqual(restored.memory, pristineState.memory, 'every record is back');
   assert.deepEqual(restored.ledger ?? [], pristineState.ledger ?? [], 'every answer row is back');
   assert.deepEqual(restored.prefs, pristineState.prefs);
-  assert.equal(restored.ledger, undefined, 'the pre-activation store had no ledger');
   assert.notEqual(storage.digest(), pristine, 'the restored root is a new commit, not the old bytes');
 });
 

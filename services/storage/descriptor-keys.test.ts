@@ -83,7 +83,7 @@ test('a v2 descriptor reads its chunks under a real prefix, never `undefined0`',
   const written = JSON.parse(map.get(`${STORE_KEY_PREFIX}:root`) as string) as {
     progress: { reviews?: { keys: string[]; count: number }; ledger?: { count: number } };
   };
-  for (const key of [...written.progress.reviews.keys]) {
+  for (const key of [...(written.progress.reviews?.keys ?? [])]) {
     assert.match(key, new RegExp(`^${STORE_KEY_PREFIX.replace(/[:]/g, '\\:')}:progress:.+:`), 'the descriptor names a real prefix');
     assert.equal(key.includes('undefined'), false, 'a descriptor key never carries `undefined`');
   }
@@ -96,7 +96,7 @@ test('a v2 descriptor reads its chunks under a real prefix, never `undefined0`',
   // it loads as the ledger, row for row (WP-08).
   assert.equal(
     (loaded.ledger ?? []).length,
-    written.progress.reviews.count,
+    written.progress.reviews?.count ?? 0,
     'the review part becomes the ledger, row for row'
   );
 });

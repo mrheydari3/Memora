@@ -389,6 +389,12 @@ type MemoryUpdate = {
   firstIntroduction: boolean;
   /** False when no schedule was advanced (practice, or a refused engine). */
   scheduled: boolean;
+  /**
+   * True when the engine could not schedule the answer at all. A refusal writes
+   * no answer row (STAB-015): it changes no due date, no counter and no day.
+   * A learning step that advances without a grade is not a refusal.
+   */
+  refused: boolean;
   /** The stored schedule was unreadable and was repaired, history kept. */
   repaired?: boolean;
 };
@@ -434,6 +440,7 @@ function recordAnswer(
       record: memory && legacy ? { ...memory, legacy } : memory,
       firstIntroduction: false,
       scheduled: false,
+      refused: false,
       repaired: false,
     };
   }
@@ -457,6 +464,7 @@ function recordAnswer(
       record: memory,
       firstIntroduction: false,
       scheduled: false,
+      refused: true,
       repaired: false,
     };
   }
@@ -464,6 +472,7 @@ function recordAnswer(
     record: scheduled.record,
     firstIntroduction,
     scheduled: true,
+    refused: false,
     repaired: scheduled.repaired,
   };
 }
@@ -647,7 +656,7 @@ export function attemptAnswer(
   // written only after the engine accepts it. A refusal changes no due date, no
   // counter and no day, so nothing about it belongs in history; a counter can
   // show refusals if a later screen needs them.
-  const writeRow = !scored || update.scheduled;
+  const writeRow = !update.refused;
   const ledger = writeRow ? appendLedger(state, [
     {
       id: reviewId ?? eventId('answer', now),

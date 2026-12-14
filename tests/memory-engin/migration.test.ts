@@ -278,11 +278,12 @@ test('a chunked store migrates for real, reusing unchanged review chunks', async
   assert.equal(result.status, 'migrated', JSON.stringify(result));
   if (result.status !== 'migrated') return;
   assert.ok(result.chunks.memoryChunks > 0);
-  assert.ok(result.chunks.reviewChunks > 0);
+  // No review part is written (WP-08): the history is the ledger part.
+  assert.equal(result.chunks.reviewChunks, 0, 'the store holds no review part');
   assert.equal(result.chunks.chunksWritten, result.chunks.memoryChunks);
-  // The review chunks are untouched by a migration, and so is the cold partition
-  // (Phase 7): both are reused, never rewritten.
-  assert.equal(result.chunks.chunksReused, result.chunks.reviewChunks + recordsChunks(storage));
+  // The ledger and the cold partition (Phase 7) are untouched by a migration:
+  // both are reused, never rewritten.
+  assert.equal(result.chunks.chunksReused, recordsChunks(storage));
 
   const after = await hydrateLearningState((await readStoredV4Root(storage))!, storage);
   assert.equal(after.engine?.id, 'FSRS-7');

@@ -147,7 +147,7 @@ test('a 5.0-era store of the whole library and 18,250 answers converts inside th
   const bytes = [...storage.map.entries()].reduce((sum, [key, value]) => sum + key.length + value.length, 0);
   const root = JSON.parse(storage.map.get(V4_ROOT_KEY) ?? '{}');
   assert.equal(root.progress.ledger.count, 18_250, 'the ledger part holds every answer');
-  assert.equal(root.progress.reviews.count, 0, 'no review part is written');
+  assert.equal(root.progress.reviews, undefined, 'the descriptor names no review part');
 
   console.log(
     `converted store: ${bytes} bytes, ${18_250} answers, ${Object.keys(oldState.memory).length} words`
