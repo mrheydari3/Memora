@@ -56,6 +56,7 @@ type Root = {
   learning: {
     memory: Record<string, Record<string, unknown> & { due: string }>;
     reviews: { wordId: string; rating: number; correct: boolean; source: string; at: string }[];
+    ledger?: { kind: string; wordId: string; rating: number | null; correct: boolean; source: string; at: string }[];
     practice: { mode: string; total: number; correct: number; durationMs: number }[];
     lessons: Record<string, { introduced?: string[] } | string[]>;
     lastResult: Baseline['lastResult'] extends null ? never : unknown;
@@ -144,7 +145,10 @@ function normalize(root: Root, now: number, mode: 'full' | 'practice' = 'full'):
     words[wordId] = schedule;
   }
 
-  const reviews = [...(learning.reviews ?? [])]
+  // The review log is the ledger's answer rows. A store that predates the ledger
+  // still has the review rows, and the same facts, so one reader covers both.
+  const log = (learning.ledger ?? []).filter((row) => row.kind === 'answer');
+  const reviews = (log.length > 0 ? log : (learning.reviews ?? []))
     .map((entry) => ({
       wordId: entry.wordId,
       rating: entry.rating,
