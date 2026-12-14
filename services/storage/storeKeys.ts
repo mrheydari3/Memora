@@ -26,3 +26,14 @@ export const STORE_SNAPSHOT_LEASE_PREFIX = `${STORE_PROGRESS_LEASE_PREFIX}snap:`
 export const STORE_BACKUP_KEY = `${STORE_KEY_PREFIX}:backup:v3`;
 export const STORE_BACKUP_CARDS_PREFIX = `${STORE_BACKUP_KEY}:cards:`;
 export const STORE_RESTORE_BACKUP_KEY = `${STORE_KEY_PREFIX}:backup:restore`;
+
+/**
+ * The store 5.1.0 drops: the one 5.0.x wrote.
+ *
+ * This is the only place the old prefix is named, and it is named so the drop
+ * can find it. 5.1.0 does not read it, does not move it and does not migrate it:
+ * a v4 store found at launch is deleted once and the library seeds fresh. There
+ * are no users before launch, so this is allowed here and only here. It is
+ * deliberate — nobody should read the missing migration path as an oversight.
+ */
+export const DROPPED_STORE_PREFIX = 'memory:v4';

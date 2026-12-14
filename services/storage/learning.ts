@@ -72,12 +72,18 @@ export function initialAppState(now: Date = new Date()): AppState {
   };
 }
 
+import { dropDroppedStore } from './persistence';
+
 export async function loadLearningSnapshot(): Promise<LearningSnapshot> {
   // Choose a store first: IndexedDB on the web when the browser allows it, with
   // the library copied and verified; localStorage everywhere else. The choice is
   // made once per process and never throws.
   await prepareLearningStorage();
   const storage = currentLearningStorage();
+  // The clean break, once: a 5.0 store is deleted before anything reads it.
+  // 5.1.0 does not migrate a v4 store, and this is where that decision is made
+  // on a device — see `DROPPED_STORE_PREFIX` for why it is allowed.
+  await dropDroppedStore(storage);
   const migration = await ensureV4Storage(storage);
   if ('root' in migration) {
     // Read the live root rather than the one the migration cache remembers:

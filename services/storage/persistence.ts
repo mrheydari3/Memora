@@ -38,6 +38,7 @@ import {
 } from './migrate';
 import { STORAGE_KEYS } from '../../data/storageKeys';
 import {
+  DROPPED_STORE_PREFIX,
   STORE_KEY_PREFIX,
   STORE_PROGRESS_LEASE_PREFIX,
   STORE_PROGRESS_PREFIX,
@@ -58,6 +59,24 @@ import { asEngineRecord, decodeStoredRecord, encodeStoredRecord, normalizeState,
  * records nothing: the same bytes are written either way.
  */
 export const storeWriteLog: { key: string; bytes: number }[] = [];
+
+/**
+ * Delete a dropped store once. Returns how many keys went.
+ *
+ * Runs before anything reads the store, so 5.1.0 never sees a 5.0 root. Every
+ * key of the old family goes, not only the root: a chunk left behind is a chunk
+ * a later reader could pick up. A storage surface without `getAllKeys` or
+ * `multiRemove` leaves the keys where they are, which is safe — nothing in this
+ * build reads them — and the next launch with a capable surface removes them.
+ */
+export async function dropDroppedStore(storage: LearningStorage): Promise<number> {
+  if (!storage.getAllKeys || !storage.multiRemove) return 0;
+  const keys = await storage.getAllKeys();
+  const stale = keys.filter((key) => key.startsWith(`${DROPPED_STORE_PREFIX}:`));
+  if (stale.length === 0) return 0;
+  await storage.multiRemove(stale);
+  return stale.length;
+}
 
 function logWrite(key: string, value: string): void {
   if (!process.env.MEMORA_STORE_LOG) return;

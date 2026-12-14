@@ -1,7 +1,7 @@
 /**
  * One-time, verified move of a batch 7 chunked root to the batch 9 layout.
  *
- * A batch 7 root names a generation: `memory:v4:progress:<gen>:m:<i>` for every
+ * A batch 7 root names a generation: `<prefix>:progress:<gen>:m:<i>` for every
  * chunk, rewritten whole on every save. A batch 9 root names each chunk key and
  * its digest, so an answer rewrites only the chunks it touched.
  *

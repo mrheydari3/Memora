@@ -9,7 +9,7 @@
  *
  * So the library is split by *kind of key*, not by feature:
  *
- *   - **chunks** (`memory:v4:chunk:*`, `memory:v4:progress:*`) → IndexedDB, where
+ *   - **chunks** (`<prefix>:chunk:*`, `<prefix>:progress:*`) → IndexedDB, where
  *     the room is hundreds of megabytes;
  *   - **the root, the snapshot, leases and small metadata** → localStorage, where
  *     the write is synchronous.
