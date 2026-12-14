@@ -478,14 +478,14 @@ export default function SettingsScreen() {
       ? ''
       : pending.kind === 'restore'
         ? `This backup holds ${formatCount(pending.summary.words)} words and ${formatCount(
-            (pending.summary.reviews ?? [])
+            pending.summary.reviews
           )} reviews. Your current progress is saved first as a recovery snapshot, so you can put it back from this screen.${
             snapshot ? ` The snapshot from ${formatWhen(snapshot.takenAt)} is replaced.` : ''
           }`
         : `Return to ${formatWhen(
             pending.info.takenAt
           )} · ${formatCount(pending.info.words)} words and ${formatCount(
-            (pending.info.reviews ?? [])
+            pending.info.reviews
           )} reviews. Lessons and reviews made since then are replaced.`;
 
   // Settings is a Profile drill-down now: a refreshed page has no history to

@@ -55,7 +55,7 @@ export function readRestoreReceipt(search: string): RestoreReceipt | null {
 export function restoreReceiptQuery(receipt: RestoreReceipt): string {
   const query = new URLSearchParams({ restored: receipt.source });
   query.set('words', String(receipt.words));
-  query.set('reviews', String((receipt.reviews ?? [])));
+  query.set('reviews', String(receipt.reviews));
   if (receipt.at) query.set('at', receipt.at);
   return query.toString();
 }

@@ -545,9 +545,9 @@ export function legacyChunkRefs(
       count: legacy.memory.count,
     },
     reviews: {
-      keys: Array.from({ length: (legacy.reviews ?? []).chunks }, (_, index) => `${(legacy.reviews ?? []).prefix}${index}`),
+      keys: Array.from({ length: legacy.reviews.chunks }, (_, index) => `${legacy.reviews.prefix}${index}`),
       hashes: reviewItems.map((chunk) => digestReviewChunk(chunk)),
-      count: (legacy.reviews ?? []).count,
+      count: legacy.reviews.count,
     },
     // A batch 7 root predates the ledger, so there is never an adoption to make.
     ledger: null,

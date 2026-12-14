@@ -576,7 +576,7 @@ export function isAppState(value: unknown): value is AppState {
     ['state:engine', isRecord(value) && (value.engine === undefined || isEngineStamp(value.engine))],
     ['state:prefs', isRecord(value) && isPrefs(value.prefs)],
     ['state:memory', isRecord(value) && isMemoryMap(value.memory)],
-    ['state:reviews', isRecord(value) && isCappedArray((value.reviews ?? []), (SCHEMA_LIMITS.reviews ?? []), isReview)],
+    ['state:reviews', isRecord(value) && isCappedArray(value.reviews ?? [], SCHEMA_LIMITS.reviews, isReview)],
     // Absent on a store that predates the ledger; present means authoritative.
     ['state:ledger', isRecord(value) && (value.ledger === undefined ||
       isCappedArray(value.ledger, SCHEMA_LIMITS.ledger, isLedgerEvent))],
@@ -644,7 +644,7 @@ export function isProgressDescriptor(value: unknown): value is V4ProgressDescrip
     );
   };
   return (
-    part(value.memory, `${value.prefix}m:`) && part((value.reviews ?? []), `${value.prefix}r:`)
+    part(value.memory, `${value.prefix}m:`) && part(value.reviews, `${value.prefix}r:`)
   );
 }
 

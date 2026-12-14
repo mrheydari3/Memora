@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import { ALL_WORDS } from '../engines/curriculum';
 import type { AppState } from '../engines/types';
 import { hydrateLearningState, readStoredV4Root, type LearningStorage } from './persistence';
-import { isProgressDescriptor } from './schema';
+import { isProgressDescriptor, SCHEMA_LIMITS } from './schema';
 import { STORE_KEY_PREFIX } from './storeKeys';
 import { stateWith } from './testSupport/fixtures';
 
@@ -107,4 +107,26 @@ test('an array where the descriptor belongs is refused, not used as one', () => 
     false,
     'an array is not a descriptor, and a store that holds one is not read'
   );
+});
+
+test('a v1 descriptor and a legacy chunk record refuse an array too', () => {
+  // The v1 layout names a prefix and a count. The codemod gave this validator the
+  // same array floor, and the array's `prefix` is undefined, which matches no
+  // descriptor: every v1 store would then look invalid.
+  const v1 = {
+    version: 1,
+    generation: 'g1',
+    prefix: `${STORE_KEY_PREFIX}:progress:g1:`,
+    memory: { prefix: `${STORE_KEY_PREFIX}:progress:g1:m:`, chunks: 1, count: 2 },
+    reviews: { prefix: `${STORE_KEY_PREFIX}:progress:g1:r:`, chunks: 1, count: 1 },
+  };
+  assert.equal(isProgressDescriptor(v1), true, 'a v1 descriptor is read');
+  assert.equal(
+    isProgressDescriptor({ ...v1, reviews: [] as never }),
+    false,
+    'an array where the v1 reviews part belongs is refused'
+  );
+  // A schema limit is a number. A floor on it turns the cap into a collection,
+  // which is the same fault one line further in.
+  assert.equal(typeof SCHEMA_LIMITS.reviews, 'number', 'the review cap is a number, not a collection');
 });
