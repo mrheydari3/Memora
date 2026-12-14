@@ -185,7 +185,9 @@ for (const width of WIDTHS) {
     await expect(page.getByText('Return to the previous scheduler')).toHaveCount(0);
     const bodyText = await page.locator('body').innerText();
     expect(bodyText).not.toContain('Return to the previous scheduler');
-    expect(bodyText).toContain('New scheduler');
+    // 5.1.0 has one engine, so the chapter names it in the Engine row and
+    // nothing else: the 5.0.3 "New scheduler" status row left with the switch.
+    expect(bodyText).toContain('FSRS-7 · version 7.0.0');
 
     // The page ends after its last card, the safe-area inset and one gutter
     // step — and nothing else. 5.0.2 left 136px of blank page there: Settings
