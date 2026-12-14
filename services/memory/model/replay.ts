@@ -111,7 +111,16 @@ export function orderEvents(events: readonly ReplayEvent[]): Map<string, ReplayE
  * ledger still carries them, and they are the only history it has: the launch
  * move reads them here, and the backfill proves its copy against them.
  */
+/**
+ * The history this store holds, as replay input.
+ *
+ * A store with a ledger is read from it: since WP-08 the review rows become
+ * ledger rows at launch, so asking for "the review rows" of a converted store
+ * would ask for a field it no longer has. A store that predates the ledger
+ * still answers with its review rows.
+ */
 export function reviewsAsEvents(state: AppState): ReplayEvent[] {
+  if (Array.isArray(state.ledger)) return ledgerAsEvents(state);
   return (state.reviews ?? []).map((row) => ({
     id: row.id,
     wordId: row.wordId,

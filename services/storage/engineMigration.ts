@@ -450,7 +450,6 @@ function emptyState(now: Date): AppState {
       onboardingComplete: true,
     },
     memory: {},
-    reviews: [],
     bookmarks: [],
     lessons: {},
     practice: [],

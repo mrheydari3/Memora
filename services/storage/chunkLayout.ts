@@ -57,11 +57,11 @@ export type ChunkMigrationResult = {
 function sameProgress(a: AppState, b: AppState): boolean {
   return (
     Object.keys(a.memory).length === Object.keys(b.memory).length &&
-    (a.reviews ?? []).length === (b.reviews ?? []).length &&
+    // The history is the ledger (WP-08). The review rows a batch 7 root kept are
+    // ledger rows by the time they are hydrated, so they are compared there.
     (a.ledger?.length ?? 0) === (b.ledger?.length ?? 0) &&
     (a.ledgerHead ?? 0) === (b.ledgerHead ?? 0) &&
     JSON.stringify(a.memory) === JSON.stringify(b.memory) &&
-    JSON.stringify((a.reviews ?? [])) === JSON.stringify((b.reviews ?? [])) &&
     JSON.stringify(a.ledger ?? null) === JSON.stringify(b.ledger ?? null)
   );
 }
