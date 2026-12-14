@@ -165,6 +165,7 @@ function undoVoidsOf(state: AppState): Set<number> {
 export function libraryTotals(state: AppState): LibraryTotals {
   const cached = totalsCache.get(state);
   if (cached) return cached;
+  projectionPasses += 1;
   const totals = computeTotals(state);
   totalsCache.set(state, totals);
   return totals;
@@ -216,6 +217,26 @@ export function clearProjections(): void {
   evidenceCache = new WeakMap();
   totalsCache = new WeakMap();
   masteryCache = new WeakMap();
+}
+
+/**
+ * Full-library passes, counted for the performance guard (WP-13).
+ *
+ * A pass is one build of a projection over every word: the totals, the mastery
+ * signals, or the level tallies. The counter exists so a test can prove that one
+ * commit causes one pass, not one per mounted screen. It is never read by the
+ * app and never affects a value.
+ */
+let projectionPasses = 0;
+
+/** How many full-library passes have been built since the last reset. */
+export function projectionPassCount(): number {
+  return projectionPasses;
+}
+
+/** Start a measurement. The caller owns the reading that follows. */
+export function resetProjectionPasses(): void {
+  projectionPasses = 0;
 }
 
 let evidenceCache = new WeakMap<AppState, Map<string, WordEvidence>>();
@@ -594,6 +615,7 @@ let masteryCache = new WeakMap<AppState, Map<string, MasterySignals>>();
 export function masterySignals(state: AppState): Map<string, MasterySignals> {
   const cached = masteryCache.get(state);
   if (cached) return cached;
+  projectionPasses += 1;
 
   const voids = undoVoidsOf(state);
   const times = new Map<string, string[]>();

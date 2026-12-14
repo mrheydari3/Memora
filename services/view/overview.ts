@@ -57,8 +57,36 @@ function statusOf(state: AppState, wordId: string): WordView['status'] {
   return STATUS[recordStateName(record)] ?? 'new';
 }
 
+/**
+ * One word view per (state, instant, word).
+ *
+ * The cache is bounded and held weakly against the state that produced it, so a
+ * stale entry cannot outlive its evidence. A dictionary of 6,080 rows and a word
+ * page then cost the same read (WP-13).
+ */
+const WORD_CACHE_LIMIT = 500;
+const wordCache = new WeakMap<AppState, Map<string, WordView>>();
+
 /** Everything a word page, a saved row or a difficult row says about one word. */
 export function wordView(state: AppState, wordId: string, now: Date = new Date()): WordView {
+  let byKey = wordCache.get(state);
+  if (!byKey) {
+    byKey = new Map();
+    wordCache.set(state, byKey);
+  }
+  const key = `${wordId}@${now.getTime()}`;
+  const cached = byKey.get(key);
+  if (cached) return cached;
+  const view = buildWordView(state, wordId, now);
+  byKey.set(key, view);
+  if (byKey.size > WORD_CACHE_LIMIT) {
+    const oldest = byKey.keys().next().value;
+    if (oldest !== undefined) byKey.delete(oldest);
+  }
+  return view;
+}
+
+function buildWordView(state: AppState, wordId: string, now: Date): WordView {
   const record = state.memory[wordId];
   const mastered = getWord(wordId) ? masteryOf(state, wordId).mastered : false;
   const weak = weaknessOf(state, wordId);
