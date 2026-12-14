@@ -285,8 +285,9 @@ test('a recovery snapshot pinned while chunks are rewritten still hydrates', asy
   const state = stateWith(300, 260);
   const storage = createInterleavingStorage();
   const legacy = legacyRows(260);
-  // A batch 7 root: its history is the review part, and it has no ledger part.
-  const seeded = seedChunkedRoot(storage, state, {
+  // A batch 7 root: its history is the review part and it predates the ledger,
+  // so the stored state carries none of it.
+  const seeded = seedChunkedRoot(storage, { ...state, ledger: undefined, ledgerHead: 0 }, {
     revision: 4,
     generation: 'pinned',
     legacyReviews: legacy,
@@ -317,7 +318,8 @@ test('a migrated generation root keeps every review and writes no chunk data', a
   const state = stateWith(1_200, 900);
   const storage = createInterleavingStorage();
   const legacy = legacyRows(900);
-  const seeded = seedChunkedRoot(storage, state, {
+  // A batch 7 root predates the ledger: its history is the review part alone.
+  const seeded = seedChunkedRoot(storage, { ...state, ledger: undefined, ledgerHead: 0 }, {
     revision: 7,
     generation: 'legacy',
     legacyReviews: legacy,

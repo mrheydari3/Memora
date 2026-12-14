@@ -85,7 +85,14 @@ function recordOf(raw: string | null): SnapshotRecord | null {
 
 function countsOf(root: StorageV4): { words: number; reviews: number } {
   if (root.progress) {
-    return { words: root.progress.memory.count, reviews: root.progress.reviews.count };
+    return {
+      words: root.progress.memory.count,
+      // A 5.1.0 store records its answers in the ledger part; a batch 7 root
+      // recorded them as review rows. Both are history, and the row shows both.
+      reviews:
+        root.progress.reviews.count +
+        (root.progress.version === 2 ? (root.progress.ledger?.count ?? 0) : 0),
+    };
   }
   return {
     words: Object.keys(root.learning.memory ?? {}).length,
@@ -183,10 +190,15 @@ export async function takeRecoverySnapshot(
   let info: RecoveryInfo;
   try {
     const state = await hydrateLearningState(record.root, storage);
+    // The answers the snapshot holds: review rows on a batch 7 root, ledger
+    // answers on a 5.1.0 one. Practice is evidence, not a recorded review.
+    const reviews =
+      (state.reviews ?? []).filter((row) => row.source === 'review').length +
+      (state.ledger ?? []).filter((row) => row.kind === 'answer' && row.source === 'review').length;
     info = {
       takenAt: record.takenAt,
       words: Object.keys(state.memory).length,
-      reviews: 0,
+      reviews,
     };
   } catch {
     try {
