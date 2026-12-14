@@ -627,7 +627,7 @@ export function isProgressDescriptor(value: unknown): value is V4ProgressDescrip
     };
     return (
       refs(value.memory) &&
-      refs((value.reviews ?? [])) &&
+      refs(value.reviews) &&
       // Absent until the store has answered something under Phase 3.
       (value.ledger === undefined || refs(value.ledger))
     );

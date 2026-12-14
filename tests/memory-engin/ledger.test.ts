@@ -40,6 +40,16 @@ import { asFsrs7Card, buildFixture, emptyState, FixtureStorage, recordOf, type F
 
 const NOW = new Date('2026-12-06T12:00:00.000Z');
 
+/**
+ * The ledger's answer rows for a state.
+ *
+ * WP-07 deletes the review rows, so the statement these tests make is read from
+ * the ledger, which is where it lives now: one row per answer, carrying the
+ * grade, the instant, the word and the source.
+ */
+const answerRows = (state: AppState) =>
+  (state.ledger ?? []).filter((row) => row.kind === 'answer');
+
 // These scenarios start from a new library, which schedules on FSRS-7. Without
 // an installed engine the answer is kept but not scheduled (STAB-015), so the
 // ledger would have no review row to mirror.
@@ -180,14 +190,14 @@ test('a lesson answer writes one review row and one ledger row that mirror it', 
   const state = baseState({ session: sessionOf('lesson', [choiceStep()]) });
   const after = lessonAnswer(state);
 
-  assert.equal((after.reviews ?? []).length, 1);
+  assert.equal(answerRows(after).length, 1);
   assert.equal(after.ledger?.length, 1, 'exactly one row');
   const row = after.ledger![0];
   assert.equal(row.kind, 'answer');
   assert.equal(row.seq, 1);
-  assert.equal(row.id, (after.reviews ?? [])[0].id, 'the two collections share one id');
-  assert.equal(row.wordId, (after.reviews ?? [])[0].wordId);
-  assert.equal(row.at, (after.reviews ?? [])[0].at);
+  assert.equal(row.id, answerRows(after)[0].id, 'the two collections share one id');
+  assert.equal(row.wordId, answerRows(after)[0].wordId);
+  assert.equal(row.at, answerRows(after)[0].at);
   assert.equal(row.rating, 3);
   assert.equal(row.correct, true);
   assert.equal(row.source, 'lesson');
@@ -203,7 +213,7 @@ test('a scheduled review writes one row carrying the grade the learner gave', ()
   });
   const after = rateReview(state, 2);
 
-  assert.equal((after.reviews ?? []).length, 1);
+  assert.equal(answerRows(after).length, 1);
   assert.equal(after.ledger?.length, 1);
   const row = after.ledger![0];
   assert.equal(row.source, 'review');
@@ -212,16 +222,22 @@ test('a scheduled review writes one row carrying the grade the learner gave', ()
   // `correct` used to say false here, which made accuracy disagree with the
   // counters for the same event. The grade itself is never lost: rating is 2.
   assert.equal(row.correct, true);
-  assert.equal((after.reviews ?? [])[0].correct, true);
+  assert.equal(answerRows(after)[0].correct, true);
   assert.equal(row.exercise, 'rate');
-  assert.equal(row.id, (after.reviews ?? [])[0].id);
+  assert.equal(row.id, answerRows(after)[0].id);
 });
 
 test('practice writes evidence and no review row', () => {
   const state = baseState({ session: sessionOf('practice', [choiceStep()]) });
   const after = lessonAnswer(state);
 
-  assert.equal((after.reviews ?? []).length, 0, 'practice never reschedules a word');
+  // A practice answer is evidence with no schedule change, so it is a row whose
+  // source is practice and which spends no part of the day's allowance.
+  assert.equal(
+    answerRows(after).filter((row) => row.source === 'review').length,
+    0,
+    'practice never reschedules a word'
+  );
   assert.equal(after.ledger?.length, 1, 'but it is still evidence');
   assert.equal(after.ledger![0].source, 'practice');
   assert.equal(after.ledger![0].rating, null, 'no grade was given, so none is invented');
@@ -255,7 +271,7 @@ test('a matching round writes one row per pair, not one per round', () => {
 
   assert.equal(result.ok, true);
   const after = result.state;
-  assert.equal((after.reviews ?? []).length, 2);
+  assert.equal(answerRows(after).length, 2);
   assert.equal(after.ledger?.length, 2);
   assert.deepEqual(after.ledger!.map((row) => row.seq), [1, 2]);
   assert.deepEqual(after.ledger!.map((row) => row.exercise), ['match', 'match']);
@@ -270,7 +286,7 @@ test('a repeated answer or a double tap appends nothing', () => {
 
   assert.equal(twice.ok, false);
   assert.equal(twice.state.ledger?.length, 1, 'one answer, one row');
-  assert.equal((twice.state.reviews ?? []).length, 1);
+  assert.equal(answerRows(twice.state).length, 1);
 });
 
 test('the same key appended twice by hand is stored once', () => {
@@ -311,7 +327,7 @@ test('undo removes the answer row and records the sequence it voided', () => {
   assert.equal(undone.ok, true);
   const after = undone.state;
 
-  assert.equal((after.reviews ?? []).length, 0, 'the review row is removed, as before');
+  assert.equal(answerRows(after).length, 0, 'the review row is removed, as before');
   assert.equal(auditEventLedger(after).answers, 0, 'the answer row is removed too');
   const undoRow = after.ledger!.find((row) => row.kind === 'undo');
   assert.ok(undoRow, 'the undo is explicit evidence, not a disappearance');
@@ -389,7 +405,7 @@ test('an answer after history still reconciles on every fixture', async () => {
     assert.equal(audit.unkeyed, 0);
 
     const row = next.ledger![0];
-    const review = (next.reviews ?? [])[(next.reviews ?? []).length - 1];
+    const review = answerRows(next)[answerRows(next).length - 1];
     assert.equal(row.id, review.id);
     assert.equal(row.rating, review.rating);
     assert.equal(row.at, review.at);
