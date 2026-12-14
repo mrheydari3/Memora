@@ -1,4 +1,5 @@
 import { hasEngine7State } from '../../services/memory/model/record';
+import { ENGINE_VERSION, LIBRARY_ID } from '../../services/memory/model/identity';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -21,9 +22,7 @@ import {
   type RecoveryInfo,
 } from '../../services/storage/recovery';
 import { currentLearningStorage, learningBackend } from '../../services/storage/backend';
-import { readLatestLearningState } from '../../services/storage/learning';
 import type { AppState } from '../../services/engines/types';
-import { isNewLibrary } from '../../services/memory/model/live';
 import {
   readBackupExportedAt,
   readRestoreReceipt,
@@ -59,34 +58,6 @@ const APP_VERSION = Constants.expoConfig?.version;
 
 const formatCount = (value: number) => value.toLocaleString('en-US');
 
-/**
- * What the switch is doing, in the same words on the screen and in the result.
- * A step that takes seconds on a full library must say which step it is, so a
- * tap never looks like nothing happened.
- */
-const ENGINE_PHASE_TEXT: Record<'reading' | 'replaying' | 'writing' | 'verifying', string> = {
-  reading: 'Checking your library…',
-  replaying: 'Rebuilding each word from its answers…',
-  writing: 'Writing the new schedule…',
-  verifying: 'Verifying the result…',
-};
-
-/**
- * How many words carry FSRS-7 state, read from the store.
- *
- * The same test `engineStateCounts` uses in the storage layer: a record is on the
- * new scheduler only when it has the new model's fields, never because the store
- * has a marker. A marker with legacy records is the split this screen exists to
- * prevent, so it is counted, not assumed.
- */
-function countEngines(state: AppState): { words: number; withState: number; legacy: number } {
-  const words = Object.keys(state.memory).length;
-  let withState = 0;
-  for (const record of Object.values(state.memory)) {
-    if (hasEngine7State(record)) withState += 1;
-  }
-  return { words, withState, legacy: words - withState };
-}
 const formatWhen = (iso: string) =>
   new Date(iso).toLocaleString('en-US', {
     month: 'short',
@@ -185,20 +156,6 @@ export default function SettingsScreen() {
     | { kind: 'recover'; info: RecoveryInfo }
     | null
   >(null);
-  /**
-   * The scheduler switch: a confirmation, the run itself and the result. It is
-   * one visible action that either switches every word or changes nothing, so
-   * there is no state in which the library is half switched.
-   */
-  const [engineStep, setEngineStep] = useState<
-    | { kind: 'confirm-switch' }
-    | { kind: 'confirm-return' }
-    | { kind: 'running'; phase: 'reading' | 'replaying' | 'writing' | 'verifying' }
-    | { kind: 'result'; ok: boolean; title: string; lines: string[] }
-    | null
-  >(null);
-  const [engineBusy, setEngineBusy] = useState(false);
-
   const refreshSnapshot = async () => {
     try {
       setSnapshot(await readRecoveryInfo());
@@ -318,158 +275,11 @@ export default function SettingsScreen() {
     }
   };
 
-  const engineCounts = useMemo(() => countEngines(learning), [learning]);
-
-  const switchScheduler = async () => {
-    if (engineBusy) return;
-    setEngineBusy(true);
-    setEngineStep({ kind: 'running', phase: 'reading' });
-    try {
-      // Loaded on demand: the scheduler and its migration are tens of kilobytes
-      // of weights and planning code that Settings does not need until someone
-      // actually switches, and the entry bundle is measured every phase.
-      const { bootEngine } = await import('../../services/memory/model/bootstrap');
-      const { activateStoredEngineAllOrNothing } = await import(
-        '../../services/storage/engineActivation'
-      );
-      const boot = await bootEngine();
-      if (!boot.ok) {
-        setEngineStep({
-          kind: 'result',
-          ok: false,
-          title: 'The new scheduler did not load',
-          lines: [
-            boot.error.message,
-            'Nothing was changed. Your current scheduler keeps working.',
-          ],
-        });
-        return;
-      }
-      const outcome = await activateStoredEngineAllOrNothing({
-        storage: currentLearningStorage(),
-        engine: boot.engine,
-        onPhase: (phase) => setEngineStep({ kind: 'running', phase }),
-      });
-      await useLearningStore.getState().adoptExternal();
-      const latest = await readLatestLearningState();
-      const after = latest ? countEngines(latest.state) : engineCounts;
-      const words = latest ? Object.keys(latest.state.memory).length : after.words;
-
-      if (outcome.status === 'activated' || outcome.status === 'already-active') {
-        setEngineStep({
-          kind: 'result',
-          ok: true,
-          title: 'Switched',
-          lines: [
-            `${formatCount(outcome.wordsWithEngineState)} of ${formatCount(words)} words now use the new scheduler.`,
-            outcome.legacyWords === 0
-              ? 'No word stayed on the old record.'
-              : `${formatCount(outcome.legacyWords)} words stayed on the old record and keep their old schedule.`,
-            outcome.status === 'activated'
-              ? `Due dates moved: ${formatCount(outcome.movedDueDates)}. Review history and counters are unchanged.`
-              : 'This library was already on the new scheduler; nothing was rewritten.',
-          ],
-        });
-        return;
-      }
-      if (outcome.status === 'refused') {
-        setEngineStep({
-          kind: 'result',
-          ok: false,
-          title: 'Not switched',
-          lines: [outcome.message, 'Nothing was changed. Your current scheduler keeps working.'],
-        });
-        return;
-      }
-      if (outcome.status === 'rolled-back') {
-        setEngineStep({
-          kind: 'result',
-          ok: false,
-          title: 'Not switched',
-          lines: [
-            outcome.message,
-            outcome.restored
-              ? 'Your current scheduler keeps working on the library exactly as it was.'
-              : 'Open “Recover previous progress” below to put the library back.',
-          ],
-        });
-        return;
-      }
-      setEngineStep({
-        kind: 'result',
-        ok: false,
-        title: 'Not switched',
-        lines: [
-          outcome.status === 'conflict' || outcome.status === 'failed' ? outcome.reason : 'The switch was stopped.',
-          'Nothing was changed. Your current scheduler keeps working.',
-        ],
-      });
-    } catch (error) {
-      setEngineStep({
-        kind: 'result',
-        ok: false,
-        title: 'Not switched',
-        lines: [
-          error instanceof Error ? error.message : 'The switch could not run.',
-          'Nothing was changed. Your current scheduler keeps working.',
-        ],
-      });
-    } finally {
-      setEngineBusy(false);
-      await refreshSnapshot();
-    }
-  };
-
-  const returnScheduler = async () => {
-    if (engineBusy) return;
-    setEngineBusy(true);
-    try {
-      const { deactivateStoredEngine } = await import('../../services/storage/engineActivation');
-      const outcome = await deactivateStoredEngine({ storage: currentLearningStorage() });
-      await useLearningStore.getState().adoptExternal();
-      if (outcome.status === 'deactivated' || outcome.status === 'partially-undone') {
-        setEngineStep({
-          kind: 'result',
-          ok: true,
-          title: 'Back on the previous scheduler',
-          lines: [
-            'Memora restored the copy it saved just before the switch. Words, lessons, reviews and due dates are as they were then.',
-            outcome.discardedAnswers === 0
-              ? 'No answers were given after the switch, so nothing was lost.'
-              : `${formatCount(outcome.discardedAnswers)} answers given after the switch were not in that copy and are no longer counted.`,
-            ...(outcome.status === 'partially-undone'
-              ? [`${formatCount(outcome.wordsStillOnNewEngine)} words could not be put back and still use the new scheduler.`]
-              : []),
-          ],
-        });
-        return;
-      }
-      setEngineStep({
-        kind: 'result',
-        ok: false,
-        title: 'Not changed',
-        lines: [
-          outcome.status === 'no-snapshot' || outcome.status === 'failed'
-            ? outcome.reason
-            : 'This library is already on the previous scheduler.',
-          'Nothing was changed.',
-        ],
-      });
-    } catch (error) {
-      setEngineStep({
-        kind: 'result',
-        ok: false,
-        title: 'Not changed',
-        lines: [
-          error instanceof Error ? error.message : 'The change could not run.',
-          'Nothing was changed.',
-        ],
-      });
-    } finally {
-      setEngineBusy(false);
-      await refreshSnapshot();
-    }
-  };
+  // Read-only facts (WP-12): there is one engine, so Settings reports it.
+  const wordsOnEngine = useMemo(
+    () => Object.values(learning.memory).filter((record) => hasEngine7State(record)).length,
+    [learning]
+  );
 
   const confirmText =
     pending === null
@@ -616,171 +426,33 @@ export default function SettingsScreen() {
 
           <RevealItem index={4}>
             <Chapter label="Memory engine">
-              {/*
-                The running state and the outcome sit at the top of this chapter,
-                where the switch was tapped. The detailed chapters below are still
-                there; this is the line a learner sees without scrolling.
-              */}
-              {/* Progress belongs where the tap happened. A finished result is
-                  printed once, in the result chapter below — not here as well. */}
-              {engineStep?.kind === 'running' ? (
-                <View
-                  style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 4 }}
-                  testID="engine-status"
-                >
-                  <AppText variant="bodySm">Switching the scheduler</AppText>
-                  <AppText variant="bodySm" tone="muted">
-                    {ENGINE_PHASE_TEXT[engineStep.phase]}
-                  </AppText>
-                  <AppText variant="bodySm" tone="muted">
-                    {`${formatCount(engineCounts.words)} words. Leave this screen open until it finishes.`}
-                  </AppText>
-                </View>
-              ) : null}
-              {/* The app runs FSRS-7 by default, so the chapter reports the state
-                  it is in rather than offering the opt-in it used to be. */}
-              {learning.engine?.id === 'FSRS-7' || isNewLibrary(learning) ? (
-                <SettingsLine
-                  icon="brain"
-                  title="New scheduler"
-                  subtitle={
-                    isNewLibrary(learning)
-                      ? 'FSRS-7 · starts every new word on it'
-                      : `FSRS-7 · ${formatCount(engineCounts.withState)} of ${formatCount(
-                          engineCounts.words
-                        )} words use it${engineCounts.legacy > 0 ? `; ${formatCount(engineCounts.legacy)} keep their old schedule` : ''}`
-                  }
-                  value={engineCounts.legacy === 0 ? 'On' : 'Partly'}
-                  last={isNewLibrary(learning)}
-                />
-              ) : null}
-              {learning.engine?.id === 'FSRS-7' ? (
-                <SettingsLine
-                  icon="arrow-u-up-left"
-                  title="Return to the previous scheduler"
-                  subtitle="Restores the copy saved before the switch; answers given after it are not in that copy"
-                  onPress={() => setEngineStep({ kind: 'confirm-return' })}
-                  last
-                />
-              ) : isNewLibrary(learning) ? null : (
-                <SettingsLine
-                  icon="sparkle"
-                  title="Switch to the new scheduler"
-                  subtitle={
-                    learning.engineOptOut
-                      ? 'You chose the previous scheduler on this device; launch keeps that choice until you switch back'
-                      : 'Rebuild every word from the answers on this device; your words, reviews and due dates stay the same'
-                  }
-                  onPress={() => setEngineStep({ kind: 'confirm-switch' })}
-                  last
-                />
-              )}
+              <SettingsLine
+                icon="brain"
+                title="Engine"
+                subtitle={`FSRS-7 · version ${ENGINE_VERSION}`}
+                last
+              />
+              <SettingsLine icon="stack" title="Library" subtitle={LIBRARY_ID} />
+              <SettingsLine icon="stack" title="Weights" subtitle="Shipped set" />
+              <SettingsLine
+                icon="gear-six"
+                title="Policy"
+                subtitle="90% recall · 1m, 10m steps · 10m relearning · 36,500-day maximum"
+              />
+              <SettingsLine
+                icon="book-open"
+                title="Words on this engine"
+                subtitle={`${formatCount(wordsOnEngine)} of ${formatCount(
+                  Object.keys(learning.memory).length
+                )} words in your library`}
+              />
+              <View style={{ paddingHorizontal: 16, paddingVertical: 14 }}>
+                <AppText variant="bodySm" tone="muted">
+                  FSRS-7 schedules every word. There is nothing to switch.
+                </AppText>
+              </View>
             </Chapter>
           </RevealItem>
-
-          {engineStep ? (
-            <RevealItem index={5}>
-              <Chapter
-                label={
-                  engineStep.kind === 'confirm-switch'
-                    ? 'Switch the scheduler'
-                    : engineStep.kind === 'confirm-return'
-                      ? 'Return to the previous scheduler'
-                      : engineStep.kind === 'running'
-                        ? 'Switching'
-                        : engineStep.ok
-                          ? 'Result'
-                          : 'Result'
-                }
-              >
-                {engineStep.kind === 'confirm-switch' ? (
-                  <>
-                    <View style={{ paddingHorizontal: 16, paddingVertical: 14, gap: 8 }}>
-                      <AppText variant="bodySm" tone="muted">
-                        Memora rebuilds how it remembers each word from the answers already on this
-                        device. Your words, lessons, reviews, counters and due dates stay exactly as
-                        they are; only the scheduler's model of each word is replaced.
-                      </AppText>
-                      <AppText variant="bodySm" tone="muted">
-                        It runs once for all {formatCount(engineCounts.words)} words, or not at all.
-                        Your library as it is now is copied first, so this screen can put it back.
-                      </AppText>
-                    </View>
-                    <SettingsLine
-                      icon="sparkle"
-                      title={`Switch all ${formatCount(engineCounts.words)} words`}
-                      subtitle={engineBusy ? 'Working…' : 'Nothing is changed until you confirm'}
-                      onPress={() => void switchScheduler()}
-                    />
-                    <SettingsLine
-                      icon="x"
-                      title="Not now"
-                      subtitle="Keep the current scheduler"
-                      onPress={() => setEngineStep(null)}
-                      last
-                    />
-                  </>
-                ) : null}
-
-                {engineStep.kind === 'confirm-return' ? (
-                  <>
-                    <View style={{ paddingHorizontal: 16, paddingVertical: 14, gap: 8 }}>
-                      <AppText variant="bodySm" tone="muted">
-                        Memora restores the copy it saved just before the switch. That copy is the
-                        only way back: everything up to that moment returns exactly, but answers
-                        given after the switch are not in it and are no longer counted.
-                      </AppText>
-                    </View>
-                    <SettingsLine
-                      icon="arrow-u-up-left"
-                      tone={colors.warning}
-                      title="Go back and drop what came after"
-                      subtitle={engineBusy ? 'Working…' : 'Nothing is changed until you confirm'}
-                      onPress={() => void returnScheduler()}
-                    />
-                    <SettingsLine
-                      icon="x"
-                      title="Stay on the new scheduler"
-                      subtitle="Nothing is changed"
-                      onPress={() => setEngineStep(null)}
-                      last
-                    />
-                  </>
-                ) : null}
-
-                {engineStep.kind === 'running' ? (
-                  <View style={{ paddingHorizontal: 16, paddingVertical: 14, gap: 6 }} testID="engine-running">
-                    <AppText variant="bodySm" tone="muted">
-                      {ENGINE_PHASE_TEXT[engineStep.phase]}
-                    </AppText>
-                    <AppText variant="bodySm" tone="muted">
-                      {formatCount(engineCounts.words)} words. Leave this screen open until it finishes.
-                    </AppText>
-                  </View>
-                ) : null}
-
-                {engineStep.kind === 'result' ? (
-                  <>
-                    <View style={{ paddingHorizontal: 16, paddingVertical: 14, gap: 8 }} testID="engine-result">
-                      <AppText variant="bodySm">{engineStep.title}</AppText>
-                      {engineStep.lines.map((line) => (
-                        <AppText key={line} variant="bodySm" tone="muted">
-                          {line}
-                        </AppText>
-                      ))}
-                    </View>
-                    <SettingsLine
-                      icon="check"
-                      title="Done"
-                      subtitle="Back to settings"
-                      onPress={() => setEngineStep(null)}
-                      last
-                    />
-                  </>
-                ) : null}
-              </Chapter>
-            </RevealItem>
-          ) : null}
 
           {__DEV__ ? (
             <RevealItem index={7}>
@@ -791,8 +463,8 @@ export default function SettingsScreen() {
                       ` · chunks in IndexedDB: ${formatCount(learningBackend().bulkKeys)}` +
                       ` · persistent: ${learningBackend().persisted ? 'yes' : 'no'}` +
                       ` · free: ${learningBackend().quotaBytes === null ? 'unknown' : `${Math.round((learningBackend().quotaBytes ?? 0) / (1024 * 1024))} MB`}` +
-                      ` · scheduler: ${learning.engine?.id ?? 'FSRS-6'}` +
-                      ` · words on it: ${formatCount(engineCounts.withState)}/${formatCount(engineCounts.words)}`}
+                      ` · engine: ${learning.engine?.id ?? 'unknown'}` +
+                      ` · words on it: ${formatCount(wordsOnEngine)}/${formatCount(Object.keys(learning.memory).length)}`}
                   </AppText>
                 </View>
               </Chapter>
