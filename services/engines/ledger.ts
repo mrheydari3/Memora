@@ -74,7 +74,13 @@ export type StoredLedgerRow = {
   kind?: LedgerEvent['kind'];
   source?: LedgerEvent['source'];
   rating: Rating | null;
-  correct: boolean | null;
+  /**
+   * Absent when the grade implies it: a rating of 3 or 4 is a right answer and a
+   * 1 or 2 is a wrong one. An ungraded row implies null. A row that disagrees
+   * with its grade — or a practice answer, which is ungraded but still right or
+   * wrong — writes the field.
+   */
+  correct?: boolean | null;
   exercise?: string;
   detail?: { chosen: string; expected: string };
   newWord?: true;
@@ -92,8 +98,12 @@ export function encodeLedgerRow(row: LedgerEvent): StoredLedgerRow {
     wordId: row.wordId,
     at: row.at,
     rating: row.rating,
-    correct: row.correct,
   };
+  // A grade implies rightness, so a row that agrees with its grade spends no
+  // bytes on the field (WP-08: this is what brought the worst case back under
+  // the floor).
+  const implied = row.rating === null ? null : row.rating >= 3;
+  if (row.correct !== implied) stored.correct = row.correct;
   if (row.kind !== 'answer') stored.kind = row.kind;
   if (row.source !== 'review') stored.source = row.source;
   if (row.exercise !== 'rate') stored.exercise = row.exercise;
@@ -123,7 +133,7 @@ export function decodeLedgerRow(row: StoredLedgerRow): LedgerEvent {
     kind: row.kind ?? 'answer',
     source: row.source ?? 'review',
     rating: row.rating,
-    correct: row.correct,
+    correct: row.correct === undefined ? (row.rating === null ? null : row.rating >= 3) : row.correct,
     exercise: row.exercise ?? 'rate',
     ...(row.detail ? { detail: row.detail } : {}),
     ...(row.newWord ? { newWord: row.newWord } : {}),

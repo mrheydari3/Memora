@@ -32,8 +32,15 @@ const SHAPES: { name: string; row: LedgerEvent; compact: Partial<StoredLedgerRow
       exercise: 'rate',
       stateBefore: 'Review',
     },
-    // The four defaults are gone from the stored row.
-    compact: { kind: undefined, source: undefined, exercise: undefined, stateBefore: undefined },
+    // The defaults are gone from the stored row, and the grade implies the
+    // rightness, so `correct` is gone too.
+    compact: {
+      kind: undefined,
+      source: undefined,
+      exercise: undefined,
+      stateBefore: undefined,
+      correct: undefined,
+    },
   },
   {
     name: 'a lesson answer',
@@ -50,9 +57,9 @@ const SHAPES: { name: string; row: LedgerEvent; compact: Partial<StoredLedgerRow
       exercise: 'choice',
       stateBefore: 'Learning',
     },
-    // Only the single common value is dropped: `choice` is a lesson's own
-    // exercise, so it stays on the row.
-    compact: { kind: undefined },
+    // Only the common values are dropped: `choice` is a lesson's own exercise and
+    // `lesson` its own source, so both stay on the row.
+    compact: { kind: undefined, correct: undefined },
   },
   {
     name: 'a wrong answer with both sides',
@@ -70,7 +77,13 @@ const SHAPES: { name: string; row: LedgerEvent; compact: Partial<StoredLedgerRow
       detail: { chosen: 'apple', expected: 'orange' },
       stateBefore: 'Review',
     },
-    compact: { kind: undefined, source: undefined, exercise: undefined, stateBefore: undefined },
+    compact: {
+      kind: undefined,
+      source: undefined,
+      exercise: undefined,
+      stateBefore: undefined,
+      correct: undefined,
+    },
   },
   {
     name: 'a row that introduced the word',
@@ -88,7 +101,7 @@ const SHAPES: { name: string; row: LedgerEvent; compact: Partial<StoredLedgerRow
       newWord: true,
       stateBefore: 'New',
     },
-    compact: { kind: undefined },
+    compact: { kind: undefined, correct: undefined },
   },
   {
     name: 'a replayed row from before the ledger',
@@ -106,7 +119,13 @@ const SHAPES: { name: string; row: LedgerEvent; compact: Partial<StoredLedgerRow
       stateBefore: 'Review',
       backfilled: true,
     },
-    compact: { kind: undefined, source: undefined, exercise: undefined, stateBefore: undefined },
+    compact: {
+      kind: undefined,
+      source: undefined,
+      exercise: undefined,
+      stateBefore: undefined,
+      correct: undefined,
+    },
   },
   {
     name: 'an undo',
@@ -123,7 +142,7 @@ const SHAPES: { name: string; row: LedgerEvent; compact: Partial<StoredLedgerRow
       exercise: 'rate',
       voids: 1,
     },
-    compact: { source: undefined, exercise: undefined },
+    compact: { source: undefined, exercise: undefined, correct: undefined },
   },
   {
     name: 'a practice answer',
@@ -139,7 +158,9 @@ const SHAPES: { name: string; row: LedgerEvent; compact: Partial<StoredLedgerRow
       correct: false,
       exercise: 'choice-fa-en',
     },
-    compact: { kind: undefined },
+    // The row is ungraded but wrong, so the grade implies nothing: `correct`
+    // stays on it.
+    compact: { kind: undefined, correct: false },
   },
 ];
 
@@ -156,6 +177,13 @@ test('every row shape survives the compact form whole', () => {
       );
     }
   }
+});
+
+test('a row whose rightness disagrees with its grade keeps the field', () => {
+  const row: LedgerEvent = { ...SHAPES[0].row, rating: 3, correct: false };
+  const stored = encodeLedgerRow(row);
+  assert.equal(stored.correct, false, 'a grade of 3 cannot imply a wrong answer');
+  assert.deepEqual(decodeLedgerRow(stored), row);
 });
 
 test('a row that carries a default keeps it when the default is not the common value', () => {
