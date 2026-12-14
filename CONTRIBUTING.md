@@ -39,10 +39,19 @@ Read [the design language](docs/design-language.md) before changing visuals and 
 
 1. **Keep data truthful.** The review log and card schedules are the source of truth. Never invent recall, XP, streaks, or forecasts.
 2. **Respect local-first storage.** Don't add accounts, telemetry, or remote services as unrequested dependencies. Never commit real user decks, backups, or credentials.
-3. **Preserve per-deck scheduling.** A folder review may mix decks, but each card must follow its own deck's scheduler, daily caps, and history.
+3. **One scheduler.** Every card is scheduled by FSRS-7 through `ts-fsrs` 6.0.1, with one policy. There is no second engine, no switch and no per-deck scheduler: a card's schedule comes from `services/memory/policy/schedule.ts` and nowhere else.
 4. **Use shared tokens.** Avoid hard-coded visual values or one-off visual systems outside `theme/`.
 5. **Protect accessibility.** Maintain keyboard navigation, clear labels and focus, reduced-motion support, and 44px touch targets.
 6. **Test edge cases.** Include empty decks, archived decks, long and RTL text, narrow phones, and larger layouts where relevant.
+
+## The engine
+
+Memora schedules with FSRS-7 (engine 7.0.0) over `ts-fsrs` 6.0.1, with a
+90 % desired retention, 1m and 10m learning steps, a 10m relearning step and a
+36,500-day maximum interval. The policy is in `services/memory/model/policy.ts`
+and the weights ship in the bundle, so the engine boots with no network.
+
+Settings reports these facts and offers no switch.
 
 ## Validation before a pull request
 

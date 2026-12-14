@@ -40,14 +40,14 @@ deck's values reach the model without editing the adapter.
    pointing at the model the programme is retiring, so the obvious import in a
    new file would be the wrong one.
 
-2. **One adapter, `services/memory-engin/adapter.ts`.** It describes the library
+2. **One adapter, `services/memory/adapter.ts`.** It describes the library
    structurally, takes an already-built scheduler, and returns result objects
    for create, rate, preview, retrievability, validate, due, replay, rollback,
    parameter sets, fractional-day elapsed time and diagnostics. Nothing else
    may call the scheduler: a test reads the source tree and fails on a new
    runtime import of either package outside the allowed files.
 
-3. **One bootstrap, `services/memory-engin/bootstrap.ts`.** It is the only
+3. **One bootstrap, `services/memory/bootstrap.ts`.** It is the only
    module that imports `ts-fsrs` at runtime. It builds the scheduler once per
    policy id, joins concurrent callers onto one promise, returns a typed
    `model-unavailable` failure, never caches a failure, and performs no network

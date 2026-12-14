@@ -29,8 +29,8 @@ reproduced, and what is still unaudited. It is not a plan: the findings are in
 | Claim | Where it is true |
 | --- | --- |
 | Expo SDK 58 / RN 0.88 / React 19.3 web export | `package.json`, `app.json` (`platforms: ["web"]`) |
-| FSRS-7 is the default scheduler, FSRS-6 is legacy | `services/storage/engineDefault.ts`, `services/memory-engin/live.ts` (`schedulingModeFor`) |
-| One scheduler seam, one decision point | `services/memory-engin/live.ts`; `services/engines/session.ts` never imports `ts-fsrs` |
+| FSRS-7 is the default scheduler, FSRS-6 is legacy | `services/storage/engineDefault.ts`, `services/memory/live.ts` (`schedulingModeFor`) |
+| One scheduler seam, one decision point | `services/memory/live.ts`; `services/engines/session.ts` never imports `ts-fsrs` |
 | Practice never touches the schedule | `recordAnswer(..., scored=false)` in `services/engines/session.ts`; probe and test |
 | One ledger row per graded interaction, idempotent by key | `services/engines/ledger.ts`; `answerKey()` in `session.ts` |
 | One interaction → one canonical event → policy → channels | `services/interaction/coordinator.ts` |

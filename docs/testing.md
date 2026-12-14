@@ -84,7 +84,7 @@ The ones that protect this release:
 | `services/storage/migrate.test.ts` | backup-first migration, FSRS/review preservation, rollback, chunk limits |
 | `services/storage/appMigration.test.ts` | failed migration retry into a usable v4 root, reset hook |
 | `services/storage/persistence.test.ts` | full-size chunked write/hydration, synchronous answer durability, revision conflict, quota detail, explicit stale-chunk/backup policy, atomic old-root preservation, failed-chunk cleanup, incomplete chunks |
-| `services/storage/backup.test.ts` | complete v4 round-trip, chunk hydration, recovery copy, v3 import |
+| `services/storage/backup.test.ts` | complete v4 round-trip, chunk hydration, recovery copy, import of an older backup |
 | `services/storage/serialQueue.test.ts` | settings writes serialize and continue after a failure |
 | `data/settingsValue.test.ts` | missing vs corrupt settings JSON |
 

@@ -36,7 +36,7 @@ back byte-for-byte on failure. The same commit that completes the replay is the
 commit that switches scheduling, so a store can never be "marked activated but
 still scheduling on the old model".
 
-`services/memory-engin/live.ts` is the only reader of that field. Every answer,
+`services/memory/live.ts` is the only reader of that field. Every answer,
 every interval preview and every retrievability number goes through it, and it
 decides in one place:
 
@@ -52,7 +52,7 @@ That last row is the honest failure mode. Activation is offline and needs no
 network, so the installed engine is normally there; when it is not, the app says
 so and stops moving dates instead of quietly using the wrong model.
 
-Startup installs the engine (`services/memory-engin/install.ts`) only when the
+Startup installs the engine (`services/memory/install.ts`) only when the
 store is activated, through a dynamic import — an unactivated store never pays
 for it (`bootstrap` and `fsrs-7` chunks stayed lazy: 78,348 B and 7,983 B).
 

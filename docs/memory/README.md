@@ -54,7 +54,7 @@ The reproducible fixtures live in `tests/memory-engin/`:
 ```bash
 npm run test:engine          # 158 tests: fixtures, the scheduler foundation and the launch default
 npm run test:engine:runtime  # serves dist/ and proves FSRS-7 executes in the export
-npm run baseline:engine      # storage baseline, writes docs/memory-engin/phase-0/baselines/
+npm run baseline:engine      # storage baseline, writes docs/memory/phase-0/baselines/
 ```
 
 They are the ten states a later phase must not silently change: fresh learner,

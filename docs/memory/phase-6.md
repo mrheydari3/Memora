@@ -39,7 +39,7 @@ last batch, so a restore can land on a store that is still switched on for its
 earlier batches. That is reported as `partially-undone` with both counts, never
 as "off".
 
-**The learner-facing report.** `services/memory-engin/migration-report.ts`
+**The learner-facing report.** `services/memory/migration-report.ts`
 measures a specific library: how many words migrate, how many have no history to
 replay, how far the Good and Easy buttons move their next date (counts at a day,
 a week, a month; sooner vs later; median, p90, range), and what a first Easy now

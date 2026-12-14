@@ -160,7 +160,7 @@ it is not user-blocking.
 
 ### STAB-012 — A backwards clock made a due card unratable — FIXED
 
-- **Component:** `services/memory-engin/adapter.ts` (`rate`, `preview`),
+- **Component:** `services/memory/adapter.ts` (`rate`, `preview`),
   `services/engines/memory.ts` (`rateMemory`)
 - **Root cause:** both schedulers reject a review earlier than the card's own
   last review. The adapter turned that into `scheduler-failed`; the legacy path
@@ -181,7 +181,7 @@ it is not user-blocking.
 
 ### STAB-013 — A corrupt schedule was silently reset, erasing history — FIXED
 
-- **Component:** `services/memory-engin/live.ts` (`scheduleAnswer`),
+- **Component:** `services/memory/live.ts` (`scheduleAnswer`),
   `services/engines/memory.ts`, `services/engines/session.ts`, `store`,
   `components/StorageNotice.tsx`
 - **Root cause:** `sanitizeMemory` repairs a non-New record with no usable

@@ -22,7 +22,7 @@ side effect of learning.
 
 ## What it does now
 
-`services/memory-engin/projections.ts` is the one derivation layer:
+`services/memory/projections.ts` is the one derivation layer:
 
 - **A stamp** (`ProjectionStamp`): projection version, the library's engine marker,
   the ledger head and a checksum of every row's sequence and identity, plus the row

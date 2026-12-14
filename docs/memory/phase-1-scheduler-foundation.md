@@ -34,7 +34,7 @@ it:
 - `tests/boot/deployment.spec.ts`: the deployment contract now asserts the 24
   pin instead of 22.13 (the assertion is as strict as before, not relaxed).
 
-Historical documents (`docs/audit/*`, `docs/memory-engin/phase-0-baseline.md`)
+Historical documents (`docs/audit/*`, `docs/memory/phase-0-baseline.md`)
 keep their Node 22 numbers: they record the state they measured, not the current
 one.
 
@@ -48,7 +48,7 @@ root TypeScript project, so it keeps importing its own copy.
 ## 2. The seam
 
 ```
-services/memory-engin/
+services/memory/
   types.ts        record, event, log, model identity, the six card kinds
   errors.ts       EngineFailure vocabulary (JSON-safe, never throws across)
   checksum.ts     FNV-1a over canonical JSON (policy ids, weights tokens)

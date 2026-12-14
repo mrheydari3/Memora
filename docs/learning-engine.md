@@ -32,7 +32,7 @@ answer — so it has no FSRS-6 session at all. See
 
 ### Preset
 
-The v4 course uses one fixed policy in `services/memory-engin/policy.ts`:
+The v4 course uses one fixed policy in `services/memory/policy.ts`:
 
 | Parameter | Value |
 | --- | ---: |

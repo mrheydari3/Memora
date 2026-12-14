@@ -252,7 +252,7 @@ never moves backwards and no card is reset. A due card stays ratable.
 whether the answer was right, and which mistakes were made. It never calls the
 scheduler and never changes a due date, a stability or a state.
 
-The policy is one fixed set of values in `services/memory-engin/policy.ts`:
+The policy is one fixed set of values in `services/memory/policy.ts`:
 
 | Parameter | Value |
 | --- | ---: |
@@ -282,7 +282,7 @@ scheduler), the per-record model stamp, the review ledger, the clock-skew clamp,
 and the rule that practice never schedules.
 
 Planned and **not started**: phases 11–16 in
-[the memory plan](docs/memory-engin/plan-phases-1-16.md) — the planner, the
+[the memory plan](docs/memory/plan-phases-1-16.md) — the planner, the
 adaptation and analysis layers, and the longer-term retention work. Nothing in
 that list is described here as working, and no part of Memory 7 is claimed as
 production-ready: it has tests and a research record, not a body of users.
@@ -292,10 +292,10 @@ curriculum, a long history, a quota failure, a cross-tab conflict and others).
 Each declares its record counts and a SHA-256 digest of its stored bytes, so a
 silent change fails a test instead of surprising someone later.
 
-Read more: [Memory Engin 7.0](docs/memory-engin/README.md),
-[why the engine has its own version](docs/memory-engin/adr/0001-engine-versioning-independence.md),
-[why FSRS-7](docs/memory-engin/adr/0002-fsrs-7-adoption.md),
-[how a library moves](docs/memory-engin/adr/0003-replay-migration.md),
+Read more: [Memory Engin 7.0](docs/memory/README.md),
+[why the engine has its own version](docs/memory/adr/0001-engine-versioning-independence.md),
+[why FSRS-7](docs/memory/adr/0002-fsrs-7-adoption.md),
+[how a library moves](docs/memory/adr/0003-replay-migration.md),
 [the learning engine](docs/learning-engine.md).
 
 ## The Adaptive Cache Engine (4.2.0)
@@ -453,7 +453,7 @@ All of it lives under [`docs/`](docs/).
 - [Architecture](docs/architecture.md)
 - [Curriculum](docs/curriculum.md)
 - [Learning engine](docs/learning-engine.md)
-- [Memory Engin 7.0](docs/memory-engin/README.md)
+- [Memory Engin 7.0](docs/memory/README.md)
 - [The vocabulary research](docs/vocab/00-research.md)
 - [The British spelling pass](docs/vocab/03-spelling.md)
 - [Phase 10b — the trim](docs/ace/10b-trim.md)

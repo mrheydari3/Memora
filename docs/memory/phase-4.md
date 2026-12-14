@@ -27,7 +27,7 @@ Plus the three constraints attached to this phase when it was commissioned:
 
 ## What exists now
 
-`services/memory-engin/replay.ts` — the replay engine.
+`services/memory/replay.ts` — the replay engine.
 
 - `orderEvents()` orders per word by instant, then by the row's position in the
   source, then by id. Source position is what separates two answers recorded in
@@ -48,7 +48,7 @@ Plus the three constraints attached to this phase when it was commissioned:
   count and card fields. It excludes `ms`, the clock and every random id, so it
   is comparable across runs and machines.
 
-`services/memory-engin/backfill.ts` — the planner, pure.
+`services/memory/backfill.ts` — the planner, pure.
 
 `planLedgerBackfill(state, {limit})` copies the **newest** uncovered review rows
 first. That single choice is the whole safety story: coverage stays a suffix

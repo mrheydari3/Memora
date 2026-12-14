@@ -157,7 +157,7 @@ and those branches become reachable.
 ## 6. What did not change
 
 - **FSRS-7 and Memory Engine 7.0.0:** no parameter, weight, due date, ordering
-  rule, grading path or undo path touched. `services/memory-engin/**` is untouched.
+  rule, grading path or undo path touched. `services/memory/**` is untouched.
 - **Content:** not one byte of `data/englishVocab/examples/*` or
   `data/englishVocab/grammar.ts` changed. Examples and their stored spans are read
   through `grammarFor` exactly as before.

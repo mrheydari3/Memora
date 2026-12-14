@@ -46,7 +46,7 @@ cannot keep a word mastered.
 
 ## Where it lives, and who reads it
 
-`services/memory-engin/projections.ts` (Phase 8's derivation layer):
+`services/memory/projections.ts` (Phase 8's derivation layer):
 
 - `masterySignals(state)` — one pass over the ledger for every word, cached per
   state. Building it per word would be O(words × rows) — 6,080 × 18,250 at the
