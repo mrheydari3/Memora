@@ -4,10 +4,11 @@ import { useRouter } from 'expo-router';
 import { useLearningStore } from '../store/useLearningStore';
 import { useToday } from '../hooks/useToday';
 import { pushOnce } from '../services/navigation';
-import { localDateKey, count, durationLabel, percent } from '../services/engines/format';
+import { count, durationLabel, percent } from '../services/engines/format';
 import { overview } from '../services/engines/stats';
 import { findEntry } from '../services/content/vocabulary';
-import { answeredDays } from '../services/memory/ledgerProjections';
+// One statistics module (WP-10): the study-day set and the retention rule.
+import { studyDays } from '../services/view/overview';
 import {
   AppText,
   Button,
@@ -47,13 +48,8 @@ export default function StatisticsScreen() {
   }, [loaded, load]);
 
   const view = useMemo(() => overview(state, now), [state, now]);
-  const activeDays = useMemo(() => {
-    const days = new Set<string>();
-    for (const at of answeredDays(state)) days.add(localDateKey(at));
-    for (const result of state.practice) days.add(localDateKey(result.at));
-    for (const entry of state.studyLog) days.add(localDateKey(entry.at));
-    return days.size;
-  }, [state]);
+  // One definition (WP-10): the study-day set lives in `services/view/overview`.
+  const activeDays = useMemo(() => studyDays(state).size, [state]);
   const hasActivity = view.totalReviews > 0 || state.practice.length > 0 || state.studyLog.length > 0;
 
   if (!loaded) {
@@ -84,9 +80,9 @@ export default function StatisticsScreen() {
           {/* One line where three chips used to restate the figures above. */}
           <AppText variant="caption" tone="tertiary">
             {view.streak} day streak · longest {view.longestStreak} ·{' '}
-            {view.totalReviews > 0
-              ? `${percent(view.estimatedRetention)} expected recall`
-              : 'no recall data yet'}
+            {view.estimatedRetention === null
+              ? 'no recall data yet'
+              : `${percent(view.estimatedRetention)} expected recall`}
           </AppText>
         </Pane>
 

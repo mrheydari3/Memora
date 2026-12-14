@@ -115,7 +115,8 @@ export type Overview = {
   studyMs: number;
   lastStudiedAt: string | null;
   daysSinceStudy: number | null;
-  estimatedRetention: number;
+  /** Mean finite retrievability over introduced words; `null` when there is none. */
+  estimatedRetention: number | null;
   forecast: ForecastPoint[];
   activity: ActivityPoint[];
   weakness: WeakEntry[];
@@ -321,8 +322,12 @@ function computeOverview(state: AppState, now: Date): Overview {
     .filter(([, memory]) => memory.introducedAt !== null)
     .map(([wordId, memory]) => retrievabilityFor({ wordId, record: memory, now }))
     .filter((value): value is number => value !== null);
+  // A library with no finite retrievability has no estimate. It used to default
+  // to 0, which printed "0% expected recall" for a learner who had just started.
   const estimatedRetention =
-    retentions.length > 0 ? retentions.reduce((sum, value) => sum + value, 0) / retentions.length : 0;
+    retentions.length > 0
+      ? retentions.reduce((sum, value) => sum + value, 0) / retentions.length
+      : null;
 
   const studyMs = state.studyLog.reduce((sum, entry) => sum + entry.ms, 0);
   // The newest timestamp, without sorting tens of thousands of ISO strings on
